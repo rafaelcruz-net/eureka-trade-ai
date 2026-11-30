@@ -18,9 +18,11 @@ import org.junit.jupiter.api.Test;
  * 261121-paper-real-unico U4, Etapa 8 (after the layer; NFR1.11, NFR1.12; performance-design.md "Conferência do plano"):
  * on a queue and an order book of realistic size (2 tenants, 20,000 closed decisions, 6 PENDING ones of the measured
  * bot, 14,600 final orders and one SELL order in progress), {@code EXPLAIN (FORMAT JSON)} of the exact statement of
- * {@code openSells} uses {@code real_decision_request_bot_pending_sell_idx} and {@code uq_real_order_bot_in_progress},
- * and never a sequential scan of {@code real_decision_request} or {@code real_order}. If the planner chose another path,
- * the index is adjusted, never this test.
+ * {@code openSells} uses {@code real_decision_request_bot_pending_sell_idx} and one of the two partial indexes of the
+ * orders in progress ({@code uq_real_order_bot_in_progress} or {@code uq_real_order_sale_in_progress}: both hold only the
+ * orders in progress and tie on this book, so the planner may take either; decision of the founder of 2026-11-30, after
+ * ci 46454255465 of 69e4f13), and never a sequential scan of {@code real_decision_request} or {@code real_order}. If the
+ * planner chose any other path, the index is adjusted, never this test.
  */
 @Tag("u4-own-quantity-cycle")
 class RealOpenSellsPlanIT extends AbstractRealExecutionIT {
@@ -72,7 +74,7 @@ class RealOpenSellsPlanIT extends AbstractRealExecutionIT {
         assertThat(nodes).anySatisfy(node -> assertThat(node.path("Index Name").asText())
                 .isEqualTo("real_decision_request_bot_pending_sell_idx"));
         assertThat(nodes).anySatisfy(node -> assertThat(node.path("Index Name").asText())
-                .isEqualTo("uq_real_order_bot_in_progress"));
+                .isIn("uq_real_order_bot_in_progress", "uq_real_order_sale_in_progress"));
         assertThat(nodes).noneSatisfy(node -> {
             assertThat(node.path("Node Type").asText()).isEqualTo("Seq Scan");
             assertThat(node.path("Relation Name").asText()).isIn("real_decision_request", "real_order");
