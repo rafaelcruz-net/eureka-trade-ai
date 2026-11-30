@@ -106,7 +106,8 @@ class RealBlockFailureIT extends AbstractPaperRealIT {
                 json.readTree(RealPnlSeed.mismatchEvent(jdbc, seeded.person().userId()));
         assertThat(event.get("correlationId").asText()).isEqualTo(correlationId);
         assertThat(event.get("details").get("checks").asText()).contains("REALIZED");
-        assertThat(event.get("details").get("diff.REALIZED").asText()).isEqualTo("-1");
+        // The diverging cost removes 1 lamport more at each sale: the two sales of the pass give -2.
+        assertThat(event.get("details").get("diff.REALIZED").asText()).isEqualTo("-2");
         assertThat(event.toString()).doesNotContain(seeded.person().wallet().address());
     }
 
