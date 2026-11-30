@@ -460,9 +460,12 @@ module "services" {
     # 261121-paper-real-unico U1 (infrastructure-specification.md "Configuração nova"): tuning values of the P&L by mode
     # and of the REAL eligibility, no secret and not REAL flags, equal to the defaults of application.yml (a newer image
     # without them, or an older image with them, behaves the same). Read by @ConfigurationProperties (relaxed binding).
-    MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT     = "800ms"
+    MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT     = "1200ms"
     MEMETRADE_BOTS_REALELIGIBILITYTIMEOUT = "500ms"
     MEMETRADE_PNL_BYMODE_REALMAXORDERS    = "50000"
+    # 261121-paper-real-unico U2 (after the load of be19e3b, founder decision): G1 with short pauses, as in
+    # docker-compose.yml; the heap stays the -Xmx512m of the image.
+    JAVA_TOOL_OPTIONS = "-Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC -XX:MaxGCPauseMillis=100"
     # 261121-paper-real-unico U4 (F4): the notice of /bots (C7); never in app_environment, which would turn both
     # containers at once.
     MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_api)

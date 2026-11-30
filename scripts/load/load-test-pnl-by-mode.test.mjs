@@ -21,6 +21,7 @@ import {
   requestOf,
   series,
   snapshot,
+  jvmReading,
   targetsOf,
   u2Failures,
   u3Failures,
@@ -113,6 +114,15 @@ test('the counters and the p95 are read from the Prometheus text', () => {
     'pnl_real_pass_reuse_total{outcome="JOINED",} 7.0',
     'pnl_real_pass_reuse_total{outcome="LATE",} 2.0',
     'pnl_real_pass_cache_events 812345.0',
+    'jvm_gc_pause_seconds_count{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation",} 30.0',
+    'jvm_gc_pause_seconds_sum{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation",} 1.5',
+    'jvm_gc_pause_seconds_count{action="end of major GC",cause="G1 Compaction Pause",gc="G1 Old Generation",} 2.0',
+    'jvm_gc_pause_seconds_sum{action="end of major GC",cause="G1 Compaction Pause",gc="G1 Old Generation",} 0.5',
+    'jvm_gc_pause_seconds_max{action="end of minor GC",cause="G1 Evacuation Pause",gc="G1 Young Generation",} 0.12',
+    'jvm_gc_pause_seconds_max{action="end of major GC",cause="G1 Compaction Pause",gc="G1 Old Generation",} 0.31',
+    'jvm_memory_used_bytes{area="heap",id="G1 Eden Space",} 104857600.0',
+    'jvm_memory_used_bytes{area="heap",id="G1 Old Gen",} 209715200.0',
+    'jvm_memory_used_bytes{area="nonheap",id="Metaspace",} 99999999.0',
     'pnl_real_attribution_read_seconds_bucket{outcome="OK",path="PNL",le="0.1",} 90.0',
     'pnl_real_attribution_read_seconds_bucket{outcome="OK",path="PNL",le="0.25",} 99.0',
     'pnl_real_attribution_read_seconds_bucket{outcome="OK",path="PNL",le="+Inf",} 100.0',
@@ -127,7 +137,12 @@ test('the counters and the p95 are read from the Prometheus text', () => {
     // Loop-back 2: what the reads did with the pass kept of the person (only recorded, no gate).
     passReuse: { HIT: 40, MISS: 0, STALE: 0, EXPIRED: 0, EVICTED: 0, JOINED: 7, LATE: 2, REFRESH: 0 },
     passCacheEvents: 812345,
+    // After the load of be19e3b: the pauses of the collector (only recorded).
+    gcPauses: 32,
+    gcPauseSeconds: 2,
   });
+  assert.deepEqual(jvmReading(metrics), { gcPauseMaxSeconds: 0.31, heapUsedMb: 300 });
+  assert.deepEqual(jvmReading(''), { gcPauseMaxSeconds: 0, heapUsedMb: 0 });
   assert.equal(histogramP95(metrics, 'pnl_real_attribution_read_seconds', { path: 'PNL' }), 0.25);
   assert.equal(histogramP95('', 'pnl_real_attribution_read_seconds', { path: 'PNL' }), null);
 });

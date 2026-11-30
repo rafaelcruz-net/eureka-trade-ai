@@ -31,6 +31,7 @@ import { dataRequestsMarkdown, runDataRequests, walletFromSmokeFile } from './da
 import { REAL_DEFAULTS, realMarkdown, runReal } from './real.mjs';
 import {
   histogramP95,
+  jvmReading,
   pnlByModeFailures,
   pnlByModeGroups,
   pnlByModeTraffic,
@@ -226,6 +227,23 @@ async function watchMemory(deadline, report) {
       }
     }
     await new Promise((resolve) => setTimeout(resolve, 15_000));
+  }
+}
+
+/**
+ * After the load of be19e3b (founder decision): every 5 s, the longest pause of the collector of the api (its max over
+ * the last minutes) and the heap in use, both kept at their largest; only recorded.
+ */
+async function watchJvm(deadline, report) {
+  while (Date.now() < deadline) {
+    try {
+      const reading = jvmReading(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
+      report.gcPauseMaxSeconds = Math.max(report.gcPauseMaxSeconds, reading.gcPauseMaxSeconds);
+      report.maxHeapMb = Math.max(report.maxHeapMb, reading.heapUsedMb);
+    } catch (failure) {
+      console.error(`jvm reading: ${failure.name}`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 5_000));
   }
 }
 
@@ -1825,6 +1843,7 @@ Gerado por \`scripts/load-test.sh\` (\`LOAD_SCENARIO=pnl-by-mode\`), 261121-pape
 - Plano da leitura REAL principal: índice ${report.plan.usesIndex ? 'usado' : 'não usado'}, Seq Scan no ledger ${report.plan.seqScan ? 'sim' : 'não'}
 - Maior espera do pool: ${report.longestPendingSeconds} s; memória máxima (MB): ${JSON.stringify(report.maxMemoryMb)}
 - Reuso da passada REAL (loop-back 2, só registrado): ${JSON.stringify(report.passReuse ?? {})}; eventos guardados no fim: ${report.passCacheEvents ?? 'sem dado'}
+- GC da api (só registrado, depois do be19e3b): ${report.gc?.pauses ?? 'sem dado'} pausas somando ${report.gc?.pauseSeconds ?? 'sem dado'} s; maior pausa ${report.gc?.maxPauseSeconds ?? 'sem dado'} s; maior heap em uso ${report.gc ? Math.round(report.gc.maxHeapMb) : 'sem dado'} MB
 `;
 }
 
@@ -1867,8 +1886,9 @@ async function runPnlByModeScenario() {
   const deadline = Date.now() + (warmupS + DURATION_S) * 1_000;
   const pool = { maxPending: 0, longestPendingSeconds: 0, poolReadErrors: 0 };
   const memory = { maxMemoryMb: {} };
+  const jvm = { gcPauseMaxSeconds: 0, maxHeapMb: 0 };
   const traffic = pnlByModeTraffic({ people, warmupS, durationS: DURATION_S, io });
-  const watchers = Promise.all([watchPool(deadline, pool), watchMemory(deadline, memory)]);
+  const watchers = Promise.all([watchPool(deadline, pool), watchMemory(deadline, memory), watchJvm(deadline, jvm)]);
   await new Promise((resolve) => setTimeout(resolve, warmupS * 1_000));
   const before = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
   const counts = await traffic;
@@ -1906,6 +1926,12 @@ async function runPnlByModeScenario() {
       Object.keys(after.passReuse).map((outcome) => [outcome, after.passReuse[outcome] - before.passReuse[outcome]]),
     ),
     passCacheEvents: after.passCacheEvents,
+    gc: {
+      pauses: after.gcPauses - before.gcPauses,
+      pauseSeconds: Number((after.gcPauseSeconds - before.gcPauseSeconds).toFixed(3)),
+      maxPauseSeconds: jvm.gcPauseMaxSeconds,
+      maxHeapMb: jvm.maxHeapMb,
+    },
     plan: { usesIndex: plan.usesIndex, seqScan: plan.seqScan, passed: plan.passed },
     longestPendingSeconds: pool.longestPendingSeconds,
     maxMemoryMb: memory.maxMemoryMb,

@@ -146,15 +146,19 @@ class ModePnlFailureIT extends AbstractPaperRealIT {
         assertThat(unavailableBlocks("REAL")).isEqualTo(before + 1);
     }
 
+    /**
+     * The block-timeout went from 800 ms to 1.2 s after the load of be19e3b (founder decision): the answer of a block past
+     * its deadline stays below 1.5 s; the p95 of NFR1.1 stays at most 1 s.
+     */
     @Test
-    void aBlockPastItsDeadlineIsUnavailableAndTheAnswerStaysBelowOneSecond() throws Exception {
+    void aBlockPastItsDeadlineIsUnavailableAndTheAnswerStaysBelowOneAndAHalfSeconds() throws Exception {
         Person person = signIn(false, false);
         faultyReal.fault.set(Fault.SLEEP);
         long started = System.nanoTime();
 
         JsonNode answer = ok(person, ROUTE);
 
-        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_000));
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofMillis(1_500));
         assertThat(answer.get("real").get("status").asText()).isEqualTo("UNAVAILABLE");
         assertThat(answer.get("paper").get("status").asText()).isEqualTo("AVAILABLE");
     }

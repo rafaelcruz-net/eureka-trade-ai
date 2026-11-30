@@ -91,6 +91,28 @@ export function snapshot(metrics) {
     ),
     // After the load of 0a3e933: the marks and lines kept over every person, at the moment of the snapshot.
     passCacheEvents: series(metrics, 'pnl_real_pass_cache_events'),
+    // After the load of be19e3b (founder decision): the pauses of the garbage collector, only recorded.
+    gcPauses: series(metrics, 'jvm_gc_pause_seconds_count'),
+    gcPauseSeconds: series(metrics, 'jvm_gc_pause_seconds_sum'),
+  };
+}
+
+/** The largest value among the series of {@code name} with {@code labels}, or 0 when there is none. */
+export function seriesMax(metrics, name, labels = {}) {
+  let largest = 0;
+  for (const line of String(metrics ?? '').split('\n')) {
+    if (!line.startsWith(`${name}{`) && !line.startsWith(`${name} `)) continue;
+    const value = series(line, name, labels);
+    if (value > largest) largest = value;
+  }
+  return largest;
+}
+
+/** After the load of be19e3b: the longest pause of the collector and the heap in use at one reading (MB). */
+export function jvmReading(metrics) {
+  return {
+    gcPauseMaxSeconds: seriesMax(metrics, 'jvm_gc_pause_seconds_max'),
+    heapUsedMb: series(metrics, 'jvm_memory_used_bytes', { area: 'heap' }) / (1024 * 1024),
   };
 }
 

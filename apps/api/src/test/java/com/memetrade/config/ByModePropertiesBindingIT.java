@@ -34,7 +34,7 @@ class ByModePropertiesBindingIT {
         runner(Map.of()).run(context -> {
             assertThat(context).hasNotFailed();
             PnlByModeProperties byMode = context.getBean(PnlByModeProperties.class);
-            assertThat(byMode.blockTimeout()).isEqualTo(Duration.ofMillis(800));
+            assertThat(byMode.blockTimeout()).isEqualTo(Duration.ofMillis(1200));
             assertThat(byMode.realMaxOrders()).isEqualTo(50_000);
             assertThat(byMode.poolSize()).isEqualTo(8);
             assertThat(byMode.queueCapacity()).isEqualTo(16);
@@ -61,7 +61,7 @@ class ByModePropertiesBindingIT {
 
     @Test
     void aBlockTimeoutOutOfItsRangeStopsTheStartNamingTheProperty() {
-        runner(Map.of("MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT", "950ms")).run(context -> assertThat(context)
+        runner(Map.of("MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT", "1250ms")).run(context -> assertThat(context)
                 .hasFailed()
                 .getFailure()
                 .rootCause()

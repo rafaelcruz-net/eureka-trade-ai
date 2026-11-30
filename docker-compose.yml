@@ -109,6 +109,10 @@ services:
         BUILD_SHA: ${BUILD_SHA:-}
     image: memetrade-api:${IMAGE_TAG:-local}
     environment:
+      # 261121-paper-real-unico U2 (after the load of be19e3b, founder decision): the image's -Xmx512m with the G1
+      # collector and short pauses instead of the serial one the JVM picks in a 1 GB container; the passes kept hold
+      # about 1 million events and a pause of the whole JVM held every read (infra/terraform/main.tf has the same).
+      JAVA_TOOL_OPTIONS: -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC -XX:MaxGCPauseMillis=100
       DB_HOST: postgres
       DB_PORT: '5432'
       DB_NAME: ${POSTGRES_DB:-memetrade}

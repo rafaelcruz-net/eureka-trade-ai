@@ -12,7 +12,8 @@ import org.springframework.validation.annotation.Validated;
  * which only works because the keys are read here and never with {@code @Value}. A value out of its domain stops the
  * process with a message naming the property.
  *
- * @param blockTimeout the time limit of each block, counted from the submission to the pool (100 ms to 900 ms)
+ * @param blockTimeout the time limit of each block, counted from the submission to the pool (100 ms to 1.2 s; 1.2 s
+ *     and its ceiling after the load of be19e3b, founder decision)
  * @param poolSize the threads of the pool {@code pnl-mode-block} (1 to 16)
  * @param queueCapacity the queue of that pool; full, the block is UNAVAILABLE at once (0 to 64)
  * @param realMaxOrders the most settled REAL orders the U1 block reads for one person (15,000 to 200,000)
@@ -22,13 +23,13 @@ import org.springframework.validation.annotation.Validated;
 public record PnlByModeProperties(
         Duration blockTimeout, Integer poolSize, Integer queueCapacity, Integer realMaxOrders) {
 
-    public static final Duration DEFAULT_BLOCK_TIMEOUT = Duration.ofMillis(800);
+    public static final Duration DEFAULT_BLOCK_TIMEOUT = Duration.ofMillis(1200);
     public static final int DEFAULT_POOL_SIZE = 8;
     public static final int DEFAULT_QUEUE_CAPACITY = 16;
     public static final int DEFAULT_REAL_MAX_ORDERS = 50_000;
 
     static final Duration MIN_BLOCK_TIMEOUT = Duration.ofMillis(100);
-    static final Duration MAX_BLOCK_TIMEOUT = Duration.ofMillis(900);
+    static final Duration MAX_BLOCK_TIMEOUT = Duration.ofMillis(1200);
 
     public PnlByModeProperties {
         blockTimeout = blockTimeout == null ? DEFAULT_BLOCK_TIMEOUT : blockTimeout;

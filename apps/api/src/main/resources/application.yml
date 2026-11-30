@@ -273,11 +273,11 @@ memetrade:
     real-eligibility-timeout: 500ms
   pnl:
     # 261121-paper-real-unico U1 (NFR1.9, NFR1.10, NFR4.4): GET /api/v1/pnl/by-mode. Each block has its own deadline
-    # (100 ms to 900 ms) in a bounded pool; a full queue gives UNAVAILABLE at once; the U1 REAL block reads at most
-    # real-max-orders settled orders of a person. The api task may set block-timeout and real-max-orders through
+    # (100 ms to 1.2 s; 1.2 s after the load of be19e3b, founder decision) in a bounded pool; a full queue gives
+    # UNAVAILABLE at once; the U1 REAL block reads at most real-max-orders settled orders of a person. The api task may set block-timeout and real-max-orders through
     # MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT and MEMETRADE_PNL_BYMODE_REALMAXORDERS, with these same values.
     by-mode:
-      block-timeout: 800ms
+      block-timeout: 1200ms
       pool-size: 8
       queue-capacity: 16
       real-max-orders: 50000
