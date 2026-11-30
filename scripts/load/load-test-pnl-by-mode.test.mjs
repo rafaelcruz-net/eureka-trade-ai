@@ -111,6 +111,8 @@ test('the counters and the p95 are read from the Prometheus text', () => {
     'pnl_real_reconciliation_mismatches_total{check="REALIZED",} 1.0',
     'pnl_real_pass_reuse_total{outcome="HIT",} 40.0',
     'pnl_real_pass_reuse_total{outcome="JOINED",} 7.0',
+    'pnl_real_pass_reuse_total{outcome="LATE",} 2.0',
+    'pnl_real_pass_cache_events 812345.0',
     'pnl_real_attribution_read_seconds_bucket{outcome="OK",path="PNL",le="0.1",} 90.0',
     'pnl_real_attribution_read_seconds_bucket{outcome="OK",path="PNL",le="0.25",} 99.0',
     'pnl_real_attribution_read_seconds_bucket{outcome="OK",path="PNL",le="+Inf",} 100.0',
@@ -123,7 +125,8 @@ test('the counters and the p95 are read from the Prometheus text', () => {
     compareUnavailable: { TIMEOUT: 3, REJECTED: 0, ERROR: 0, RECONCILIATION_MISMATCH: 0, TOO_MANY_ORDERS: 0 },
     mismatches: 3,
     // Loop-back 2: what the reads did with the pass kept of the person (only recorded, no gate).
-    passReuse: { HIT: 40, MISS: 0, STALE: 0, EXPIRED: 0, EVICTED: 0, JOINED: 7 },
+    passReuse: { HIT: 40, MISS: 0, STALE: 0, EXPIRED: 0, EVICTED: 0, JOINED: 7, LATE: 2 },
+    passCacheEvents: 812345,
   });
   assert.equal(histogramP95(metrics, 'pnl_real_attribution_read_seconds', { path: 'PNL' }), 0.25);
   assert.equal(histogramP95('', 'pnl_real_attribution_read_seconds', { path: 'PNL' }), null);

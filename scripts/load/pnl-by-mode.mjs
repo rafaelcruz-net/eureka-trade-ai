@@ -32,7 +32,7 @@ export const PNL_LIMITS = {
 export const CAUSES = ['TIMEOUT', 'REJECTED', 'ERROR', 'RECONCILIATION_MISMATCH', 'TOO_MANY_ORDERS'];
 
 /** Loop-back 2: the outcomes of pnl_real_pass_reuse_total. */
-export const REUSES = ['HIT', 'MISS', 'STALE', 'EXPIRED', 'EVICTED', 'JOINED'];
+export const REUSES = ['HIT', 'MISS', 'STALE', 'EXPIRED', 'EVICTED', 'JOINED', 'LATE'];
 
 /** The 9 labelled reads of one cycle, in order. */
 export const CYCLE = [
@@ -89,6 +89,8 @@ export function snapshot(metrics) {
     passReuse: Object.fromEntries(
       REUSES.map((outcome) => [outcome, series(metrics, 'pnl_real_pass_reuse_total', { outcome })]),
     ),
+    // After the load of 0a3e933: the marks and lines kept over every person, at the moment of the snapshot.
+    passCacheEvents: series(metrics, 'pnl_real_pass_cache_events'),
   };
 }
 

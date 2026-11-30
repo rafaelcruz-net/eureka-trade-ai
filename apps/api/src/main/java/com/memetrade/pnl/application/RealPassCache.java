@@ -25,7 +25,8 @@ import java.util.concurrent.TimeoutException;
  * above {@code max-events} is not kept. A {@code LinkedHashMap} in access order under this object's lock: no library,
  * and a reader never sees a pass half kept.
  *
- * <p>Each outcome is counted in {@code pnl.real.pass.reuse} (HIT, MISS, STALE, EXPIRED, EVICTED) and the events kept
+ * <p>Each outcome is counted in {@code pnl.real.pass.reuse} (HIT, MISS, STALE, EXPIRED, EVICTED, JOINED, LATE) and the
+ * events kept
  * are the gauge {@code pnl.real.pass.cache.events}.
  */
 final class RealPassCache<T> {
@@ -102,17 +103,21 @@ final class RealPassCache<T> {
      */
     synchronized Flight<T> flight(UUID tenantId, UUID userId, Object version) {
         if (version == null) {
-            return new Flight<>(true, new CompletableFuture<>(), () -> {});
+            return new Flight<>(true, new CompletableFuture<>(), () -> {}, this::late);
         }
         FlightKey key = new FlightKey(new Key(tenantId, userId), version);
         CompletableFuture<Optional<T>> flying = flights.get(key);
         if (flying != null) {
             metrics.passReuse(PnlRealMetrics.Reuse.JOINED);
-            return new Flight<>(false, flying, () -> {});
+            return new Flight<>(false, flying, () -> {}, this::late);
         }
         CompletableFuture<Optional<T>> made = new CompletableFuture<>();
         flights.put(key, made);
-        return new Flight<>(true, made, () -> land(key, made));
+        return new Flight<>(true, made, () -> land(key, made), this::late);
+    }
+
+    private void late() {
+        metrics.passReuse(PnlRealMetrics.Reuse.LATE);
     }
 
     private synchronized void land(FlightKey key, CompletableFuture<Optional<T>> made) {
@@ -122,19 +127,22 @@ final class RealPassCache<T> {
     private record FlightKey(Key person, Object version) {}
 
     /**
-     * The pass being made for one person and version. The leader ends it with {@link #land} (the pass, or empty for a
-     * pass that stopped on a bot outside the person's) or {@link #crash} (a failure: the others make their own pass).
+     * The pass being made for one person and version. It ends with {@link #land} (the pass, or empty for a pass that
+     * stopped on a bot outside the person's), {@link #fail} (the failure of the pass, which every read waiting gets) or
+     * {@link #crash} (no pass for this version: each read makes its own).
      */
     static final class Flight<T> {
 
         private final boolean leader;
         private final CompletableFuture<Optional<T>> made;
         private final Runnable over;
+        private final Runnable late;
 
-        private Flight(boolean leader, CompletableFuture<Optional<T>> made, Runnable over) {
+        private Flight(boolean leader, CompletableFuture<Optional<T>> made, Runnable over, Runnable late) {
             this.leader = leader;
             this.made = made;
             this.over = over;
+            this.late = late;
         }
 
         boolean leader() {
@@ -148,26 +156,46 @@ final class RealPassCache<T> {
 
         void crash() {
             over.run();
-            made.completeExceptionally(new IllegalStateException("the pass of the leader failed"));
+            made.completeExceptionally(new MakeYourOwn());
+        }
+
+        /** After the load of 0a3e933: the pass failed; every read waiting for it fails with {@code failure}. */
+        void fail(RuntimeException failure) {
+            over.run();
+            made.completeExceptionally(Objects.requireNonNull(failure, "failure"));
         }
 
         /**
          * Waits for the pass of the leader at most {@code wait}.
          *
-         * @return the pass of the leader, or empty when it failed (make your own)
-         * @throws ReadDeadlineExceeded when the wait passes {@code wait}
+         * @return the pass, or empty when there is none for this version (make your own)
+         * @throws ReadDeadlineExceeded when the wait passes {@code wait} (counted LATE; the pass goes on)
+         * @throws RuntimeException the failure of the pass, when it failed
          */
         Optional<Optional<T>> await(Duration wait) {
             try {
                 return Optional.of(made.get(Math.max(0, wait.toNanos()), TimeUnit.NANOSECONDS));
-            } catch (TimeoutException late) {
+            } catch (TimeoutException waited) {
+                late.run();
                 throw new ReadDeadlineExceeded(wait);
             } catch (ExecutionException failed) {
+                if (failed.getCause() instanceof RuntimeException failure && !(failure instanceof MakeYourOwn)) {
+                    throw failure;
+                }
                 return Optional.empty();
             } catch (InterruptedException interrupted) {
                 Thread.currentThread().interrupt();
                 throw new ReadDeadlineExceeded(wait);
             }
+        }
+    }
+
+    /** The end of a flight without a pass for its version: each read makes its own. */
+    private static final class MakeYourOwn extends RuntimeException {
+        private static final long serialVersionUID = 1L;
+
+        MakeYourOwn() {
+            super("no pass for this version", null, false, false);
         }
     }
 

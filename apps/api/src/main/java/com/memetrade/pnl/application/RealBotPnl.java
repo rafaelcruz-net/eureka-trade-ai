@@ -49,6 +49,12 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.RejectedExecutionException;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.springframework.beans.factory.DisposableBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -81,7 +87,7 @@ import org.springframework.transaction.support.TransactionTemplate;
  */
 @Service
 @ProcessRole(ProcessRole.Kind.API)
-public class RealBotPnl implements RealBotPnlQuery {
+public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
 
     /** BR6.5: only these rows enter the P&L; the inheritance of the slot is computed over every row before the filter. */
     static final Set<RealEntryKind> TRADING = EnumSet.of(
@@ -102,6 +108,18 @@ public class RealBotPnl implements RealBotPnlQuery {
     private final int maxOrders;
     private final ReconciliationAuditGate gate;
     private final RealPassCache<PersonPass> passes;
+    private final TransactionTemplate build;
+    private final ThreadPoolExecutor builders;
+
+    /**
+     * After the load of 0a3e933 (founder decision): the passes are made by {@code BUILDERS} threads of their own, at most
+     * {@code BUILD_QUEUE} waiting, each in its own read transaction under {@code BUILD_TIMEOUT}; never the deadline of
+     * a read, so a pass late for its read is still kept for the next one.
+     */
+    static final int BUILDERS = 2;
+
+    static final int BUILD_QUEUE = 32;
+    static final Duration BUILD_TIMEOUT = Duration.ofSeconds(10);
 
     public RealBotPnl(
             RealLedger ledger,
@@ -135,6 +153,17 @@ public class RealBotPnl implements RealBotPnlQuery {
         this.maxOrders = byMode.realMaxOrders();
         this.gate = gate;
         this.passes = new RealPassCache<>(properties.passCache(), clock, metrics);
+        this.build = new TransactionTemplate(transactions);
+        this.build.setReadOnly(true);
+        this.build.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.build.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        AtomicInteger named = new AtomicInteger();
+        this.builders = new ThreadPoolExecutor(
+                BUILDERS, BUILDERS, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(BUILD_QUEUE), task -> {
+                    Thread thread = new Thread(task, "pnl-real-pass-" + named.incrementAndGet());
+                    thread.setDaemon(true);
+                    return thread;
+                });
         if (properties.attribution().pnlTimeout().compareTo(blockTimeout) >= 0) {
             throw new IllegalArgumentException(
                     "memetrade.pnl.real.attribution.pnl-timeout must be below memetrade.pnl.by-mode.block-timeout");
@@ -251,16 +280,11 @@ public class RealBotPnl implements RealBotPnlQuery {
         return pass(tenantId, userId, PnlWindow.all());
     }
 
-    /**
-     * The outcome of the read transaction: the result, its deadline for the audit of a mismatch, and the pass of the
-     * person made by this read with the version it read (null when the read reused one, or made none).
-     */
-    private record Pass(RealPnlResult result, ReadDeadline block, Object version, PersonPass made) {
+    /** The outcome of the read transaction: the result and its deadline for the audit of a mismatch. */
+    private record Pass(RealPnlResult result, ReadDeadline block) {}
 
-        Pass(RealPnlResult result, ReadDeadline block) {
-            this(result, block, null, null);
-        }
-    }
+    /** A pass made by a builder, with the version of the data of its own snapshot (null when unknown). */
+    private record Built(DataVersion version, Optional<PersonPass> pass) {}
 
     /**
      * Loop-back 2 (decision F8): the pass of the person without a window, closed, with the lines of its bots (C5) and
@@ -330,10 +354,6 @@ public class RealBotPnl implements RealBotPnlQuery {
             }
             throw mismatch;
         }
-        if (pass.made() != null) {
-            passes.keep(
-                    tenantId, userId, pass.version(), pass.made(), pass.made().events());
-        }
         return pass.result();
     }
 
@@ -371,32 +391,24 @@ public class RealBotPnl implements RealBotPnlQuery {
 
         Optional<PersonPass> reused = passes.reuse(tenantId, userId, version);
         PersonPass person;
-        boolean made = false;
         if (reused.isPresent()) {
             person = reused.get();
         } else {
-            // One pass per person and version at a time: a read that arrives while it is being made waits for it, at
-            // most what is left of its own deadline; when the read making it fails, it makes its own.
-            RealPassCache.Flight<PersonPass> flight = passes.flight(tenantId, userId, version);
-            Optional<Optional<PersonPass>> joined =
-                    flight.leader() ? Optional.empty() : flight.await(block.remaining());
-            Optional<PersonPass> pass;
-            if (joined.isPresent()) {
-                pass = joined.get();
-            } else {
-                try {
-                    pass = read(tenantId, userId, realBots, walletIds, attribution, block, started);
-                } catch (RuntimeException failure) {
-                    if (flight.leader()) {
-                        flight.crash();
-                    }
-                    throw failure;
+            // One pass per person and version at a time, made by a builder (after the load of 0a3e933): the reads of
+            // the
+            // person wait for it at most what is left of their own deadline (then TIMEOUT, counted LATE, while the pass
+            // goes on and is kept for the next read) and get its failure when it fails. An unknown version, no builder
+            // free or a pass of another version: the read makes its own, as before, and keeps nothing.
+            Optional<Optional<PersonPass>> built = Optional.empty();
+            if (version != null) {
+                RealPassCache.Flight<PersonPass> flight = passes.flight(tenantId, userId, version);
+                if (!flight.leader() || build(tenantId, userId, version, flight)) {
+                    built = flight.await(block.remaining());
                 }
-                if (flight.leader()) {
-                    flight.land(pass);
-                }
-                made = true;
             }
+            Optional<PersonPass> pass = built.isPresent()
+                    ? built.get()
+                    : read(tenantId, userId, realBots, walletIds, attribution, block, started);
             if (pass.isEmpty()) {
                 return unknownBot(window, block);
             }
@@ -416,17 +428,74 @@ public class RealBotPnl implements RealBotPnlQuery {
         if (sides != null) {
             sides.putAll(person.sides());
         }
-        if (!made
-                || result.reconciliation().status() != ReconciliationResult.Status.MATCH
-                || (window instanceof PnlWindow.Range
-                        && person.engine()
-                                        .finish(PnlWindow.all(), quotes, now)
-                                        .reconciliation()
-                                        .status()
-                                != ReconciliationResult.Status.MATCH)) {
-            return new Pass(result, block);
+        return new Pass(result, block);
+    }
+
+    /**
+     * Hands the pass of the person to a builder; false (and the flight ended without a pass) when none is free. The
+     * builder keeps it when it reconciles, then ends the flight: the pass for the version the reads asked, nothing for
+     * another version (they make their own), or the failure of the pass.
+     */
+    private boolean build(UUID tenantId, UUID userId, DataVersion wanted, RealPassCache.Flight<PersonPass> flight) {
+        try {
+            builders.execute(() -> {
+                try {
+                    Built built = build.execute(status -> {
+                        Built made = made(tenantId, userId);
+                        // A bot outside the person's found inside a @Transactional read of another module marked the
+                        // transaction rollback-only: it only read, so it ends with an explicit rollback (as in pass).
+                        if (made.pass().isEmpty()) {
+                            status.setRollbackOnly();
+                        }
+                        return made;
+                    });
+                    built.pass()
+                            .filter(this::reconciled)
+                            .ifPresent(pass -> passes.keep(tenantId, userId, built.version(), pass, pass.events()));
+                    if (wanted.equals(built.version())) {
+                        flight.land(built.pass());
+                    } else {
+                        flight.crash();
+                    }
+                } catch (RuntimeException failure) {
+                    flight.fail(failure);
+                }
+            });
+            return true;
+        } catch (RejectedExecutionException full) {
+            flight.crash();
+            return false;
         }
-        return new Pass(result, block, version, person);
+    }
+
+    /** The pass of a builder: steps 1 to 7 of F1 in its own snapshot, under {@code BUILD_TIMEOUT}. */
+    private Built made(UUID tenantId, UUID userId) {
+        jdbc.execute("set local work_mem = '" + properties.read().workMemSetting() + "'");
+        ReadDeadline deadline = ReadDeadline.after(clock, BUILD_TIMEOUT);
+        deadline.applyStatementTimeout(jdbc::execute);
+        long started = System.nanoTime();
+        List<BotEntry> realBots = List.copyOf(directory.botsOf(tenantId, userId, PnlMarket.REAL));
+        List<UUID> walletIds = List.copyOf(wallets.botWalletIds(tenantId, userId));
+        DataVersion version =
+                realBots.isEmpty() && walletIds.isEmpty() ? null : version(tenantId, userId, realBots, walletIds);
+        if (version == null) {
+            return new Built(null, Optional.empty());
+        }
+        return new Built(version, read(tenantId, userId, realBots, walletIds, deadline, deadline, started));
+    }
+
+    /** Only a pass whose reconciliation since the beginning is MATCH is kept (a mismatch is never reused). */
+    private boolean reconciled(PersonPass pass) {
+        return pass.engine()
+                        .finish(PnlWindow.all(), Map.of(), clock.instant())
+                        .reconciliation()
+                        .status()
+                == ReconciliationResult.Status.MATCH;
+    }
+
+    @Override
+    public void destroy() {
+        builders.shutdownNow();
     }
 
     /**

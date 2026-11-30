@@ -376,6 +376,53 @@ class RealPassReuseTest {
         }
     }
 
+    /**
+     * After the load of 0a3e933 (WRITTEN BEFORE THE CODE): the pass is made off the read, under its own deadline. A read
+     * whose deadline passes while the pass is being made is TIMEOUT (counted LATE), never a number; the pass goes on, is
+     * kept, and the next read reuses it instead of starting the whole pass again.
+     */
+    @Test
+    void aPassLateForItsReadIsStillKeptForTheNextRead() throws Exception {
+        RealBotPnl query = query(32);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        doAnswer(call -> {
+                    assertThat(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                            .isTrue();
+                    Consumer<NetworkOrderedEntry> consumer = call.getArgument(4);
+                    Set<RealEntryKind> kinds = call.getArgument(2);
+                    scenario.entriesInNetworkOrder().stream()
+                            .filter(entry -> kinds.contains(entry.kind()))
+                            .forEach(consumer);
+                    return null;
+                })
+                .when(ledger)
+                .streamInNetworkOrder(eq(TENANT), anyCollection(), anySet(), any(ReadDeadline.class), any());
+
+        assertThatThrownBy(() -> query.modePnl(TENANT, USER, PnlWindow.all()))
+                .isInstanceOf(RealPnlUnavailable.class)
+                .extracting(failure -> ((RealPnlUnavailable) failure).causeLabel())
+                .isEqualTo(RealPnlUnavailable.TIMEOUT);
+        assertThat(reused("LATE")).isEqualTo(1);
+        release.countDown();
+        long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (registry.get(PnlRealMetrics.PASS_CACHE_EVENTS).gauge().value() == 0 && System.nanoTime() < until) {
+            Thread.onSpinWait();
+        }
+
+        RealModePnl next = query.modePnl(TENANT, USER, PnlWindow.all());
+
+        passes(1);
+        assertThat(reused("HIT")).isEqualTo(1);
+        assertThat(next).isEqualTo(query(0).modePnl(TENANT, USER, PnlWindow.all()));
+    }
+
+    private double reused(String outcome) {
+        return registry.get(PnlRealMetrics.PASS_REUSE)
+                .tag("outcome", outcome)
+                .counter()
+                .count();
+    }
+
     @Test
     void maxPeopleZeroMakesAPassAtEveryRead() {
         RealBotPnl query = query(0);

@@ -195,6 +195,26 @@ class RealPassCacheTest {
         assertThat(cache.flight(TENANT, ANA, "v1").leader()).isTrue();
     }
 
+    /**
+     * After the load of 0a3e933 (WRITTEN BEFORE THE CODE): the pass is made off the reads; when it fails, every read
+     * waiting for it gets that same failure (a TIMEOUT stays a TIMEOUT), and the next read flies again.
+     */
+    @Test
+    void whenThePassFailsTheReadsWaitingGetItsFailure() {
+        RealPassCache<String> cache = cache(null, null, null);
+        RealPassCache.Flight<String> first = cache.flight(TENANT, ANA, "v1");
+        RealPassCache.Flight<String> second = cache.flight(TENANT, ANA, "v1");
+        RuntimeException failure = new com.memetrade.shared.jdbc.ReadDeadlineExceeded(Duration.ofSeconds(10));
+
+        first.fail(failure);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> first.await(Duration.ofSeconds(1)))
+                .isSameAs(failure);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> second.await(Duration.ofSeconds(1)))
+                .isSameAs(failure);
+        assertThat(cache.flight(TENANT, ANA, "v1").leader()).isTrue();
+    }
+
     @Test
     void aReadWaitsAtMostWhatIsLeftOfItsDeadline() {
         RealPassCache<String> cache = cache(null, null, null);

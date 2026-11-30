@@ -51,7 +51,9 @@ public class PnlRealMetrics {
         STALE,
         EXPIRED,
         EVICTED,
-        JOINED
+        JOINED,
+        /** After the load of 0a3e933: the deadline of the read passed while it waited for the pass, which goes on. */
+        LATE
     }
 
     public static final String PASS_REUSE = "pnl.real.pass.reuse";
