@@ -81,7 +81,7 @@ public record PnlRealProperties(Attribution attribution, Read read, PassCache pa
      *
      * @param maxPeople the people kept at most, the least recently used leaving first: 0 to 64, 32 by default; 0 keeps
      *     nothing (every read makes its own pass, as before the loop-back)
-     * @param maxEvents the marks and the lines kept at most over every person: 10.000 to 5.000.000, 1.000.000 by
+     * @param maxEvents the marks and the lines kept at most over every person: 10.000 to 5.000.000, 2.000.000 by
      *     default; a pass alone above it is not kept
      * @param ttl how long a kept pass is reused at most, whatever its version: 1 s to 300 s, 300 s by default
      *     (the version of the data is checked at every read; the validity only bounds how long a pass stays)
@@ -89,7 +89,7 @@ public record PnlRealProperties(Attribution attribution, Read read, PassCache pa
     public record PassCache(Integer maxPeople, Long maxEvents, Duration ttl) {
 
         public static final int DEFAULT_MAX_PEOPLE = 32;
-        public static final long DEFAULT_MAX_EVENTS = 1_000_000L;
+        public static final long DEFAULT_MAX_EVENTS = 2_000_000L;
         public static final Duration DEFAULT_TTL = Duration.ofSeconds(300);
 
         public PassCache {

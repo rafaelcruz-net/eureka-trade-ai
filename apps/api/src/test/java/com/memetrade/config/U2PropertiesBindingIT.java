@@ -67,7 +67,7 @@ class U2PropertiesBindingIT {
             assertThat(real.read().workMem()).isEqualTo(DataSize.ofMegabytes(12));
             assertThat(real.read().workMemSetting()).isEqualTo("12288kB");
             assertThat(real.passCache().maxPeople()).isEqualTo(32);
-            assertThat(real.passCache().maxEvents()).isEqualTo(1_000_000L);
+            assertThat(real.passCache().maxEvents()).isEqualTo(2_000_000L);
             assertThat(real.passCache().ttl()).isEqualTo(Duration.ofSeconds(300));
         });
     }
