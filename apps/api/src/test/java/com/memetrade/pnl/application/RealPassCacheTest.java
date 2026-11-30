@@ -92,6 +92,33 @@ class RealPassCacheTest {
         assertThat(cache.people()).isZero();
     }
 
+    /**
+     * After the load of c5b3a66 (founder decision; WRITTEN BEFORE THE CODE): with a refresh, a pass past its validity
+     * whose version is still the same is reused (counted REFRESH) and made again off the read, once per validity; a pass
+     * of another version is never reused, valid or not.
+     */
+    @Test
+    void anExpiredPassOfTheSameVersionIsReusedWhileItIsMadeAgain() {
+        RealPassCache<String> cache = cache(null, null, Duration.ofSeconds(1));
+        java.util.concurrent.atomic.AtomicInteger refreshes = new java.util.concurrent.atomic.AtomicInteger();
+        cache.keep(TENANT, ANA, "v1", "pass of Ana", 10);
+        clock.advance(Duration.ofSeconds(1));
+
+        assertThat(cache.reuse(TENANT, ANA, "v1", refreshes::incrementAndGet)).contains("pass of Ana");
+        assertThat(cache.reuse(TENANT, ANA, "v1", refreshes::incrementAndGet)).contains("pass of Ana");
+
+        assertThat(refreshes.get()).as("one refresh per validity").isEqualTo(1);
+        assertThat(reused("REFRESH")).isEqualTo(1);
+        assertThat(reused("HIT")).isEqualTo(1);
+        assertThat(reused("EXPIRED")).isZero();
+
+        clock.advance(Duration.ofSeconds(1));
+        assertThat(cache.reuse(TENANT, ANA, "v2", refreshes::incrementAndGet)).isEmpty();
+        assertThat(reused("STALE")).isEqualTo(1);
+        assertThat(refreshes.get()).isEqualTo(1);
+        assertThat(cache.people()).isZero();
+    }
+
     @Test
     void theLeastRecentlyUsedPersonLeavesFirstAboveMaxPeople() {
         RealPassCache<String> cache = cache(2, null, null);

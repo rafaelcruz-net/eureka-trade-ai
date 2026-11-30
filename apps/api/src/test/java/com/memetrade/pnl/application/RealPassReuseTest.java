@@ -91,6 +91,8 @@ class RealPassReuseTest {
     private List<UUID> walletIds;
     private Optional<RealLedgerVersion> ledgerVersion = Optional.of(LEDGER);
     private Optional<SettledOrdersVersion> ordersVersion = Optional.of(ORDERS);
+    private Clock clock = Clock.fixed(PnlScenario.NOW, ZoneOffset.UTC);
+    private Duration ttl;
 
     private static PnlScenario twoBots() {
         PnlScenario scenario = new PnlScenario().bot(A).bot(B);
@@ -144,9 +146,9 @@ class RealPassReuseTest {
                 prices,
                 jdbc,
                 RealBotPnlTest.transactions(),
-                Clock.fixed(PnlScenario.NOW, ZoneOffset.UTC),
+                clock,
                 new PnlRealMetrics(registry),
-                new PnlRealProperties(null, null, new PnlRealProperties.PassCache(maxPeople, null, null)),
+                new PnlRealProperties(null, null, new PnlRealProperties.PassCache(maxPeople, null, ttl)),
                 PnlByModeProperties.defaults(),
                 gate);
     }
@@ -414,6 +416,45 @@ class RealPassReuseTest {
         passes(1);
         assertThat(reused("HIT")).isEqualTo(1);
         assertThat(next).isEqualTo(query(0).modePnl(TENANT, USER, PnlWindow.all()));
+    }
+
+    /**
+     * After the load of c5b3a66 (founder decision; WRITTEN BEFORE THE CODE): a pass past its validity with the same
+     * version answers the read (counted REFRESH) while a builder makes it again off the read; the next reads reuse the
+     * new one. The attribution of the path PNL times only what the read waits for (here, the check of the version, once
+     * per read); the passes of the builders are timed apart, in {@code pnl.real.pass.build}.
+     */
+    @Test
+    void aPassPastItsValidityAnswersWhileItIsMadeAgainOffTheRead() {
+        com.memetrade.testsupport.MutableClock moving = new com.memetrade.testsupport.MutableClock(PnlScenario.NOW);
+        clock = moving;
+        ttl = Duration.ofSeconds(1);
+        RealBotPnl query = query(32);
+        RealModePnl first = query.modePnl(TENANT, USER, PnlWindow.all());
+        moving.advance(Duration.ofSeconds(2));
+
+        RealModePnl expired = query.modePnl(TENANT, USER, PnlWindow.all());
+
+        assertThat(reused("REFRESH")).isEqualTo(1);
+        long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+        while (registry.get(PnlRealMetrics.PASS_BUILD).timers().stream()
+                                .mapToLong(io.micrometer.core.instrument.Timer::count)
+                                .sum()
+                        < 2
+                && System.nanoTime() < until) {
+            Thread.onSpinWait();
+        }
+        passes(2);
+        assertThat(query.modePnl(TENANT, USER, PnlWindow.all())).isEqualTo(expired);
+        assertThat(reused("HIT")).isEqualTo(1);
+        assertThat(expired.lines()).isEqualTo(first.lines());
+        assertThat(registry.get("pnl.real.attribution.read")
+                        .tag("path", "PNL")
+                        .tag("outcome", "OK")
+                        .timer()
+                        .count())
+                .as("one per read, never the passes of the builders")
+                .isEqualTo(3);
     }
 
     private double reused(String outcome) {

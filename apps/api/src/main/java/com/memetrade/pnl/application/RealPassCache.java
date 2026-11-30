@@ -25,7 +25,8 @@ import java.util.concurrent.TimeoutException;
  * above {@code max-events} is not kept. A {@code LinkedHashMap} in access order under this object's lock: no library,
  * and a reader never sees a pass half kept.
  *
- * <p>Each outcome is counted in {@code pnl.real.pass.reuse} (HIT, MISS, STALE, EXPIRED, EVICTED, JOINED, LATE) and the
+ * <p>Each outcome is counted in {@code pnl.real.pass.reuse} (HIT, MISS, STALE, EXPIRED, EVICTED, JOINED, LATE, REFRESH)
+ * and the
  * events kept
  * are the gauge {@code pnl.real.pass.cache.events}.
  */
@@ -54,13 +55,30 @@ final class RealPassCache<T> {
 
     /** The pass of the person when it was kept with {@code version} less than {@code ttl} ago. */
     synchronized Optional<T> reuse(UUID tenantId, UUID userId, Object version) {
+        return reuse(tenantId, userId, version, null);
+    }
+
+    /**
+     * As {@link #reuse(UUID, UUID, Object)}; with a {@code refresh} (after the load of c5b3a66, founder decision), a pass
+     * past {@code ttl} whose version is still {@code version} is reused (counted REFRESH, valid one more {@code ttl})
+     * and {@code refresh} runs once to make it again off the read.
+     */
+    synchronized Optional<T> reuse(UUID tenantId, UUID userId, Object version, Runnable refresh) {
         Key key = new Key(tenantId, userId);
         Kept<T> found = kept.get(key);
         if (found == null || version == null) {
             metrics.passReuse(PnlRealMetrics.Reuse.MISS);
             return Optional.empty();
         }
-        if (!clock.instant().isBefore(found.keptAt().plus(ttl))) {
+        boolean expired = !clock.instant().isBefore(found.keptAt().plus(ttl));
+        if (expired && refresh != null && found.version().equals(version)) {
+            kept.put(key, new Kept<>(found.version(), found.pass(), found.events(), clock.instant()));
+            metrics.passReuse(PnlRealMetrics.Reuse.REFRESH);
+            refresh.run();
+            return Optional.of(found.pass());
+        }
+        // With a refresh, an expired pass of another version is STALE (below), like a valid one.
+        if (expired && refresh == null) {
             remove(key);
             metrics.passReuse(PnlRealMetrics.Reuse.EXPIRED);
             return Optional.empty();

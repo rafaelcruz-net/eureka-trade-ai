@@ -53,11 +53,16 @@ public class PnlRealMetrics {
         EVICTED,
         JOINED,
         /** After the load of 0a3e933: the deadline of the read passed while it waited for the pass, which goes on. */
-        LATE
+        LATE,
+        /** After the load of c5b3a66: a pass past its validity with the same version answered; it is made again. */
+        REFRESH
     }
 
     public static final String PASS_REUSE = "pnl.real.pass.reuse";
     public static final String PASS_CACHE_EVENTS = "pnl.real.pass.cache.events";
+    /** After the load of c5b3a66 (founder decision): the passes made by the builders, off the reads; only recorded. */
+    public static final String PASS_BUILD = "pnl.real.pass.build";
+
     public static final String MISMATCHES = "pnl.real.reconciliation.mismatches";
     public static final String AUDIT_FAILURES = "pnl.real.reconciliation.audit_failures";
 
@@ -65,6 +70,7 @@ public class PnlRealMetrics {
     private final Map<ReconciliationResult.Check, Counter> mismatches = new EnumMap<>(ReconciliationResult.Check.class);
     private final Counter auditFailures;
     private final Map<Reuse, Counter> reuses = new EnumMap<>(Reuse.class);
+    private final Map<Outcome, Timer> builds = new EnumMap<>(Outcome.class);
     private final java.util.concurrent.atomic.AtomicLong passCacheEvents = new java.util.concurrent.atomic.AtomicLong();
 
     /** Every series, as in the api (the tests that build the readers without Spring). */
@@ -106,6 +112,21 @@ public class PnlRealMetrics {
                             .tag("outcome", reuse.name())
                             .register(registry));
         }
+        for (Outcome outcome : Outcome.values()) {
+            builds.put(
+                    outcome,
+                    Timer.builder(PASS_BUILD)
+                            .description("The passes of the REAL P&L made by the builders, off the reads, per outcome")
+                            .tag("outcome", outcome.name())
+                            .serviceLevelObjectives(
+                                    Duration.ofMillis(250),
+                                    Duration.ofMillis(500),
+                                    Duration.ofSeconds(1),
+                                    Duration.ofSeconds(2),
+                                    Duration.ofSeconds(5),
+                                    Duration.ofSeconds(10))
+                            .register(registry));
+        }
         io.micrometer.core.instrument.Gauge.builder(
                         PASS_CACHE_EVENTS, passCacheEvents, java.util.concurrent.atomic.AtomicLong::get)
                 .description("The marks and lines of the passes of the REAL P&L kept in memory")
@@ -129,6 +150,11 @@ public class PnlRealMetrics {
 
     public void attributionRead(CostPath path, Outcome outcome, Duration took) {
         reads.get(path).get(outcome).record(took);
+    }
+
+    /** After the load of c5b3a66: one pass made by a builder, off the reads. */
+    public void passBuild(Outcome outcome, Duration took) {
+        builds.get(outcome).record(took);
     }
 
     /** One read with a mismatch: +1 per failed check. */

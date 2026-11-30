@@ -54,6 +54,9 @@ import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BiConsumer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.DisposableBean;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -107,6 +110,8 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
     private final Duration blockTimeout;
     private final int maxOrders;
     private final ReconciliationAuditGate gate;
+    private static final Logger log = LoggerFactory.getLogger(RealBotPnl.class);
+
     private final RealPassCache<PersonPass> passes;
     private final TransactionTemplate build;
     private final ThreadPoolExecutor builders;
@@ -389,9 +394,15 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
             throw failure;
         }
 
-        Optional<PersonPass> reused = passes.reuse(tenantId, userId, version);
+        // After the load of c5b3a66 (founder decision): the attribution of the path PNL times what the read waits for.
+        // A
+        // read that does not make its own pass waited for the check of its version (and, when it joined a builder, for
+        // the builder, which TIMEOUT and LATE count); the passes of the builders are timed apart (pnl.real.pass.build).
+        Duration versionTook = elapsed(started);
+        Optional<PersonPass> reused = passes.reuse(tenantId, userId, version, () -> refresh(tenantId, userId));
         PersonPass person;
         if (reused.isPresent()) {
+            metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.OK, versionTook);
             person = reused.get();
         } else {
             // One pass per person and version at a time, made by a builder (after the load of 0a3e933): the reads of
@@ -404,11 +415,12 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
                 RealPassCache.Flight<PersonPass> flight = passes.flight(tenantId, userId, version);
                 if (!flight.leader() || build(tenantId, userId, version, flight)) {
                     built = flight.await(block.remaining());
+                    metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.OK, versionTook);
                 }
             }
             Optional<PersonPass> pass = built.isPresent()
                     ? built.get()
-                    : read(tenantId, userId, realBots, walletIds, attribution, block, started);
+                    : read(tenantId, userId, realBots, walletIds, attribution, block, started, this::attributionTimed);
             if (pass.isEmpty()) {
                 return unknownBot(window, block);
             }
@@ -440,18 +452,7 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
         try {
             builders.execute(() -> {
                 try {
-                    Built built = build.execute(status -> {
-                        Built made = made(tenantId, userId);
-                        // A bot outside the person's found inside a @Transactional read of another module marked the
-                        // transaction rollback-only: it only read, so it ends with an explicit rollback (as in pass).
-                        if (made.pass().isEmpty()) {
-                            status.setRollbackOnly();
-                        }
-                        return made;
-                    });
-                    built.pass()
-                            .filter(this::reconciled)
-                            .ifPresent(pass -> passes.keep(tenantId, userId, built.version(), pass, pass.events()));
+                    Built built = makeAndKeep(tenantId, userId);
                     if (wanted.equals(built.version())) {
                         flight.land(built.pass());
                     } else {
@@ -468,6 +469,63 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
         }
     }
 
+    /**
+     * After the load of c5b3a66 (founder decision): a pass past its validity with the same version answered a read; a
+     * builder makes it again off the reads. A failure leaves the pass kept as it is (still of the version of the data)
+     * and is logged; the next validity tries again.
+     */
+    private void refresh(UUID tenantId, UUID userId) {
+        try {
+            builders.execute(() -> {
+                try {
+                    makeAndKeep(tenantId, userId);
+                } catch (RuntimeException failure) {
+                    log.warn(
+                            "The refresh of a REAL P&L pass failed ({}); the pass kept stays until the next one",
+                            failure.getClass().getSimpleName());
+                }
+            });
+        } catch (RejectedExecutionException full) {
+            log.warn("No builder free for the refresh of a REAL P&L pass; the pass kept stays until the next one");
+        }
+    }
+
+    /**
+     * The pass of a builder in its own read transaction, timed in {@code pnl.real.pass.build} and kept when it
+     * reconciles since the beginning.
+     */
+    private Built makeAndKeep(UUID tenantId, UUID userId) {
+        long started = System.nanoTime();
+        Built built;
+        try {
+            built = build.execute(status -> {
+                Built made = made(tenantId, userId);
+                // A bot outside the person's found inside a @Transactional read of another module marked the
+                // transaction rollback-only: it only read, so it ends with an explicit rollback (as in pass).
+                if (made.pass().isEmpty()) {
+                    status.setRollbackOnly();
+                }
+                return made;
+            });
+        } catch (RuntimeException failure) {
+            metrics.passBuild(
+                    ReadDeadline.isTimeout(failure) ? PnlRealMetrics.Outcome.TIMEOUT : PnlRealMetrics.Outcome.ERROR,
+                    elapsed(started));
+            throw failure;
+        }
+        metrics.passBuild(
+                built.pass().isPresent() ? PnlRealMetrics.Outcome.OK : PnlRealMetrics.Outcome.UNKNOWN_BOT,
+                elapsed(started));
+        built.pass()
+                .filter(this::reconciled)
+                .ifPresent(pass -> passes.keep(tenantId, userId, built.version(), pass, pass.events()));
+        return built;
+    }
+
+    private void attributionTimed(PnlRealMetrics.Outcome outcome, Duration took) {
+        metrics.attributionRead(CostPath.PNL, outcome, took);
+    }
+
     /** The pass of a builder: steps 1 to 7 of F1 in its own snapshot, under {@code BUILD_TIMEOUT}. */
     private Built made(UUID tenantId, UUID userId) {
         jdbc.execute("set local work_mem = '" + properties.read().workMemSetting() + "'");
@@ -481,7 +539,9 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
         if (version == null) {
             return new Built(null, Optional.empty());
         }
-        return new Built(version, read(tenantId, userId, realBots, walletIds, deadline, deadline, started));
+        return new Built(
+                version,
+                read(tenantId, userId, realBots, walletIds, deadline, deadline, started, (outcome, took) -> {}));
     }
 
     /** Only a pass whose reconciliation since the beginning is MATCH is kept (a mismatch is never reused). */
@@ -523,7 +583,8 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
             List<UUID> walletIds,
             ReadDeadline attribution,
             ReadDeadline block,
-            long started) {
+            long started,
+            BiConsumer<PnlRealMetrics.Outcome, Duration> timed) {
         Map<UUID, BotEntry> bots = new LinkedHashMap<>();
         realBots.forEach(bot -> bots.put(bot.botId(), bot));
         Map<UUID, OrderAttribution> index = new HashMap<>();
@@ -544,16 +605,15 @@ public class RealBotPnl implements RealBotPnlQuery, DisposableBean {
                 }
             });
         } catch (UnknownBotOfAnOrder unknown) {
-            metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.UNKNOWN_BOT, elapsed(started));
+            timed.accept(PnlRealMetrics.Outcome.UNKNOWN_BOT, elapsed(started));
             return Optional.empty();
         } catch (RuntimeException failure) {
-            metrics.attributionRead(
-                    CostPath.PNL,
+            timed.accept(
                     ReadDeadline.isTimeout(failure) ? PnlRealMetrics.Outcome.TIMEOUT : PnlRealMetrics.Outcome.ERROR,
                     elapsed(started));
             throw failure;
         }
-        metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.OK, elapsed(started));
+        timed.accept(PnlRealMetrics.Outcome.OK, elapsed(started));
 
         // Steps 4 to 7: the rows in network order, under the deadline of the block.
         List<BotEntry> holders = new ArrayList<>(bots.values());

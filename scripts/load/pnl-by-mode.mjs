@@ -32,7 +32,7 @@ export const PNL_LIMITS = {
 export const CAUSES = ['TIMEOUT', 'REJECTED', 'ERROR', 'RECONCILIATION_MISMATCH', 'TOO_MANY_ORDERS'];
 
 /** Loop-back 2: the outcomes of pnl_real_pass_reuse_total. */
-export const REUSES = ['HIT', 'MISS', 'STALE', 'EXPIRED', 'EVICTED', 'JOINED', 'LATE'];
+export const REUSES = ['HIT', 'MISS', 'STALE', 'EXPIRED', 'EVICTED', 'JOINED', 'LATE', 'REFRESH'];
 
 /** The 9 labelled reads of one cycle, in order. */
 export const CYCLE = [

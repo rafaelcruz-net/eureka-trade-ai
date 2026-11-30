@@ -1818,7 +1818,8 @@ Gerado por \`scripts/load-test.sh\` (\`LOAD_SCENARIO=pnl-by-mode\`), 261121-pape
 - Pessoas simultâneas: ${report.users}; duração medida: ${report.durationSeconds} s, depois de ${report.warmupSeconds} s de aquecimento
 - p95 de \`GET /api/v1/pnl/by-mode\`: ${report.byModeP95Seconds ?? 'sem dado'} s (meta 1 s)
 - p95 de \`GET /api/v1/real/pnl\`: ${report.realPnlP95Seconds ?? 'sem dado'} s (só registrado, NFR1.2)
-- p95 da atribuição no caminho \`PNL\`: ${report.attributionP95Seconds ?? 'sem dado'} s (meta 0,5 s)
+- p95 da atribuição no caminho \`PNL\`: ${report.attributionP95Seconds ?? 'sem dado'} s (meta 0,5 s; o que a leitura espera, decisão do fundador depois do c5b3a66)
+- p95 da passada feita pelas threads próprias: ${report.buildP95Seconds ?? 'sem dado'} s (só registrado)
 - Leituras de C4 contadas: ${report.readsByMode}; respostas diferentes de 200: ${report.non200}
 - Blocos REAL \`UNAVAILABLE\` por causa: ${JSON.stringify(report.unavailable)}; divergências: ${report.mismatches}
 - Plano da leitura REAL principal: índice ${report.plan.usesIndex ? 'usado' : 'não usado'}, Seq Scan no ledger ${report.plan.seqScan ? 'sim' : 'não'}
@@ -1894,6 +1895,8 @@ async function runPnlByModeScenario() {
     byModeP95Seconds: p95(metrics, '/api/v1/pnl/by-mode'),
     realPnlP95Seconds: p95(metrics, '/api/v1/real/pnl'),
     attributionP95Seconds: histogramP95(metrics, 'pnl_real_attribution_read_seconds', { path: 'PNL' }),
+    // After the load of c5b3a66 (founder decision): the passes of the builders, off the reads; only recorded.
+    buildP95Seconds: histogramP95(metrics, 'pnl_real_pass_build_seconds', {}),
     ...measured,
     reads: readStats(times),
     unavailable,
