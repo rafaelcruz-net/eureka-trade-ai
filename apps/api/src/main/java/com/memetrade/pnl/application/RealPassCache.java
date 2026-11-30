@@ -1,14 +1,21 @@
 package com.memetrade.pnl.application;
 
 import com.memetrade.pnl.infra.PnlRealProperties;
+import com.memetrade.shared.jdbc.ReadDeadlineExceeded;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 /**
  * 261121-paper-real-unico U2, loop-back 2 (decision F8): the passes of the REAL P&L kept in memory, one per person, keyed
@@ -29,11 +36,12 @@ final class RealPassCache<T> {
 
     private final int maxPeople;
     private final long maxEvents;
-    private final java.time.Duration ttl;
+    private final Duration ttl;
     private final Clock clock;
     private final PnlRealMetrics metrics;
     private final LinkedHashMap<Key, Kept<T>> kept = new LinkedHashMap<>(16, 0.75f, true);
     private long events;
+    private final Map<FlightKey, CompletableFuture<Optional<T>>> flights = new HashMap<>();
 
     RealPassCache(PnlRealProperties.PassCache limits, Clock clock, PnlRealMetrics metrics) {
         this.maxPeople = limits.maxPeople();
@@ -85,6 +93,82 @@ final class RealPassCache<T> {
             metrics.passReuse(PnlRealMetrics.Reuse.EVICTED);
         }
         metrics.passCacheEvents(this.events);
+    }
+
+    /**
+     * Single flight (after the load of 5f18a57): the first read of the person without a pass for {@code version} leads
+     * and makes it; the reads that arrive while it flies join it (counted JOINED) and wait for it instead of making
+     * their own. An unknown version (null) always flies alone.
+     */
+    synchronized Flight<T> flight(UUID tenantId, UUID userId, Object version) {
+        if (version == null) {
+            return new Flight<>(true, new CompletableFuture<>(), () -> {});
+        }
+        FlightKey key = new FlightKey(new Key(tenantId, userId), version);
+        CompletableFuture<Optional<T>> flying = flights.get(key);
+        if (flying != null) {
+            metrics.passReuse(PnlRealMetrics.Reuse.JOINED);
+            return new Flight<>(false, flying, () -> {});
+        }
+        CompletableFuture<Optional<T>> made = new CompletableFuture<>();
+        flights.put(key, made);
+        return new Flight<>(true, made, () -> land(key, made));
+    }
+
+    private synchronized void land(FlightKey key, CompletableFuture<Optional<T>> made) {
+        flights.remove(key, made);
+    }
+
+    private record FlightKey(Key person, Object version) {}
+
+    /**
+     * The pass being made for one person and version. The leader ends it with {@link #land} (the pass, or empty for a
+     * pass that stopped on a bot outside the person's) or {@link #crash} (a failure: the others make their own pass).
+     */
+    static final class Flight<T> {
+
+        private final boolean leader;
+        private final CompletableFuture<Optional<T>> made;
+        private final Runnable over;
+
+        private Flight(boolean leader, CompletableFuture<Optional<T>> made, Runnable over) {
+            this.leader = leader;
+            this.made = made;
+            this.over = over;
+        }
+
+        boolean leader() {
+            return leader;
+        }
+
+        void land(Optional<T> pass) {
+            over.run();
+            made.complete(pass);
+        }
+
+        void crash() {
+            over.run();
+            made.completeExceptionally(new IllegalStateException("the pass of the leader failed"));
+        }
+
+        /**
+         * Waits for the pass of the leader at most {@code wait}.
+         *
+         * @return the pass of the leader, or empty when it failed (make your own)
+         * @throws ReadDeadlineExceeded when the wait passes {@code wait}
+         */
+        Optional<Optional<T>> await(Duration wait) {
+            try {
+                return Optional.of(made.get(Math.max(0, wait.toNanos()), TimeUnit.NANOSECONDS));
+            } catch (TimeoutException late) {
+                throw new ReadDeadlineExceeded(wait);
+            } catch (ExecutionException failed) {
+                return Optional.empty();
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                throw new ReadDeadlineExceeded(wait);
+            }
+        }
     }
 
     /** Forgets the pass of the person (a mismatch read from it). */

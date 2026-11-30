@@ -294,11 +294,12 @@ memetrade:
         work-mem: 12MB
       # 261121-paper-real-unico U2, loop-back 2 (decision F8): the pass of a person is kept in the memory of the api and
       # reused while the version of its data (bots, wallets, ledger rows with their slots, settled orders) is the same:
-      # 0 to 64 people (0 keeps nothing), 10000 to 5000000 marks and lines over every person, valid 1 s to 300 s.
+      # 0 to 64 people (0 keeps nothing), 10000 to 5000000 marks and lines over every person, valid 1 s to 300 s (300 s after the load of 5f18a57, when
+      # the 20 passes of 60 s expired together); the reads of a person that arrive while her pass is made wait for it.
       pass-cache:
         max-people: 32
         max-events: 1000000
-        ttl: 60s
+        ttl: 300s
     # 261121-paper-real-unico U2 (NFR3.15, NFR3.16): the bounded write of the event of a REAL P&L mismatch, in the api
     # only: its pool pnl-mismatch-audit and its executor (1 to 2) and its budget (50 ms to 200 ms).
     mismatch-audit:

@@ -371,14 +371,36 @@ public class RealBotPnl implements RealBotPnlQuery {
 
         Optional<PersonPass> reused = passes.reuse(tenantId, userId, version);
         PersonPass person;
+        boolean made = false;
         if (reused.isPresent()) {
             person = reused.get();
         } else {
-            Optional<PersonPass> made = read(tenantId, userId, realBots, walletIds, attribution, block, started);
-            if (made.isEmpty()) {
+            // One pass per person and version at a time: a read that arrives while it is being made waits for it, at
+            // most what is left of its own deadline; when the read making it fails, it makes its own.
+            RealPassCache.Flight<PersonPass> flight = passes.flight(tenantId, userId, version);
+            Optional<Optional<PersonPass>> joined =
+                    flight.leader() ? Optional.empty() : flight.await(block.remaining());
+            Optional<PersonPass> pass;
+            if (joined.isPresent()) {
+                pass = joined.get();
+            } else {
+                try {
+                    pass = read(tenantId, userId, realBots, walletIds, attribution, block, started);
+                } catch (RuntimeException failure) {
+                    if (flight.leader()) {
+                        flight.crash();
+                    }
+                    throw failure;
+                }
+                if (flight.leader()) {
+                    flight.land(pass);
+                }
+                made = true;
+            }
+            if (pass.isEmpty()) {
                 return unknownBot(window, block);
             }
-            person = made.get();
+            person = pass.get();
         }
 
         // Steps 8 and 9: the prices of now, once, and the window asked; under the deadline of the block.
@@ -394,7 +416,7 @@ public class RealBotPnl implements RealBotPnlQuery {
         if (sides != null) {
             sides.putAll(person.sides());
         }
-        if (reused.isPresent()
+        if (!made
                 || result.reconciliation().status() != ReconciliationResult.Status.MATCH
                 || (window instanceof PnlWindow.Range
                         && person.engine()

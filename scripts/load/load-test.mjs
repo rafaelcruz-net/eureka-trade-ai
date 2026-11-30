@@ -1823,6 +1823,7 @@ Gerado por \`scripts/load-test.sh\` (\`LOAD_SCENARIO=pnl-by-mode\`), 261121-pape
 - Blocos REAL \`UNAVAILABLE\` por causa: ${JSON.stringify(report.unavailable)}; divergências: ${report.mismatches}
 - Plano da leitura REAL principal: índice ${report.plan.usesIndex ? 'usado' : 'não usado'}, Seq Scan no ledger ${report.plan.seqScan ? 'sim' : 'não'}
 - Maior espera do pool: ${report.longestPendingSeconds} s; memória máxima (MB): ${JSON.stringify(report.maxMemoryMb)}
+- Reuso da passada REAL (loop-back 2, só registrado): ${JSON.stringify(report.passReuse ?? {})}
 `;
 }
 
@@ -1898,6 +1899,9 @@ async function runPnlByModeScenario() {
     unavailable,
     compareUnavailable,
     mismatches: after.mismatches - before.mismatches,
+    passReuse: Object.fromEntries(
+      Object.keys(after.passReuse).map((outcome) => [outcome, after.passReuse[outcome] - before.passReuse[outcome]]),
+    ),
     plan: { usesIndex: plan.usesIndex, seqScan: plan.seqScan, passed: plan.passed },
     longestPendingSeconds: pool.longestPendingSeconds,
     maxMemoryMb: memory.maxMemoryMb,

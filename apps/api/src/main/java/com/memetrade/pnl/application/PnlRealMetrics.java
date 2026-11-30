@@ -27,7 +27,7 @@ import org.springframework.stereotype.Component;
  *       {@code pnl.real.reconciliation.audit_failures} ({@code pnl_real_reconciliation_audit_failures_total}, +1 per
  *       write of the event that failed, passed its budget or had no time left);
  *   <li>loop-back 2 (decision F8): {@code pnl.real.pass.reuse} ({@code pnl_real_pass_reuse_total}, one series per
- *       {@code outcome}: HIT, MISS, STALE, EXPIRED, EVICTED) and the gauge {@code pnl.real.pass.cache.events}
+ *       {@code outcome}: HIT, MISS, STALE, EXPIRED, EVICTED, JOINED) and the gauge {@code pnl.real.pass.cache.events}
  *       ({@code pnl_real_pass_cache_events}, the marks and lines of the passes kept).
  * </ul>
  *
@@ -50,7 +50,8 @@ public class PnlRealMetrics {
         MISS,
         STALE,
         EXPIRED,
-        EVICTED
+        EVICTED,
+        JOINED
     }
 
     public static final String PASS_REUSE = "pnl.real.pass.reuse";

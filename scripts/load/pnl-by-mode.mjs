@@ -31,6 +31,9 @@ export const PNL_LIMITS = {
 
 export const CAUSES = ['TIMEOUT', 'REJECTED', 'ERROR', 'RECONCILIATION_MISMATCH', 'TOO_MANY_ORDERS'];
 
+/** Loop-back 2: the outcomes of pnl_real_pass_reuse_total. */
+export const REUSES = ['HIT', 'MISS', 'STALE', 'EXPIRED', 'EVICTED', 'JOINED'];
+
 /** The 9 labelled reads of one cycle, in order. */
 export const CYCLE = [
   'byModeAll',
@@ -81,6 +84,11 @@ export function snapshot(metrics) {
     unavailable: real,
     compareUnavailable: compare,
     mismatches: series(metrics, 'pnl_real_reconciliation_mismatches_total'),
+    // 261121-paper-real-unico U2, loop-back 2 (decision F8): what the reads did with the pass kept of the person;
+    // only recorded in the report, never a gate.
+    passReuse: Object.fromEntries(
+      REUSES.map((outcome) => [outcome, series(metrics, 'pnl_real_pass_reuse_total', { outcome })]),
+    ),
   };
 }
 

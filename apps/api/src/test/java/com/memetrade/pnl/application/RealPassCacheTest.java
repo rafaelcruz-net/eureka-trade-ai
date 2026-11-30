@@ -150,6 +150,61 @@ class RealPassCacheTest {
         assertThat(cache.reuse(TENANT, ANA, "v")).isEmpty();
     }
 
+    /**
+     * Loop-back 2, after the load of 5f18a57 (WRITTEN BEFORE THE CODE): the reads of one person that find no pass while
+     * one is being made for the same version wait for it instead of making their own; each one is counted JOINED.
+     */
+    @Test
+    void theReadsOfAPersonWaitForThePassBeingMadeForTheSameVersion() throws Exception {
+        RealPassCache<String> cache = cache(null, null, null);
+
+        RealPassCache.Flight<String> first = cache.flight(TENANT, ANA, "v1");
+        RealPassCache.Flight<String> second = cache.flight(TENANT, ANA, "v1");
+
+        assertThat(first.leader()).isTrue();
+        assertThat(second.leader()).isFalse();
+        assertThat(reused("JOINED")).isEqualTo(1);
+        first.land(java.util.Optional.of("pass of Ana"));
+        assertThat(second.await(Duration.ofSeconds(1))).contains(java.util.Optional.of("pass of Ana"));
+        assertThat(cache.flight(TENANT, ANA, "v1").leader())
+                .as("a flight that landed is over")
+                .isTrue();
+    }
+
+    @Test
+    void anotherVersionAnotherPersonOrAnUnknownVersionFliesAlone() {
+        RealPassCache<String> cache = cache(null, null, null);
+        cache.flight(TENANT, ANA, "v1");
+
+        assertThat(cache.flight(TENANT, ANA, "v2").leader()).isTrue();
+        assertThat(cache.flight(TENANT, BIA, "v1").leader()).isTrue();
+        assertThat(cache.flight(OTHER_TENANT, ANA, "v1").leader()).isTrue();
+        assertThat(cache.flight(TENANT, CAIO, null).leader()).isTrue();
+        assertThat(cache.flight(TENANT, CAIO, null).leader()).isTrue();
+    }
+
+    @Test
+    void whenTheFirstReadFailsTheOthersMakeTheirOwnPass() throws Exception {
+        RealPassCache<String> cache = cache(null, null, null);
+        RealPassCache.Flight<String> first = cache.flight(TENANT, ANA, "v1");
+        RealPassCache.Flight<String> second = cache.flight(TENANT, ANA, "v1");
+
+        first.crash();
+
+        assertThat(second.await(Duration.ofSeconds(1))).isEmpty();
+        assertThat(cache.flight(TENANT, ANA, "v1").leader()).isTrue();
+    }
+
+    @Test
+    void aReadWaitsAtMostWhatIsLeftOfItsDeadline() {
+        RealPassCache<String> cache = cache(null, null, null);
+        cache.flight(TENANT, ANA, "v1");
+        RealPassCache.Flight<String> second = cache.flight(TENANT, ANA, "v1");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> second.await(Duration.ofMillis(20)))
+                .isInstanceOf(com.memetrade.shared.jdbc.ReadDeadlineExceeded.class);
+    }
+
     @Test
     void maxPeopleZeroKeepsNothing() {
         RealPassCache<String> cache = cache(0, null, null);

@@ -85,6 +85,7 @@ class RealPassReuseTest {
     private final JdbcTemplate jdbc = mock(JdbcTemplate.class);
     private final ReconciliationAuditGate gate = mock(ReconciliationAuditGate.class);
     private final List<RealOrderView> extraOrders = new ArrayList<>();
+    private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
     private PnlScenario scenario = twoBots();
     private List<BotEntry> bots;
     private List<UUID> walletIds;
@@ -144,7 +145,7 @@ class RealPassReuseTest {
                 jdbc,
                 RealBotPnlTest.transactions(),
                 Clock.fixed(PnlScenario.NOW, ZoneOffset.UTC),
-                new PnlRealMetrics(new SimpleMeterRegistry()),
+                new PnlRealMetrics(registry),
                 new PnlRealProperties(null, null, new PnlRealProperties.PassCache(maxPeople, null, null)),
                 PnlByModeProperties.defaults(),
                 gate);
@@ -323,6 +324,56 @@ class RealPassReuseTest {
 
         passes(3);
         assertThat(third).isEqualTo(query(0).modePnl(TENANT, USER, PnlWindow.all()));
+    }
+
+    /**
+     * After the load of 5f18a57 (WRITTEN BEFORE THE CODE): a read of the person that arrives while her pass is being
+     * made waits for it and answers its own window from it; the two reads make ONE pass.
+     */
+    @Test
+    void theConcurrentReadsOfAPersonMakeOnePass() throws Exception {
+        RealBotPnl query = query(32);
+        java.util.concurrent.CountDownLatch inStream = new java.util.concurrent.CountDownLatch(1);
+        java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        doAnswer(call -> {
+                    inStream.countDown();
+                    assertThat(release.await(5, java.util.concurrent.TimeUnit.SECONDS))
+                            .isTrue();
+                    Consumer<NetworkOrderedEntry> consumer = call.getArgument(4);
+                    Set<RealEntryKind> kinds = call.getArgument(2);
+                    scenario.entriesInNetworkOrder().stream()
+                            .filter(entry -> kinds.contains(entry.kind()))
+                            .forEach(consumer);
+                    return null;
+                })
+                .when(ledger)
+                .streamInNetworkOrder(eq(TENANT), anyCollection(), anySet(), any(ReadDeadline.class), any());
+        java.util.concurrent.ExecutorService two = java.util.concurrent.Executors.newFixedThreadPool(2);
+        try {
+            var first = two.submit(() -> query.modePnl(TENANT, USER, PnlWindow.all()));
+            assertThat(inStream.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            var second = two.submit(() -> query.modePnl(TENANT, USER, WEEK));
+            long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(5);
+            while (registry.get(PnlRealMetrics.PASS_REUSE)
+                                    .tag("outcome", "JOINED")
+                                    .counter()
+                                    .count()
+                            < 1
+                    && System.nanoTime() < until) {
+                Thread.onSpinWait();
+            }
+            release.countDown();
+
+            RealModePnl all = first.get(5, java.util.concurrent.TimeUnit.SECONDS);
+            RealModePnl week = second.get(5, java.util.concurrent.TimeUnit.SECONDS);
+
+            passes(1);
+            RealBotPnl fresh = query(0);
+            assertThat(all).isEqualTo(fresh.modePnl(TENANT, USER, PnlWindow.all()));
+            assertThat(week).isEqualTo(fresh.modePnl(TENANT, USER, WEEK));
+        } finally {
+            two.shutdownNow();
+        }
     }
 
     @Test
