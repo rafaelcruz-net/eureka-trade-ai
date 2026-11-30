@@ -5,6 +5,7 @@ import com.memetrade.ledger.api.NetworkOrderKey;
 import com.memetrade.ledger.api.RealCostMethod;
 import com.memetrade.ledger.api.RealEntryKind;
 import com.memetrade.ledger.api.RealLedger;
+import com.memetrade.ledger.api.RealLedgerVersion;
 import com.memetrade.pnl.api.BotDirectory;
 import com.memetrade.pnl.api.BotEntry;
 import com.memetrade.pnl.api.CostPath;
@@ -30,11 +31,13 @@ import com.memetrade.realexecution.api.RealExecutionPort;
 import com.memetrade.realexecution.api.RealOrderState;
 import com.memetrade.realexecution.api.RealOrderView;
 import com.memetrade.realexecution.api.RealSide;
+import com.memetrade.realexecution.api.SettledOrdersVersion;
 import com.memetrade.shared.config.ProcessRole;
 import com.memetrade.shared.jdbc.ReadDeadline;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -98,6 +101,7 @@ public class RealBotPnl implements RealBotPnlQuery {
     private final Duration blockTimeout;
     private final int maxOrders;
     private final ReconciliationAuditGate gate;
+    private final RealPassCache<PersonPass> passes;
 
     public RealBotPnl(
             RealLedger ledger,
@@ -130,6 +134,7 @@ public class RealBotPnl implements RealBotPnlQuery {
         this.blockTimeout = byMode.blockTimeout();
         this.maxOrders = byMode.realMaxOrders();
         this.gate = gate;
+        this.passes = new RealPassCache<>(properties.passCache(), clock, metrics);
         if (properties.attribution().pnlTimeout().compareTo(blockTimeout) >= 0) {
             throw new IllegalArgumentException(
                     "memetrade.pnl.real.attribution.pnl-timeout must be below memetrade.pnl.by-mode.block-timeout");
@@ -246,8 +251,38 @@ public class RealBotPnl implements RealBotPnlQuery {
         return pass(tenantId, userId, PnlWindow.all());
     }
 
-    /** The outcome of the read transaction: the result, and its deadline for the audit of a mismatch. */
-    private record Pass(RealPnlResult result, ReadDeadline block) {}
+    /**
+     * The outcome of the read transaction: the result, its deadline for the audit of a mismatch, and the pass of the
+     * person made by this read with the version it read (null when the read reused one, or made none).
+     */
+    private record Pass(RealPnlResult result, ReadDeadline block, Object version, PersonPass made) {
+
+        Pass(RealPnlResult result, ReadDeadline block) {
+            this(result, block, null, null);
+        }
+    }
+
+    /**
+     * Loop-back 2 (decision F8): the pass of the person without a window, closed, with the lines of its bots (C5) and
+     * the side of each order it read; read by any number of reads at the same time, never changed after it is made.
+     */
+    private record PersonPass(
+            RealPnlEngine engine,
+            List<RealPnlEngine.CollectedLine> lines,
+            Map<UUID, RealSide> sides,
+            Set<String> open) {
+
+        long events() {
+            return (long) engine.marks() + lines.size();
+        }
+    }
+
+    /**
+     * Loop-back 2 (decision F8): everything that changes what the pass reads: the REAL bots of the person (C8), its bot
+     * wallets, the rows of their ledger with their slots (C12) and its settled orders (C13). Null when one is unknown.
+     */
+    private record DataVersion(
+            List<BotEntry> bots, List<UUID> wallets, RealLedgerVersion ledger, SettledOrdersVersion orders) {}
 
     private RealPnlResult pass(UUID tenantId, UUID userId, PnlWindow window) {
         return pass(tenantId, userId, window, null, null);
@@ -284,6 +319,7 @@ public class RealBotPnl implements RealBotPnlQuery {
                     failure);
         }
         if (pass.result().reconciliation().status() == ReconciliationResult.Status.MISMATCH) {
+            passes.forget(tenantId, userId);
             ReconciliationMismatch mismatch =
                     gate.onMismatch(tenantId, userId, pass.result().reconciliation());
             // Review R-01 (decision of the founder of 2026-11-23): the audit is written only once the read transaction
@@ -293,6 +329,10 @@ public class RealBotPnl implements RealBotPnlQuery {
                 mismatch.afterTransaction();
             }
             throw mismatch;
+        }
+        if (pass.made() != null) {
+            passes.keep(
+                    tenantId, userId, pass.version(), pass.made(), pass.made().events());
         }
         return pass.result();
     }
@@ -307,29 +347,105 @@ public class RealBotPnl implements RealBotPnlQuery {
         ReadDeadline attribution = block.within(properties.attribution().pnlTimeout());
         jdbc.execute("set local work_mem = '" + properties.read().workMemSetting() + "'");
 
-        // Steps 1 to 3 of F1: the attribution, under its own budget.
+        // Steps 1 and 2 of F1, then the version of the data in the same snapshot (loop-back 2, decision F8).
         long started = System.nanoTime();
-        Map<UUID, BotEntry> bots = new LinkedHashMap<>();
-        Map<UUID, OrderAttribution> index = new HashMap<>();
-        List<OrderAttribution> attempts = new ArrayList<>();
+        List<BotEntry> realBots;
         List<UUID> walletIds;
+        DataVersion version;
         try {
             attribution.applyStatementTimeout(jdbc::execute);
-            directory.botsOf(tenantId, userId, PnlMarket.REAL).forEach(bot -> bots.put(bot.botId(), bot));
-            walletIds = wallets.botWalletIds(tenantId, userId);
-            if (bots.isEmpty() && walletIds.isEmpty()) {
+            realBots = List.copyOf(directory.botsOf(tenantId, userId, PnlMarket.REAL));
+            walletIds = List.copyOf(wallets.botWalletIds(tenantId, userId));
+            if (realBots.isEmpty() && walletIds.isEmpty()) {
                 metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.OK, elapsed(started));
                 return new Pass(empty(window), block);
             }
+            version = version(tenantId, userId, realBots, walletIds);
+        } catch (RuntimeException failure) {
+            metrics.attributionRead(
+                    CostPath.PNL,
+                    ReadDeadline.isTimeout(failure) ? PnlRealMetrics.Outcome.TIMEOUT : PnlRealMetrics.Outcome.ERROR,
+                    elapsed(started));
+            throw failure;
+        }
+
+        Optional<PersonPass> reused = passes.reuse(tenantId, userId, version);
+        PersonPass person;
+        if (reused.isPresent()) {
+            person = reused.get();
+        } else {
+            Optional<PersonPass> made = read(tenantId, userId, realBots, walletIds, attribution, block, started);
+            if (made.isEmpty()) {
+                return unknownBot(window, block);
+            }
+            person = made.get();
+        }
+
+        // Steps 8 and 9: the prices of now, once, and the window asked; under the deadline of the block.
+        block.check();
+        Map<String, Optional<BigDecimal>> quotes =
+                person.open().isEmpty() ? Map.of() : prices.lamportPrices(person.open());
+        block.check();
+        Instant now = clock.instant();
+        RealPnlResult result = person.engine().finish(window, quotes, now);
+        if (collector != null) {
+            person.lines().forEach(collector::line);
+        }
+        if (sides != null) {
+            sides.putAll(person.sides());
+        }
+        if (reused.isPresent()
+                || result.reconciliation().status() != ReconciliationResult.Status.MATCH
+                || (window instanceof PnlWindow.Range
+                        && person.engine()
+                                        .finish(PnlWindow.all(), quotes, now)
+                                        .reconciliation()
+                                        .status()
+                                != ReconciliationResult.Status.MATCH)) {
+            return new Pass(result, block);
+        }
+        return new Pass(result, block, version, person);
+    }
+
+    /**
+     * Loop-back 2 (decision F8): the version of everything the pass reads, in the snapshot of the read; null when the
+     * ledger or the orders cannot tell (nothing is then reused nor kept).
+     */
+    private DataVersion version(UUID tenantId, UUID userId, List<BotEntry> realBots, List<UUID> walletIds) {
+        Optional<RealLedgerVersion> rows = ledger.dataVersion(tenantId, walletIds);
+        Optional<SettledOrdersVersion> settled = orders.settledVersion(tenantId, userId);
+        if (rows == null || rows.isEmpty() || settled == null || settled.isEmpty()) {
+            return null;
+        }
+        return new DataVersion(realBots, walletIds, rows.get(), settled.get());
+    }
+
+    /**
+     * Steps 3 to 7 of F1: the settled orders in a stream into the compact index (the attribution, under its own budget)
+     * and the rows of the wallets in network order into the pass without a window, which collects the lines of every bot
+     * and the side of every order. Empty for an order or a row of a bot outside the REAL bots of the person (BR3.4).
+     */
+    private Optional<PersonPass> read(
+            UUID tenantId,
+            UUID userId,
+            List<BotEntry> realBots,
+            List<UUID> walletIds,
+            ReadDeadline attribution,
+            ReadDeadline block,
+            long started) {
+        Map<UUID, BotEntry> bots = new LinkedHashMap<>();
+        realBots.forEach(bot -> bots.put(bot.botId(), bot));
+        Map<UUID, OrderAttribution> index = new HashMap<>();
+        List<OrderAttribution> attempts = new ArrayList<>();
+        Map<UUID, RealSide> sides = new HashMap<>();
+        try {
             int[] count = {0};
             orders.streamSettledOrders(tenantId, userId, attribution, view -> {
                 if (++count[0] > maxOrders) {
                     throw new RealPnlUnavailable(RealPnlUnavailable.TOO_MANY_ORDERS);
                 }
                 OrderAttribution order = attributionOf(view);
-                if (sides != null) {
-                    sides.put(view.realOrderId(), view.side());
-                }
+                sides.put(view.realOrderId(), view.side());
                 order.botId().ifPresent(botId -> bots.computeIfAbsent(botId, id -> spotBot(tenantId, userId, id)));
                 index.put(order.realOrderId(), order);
                 if (order.virtualAttempt()) {
@@ -338,7 +454,7 @@ public class RealBotPnl implements RealBotPnlQuery {
             });
         } catch (UnknownBotOfAnOrder unknown) {
             metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.UNKNOWN_BOT, elapsed(started));
-            return unknownBot(window, block);
+            return Optional.empty();
         } catch (RuntimeException failure) {
             metrics.attributionRead(
                     CostPath.PNL,
@@ -348,25 +464,22 @@ public class RealBotPnl implements RealBotPnlQuery {
         }
         metrics.attributionRead(CostPath.PNL, PnlRealMetrics.Outcome.OK, elapsed(started));
 
-        // Steps 4 to 9: the rows in network order, the prices once, the reconciliation; under the deadline of the
-        // block.
+        // Steps 4 to 7: the rows in network order, under the deadline of the block.
         List<BotEntry> holders = new ArrayList<>(bots.values());
         holders.sort(Comparator.comparing(BotEntry::createdAt)
                 .thenComparing(bot -> bot.botId().toString().toLowerCase(Locale.ROOT)));
-        RealPnlEngine engine = new RealPnlEngine(
-                method, holders, attribution(tenantId, userId, index, bots, sides), window, attempts, collector);
+        List<RealPnlEngine.CollectedLine> lines = new ArrayList<>();
+        RealPnlEngine engine = RealPnlEngine.timeline(
+                method, holders, attribution(tenantId, userId, index, bots, sides), attempts, lines::add);
         try {
             if (!walletIds.isEmpty()) {
                 block.applyStatementTimeout(jdbc::execute);
                 ledger.streamInNetworkOrder(tenantId, walletIds, TRADING, block, engine::accept);
             }
-            block.check();
             Set<String> open = engine.openMints();
-            Map<String, Optional<BigDecimal>> quotes = open.isEmpty() ? Map.of() : prices.lamportPrices(open);
-            block.check();
-            return new Pass(engine.finish(quotes, clock.instant()), block);
+            return Optional.of(new PersonPass(engine, List.copyOf(lines), Map.copyOf(sides), Set.copyOf(open)));
         } catch (RealPnlEngine.UnknownBot | UnknownBotOfAnOrder unknown) {
-            return unknownBot(window, block);
+            return Optional.empty();
         }
     }
 

@@ -77,6 +77,24 @@ public class JdbcRealExecutionStore {
         stream.query(sql, params, deadline.guard(rows, STREAM_FETCH_SIZE, execute));
     }
 
+    /**
+     * 261121-paper-real-unico U2, loop-back 2 (decision F8): the version of the orders {@link #streamSettled} reads, with
+     * the same filter. Public only for the plan test (RealPassReuseIT), which runs EXPLAIN on this exact text.
+     */
+    public static final String SETTLED_VERSION_SQL = "select count(*) as settled, max(updated_at) as last_updated_at"
+            + " from real_order where user_id = :user and tenant_id = :tenant"
+            + " and tx_signature is not null and state in ('CONFIRMED', 'FAILED')";
+
+    public com.memetrade.realexecution.api.SettledOrdersVersion settledVersion(UUID tenantId, UUID userId) {
+        return jdbc.sql(SETTLED_VERSION_SQL)
+                .param("tenant", tenantId)
+                .param("user", userId)
+                .query((rs, row) -> new com.memetrade.realexecution.api.SettledOrdersVersion(
+                        rs.getLong("settled"),
+                        Optional.ofNullable(rs.getTimestamp("last_updated_at")).map(Timestamp::toInstant)))
+                .single();
+    }
+
     // ----- decisions (real_decision_request) -----
 
     /** A decision of the cycle (M6 recordDecision). */

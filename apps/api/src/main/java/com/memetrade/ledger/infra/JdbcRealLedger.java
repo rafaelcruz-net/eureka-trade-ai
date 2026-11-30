@@ -583,6 +583,36 @@ public class JdbcRealLedger implements RealLedger {
               (case when recorded_slot is not null then tx_signature end) collate "C",
               created_at, reference collate "C", kind_rank, idempotency_key collate "C\"""";
 
+    /**
+     * 261121-paper-real-unico U2, loop-back 2 (decision F8): the version of the rows that {@link #NETWORK_ORDER_SQL}
+     * reads (same tenant, wallets and mode), with the slots of their signatures. Public only for the plan test
+     * (RealPassReuseIT), which runs EXPLAIN on this exact text.
+     */
+    public static final String DATA_VERSION_SQL = """
+            select count(*) as row_count, count(s.tx_signature) as slotted, max(s.recorded_at) as last_slot_at
+            from real_ledger_entry e
+            left join real_entry_slot s on s.tx_signature = e.tx_signature
+            where e.tenant_id = :tenant and e.bot_wallet_id in (:wallets) and e.mode = 'REAL'""";
+
+    @Override
+    public java.util.Optional<com.memetrade.ledger.api.RealLedgerVersion> dataVersion(
+            UUID tenantId, java.util.Collection<UUID> botWalletIds) {
+        java.util.Objects.requireNonNull(tenantId, "tenantId");
+        if (botWalletIds.isEmpty()) {
+            return java.util.Optional.of(
+                    new com.memetrade.ledger.api.RealLedgerVersion(0, 0, java.util.Optional.empty()));
+        }
+        return java.util.Optional.of(jdbc.sql(DATA_VERSION_SQL)
+                .param("tenant", tenantId)
+                .param("wallets", List.copyOf(botWalletIds))
+                .query((rs, row) -> new com.memetrade.ledger.api.RealLedgerVersion(
+                        rs.getLong("row_count"),
+                        rs.getLong("slotted"),
+                        java.util.Optional.ofNullable(rs.getTimestamp("last_slot_at"))
+                                .map(Timestamp::toInstant)))
+                .single());
+    }
+
     @Override
     @org.springframework.transaction.annotation.Transactional(readOnly = true)
     public void streamInNetworkOrder(

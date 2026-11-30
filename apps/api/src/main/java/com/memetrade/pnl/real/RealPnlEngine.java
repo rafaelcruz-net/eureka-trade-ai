@@ -137,7 +137,7 @@ public final class RealPnlEngine {
     private final Map<UUID, Holder> holders = new LinkedHashMap<>();
     private final Map<Holder, Line> lines = new LinkedHashMap<>();
     private final Map<Holder, BotEntry> entries = new HashMap<>();
-    private final Line unowned = new Line();
+    private final Line unowned = new Line(Holder.UNOWNED);
     private final Map<UUID, Wallet> wallets = new LinkedHashMap<>();
     /** Review R-04: the virtual attempts of each bot wallet, in order of settlement; applied in their own wallet. */
     private final Map<UUID, Deque<OrderAttribution>> walletAttempts = new TreeMap<>();
@@ -153,6 +153,9 @@ public final class RealPnlEngine {
     private long currentSlot = -1;
     private boolean closed;
     private final LineCollector collector;
+    /** Loop-back 2: the marks of a pass without a window ({@link #timeline}); null in a pass made with a window. */
+    private List<Mark> marks;
+
     private EventLines collecting;
     private long sequence;
     private NetworkOrderKey lastKey;
@@ -202,6 +205,104 @@ public final class RealPnlEngine {
                                     .add(order),
                             () -> walletless.add(order));
         }
+    }
+
+    /**
+     * 261121-paper-real-unico U2, loop-back 2 (decision F8): the pass without a window; {@link #finish(PnlWindow, Map,
+     * Instant)} answers any window from it.
+     */
+    public static RealPnlEngine timeline(
+            RealCostMethod method,
+            List<BotEntry> bots,
+            Attribution attribution,
+            List<OrderAttribution> virtualAttempts,
+            LineCollector collector) {
+        RealPnlEngine engine =
+                new RealPnlEngine(method, bots, attribution, PnlWindow.all(), virtualAttempts, collector);
+        engine.marks = new ArrayList<>();
+        return engine;
+    }
+
+    /** Loop-back 2: the marks of a pass without a window (what it keeps in memory); 0 in a pass made with a window. */
+    public int marks() {
+        return marks == null ? 0 : marks.size();
+    }
+
+    /**
+     * Loop-back 2 (decision F8): the result of {@code window} from a pass without a window: the realized, the fees, the
+     * shares and the side of the ledger of the events whose one instant is in the window (BR9.5), the rest as
+     * {@link #finish(Map, Instant)}. It changes nothing in the pass, so it answers any number of windows, in any order;
+     * once the stream is over ({@link #openMints()} or a first finish), concurrent calls only read.
+     *
+     * @throws IllegalStateException when the pass was made with a window
+     */
+    public RealPnlResult finish(PnlWindow window, Map<String, Optional<BigDecimal>> prices, Instant asOf) {
+        Objects.requireNonNull(window, "window");
+        if (marks == null) {
+            throw new IllegalStateException("only a pass without a window answers another window");
+        }
+        close();
+        Map<Holder, long[]> sums = new HashMap<>();
+        Ledger ledger = new Ledger();
+        for (Mark mark : marks) {
+            if (!inWindow(window, mark.at())) {
+                continue;
+            }
+            if (mark.holder() == null) {
+                ledger.add(mark.received(), mark.costRemoved(), mark.fees());
+            } else {
+                long[] sum = sums.computeIfAbsent(mark.holder(), h -> new long[2]);
+                sum[0] = Math.addExact(sum[0], mark.received());
+                sum[1] = Math.addExact(sum[1], mark.fees());
+            }
+        }
+        return finish(
+                window,
+                new WindowValues() {
+                    @Override
+                    public long realized(Holder holder) {
+                        long[] sum = sums.get(holder);
+                        return sum == null ? 0 : sum[0];
+                    }
+
+                    @Override
+                    public long fees(Holder holder) {
+                        long[] sum = sums.get(holder);
+                        return sum == null ? 0 : sum[1];
+                    }
+
+                    @Override
+                    public List<ProratedShare> shares(Holder holder) {
+                        return line(holder).shares.stream()
+                                .filter(share -> inWindow(window, share.at()))
+                                .toList();
+                    }
+
+                    @Override
+                    public Ledger ledger() {
+                        return ledger;
+                    }
+                },
+                prices,
+                asOf);
+    }
+
+    /**
+     * Loop-back 2: what one event gave in its one instant. A mark of a holder carries its realized (in
+     * {@code received}) and its fees; a mark without a holder is the side of the ledger (F3 step 1).
+     */
+    private record Mark(Instant at, Holder holder, long received, long costRemoved, long fees) {}
+
+    /** The values of the window a finish reads: from the pass made with it, or from the marks of the pass. */
+    private interface WindowValues {
+
+        long realized(Holder holder);
+
+        long fees(Holder holder);
+
+        List<ProratedShare> shares(Holder holder);
+
+        Ledger ledger();
     }
 
     // ----------------------------------------------------------------- the stream
@@ -259,6 +360,36 @@ public final class RealPnlEngine {
      */
     public RealPnlResult finish(Map<String, Optional<BigDecimal>> prices, Instant asOf) {
         close();
+        return finish(
+                window,
+                new WindowValues() {
+                    @Override
+                    public long realized(Holder holder) {
+                        return line(holder).realizedWindow;
+                    }
+
+                    @Override
+                    public long fees(Holder holder) {
+                        return line(holder).feesWindow;
+                    }
+
+                    @Override
+                    public List<ProratedShare> shares(Holder holder) {
+                        return line(holder).shares;
+                    }
+
+                    @Override
+                    public Ledger ledger() {
+                        return ledgerWindow;
+                    }
+                },
+                prices,
+                asOf);
+    }
+
+    private RealPnlResult finish(
+            PnlWindow window, WindowValues values, Map<String, Optional<BigDecimal>> prices, Instant asOf) {
+        Ledger ledgerWindow = values.ledger();
         Map<Holder, long[]> unrealized = new HashMap<>();
         Set<Holder> unknown = new LinkedHashSet<>();
         long modeUnrealized = 0;
@@ -336,16 +467,18 @@ public final class RealPnlEngine {
             Holder holder = entry.getKey();
             Line line = entry.getValue();
             LamportsValue gain = unrealized(holder, unrealized, unknown);
+            long realized = values.realized(holder);
+            long fees = values.fees(holder);
             botLines.add(new RealBotPnlLine(
                     holder.bot(),
                     entries.get(holder).status(),
-                    line.realizedWindow,
+                    realized,
                     gain,
-                    line.feesWindow,
-                    total(line.realizedWindow, gain, line.feesWindow),
-                    line.shares));
-            linesRealizedWindow = Math.addExact(linesRealizedWindow, line.realizedWindow);
-            linesFeesWindow = Math.addExact(linesFeesWindow, line.feesWindow);
+                    fees,
+                    total(realized, gain, fees),
+                    values.shares(holder)));
+            linesRealizedWindow = Math.addExact(linesRealizedWindow, realized);
+            linesFeesWindow = Math.addExact(linesFeesWindow, fees);
             linesRealizedAll = Math.addExact(linesRealizedAll, line.realizedAll);
             linesFeesAll = Math.addExact(linesFeesAll, line.feesAll);
             if (gain instanceof LamportsValue.Known known) {
@@ -358,10 +491,11 @@ public final class RealPnlEngine {
         boolean unownedOpen = unknown.contains(Holder.UNOWNED) || unrealized.containsKey(Holder.UNOWNED);
         Optional<UnownedPnlLine> unownedLine = Optional.empty();
         if (unowned.touched || unownedOpen) {
-            unownedLine = Optional.of(
-                    new UnownedPnlLine(unowned.realizedWindow, unownedGain, unowned.feesWindow, unowned.reasons));
-            linesRealizedWindow = Math.addExact(linesRealizedWindow, unowned.realizedWindow);
-            linesFeesWindow = Math.addExact(linesFeesWindow, unowned.feesWindow);
+            long realized = values.realized(Holder.UNOWNED);
+            long fees = values.fees(Holder.UNOWNED);
+            unownedLine = Optional.of(new UnownedPnlLine(realized, unownedGain, fees, unowned.reasons));
+            linesRealizedWindow = Math.addExact(linesRealizedWindow, realized);
+            linesFeesWindow = Math.addExact(linesFeesWindow, fees);
             linesRealizedAll = Math.addExact(linesRealizedAll, unowned.realizedAll);
             linesFeesAll = Math.addExact(linesFeesAll, unowned.feesAll);
             if (unownedGain instanceof LamportsValue.Known known) {
@@ -902,6 +1036,9 @@ public final class RealPnlEngine {
     /** F3 step 1: the side of the ledger, from the rows and the orders only, by the one instant of the event. */
     private void ledger(Instant at, long received, long costRemoved, long fees) {
         ledgerAll.add(received, costRemoved, fees);
+        if (marks != null) {
+            marks.add(new Mark(at, null, received, costRemoved, fees));
+        }
         if (inWindow(at)) {
             ledgerWindow.add(received, costRemoved, fees);
         }
@@ -916,7 +1053,7 @@ public final class RealPnlEngine {
         Holder holder = Holder.bot(bot.botId(), bot.createdAt());
         holders.put(bot.botId(), holder);
         entries.put(holder, bot);
-        lines.put(holder, new Line());
+        lines.put(holder, new Line(holder));
     }
 
     /** BR3.4: a bot of the person, from the directory or read on the spot; anything else stops the pass. */
@@ -960,6 +1097,10 @@ public final class RealPnlEngine {
     // ----------------------------------------------------------------- values
 
     private boolean inWindow(Instant at) {
+        return inWindow(window, at);
+    }
+
+    private static boolean inWindow(PnlWindow window, Instant at) {
         return switch (window) {
             case PnlWindow.All all -> true;
             case PnlWindow.Range range -> !at.isBefore(range.from()) && at.isBefore(range.to());
@@ -997,6 +1138,7 @@ public final class RealPnlEngine {
 
     /** The result of one holder: realized and fees in the period and since the beginning, and its shares. */
     private final class Line {
+        final Holder holder;
         long realizedWindow;
         long feesWindow;
         long realizedAll;
@@ -1005,8 +1147,15 @@ public final class RealPnlEngine {
         final List<ProratedShare> shares = new ArrayList<>();
         final Set<String> reasons = new TreeSet<>();
 
+        Line(Holder holder) {
+            this.holder = holder;
+        }
+
         void realized(long lamports, Instant at) {
             touched = true;
+            if (marks != null) {
+                marks.add(new Mark(at, holder, lamports, 0, 0));
+            }
             realizedAll = Math.addExact(realizedAll, lamports);
             if (inWindow(at)) {
                 realizedWindow = Math.addExact(realizedWindow, lamports);
@@ -1018,6 +1167,9 @@ public final class RealPnlEngine {
                 return;
             }
             touched = true;
+            if (marks != null) {
+                marks.add(new Mark(at, holder, 0, 0, lamports));
+            }
             feesAll = Math.addExact(feesAll, lamports);
             if (inWindow(at)) {
                 feesWindow = Math.addExact(feesWindow, lamports);

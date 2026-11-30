@@ -115,4 +115,13 @@ public interface RealLedger {
             java.util.Set<RealEntryKind> kinds,
             com.memetrade.shared.jdbc.ReadDeadline deadline,
             java.util.function.Consumer<NetworkOrderedEntry> consumer);
+
+    /**
+     * 261121-paper-real-unico U2, loop-back 2 (decision F8): the version of the rows of {@code botWalletIds} of the tenant,
+     * read in the caller's transaction (so in the snapshot of its stream). Empty when the store cannot tell, and then
+     * nothing is reused.
+     */
+    default java.util.Optional<RealLedgerVersion> dataVersion(UUID tenantId, java.util.Collection<UUID> botWalletIds) {
+        return java.util.Optional.empty();
+    }
 }

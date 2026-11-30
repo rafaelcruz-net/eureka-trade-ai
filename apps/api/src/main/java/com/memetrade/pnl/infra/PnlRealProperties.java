@@ -12,19 +12,21 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param attribution the budgets of the read with attribution
  * @param read the memory of the sorts of the reads that order the whole history
+ * @param passCache the limits of the passes kept in memory (loop-back 2, decision F8)
  */
 @Validated
 @ConfigurationProperties("memetrade.pnl.real")
-public record PnlRealProperties(Attribution attribution, Read read) {
+public record PnlRealProperties(Attribution attribution, Read read, PassCache passCache) {
 
     public PnlRealProperties {
         attribution = attribution == null ? new Attribution(null, null) : attribution;
         read = read == null ? new Read(null) : read;
+        passCache = passCache == null ? new PassCache(null, null, null) : passCache;
     }
 
     /** The defaults of {@code application.yml}, for the tests that build the readers without Spring. */
     public static PnlRealProperties defaults() {
-        return new PnlRealProperties(null, null);
+        return new PnlRealProperties(null, null, null);
     }
 
     /**
@@ -70,6 +72,34 @@ public record PnlRealProperties(Attribution attribution, Read read) {
         /** The value of {@code set local work_mem}, in kilobytes. */
         public String workMemSetting() {
             return workMem.toKilobytes() + "kB";
+        }
+    }
+
+    /**
+     * 261121-paper-real-unico U2, loop-back 2 (decision F8): the passes of the REAL P&L kept in the memory of the api, one
+     * per person, reused while the version of its data is the same.
+     *
+     * @param maxPeople the people kept at most, the least recently used leaving first: 0 to 64, 32 by default; 0 keeps
+     *     nothing (every read makes its own pass, as before the loop-back)
+     * @param maxEvents the marks and the lines kept at most over every person: 10.000 to 5.000.000, 1.000.000 by
+     *     default; a pass alone above it is not kept
+     * @param ttl how long a kept pass is reused at most, whatever its version: 1 s to 300 s, 60 s by default
+     */
+    public record PassCache(Integer maxPeople, Long maxEvents, Duration ttl) {
+
+        public static final int DEFAULT_MAX_PEOPLE = 32;
+        public static final long DEFAULT_MAX_EVENTS = 1_000_000L;
+        public static final Duration DEFAULT_TTL = Duration.ofSeconds(60);
+
+        public PassCache {
+            maxPeople = maxPeople == null ? DEFAULT_MAX_PEOPLE : maxPeople;
+            require(maxPeople >= 0 && maxPeople <= 64, "memetrade.pnl.real.pass-cache.max-people");
+            maxEvents = maxEvents == null ? DEFAULT_MAX_EVENTS : maxEvents;
+            require(maxEvents >= 10_000L && maxEvents <= 5_000_000L, "memetrade.pnl.real.pass-cache.max-events");
+            ttl = ttl == null ? DEFAULT_TTL : ttl;
+            require(
+                    ttl.compareTo(Duration.ofSeconds(1)) >= 0 && ttl.compareTo(Duration.ofSeconds(300)) <= 0,
+                    "memetrade.pnl.real.pass-cache.ttl");
         }
     }
 

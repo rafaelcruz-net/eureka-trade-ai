@@ -296,6 +296,23 @@ public final class PnlScenario {
         return engine.finish(prices, NOW);
     }
 
+    /** The pass with a window and a collector of the lines of the bots (C10 {@code botLines}). */
+    RealPnlResult run(
+            PnlWindow window, Map<String, Optional<BigDecimal>> prices, RealPnlEngine.LineCollector collector) {
+        RealPnlEngine engine =
+                new RealPnlEngine(new RealCostBasis(), bots(), attribution(), window, virtualAttempts(), collector);
+        entriesInNetworkOrder().forEach(engine::accept);
+        return engine.finish(prices, NOW);
+    }
+
+    /** Loop-back 2 (decision F8): the pass without a window over the whole stream, ready to answer any window. */
+    RealPnlEngine timeline(RealPnlEngine.LineCollector collector) {
+        RealPnlEngine engine =
+                RealPnlEngine.timeline(new RealCostBasis(), bots(), attribution(), virtualAttempts(), collector);
+        entriesInNetworkOrder().forEach(engine::accept);
+        return engine;
+    }
+
     public RealPnlResult all() {
         return run(PnlWindow.all(), Map.of());
     }

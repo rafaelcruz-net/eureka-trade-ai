@@ -170,6 +170,11 @@ public class RealExecutionService implements RealExecutionPort {
     }
 
     @Override
+    public Optional<com.memetrade.realexecution.api.SettledOrdersVersion> settledVersion(UUID tenantId, UUID userId) {
+        return Optional.of(store.settledVersion(tenantId, userId));
+    }
+
+    @Override
     public long changeMark(UUID tenantId, UUID userId) {
         return store.markFor(tenantId, userId);
     }

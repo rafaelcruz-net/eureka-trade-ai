@@ -25,7 +25,10 @@ import org.springframework.stereotype.Component;
  *   <li>in the api only: {@code pnl.real.reconciliation.mismatches} ({@code pnl_real_reconciliation_mismatches_total},
  *       one series per {@code check}, +1 per failed check of every read with a mismatch) and
  *       {@code pnl.real.reconciliation.audit_failures} ({@code pnl_real_reconciliation_audit_failures_total}, +1 per
- *       write of the event that failed, passed its budget or had no time left).
+ *       write of the event that failed, passed its budget or had no time left);
+ *   <li>loop-back 2 (decision F8): {@code pnl.real.pass.reuse} ({@code pnl_real_pass_reuse_total}, one series per
+ *       {@code outcome}: HIT, MISS, STALE, EXPIRED, EVICTED) and the gauge {@code pnl.real.pass.cache.events}
+ *       ({@code pnl_real_pass_cache_events}, the marks and lines of the passes kept).
  * </ul>
  *
  * No label carries a tenant, a person, a bot, a wallet, an address, a signature, a mint nor a correlation id.
@@ -41,12 +44,25 @@ public class PnlRealMetrics {
         UNKNOWN_BOT
     }
 
+    /** Loop-back 2: what a read did with the pass kept of its person. */
+    public enum Reuse {
+        HIT,
+        MISS,
+        STALE,
+        EXPIRED,
+        EVICTED
+    }
+
+    public static final String PASS_REUSE = "pnl.real.pass.reuse";
+    public static final String PASS_CACHE_EVENTS = "pnl.real.pass.cache.events";
     public static final String MISMATCHES = "pnl.real.reconciliation.mismatches";
     public static final String AUDIT_FAILURES = "pnl.real.reconciliation.audit_failures";
 
     private final Map<CostPath, Map<Outcome, Timer>> reads = new EnumMap<>(CostPath.class);
     private final Map<ReconciliationResult.Check, Counter> mismatches = new EnumMap<>(ReconciliationResult.Check.class);
     private final Counter auditFailures;
+    private final Map<Reuse, Counter> reuses = new EnumMap<>(Reuse.class);
+    private final java.util.concurrent.atomic.AtomicLong passCacheEvents = new java.util.concurrent.atomic.AtomicLong();
 
     /** Every series, as in the api (the tests that build the readers without Spring). */
     public PnlRealMetrics(MeterRegistry registry) {
@@ -79,6 +95,18 @@ public class PnlRealMetrics {
             }
             reads.put(path, outcomes);
         }
+        for (Reuse reuse : Reuse.values()) {
+            reuses.put(
+                    reuse,
+                    Counter.builder(PASS_REUSE)
+                            .description("Reads of the REAL P&L by what they did with the pass kept of the person")
+                            .tag("outcome", reuse.name())
+                            .register(registry));
+        }
+        io.micrometer.core.instrument.Gauge.builder(
+                        PASS_CACHE_EVENTS, passCacheEvents, java.util.concurrent.atomic.AtomicLong::get)
+                .description("The marks and lines of the passes of the REAL P&L kept in memory")
+                .register(registry);
         if (process == ProcessRole.Kind.API) {
             for (ReconciliationResult.Check check : ReconciliationResult.Check.values()) {
                 mismatches.put(
@@ -103,6 +131,16 @@ public class PnlRealMetrics {
     /** One read with a mismatch: +1 per failed check. */
     public void mismatch(Collection<ReconciliationResult.Check> failed) {
         failed.forEach(check -> mismatches.get(check).increment());
+    }
+
+    /** Loop-back 2: one read and what it did with the pass kept. */
+    public void passReuse(Reuse outcome) {
+        reuses.get(outcome).increment();
+    }
+
+    /** Loop-back 2: the events kept now. */
+    public void passCacheEvents(long events) {
+        passCacheEvents.set(events);
     }
 
     /** One write of the event that failed. */

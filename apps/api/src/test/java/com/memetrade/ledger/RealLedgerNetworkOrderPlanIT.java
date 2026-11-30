@@ -126,6 +126,23 @@ class RealLedgerNetworkOrderPlanIT {
         }
     }
 
+    /**
+     * 261121-paper-real-unico U2, Etapa 31 (loop-back 2, decision F8): the version of the rows, read before every reuse
+     * of a pass, uses the same index as the read in network order and never a Seq Scan on {@code real_ledger_entry}.
+     */
+    @Test
+    void theVersionOfTheRowsUsesTheIndexOfTheMigration() throws Exception {
+        for (UUID[] person :
+                List.of(new UUID[] {oneYearTenant, oneYearWallet}, new UUID[] {twoYearsTenant, twoYearsWallet})) {
+            JsonNode plan = explain(
+                    JdbcRealLedger.DATA_VERSION_SQL,
+                    new MapSqlParameterSource().addValue("tenant", person[0]).addValue("wallets", List.of(person[1])),
+                    null);
+
+            assertUsesTheIndexWithoutSeqScanNorDiskSort(plan);
+        }
+    }
+
     @Test
     void theReadIsFetched500RowsAtATime() {
         assertThat(JdbcRealLedger.STREAM_FETCH_SIZE).isEqualTo(500);

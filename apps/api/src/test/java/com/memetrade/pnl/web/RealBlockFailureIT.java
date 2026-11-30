@@ -90,6 +90,9 @@ class RealBlockFailureIT extends AbstractPaperRealIT {
         Seeded seeded = seeded();
         JsonNode paperBefore = byMode(seeded.person()).get("paper");
         double before = unavailableBlocks("REAL", "RECONCILIATION_MISMATCH");
+        // Loop-back 2 (decision F8): the pass of the first read is kept while the data stays the same; a new sale makes
+        // the next read pass again, and it is that pass that diverges.
+        seeded.seed().sell(seeded.bot(), seeded.mint(), 10, 15_000_000L, 1_000L);
         divergingCost.diverge.set(true);
 
         JsonNode answer = byMode(seeded.person());

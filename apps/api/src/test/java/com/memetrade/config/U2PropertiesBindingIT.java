@@ -66,7 +66,29 @@ class U2PropertiesBindingIT {
             assertThat(real.attribution().gateAndCycleTimeout()).isEqualTo(Duration.ofMillis(250));
             assertThat(real.read().workMem()).isEqualTo(DataSize.ofMegabytes(12));
             assertThat(real.read().workMemSetting()).isEqualTo("12288kB");
+            assertThat(real.passCache().maxPeople()).isEqualTo(32);
+            assertThat(real.passCache().maxEvents()).isEqualTo(1_000_000L);
+            assertThat(real.passCache().ttl()).isEqualTo(Duration.ofSeconds(60));
         });
+    }
+
+    /** Loop-back 2 (decision F8): 0 people keeps nothing; each limit out of its range stops the start naming it. */
+    @Test
+    void theLimitsOfThePassesKeptBindAndAreChecked() {
+        runner(Map.of("memetrade.pnl.real.pass-cache.max-people", "0")).run(context -> assertThat(
+                        context.getBean(PnlRealProperties.class).passCache().maxPeople())
+                .isZero());
+        for (Map.Entry<String, Object> wrong : Map.<String, Object>of(
+                        "memetrade.pnl.real.pass-cache.max-people", "65",
+                        "memetrade.pnl.real.pass-cache.max-events", "9999",
+                        "memetrade.pnl.real.pass-cache.ttl", "301s")
+                .entrySet()) {
+            runner(Map.of(wrong.getKey(), wrong.getValue())).run(context -> assertThat(context)
+                    .hasFailed()
+                    .getFailure()
+                    .rootCause()
+                    .hasMessageContaining(wrong.getKey()));
+        }
     }
 
     @Test

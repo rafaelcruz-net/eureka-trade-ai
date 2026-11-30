@@ -17,8 +17,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * 261121-paper-real-unico U2, Etapa 20 (BR10.2, F8, NFR1.10, NFR1.22, ADR-004): the read of the P&L REAL writes
- * nothing: three reads that reconcile leave every table as it was. A mismatch writes only its audit event; nothing is
- * kept between reads, so the next read reconciles again and is ready once the cause is gone.
+ * nothing: three reads that reconcile leave every table as it was. A mismatch writes only its audit event and is never
+ * kept (loop-back 2, decision F8: only a pass that reconciles is kept), so the next read reconciles again and is ready
+ * once the cause is gone.
  */
 @Tag("u2-real-bot-pnl")
 class RealPnlIdempotentReadIT extends AbstractPaperRealIT {
@@ -54,13 +55,20 @@ class RealPnlIdempotentReadIT extends AbstractPaperRealIT {
         assertThat(second).isEqualTo(first);
         assertThat(third).isEqualTo(first);
 
+        // Loop-back 2 (decision F8): the pass is kept while the data stays the same, so a new sale makes the next read
+        // pass again; that pass diverges, and the mismatch is never kept.
+        seed.sell(bot, mint, 10, 15_000_000L, 1_000L);
         divergingCost.diverge.set(true);
         assertThatThrownBy(() -> query.modePnl(person.tenantId(), person.userId(), PnlWindow.all()))
                 .isInstanceOf(RealPnlUnavailable.class);
         divergingCost.diverge.set(false);
 
+        RealModePnl after = query.modePnl(person.tenantId(), person.userId(), PnlWindow.all());
+        assertThat(after.total().realizedLamports())
+                .as("the pass after the mismatch reads the new sale")
+                .isNotEqualTo(first.total().realizedLamports());
         assertThat(query.modePnl(person.tenantId(), person.userId(), PnlWindow.all()))
-                .isEqualTo(first);
+                .isEqualTo(after);
     }
 
     private List<Long> counts() {

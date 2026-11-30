@@ -121,4 +121,13 @@ public interface RealExecutionPort {
         }
         return found;
     }
+
+    /**
+     * 261121-paper-real-unico U2, loop-back 2 (decision F8): the version of the settled orders of THIS person, with the
+     * filter of {@link #streamSettledOrders}, read in the caller's transaction. Empty when the store cannot tell, and
+     * then nothing is reused.
+     */
+    default java.util.Optional<SettledOrdersVersion> settledVersion(UUID tenantId, UUID userId) {
+        return java.util.Optional.empty();
+    }
 }

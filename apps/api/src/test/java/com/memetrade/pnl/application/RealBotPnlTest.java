@@ -138,14 +138,14 @@ class RealBotPnlTest {
     }
 
     /** A transaction manager double whose read transaction is always new (the read owns it). */
-    private static PlatformTransactionManager transactions() {
+    static PlatformTransactionManager transactions() {
         PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
         when(manager.getTransaction(any()))
                 .thenAnswer(call -> new org.springframework.transaction.support.SimpleTransactionStatus(true));
         return manager;
     }
 
-    private static RealOrderView view(OrderAttribution order) {
+    static RealOrderView view(OrderAttribution order) {
         boolean liquidation = order.liquidation();
         return new RealOrderView(
                 order.realOrderId(),

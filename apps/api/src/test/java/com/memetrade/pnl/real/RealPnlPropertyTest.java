@@ -123,7 +123,7 @@ class RealPnlPropertyTest {
         }
     }
 
-    private static void event(PnlScenario ledger, Random random) {
+    static void event(PnlScenario ledger, Random random) {
         ledger.mint(MINTS.get(random.nextInt(MINTS.size())));
         if (random.nextInt(12) == 0) {
             ledger.sameSlot();
