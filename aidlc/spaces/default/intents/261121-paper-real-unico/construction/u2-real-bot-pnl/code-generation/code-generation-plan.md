@@ -489,6 +489,108 @@ A Etapa 14a resolveu a leitura de custo `GATE` (p95 de 82 ms, sem `TIMEOUT`), ma
 - [ ] O Build and Test da U2 só fecha com as medianas de NFR1.4 e NFR1.5 dentro das metas e uma execução verde de `pnl-by-mode` no SHA candidato, depois que o responsável aplicar o texto do NFR1.9 (NFR1.25).
 - Cobre: NFR7.1, NFR7.2, NFR7.3, NFR7.6, NFR1.25.
 
+## Fase H — correção do loop-back 2 do Performance Validation (decisão F8 do fundador, 2026-11-30)
+
+O `pnl-by-mode` oficial do `a429943` (load-test 45961551331) reprovou os grupos U2 e U3: cerca de 45% dos blocos REAL saíram `TIMEOUT`, e cerca de 80% das leituras de `GET /real/pnl` e de C5 responderam 503. A causa é que cada leitura refaz a passada inteira da pessoa (diagnóstico em `build-and-test/test-results.md`, "Loop-back 2"). O fundador decidiu (F8): a passada passa a ser independente da janela e é reaproveitada em memória, conferida pela versão dos dados. As Etapas 29 a 34 mexem na U2 e nas leituras da U3 que usam `RealBotPnl`. A fórmula do P&L não muda, e a U1 e a U4 também não mudam.
+
+### Etapa 29 — Testes antes do código: a passada independente da janela (vermelho)
+
+- [x] `pnl/real/RealPnlTimelineEquivalencePropertyTest.java`, no padrão do `RealPnlPropertyTest` (mesmo gerador, 3 sementes fixas, pelo menos 1.000 sequências). Para cada sequência, uma passada com a linha do tempo dá, em `ALL` e em 5 `RANGE` aleatórios (inclusive bordas de 1 ms antes de `to` e em `from`), o mesmo `RealPnlResult` que o motor atual criado com aquela janela: total, linhas por bot, `unowned`, posições, não realizado e reconciliação. A comparação é por igualdade exata, sem tolerância. Semente e índice vão na mensagem de falha.
+- [x] `pnl/real/RealPnlTimelineTest.java`: os exemplos de `RealPnlPeriodBoundaryTest` e de `RealPnlReconciliationTest` pela linha do tempo; uma mesma passada atendendo duas janelas seguidas dá o mesmo resultado nas duas ordens; preços diferentes na mesma passada mudam só o não realizado; as linhas de C5 de um bot são as mesmas do coletor atual.
+- [x] `pnl/application/RealPassReuseTest.java` (dublês das portas):
+  - com a mesma versão, a segunda leitura não lê ordens nem lançamentos;
+  - um lançamento novo, um slot gravado, uma ordem liquidada ou alterada, um bot REAL criado ou removido e uma carteira nova, cada um sozinho, forçam uma passada nova;
+  - os preços são lidos a cada leitura;
+  - `MISMATCH`, `UNKNOWN_BOT`, `TOO_MANY_ORDERS`, `TIMEOUT` e erro nunca ficam guardados;
+  - a chave tem tenant e pessoa, e outra pessoa nunca reaproveita a passada de ninguém;
+  - os limites são respeitados: no máximo `max-people` pessoas e `max-events` eventos (sai a usada há mais tempo), validade vencida refaz a passada e `max-people = 0` desliga o reaproveitamento.
+- Cobre: NFR1.1, NFR1.6, NFR2.1, NFR2.6, BR9.2, BR9.5.
+
+### Etapa 30 — A linha do tempo e o reaproveitamento (verde)
+
+- [x] `pnl/real/RealPnlEngine.java`: além do que já faz, o motor grava as contribuições de cada evento com o instante único dele, nos mesmos pontos em que hoje confere a janela. O cálculo não muda, e o motor com janela continua existindo como oráculo dos testes.
+- [x] `pnl/real/RealPnlTimeline.java` (novo): o resultado da passada sem janela (contribuições ordenadas por instante, estado final das posições e linhas coletadas). `view(janela, preços, agora)` devolve o `RealPnlResult` daquela janela, com a reconciliação da janela.
+- [x] Versão dos dados pelas interfaces públicas de cada módulo, sem ler tabela de outro módulo:
+  - `RealLedger.dataVersion(tenant, carteiras)`: contagem dos lançamentos e dos slots;
+  - `RealExecutionPort.settledVersion(tenant, pessoa)`: contagem e maior `updated_at` das ordens liquidadas;
+  - `BotDirectory.realVersion(tenant, pessoa)`: os bots REAL e as datas deles;
+  - as carteiras já vêm de `RealStateQuery.botWalletIds`.
+- [x] `pnl/application/RealPassCache.java` (novo): LRU limitado com `LinkedHashMap`, sem biblioteca, chave (tenant, pessoa) e valor (versão, linha do tempo, instante). `RealBotPnl` lê a versão no instantâneo da leitura: se for igual, reaproveita; se não, faz a passada e guarda só um resultado `MATCH`.
+- [x] `pnl/infra/PnlRealProperties.java`: `memetrade.pnl.real.pass-cache.max-people` (32, de 0 a 64), `max-events` (1.000.000) e `ttl` (60 s, de 1 s a 300 s), só no `application.yml`, como as demais chaves de `memetrade.pnl.real`, e conferidos por `U2PropertiesBindingIT`.
+- [x] Refatorar com os testes verdes.
+- Cobre: NFR1.1, NFR1.6, NFR1.9, C10, F1 a F5, D-NFR1.
+
+### Etapa 31 — Testes de integração do reaproveitamento (Testcontainers)
+
+- [ ] `pnl/application/RealPassReuseIT.java` (em `pnl/RealPassReuseIT.java`; roda na CI do `7710206`, a máquina local ficou sem memória): depois de uma leitura guardada, um lançamento novo, um slot gravado, uma ordem liquidada e um bot REAL novo aparecem já na leitura seguinte; o resultado reaproveitado é igual ao de uma passada nova sem memória; duas contas nunca se cruzam (isolamento entre tenants).
+- [ ] `EXPLAIN` da consulta de versão do ledger em `RealLedgerNetworkOrderPlanIT` (índice da migração, sem `Seq Scan` em `real_ledger_entry`; roda na CI). A versão das ordens usa o mesmo filtro e o mesmo índice do fluxo de C13.
+- Cobre: NFR1.6, NFR2.1, isolamento entre contas.
+
+### Etapa 32 — Métricas (teste depois)
+
+- [x] `pnl_real_pass_reuse_total{outcome="HIT|MISS|STALE|EXPIRED|EVICTED"}` e o gauge `pnl_real_pass_cache_events`, com teste em `RealPassCacheTest`.
+- Cobre: NFR4.x da U2.
+
+### Etapa 33 — Alinhamentos de texto
+
+- [x] `u2-real-bot-pnl/nfr-design/performance-design.md` e `scalability-design.md`, e `u3-pnl-views/nfr-design/performance-design.md` e `scalability-design.md`: a frase "sem cache" passa a descrever o reaproveitamento da decisão F8, com os limites e a conferência da versão.
+- [ ] `code-summary.md` (seção "Loop-back 2"), `traceability.json`, `source-manifest.json` e `unit-test-instructions.md`.
+
+### Etapa 34 — Verificação e nova medida
+
+- [x] Spotless e os testes da U2 por classe, um Maven por vez. O commit `7710206` saiu com o pedido do responsável (2026-11-30).
+- [x] Com a CI do commit verde, disparar `pnl-by-mode` (`gh workflow run load-test.yml -f scenario=pnl-by-mode`) e ler os grupos U2 e U3 pela R-04.
+  - `5f18a57` (load-test 46447431671): reprovado, com cerca de 17% de `TIMEOUT`. Veio daí a passada única por pessoa (`69e4f13`): TTL de 300 s e contadores de reuso no relatório.
+  - `0a3e933` (load-test 46474933294): reprovado. Foram 5.019 HIT, 351 MISS e 0 JOINED; 111 blocos REAL e 114 lados de C6 deram `TIMEOUT`; o p95 da atribuição ficou em 0,8 s. Veio daí a Etapa 35.
+- Cobre: NFR1.9, NFR1.25.
+
+### Etapa 35 — A passada termina fora do prazo da leitura (decisão do fundador, 2026-11-30)
+
+- [x] Testes escritos antes do código:
+  - `RealPassReuseTest.aPassLateForItsReadIsStillKeptForTheNextRead`: a leitura que estoura o prazo é `TIMEOUT`, contada como LATE; a passada continua, fica guardada, e a leitura seguinte é HIT;
+  - `RealPassCacheTest.whenThePassFailsTheReadsWaitingGetItsFailure`.
+- [x] `RealBotPnl`: a passada da pessoa é feita por 2 threads próprios (`pnl-real-pass-*`, fila de 32). Cada uma roda na sua transação de leitura REPEATABLE READ, com prazo de 10 s, e nunca com o prazo da leitura. A passada fica guardada quando a reconciliação desde o início é MATCH. As leituras esperam no máximo o que sobra do próprio prazo; se a passada falha, recebem essa falha. Sem thread livre, com versão desconhecida ou com passada de outra versão, a leitura faz a própria passada, como antes. Um `UNKNOWN_BOT` encerra a transação da passada com rollback explícito.
+- [x] `RealPassCache.Flight.fail`; métrica `pnl.real.pass.reuse{outcome="LATE"}`.
+- [x] O relatório do `pnl-by-mode` passa a trazer o LATE e o gauge `pnl_real_pass_cache_events` no fim da medida.
+- [x] Locais: testes de `com.memetrade.pnl.**` e de `com.memetrade.architecture.**`, unidade e integração, 499 verdes; `node --test` dos cenários de carga, 104 verdes.
+- [x] CI verde do `a9cf4d3` (ci 46482788816). O `smoke` caiu uma vez por um 429 do Maven Central no build Docker da API e passou na segunda execução.
+- [x] Medida do `a9cf4d3` (load-test 46493868157): reprovada. Foram 644 EVICTED e 643 MISS com 20 pessoas, e o cache terminou com 991.439 eventos, no limite de 1.000.000. Houve 280 LATE e 100 blocos REAL com `TIMEOUT`. O Postgres caiu de 914 para 380 MB e a API ficou em 764 MB. Veio daí a Etapa 36.
+
+### Etapa 36 — max-events de 2.000.000 (decisão do fundador, 2026-11-30)
+
+- [x] `U2PropertiesBindingIT` passa a esperar 2.000.000 como padrão. `PnlRealProperties.PassCache.DEFAULT_MAX_EVENTS` e o `application.yml` foram ajustados; o domínio continua de 10.000 a 5.000.000.
+- [x] CI verde do `c5b3a66` (ci 46500013753).
+- [x] Medida do `c5b3a66` (load-test 46507620310): reprovada, mas muito melhor.
+  - Contra a medida anterior: `TIMEOUT` de 100 para 11 blocos REAL e de 97 para 27 lados de C6; p95 de C4 de 0,81 para 0,54 s.
+  - Reuso: 5.564 HIT, 5 MISS, 0 EVICTED, 40 EXPIRED e 43 LATE.
+  - Memória: API 775 MB, Postgres 333 MB.
+  - O p95 da atribuição continua em 0,8 s, medido só nas passadas das threads próprias.
+  - Veio daí a Etapa 37.
+
+### Etapa 37 — Renovação em segundo plano e atribuição do caminho da leitura (decisões do fundador, 2026-11-30)
+
+- [x] Testes escritos antes do código:
+  - `RealPassCacheTest.anExpiredPassOfTheSameVersionIsReusedWhileItIsMadeAgain`, vermelho antes da correção da ordem STALE/EXPIRED;
+  - `RealPassReuseTest.aPassPastItsValidityAnswersWhileItIsMadeAgainOffTheRead`.
+- [x] `RealPassCache.reuse(..., refresh)`: com a mesma versão, uma passada vencida responde (REFRESH), vale por mais um TTL e é refeita uma vez por uma thread própria. Com outra versão, conta STALE. Uma falha da renovação vai para o log e deixa a passada guardada.
+- [x] A métrica `pnl.real.attribution.read{path=PNL}` mede o que a leitura espera. As passadas das threads próprias vão para `pnl.real.pass.build{outcome}`, que só entra no relatório.
+- [x] Relatório: REFRESH e o p95 das passadas das threads próprias, só registrado.
+- [x] Locais: testes de `com.memetrade.pnl.**`, de `com.memetrade.architecture.**` e o `U2PropertiesBindingIT`, 508 verdes; `node --test` dos cenários de carga, 104 verdes.
+- [x] Medida do `be19e3b` (load-test 46522881563): reprovada. O cache acertou tudo: 5.375 HIT, 40 REFRESH e 0 MISS, LATE, EXPIRED ou EVICTED. Mesmo assim, 46 blocos REAL e 45 lados de C6 deram `TIMEOUT`, e houve respostas diferentes de 200 até nas linhas do C5, que não usam a passada. O p99 de todas as leituras ficou perto de 1 s, acima do `block-timeout` de 800 ms. A hipótese é pausa da JVM inteira: heap de 512 MB, GC serial e cerca de 1,04 milhão de eventos guardados. O p95 da atribuição ficou em 0,5 s. Veio daí a Etapa 38.
+
+### Etapa 38 — G1, `block-timeout` de 1,2 s e registro do GC (decisões do fundador, 2026-11-30)
+
+- [x] A API roda com G1 (`-XX:+UseG1GC -XX:MaxGCPauseMillis=100`) e o mesmo `-Xmx512m` da imagem, por `JAVA_TOOL_OPTIONS` no `docker-compose.yml` e no `api_environment` do Terraform. O Dockerfile não mudou.
+- [x] `memetrade.pnl.by-mode.block-timeout` passou de 800 ms para 1,2 s, e a faixa aceita passou de 100–900 ms para 100 ms–1,2 s (`PnlByModeProperties`, `application.yml` e `MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT` no Terraform). O p95 de 1 s do NFR1.1 continua como portão. O `ModePnlFailureIT` agora confere que a resposta com um bloco vencido fica abaixo de 1,5 s, e o `ByModePropertiesBindingIT` confere o padrão de 1,2 s e a recusa de 1.250 ms.
+- [x] O relatório do `pnl-by-mode` registra, sem portão, as pausas do GC (número e soma), a maior pausa (lida a cada 5 s) e o maior heap em uso.
+- [x] Testes: 43 de integração e os de unidade do P&L, da arquitetura e do `ComposeFilesTest` verdes; 104 dos cenários de carga verdes. Commit `71bbdfd`.
+- [x] Medida do `71bbdfd` (load-test 46542440362), com a CI 46533234170 verde depois de repetir um 429 do Maven Central. O **grupo U2 foi aprovado** e fecha o portão de carga da U2 (R-04): p95 do C4 de 0,27 s, atribuição de 0,25 s, nenhuma resposta diferente de 200 e 2 `TIMEOUT` em 1.916 leituras do C4 (0,1%). O cache teve 5.697 HIT e 40 REFRESH. O GC fez 249 pausas, que somaram 3,33 s; a maior foi de 0,284 s, e o heap chegou a 496 MB. O grupo U3 reprovou por 1 `UNAVAILABLE` numa leitura `byModeRange30`. Veio daí a Etapa 39.
+
+### Etapa 39 — Tolerância da U2 nas leituras C4 `RANGE` da U3 (decisão do fundador, 2026-12-01)
+
+- [x] `u3Failures` aceita `UNAVAILABLE` em `byModeRange30` e `byModeRange366` quando o contador da API fica em até 0,5% de `TIMEOUT` sobre as leituras do C4 e não tem outra causa. O C5 e o C6 continuam sem tolerância. O teste novo foi escrito antes do código; 105 testes dos cenários de carga verdes. A decisão está registrada na R-04 (`cicd-pipeline.md` da U3).
+- [x] Medida do `533ceb1` (load-test 46555212466), com a CI 46549726315 verde: **grupos U2 e U3 aprovados**, sem Unit pendente (R-04). O p95 do C4 ficou em 0,13 s e o da atribuição em 0,25 s. Não houve nenhum `TIMEOUT`, nenhum `UNAVAILABLE` nem resposta diferente de 200, e o p99 de todas as leituras ficou abaixo de 0,24 s. O cache teve 5.785 HIT e 40 REFRESH. A maior pausa do GC foi de 0,22 s, e o heap chegou a 482 MB.
+
 ## Rastreabilidade história → etapas
 
 | História | Etapas |

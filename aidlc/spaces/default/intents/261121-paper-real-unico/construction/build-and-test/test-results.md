@@ -170,6 +170,51 @@ Para todas as opções: a flag continua desligada até a medida oficial (10.000 
   Depois disso, a medida é refeita em Linux pela CI.
 - **Impacto estimado:** de 0,5 a 1 dia de esforço, US$ 0 e risco de baixo a médio. A semente B deve cair de ~440 ms para 150 a 250 ms, dentro de 500 ms com folga. A flag continua desligada.
 
+### Loop-back 2 — 2026-11-30T03:00:00Z (vindo do Performance Validation)
+
+- **Diagnóstico:** o `pnl-by-mode` oficial no `a429943`, com a CI verde (load-test 45961551331, Linux, 2026-11-27), reprovou os grupos U2 e U3. Pela regra R-04, as duas Units ficam pendentes. O que falhou:
+  - 661 de 1.476 blocos REAL de C4 saíram `UNAVAILABLE` por `TIMEOUT`, cerca de 45%, contra o limite de 0,5%;
+  - 208 das 284 leituras de `GET /api/v1/real/pnl` e cerca de 80% das leituras de C5 responderam 503;
+  - o p95 da atribuição ficou cravado no teto de 0,5 s;
+  - o Postgres chegou a 912 MB, contra o limite de 900.
+
+  Do outro lado, não houve divergência na reconciliação e o plano usou índice. A falha se repete localmente com 20 pessoas (cerca de 70% de `TIMEOUT`). Com uma pessoa só, tudo passa, e a passada REAL inteira leva cerca de 0,27 s (14.600 ordens e 27.700 lançamentos). Ordens ausentes respondem por só 16 lançamentos, então não há consulta repetida. A causa é estrutural: cada leitura (C4 `ALL`, as duas `RANGE`, C5 primeira e seguinte, C6 e `GET /real/pnl`) refaz a passada inteira da pessoa, perto de 9 passadas por rodada. Com 20 pessoas, a demanda passa da capacidade dos 8 threads do pool `pnl-mode-block` dentro do prazo de 800 ms, e o tempo de fila consome o prazo.
+- **Etapa da causa:** `nfr-design` da U2 (`u2-real-bot-pnl`): a decisão "sem cache" de `performance-design.md`, reaproveitada pela U3, não aguenta o volume de referência do NFR1.6.
+- **Correção planejada:** decisão F8 do fundador (2026-11-30), escolhida entre reaproveitar a passada e guardar o P&L em tabela:
+  1. **Passada independente da janela:** uma passada por pessoa grava as contribuições de cada evento com o instante dele, além do estado final das posições. Qualquer janela (`ALL` ou `RANGE`), as linhas de C5 e os lados de C6 saem dessa mesma passada.
+  2. **Reaproveitamento em memória:** o resultado fica na memória da API, com limite de pessoas, limite de eventos e validade curta. Sem tabela nova e sem biblioteca nova.
+  3. **Versão dos dados:** antes de reaproveitar, cada leitura confere a versão dos dados da pessoa, em uma consulta curta no mesmo instantâneo. A versão cobre os lançamentos das carteiras do bot, os slots, as ordens liquidadas, os bots REAL e as carteiras. Se algo mudou, a passada é refeita.
+  4. **O que nunca é reaproveitado:** os preços das posições abertas são lidos a cada leitura, porque o não realizado é sempre o de agora. Divergência, `UNKNOWN_BOT`, `TOO_MANY_ORDERS` e `TIMEOUT` nunca entram na memória.
+
+  A equivalência exata, campo a campo e em todas as janelas, é conferida contra uma passada nova, por testes escritos antes do código. Depois disso, a medida é refeita em Linux pela CI.
+- **Impacto estimado:** de 1 a 2 dias de esforço, US$ 0 e risco médio, porque mexe no núcleo financeiro. Com os dados parados, a passada roda uma vez por pessoa e as demais leituras custam a consulta de versão (alguns milissegundos) mais a soma da janela.
+- **Medidas depois da correção:**
+  - `5f18a57` (load-test 46447431671): reprovado, com cerca de 17% de `TIMEOUT`. Correção em `69e4f13`: uma passada por pessoa por vez, TTL de 300 s e contadores de reuso.
+  - `0a3e933` (load-test 46474933294): reprovado. Os números:
+    - reuso: 5.019 HIT (cerca de 93% das leituras), 351 MISS, 23 EXPIRED, 22 EVICTED e 0 JOINED;
+    - `TIMEOUT`: 111 blocos REAL de C4 e 114 lados de C6;
+    - p95 da atribuição: 0,8 s;
+    - respostas diferentes de 200: 43 em `GET /real/pnl` e 66 em C5;
+    - Postgres: 914 MB.
+
+    Hipótese: a passada só ficava guardada quando a leitura terminava dentro dos 800 ms do bloco. A passada que estourava o prazo era perdida, e a leitura seguinte refazia tudo.
+  - Decisão do fundador (2026-11-30), "Passada termina fora do prazo": Etapa 35 do plano da U2. A passada é feita por threads próprios e fica guardada mesmo quando a leitura estoura o prazo.
+  - `a9cf4d3` (load-test 46493868157): reprovado. Os números:
+    - reuso: 4.581 HIT, 643 MISS, 644 EVICTED e 280 LATE;
+    - eventos guardados no fim: 991.439, no limite de 1.000.000;
+    - `TIMEOUT`: 100 blocos REAL e 97 lados de C6; `REJECTED`: 5;
+    - p95 da atribuição: 0,8 s;
+    - memória: Postgres 380 MB (antes 914), API 764 MB.
+
+    A causa ficou visível: as 20 pessoas não cabiam no limite de eventos e se expulsavam umas às outras. Decisão do fundador: max-events de 2.000.000 (Etapa 36).
+  - `c5b3a66` (load-test 46507620310): reprovado, mas perto. Os números:
+    - `TIMEOUT`: 11 blocos REAL (1,8%, limite de 0,5%) e 27 lados de C6; `REJECTED`: 1;
+    - p95 de C4: 0,54 s;
+    - reuso: 5.564 HIT, 5 MISS, 0 EVICTED, 40 EXPIRED e 43 LATE.
+
+    O que sobrou vem do vencimento do TTL. O p95 da atribuição (0,8 s) só media as passadas feitas fora da leitura. Decisões do fundador: renovar em segundo plano a passada vencida com a mesma versão, e medir a atribuição pelo que a leitura espera (Etapa 37).
+  - CI do `a9cf4d3`: o `smoke` caiu uma vez por um 429 do Maven Central no build Docker da API e passou na segunda execução. A falha é do fornecedor, não do código. O cache do wrapper no `ci.yml` não cobre o `mvnw` dentro do Dockerfile.
+
 ## 9. Reexecução depois do loop-back 1 — commit `09de0a8` (2026-11-25)
 
 Modo Modify: as seções 1 a 8 e o `## Loop-Back Log` acima ficam como estavam (primeira execução, `fc65b7f`). Esta seção é o resultado atual do Step 9. A matriz atualizada está em `build-and-test-summary.md`: **301 alvos — Met 279, Not Met 5, Unverified 16, N/A 1**, sem nenhum `Pending`. A correção F6 foi aplicada, mas a meta continua `Not Met` na semente B. **Não houve novo loop-back** (instrução do coordenador; F7 é decisão do fundador).

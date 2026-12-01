@@ -2,7 +2,7 @@
 
 Conversa: português (Brasil). Data: 2026-11-22. Revisado depois de `reviews/review-01.md`, `reviews/review-02.md` e das decisões do fundador de 2026-11-22 (F-1 a F-4, abaixo).
 
-Este arquivo diz como o P&L REAL por bot cabe no p95 de 1.000 ms de C4 (NFR1.1) e no orçamento da atribuição (NFR1.3, NFR1.4, NFR1.12), sem cache e sem trava de leitura. As decisões seguem as respostas confirmadas Q1, Q2 e Q4 [Q1] [Q2] [Q4] e as decisões do fundador D-NFR1 e D-NFR3.
+Este arquivo diz como o P&L REAL por bot cabe no p95 de 1.000 ms de C4 (NFR1.1) e no orçamento da atribuição (NFR1.3, NFR1.4, NFR1.12), sem trava de leitura. Desde o loop-back 2 (decisão F8 do fundador, 2026-11-30), a passada da pessoa não depende da janela e fica na memória da API (até 32 pessoas, 1 milhão de marcas e linhas, 60 s). Ela é reaproveitada enquanto a versão dos dados lida no mesmo instantâneo for a mesma: bots REAL, carteiras, lançamentos com seus slots e ordens liquidadas. Os preços são lidos a cada leitura, e divergência ou falha nunca fica guardada. As decisões seguem as respostas confirmadas Q1, Q2 e Q4 [Q1] [Q2] [Q4] e as decisões do fundador D-NFR1 e D-NFR3.
 
 ## Decisões do fundador (2026-11-22, depois da revisão 01)
 
@@ -49,6 +49,12 @@ A leitura roda dentro do bloco REAL de C4, na tarefa do pool `pnl-mode-block` da
 | 9 | Conferência (F3), na memória | limite do bloco, conferido antes de começar | — |
 
 A leitura de atribuição do caminho `PNL` é o conjunto dos passos 1 e 3, medida por `pnl_real_attribution_read_seconds{path="PNL"}`. Orçamento no pior caso permitido: 500 ms de atribuição e 300 ms para o resto, dentro dos 800 ms do bloco (D-NFR1).
+
+Decisão do fundador depois da carga do `c5b3a66` (2026-11-30):
+
+- Essa métrica mede o que a leitura espera: a conferência da versão, quando a leitura reaproveita a passada ou espera a thread que a faz, e a passada inteira, quando a leitura faz a própria.
+- A passada feita pelas threads próprias é medida à parte em `pnl_real_pass_build_seconds`. Essa medida só vai para o relatório e não é portão.
+- Uma passada vencida pelo TTL, mas com a mesma versão, continua respondendo (REFRESH) enquanto uma thread própria a refaz.
 
 ### Prazo duro dentro do fluxo (revisão R-01)
 
@@ -221,3 +227,5 @@ Os testes da U1 que leem `pnl.mode_block.unavailable` só com `market` (`ModePnl
 3. [assumption] `ReadDeadline`, `ReadDeadlineExceeded`, `AttributedCostReader`, `RealWalletCost`, `RealCost`, `RealCostUnknownReason`, `WalletCost` e `walletRowCount` são nomes propostos. A dependência `riskcontrol.real.infra → pnl.api` e `bots.worker → pnl.api` entra nas regras ArchUnit; a Code Generation confere que a regra de ciclos entre módulos continua verde.
 4. [assumption] A leitura pontual de uma ordem ou de um bot no meio do fluxo usa a mesma conexão, com o cursor aberto; o pgjdbc aceita outro comando enquanto um portal está aberto na mesma transação. O `AttributedCostConsistencyIT` confere.
 5. A Q1 citou um índice "já existente" que não existe; a decisão (um índice novo na `0023`) está dentro da própria resposta e do NFR1.18.
+
+Decisão do fundador depois da carga do `be19e3b` (load-test 46522881563), em 2026-11-30: o `block-timeout` de C4 e C6 passou de 800 ms para 1,2 s, e a faixa aceita vai até 1,2 s (o NFR1.9 da U1 dizia 100 a 900 ms). O p95 de 1 s do NFR1.1 continua como portão. A API passou a rodar com G1 e pausas curtas, com o mesmo heap de 512 MB.

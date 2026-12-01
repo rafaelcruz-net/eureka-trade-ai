@@ -2,7 +2,7 @@
 
 Conversa: português (Brasil). Data: 2026-11-22. Revisado depois de `reviews/review-01.md` e das decisões do fundador de 2026-11-22 (F-1 a F-3, em `performance-design.md`).
 
-A U2 não muda a escala do sistema: roda no monólito atual (API e worker no mesmo app Spring Boot, um PostgreSQL), sem processo, réplica, fila nem cache novos. Este arquivo fixa o volume de referência, a concorrência, o crescimento de `real_entry_slot` e o custo, seguindo as respostas Q1 e Q3 [Q1] [Q3].
+A U2 não muda a escala do sistema: roda no monólito atual (API e worker no mesmo app Spring Boot, um PostgreSQL), sem processo, réplica nem fila novos. Desde o loop-back 2 (decisão F8), há só a memória limitada das passadas na API, por instância, sem biblioteca nova. Este arquivo fixa o volume de referência, a concorrência, o crescimento de `real_entry_slot` e o custo, seguindo as respostas Q1 e Q3 [Q1] [Q3].
 
 ## Resumo das decisões
 
@@ -12,7 +12,7 @@ A U2 não muda a escala do sistema: roda no monólito atual (API e worker no mes
 | Volume de referência | 14.600 ordens REAL e de 29.200 a 43.800 lançamentos por pessoa (10 bots, 2 anos). Acima disso, a leitura continua em fluxo, limitada pelo teto `real-max-orders` (50.000, F-2) e pelo prazo do bloco. | NFR1.14 |
 | Leituras REAL simultâneas | No máximo 8: C4 e `GET /api/v1/real/pnl` passam pelo pool `pnl-mode-block` (U1). | NFR1.16 |
 | Pools | Hikari principal sem mudança (20 na API, 36 no worker); pool `pnl-mode-block` sem mudança (8 threads, fila de 16); pool novo `pnl-mismatch-audit` de 2 conexões, só para o evento de divergência. | NFR1.16 |
-| Componentes novos | Nenhum serviço, réplica, fila, cache ou tabela de P&L guardado. | NFR1.17, NFR8.1 |
+| Componentes novos | Nenhum serviço, réplica, fila ou tabela de P&L guardado. Desde o loop-back 2 (decisão F8), a passada da pessoa fica na memória da API (LRU de até 32 pessoas e 1 milhão de marcas e linhas, 60 s), conferida pela versão dos dados. | NFR1.17, NFR8.1 |
 | Dados novos | `real_entry_slot` (1 linha por assinatura confirmada) e o índice `real_ledger_entry_wallet_created_idx` (`0023`); `real_risk_day_deferred`, no máximo 1 linha por carteira e dia com a fotografia adiada (`0024`, F-4). | NFR1.18, NFR1.19 |
 | Definição de tarefa | Nenhuma variável da aplicação muda: o teto e a variável `MEMETRADE_PNL_BYMODE_REALMAXORDERS` ficam (F-2); só a lista de permissão do sidecar `metrics-agent` ganha a métrica nova (alinhamento A16). | NFR8.1 |
 | Custo AWS | 1 métrica a mais na lista do CloudWatch e 1 alarme, cerca de US$ 0,40 por mês por conta. | NFR8.2 |

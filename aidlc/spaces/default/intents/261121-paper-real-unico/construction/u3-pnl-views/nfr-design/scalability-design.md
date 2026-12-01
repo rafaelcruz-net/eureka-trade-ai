@@ -8,7 +8,7 @@ Nada muda na escala [Q4]. A U3 roda no processo da API que já existe, sobre o m
 
 | Tema | Decisão | NFR |
 |---|---|---|
-| Processos | API e worker sem mudança; nenhuma réplica, fila ou cache novo | NFR1.13 |
+| Processos | API e worker sem mudança; nenhuma réplica nem fila nova; desde o loop-back 2 (decisão F8), só a memória limitada das passadas REAL na API | NFR1.13 |
 | Leituras REAL simultâneas | no máximo 8: C4, C5, o lado REAL de C6 e `GET /api/v1/real/pnl` passam pelo pool `pnl-mode-block` | NFR1.13 |
 | Pools | Hikari principal sem mudança (20 na API); `pnl-mode-block` sem mudança (8 threads, fila de 16); `pnl-mismatch-audit` sem mudança (2 conexões), agora também com o executor `pnl-read-audit` (1 thread, fila de 16) | NFR1.13 |
 | Dados | 0 tabelas, colunas, índices ou migrações; a única gravação é o evento de auditoria limitado | NFR1.15 |
