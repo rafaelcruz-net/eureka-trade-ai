@@ -273,6 +273,11 @@ export function u2Failures(result) {
 /** NFR1.6 of the U3: the 7 new reads, each by its label; empty means passed. */
 export function u3Failures(result) {
   const failures = [];
+  // After the load of 71bbdfd (founder decision): a C4 RANGE read reads the same REAL block as C4 ALL and has the
+  // tolerance of the U2: timeouts up to 0.5% of every read of C4 and no other cause, by the counter of the api.
+  const c4Tolerated =
+    result.unavailable.TIMEOUT <= PNL_LIMITS.timeoutShare * (result.readsC4 ?? result.readsByMode) &&
+    CAUSES.every((cause) => cause === 'TIMEOUT' || result.unavailable[cause] === 0);
   for (const label of NEW_READS) {
     const stats = result.reads?.[label];
     if (!stats || stats.count === 0) {
@@ -281,7 +286,8 @@ export function u3Failures(result) {
       failures.push(`p95 ${label}`);
     }
     if ((result.non200ByLabel?.[label] ?? 0) > 0) failures.push(`answers other than 200 in ${label}`);
-    if ((result.unavailableByLabel?.[label] ?? 0) > 0) failures.push(`UNAVAILABLE in ${label}`);
+    const tolerated = C4_READS.includes(label) && c4Tolerated;
+    if ((result.unavailableByLabel?.[label] ?? 0) > 0 && !tolerated) failures.push(`UNAVAILABLE in ${label}`);
   }
   if ((result.missingCursor ?? 0) > 0) failures.push('missing nextCursor');
   return failures;

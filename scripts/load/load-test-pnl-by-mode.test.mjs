@@ -217,12 +217,41 @@ test('U3: each new gate fails on its own, without touching the group U2', () => 
     assert.deepEqual(u3Failures(passing({ non200ByLabel: { ...byLabel(), [label]: 1 } })), [
       `answers other than 200 in ${label}`,
     ]);
+    // After the load of 71bbdfd (founder decision): a C4 RANGE read has the tolerance of the U2 for the same block.
+    if (label.startsWith('byModeRange')) continue;
     assert.deepEqual(u3Failures(passing({ unavailableByLabel: { ...byLabel(), [label]: 1 } })), [
       `UNAVAILABLE in ${label}`,
     ]);
   }
   assert.deepEqual(u3Failures(passing({ missingCursor: 1 })), ['missing nextCursor']);
   assert.deepEqual(u3Failures(passing({ reads: reads(1.0) })), []);
+});
+
+test('U3: a C4 RANGE read tolerates timeouts up to 0.5% of the reads of C4, as the U2, and no other cause', () => {
+  for (const label of ['byModeRange30', 'byModeRange366']) {
+    const one = { ...byLabel(), [label]: 1 };
+    const timeout = { ...zero(), TIMEOUT: 1 };
+    assert.deepEqual(u3Failures(passing({ unavailableByLabel: one, unavailable: timeout, readsC4: 1_916 })), []);
+    assert.deepEqual(
+      u3Failures(passing({ unavailableByLabel: one, unavailable: { ...zero(), TIMEOUT: 10 }, readsC4: 1_916 })),
+      [`UNAVAILABLE in ${label}`],
+    );
+    assert.deepEqual(
+      u3Failures(passing({ unavailableByLabel: one, unavailable: { ...zero(), REJECTED: 1 }, readsC4: 1_916 })),
+      [`UNAVAILABLE in ${label}`],
+    );
+  }
+  // C5 and C6 keep no tolerance.
+  assert.deepEqual(
+    u3Failures(
+      passing({
+        unavailableByLabel: { ...byLabel(), compareRange30: 1 },
+        unavailable: { ...zero(), TIMEOUT: 1 },
+        readsC4: 1_916,
+      }),
+    ),
+    ['UNAVAILABLE in compareRange30'],
+  );
 });
 
 test('U3: the reading rule of the report, four cases', () => {
