@@ -27,6 +27,8 @@
 
 - Um spec de ponta a ponta que muda a conta do smoke (por exemplo, com uma operação PAPER) roda por último no verify.sh, com o prefixo `zz-` na pasta, porque o Playwright roda os arquivos em ordem alfabética e os specs anteriores esperam a conta sem essas operações. (learned 2026-11-22) <!-- cid:261121-paper-real-unico:code-generation:e2e43ca4edddcaf336eb0bbe3da9898d8543747c21735b19871bf9ee3330774e -->
 
+- Todo cenário de carga da API registra no relatório, sem portão, as pausas do GC e o heap usado; num contêiner de 1 GB a JVM escolhe o GC serial, e uma pausa da JVM inteira derruba todas as leituras ao mesmo tempo. (learned 2026-12-01) <!-- cid:261121-paper-real-unico:performance-validation:5c369386d5e45dd5775ff857813a10ab58499c633b6c4f5a07c797b224e9a838 -->
+
 ## Guard Policy
 
 <!-- Project-specific. Mode: strict, relaxed, or off. Strict here holds for every intent, whatever one person asks in chat; relaxed or off here applies to every intent whose policy came from its scope, unless the person sets another; changing this line changes it. A section under the retired Change Control heading, written by an earlier release, is still read. -->
@@ -147,3 +149,4 @@
 - Na Geração de Código, escrever o traceability.json já no formato do verificador de rastreabilidade: IDs NFRx.y sem o prefixo da Unit, uma linha por AC, BR e NFR da Unit e um único arquivo existente por alvo OK, com os demais arquivos e testes numa nota. (learned 2026-11-20) <!-- cid:261113-trading-real-bot:build-and-test:5dc20de0de78865e335888d210c885b73b28f7b2bfa7ef9d5e0b86eed04a6b7f -->
 - Na observabilidade na nuvem, o CloudWatch Agent lê as métricas a cada 60 s, para manter o custo de ingestão baixo; alarmes que disparam com dado ausente usam janela de pelo menos duas leituras. (learned 2026-11-20) <!-- cid:261113-trading-real-bot:observability-setup:45bb3abfcc3ed8faedb44032d9cc70aeba0d5fc20f9255a81041472a9a9db1b9 -->
 - Correção da regra anterior de 60 s: na observabilidade na nuvem, o CloudWatch Agent lê as métricas a cada 120 s; alarmes que disparam com dado ausente usam janelas múltiplas de 240 s (duas leituras) e os demais pelo menos 180 s (uma leitura); o orçamento mensal de cada conta é de US$ 350. (learned 2026-11-20) <!-- cid:261113-trading-real-bot:observability-setup:7f2ff85588c0c2b8b423268bc45244d391f23183f1a676dfc213f82b9e07e92f -->
+- Um erro 429 do Maven Central na CI ou no build da imagem é falha de infraestrutura: repete-se só o job que falhou e registra-se o caso como defeito; o código não muda para contorná-lo, porque o Dockerfile e os workflows são do responsável. (learned 2026-12-01) <!-- cid:261121-paper-real-unico:performance-validation:b9529f5abe8a33e1923460b10ab8e4e883568cb248a5eec7959f1e349429602f -->
