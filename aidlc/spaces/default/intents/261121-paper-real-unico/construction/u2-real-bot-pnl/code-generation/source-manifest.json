@@ -218,6 +218,16 @@
     { "path": "scripts/load/load-test-pnl-plans.test.mjs" },
     { "path": "scripts/load/pnl-by-mode.mjs" },
     { "path": "scripts/load/pnl-plans.mjs" },
-    { "path": "scripts/load-test.sh" }
+    { "path": "scripts/load-test.sh" },
+    { "path": "apps/api/src/main/java/com/memetrade/ledger/api/RealLedgerVersion.java" },
+    { "path": "apps/api/src/main/java/com/memetrade/pnl/application/RealPassCache.java" },
+    { "path": "apps/api/src/main/java/com/memetrade/pnl/infra/PnlByModeProperties.java" },
+    { "path": "apps/api/src/main/java/com/memetrade/realexecution/api/SettledOrdersVersion.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/config/ByModePropertiesBindingIT.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/pnl/RealPassReuseIT.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/pnl/application/RealPassCacheTest.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/pnl/application/RealPassReuseTest.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/pnl/real/RealPnlTimelineEquivalencePropertyTest.java" },
+    { "path": "infra/terraform/main.tf" }
   ]
 }

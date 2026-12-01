@@ -89,6 +89,20 @@ O `RealPnlPropertyTest` roda pelo menos 1.000 sequências com 3 sementes fixas e
 
 O `CorrelationParityIT` do plano foi fundido no `RealBlockFailureIT`. O `MismatchAuditAfterTheBlockIT` (revisão R-01) confere que o evento de divergência só é gravado depois que a transação do bloco terminou.
 
+### Loop-back 2 — passada guardada por pessoa (decisão F8 e as seguintes)
+
+```bash
+./apps/api/mvnw -q -f apps/api/pom.xml test -Dtest='RealPassCacheTest,RealPassReuseTest,RealBotPnlTest,RealPnlPropertyTest,RealPnlTimelineEquivalencePropertyTest,PnlRealMetricsTest,ArchitectureTest' -Dsurefire.failIfNoSpecifiedTests=false
+./apps/api/mvnw -q -f apps/api/pom.xml verify -Dit.test='RealPassReuseIT,RealPnlIdempotentReadIT,RealBlockFailureIT,RealLedgerNetworkOrderPlanIT,U2PropertiesBindingIT,ByModePropertiesBindingIT,ModePnlFailureIT' -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+- O `RealPassCacheTest` cobre o LRU por pessoa e versão, o voo único (JOINED), a falha que chega a todas as leituras que esperam, o atraso (LATE) e a renovação de uma passada vencida com a mesma versão (REFRESH).
+- O `RealPassReuseTest` usa relógio fixo e o `MutableClock` para a validade de 300 s.
+- O `RealPnlTimelineEquivalencePropertyTest` confere que uma passada com marcas responde qualquer janela igual à passada feita só para ela.
+- O `ByModePropertiesBindingIT` confere o `block-timeout` de 1,2 s e a recusa acima disso.
+- O `ModePnlFailureIT` confere que a resposta com um bloco vencido fica abaixo de 1,5 s.
+- O `RealPassReuseIT` e o `EXPLAIN` da versão em `RealLedgerNetworkOrderPlanIT` rodam na CI. Nesta máquina, a memória não basta para eles.
+
 ### Frontend
 
 ```bash
@@ -103,7 +117,7 @@ O tipo gerado é conferido com `pnpm --dir apps/web run check:api` depois de reg
 node --test scripts/load/load-test-pnl-by-mode.test.mjs scripts/load/load-test-pnl-plans.test.mjs
 ```
 
-O cenário `pnl-by-mode` em si roda só no workflow manual `load-test`, disparado pelo fundador depois de aplicar o texto do NFR1.9 (`gh workflow run load-test -f scenario=pnl-by-mode`). Esta Unit não edita `.github/workflows/`.
+O cenário `pnl-by-mode` em si roda só no workflow manual `load-test` (`gh workflow run load-test.yml -f scenario=pnl-by-mode`), que já tem a opção desde que o responsável aplicou o texto do NFR1.9. Esta Unit não edita `.github/workflows/`. Desde o Loop-back 2, os testes offline também cobrem os contadores de reuso, os eventos guardados, o p95 das passadas das threads, as leituras do GC e a tolerância de `TIMEOUT` das leituras C4 RANGE: 105 testes ao todo.
 
 ### Ponta a ponta e ponto de controle
 

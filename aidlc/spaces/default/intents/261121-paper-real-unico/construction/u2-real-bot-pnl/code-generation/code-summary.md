@@ -104,7 +104,7 @@ Uma regra ArchUnit do ledger recusa tipo cujo nome termina em `Transaction` dent
 
 ## Pendências registradas
 
-1. **Responsável:** aplicar o texto pronto do `.github/workflows/load-test.yml` (abaixo; ele traz o `pnl-by-mode` e a pendência `real` do 261113) e disparar `gh workflow run load-test -f scenario=pnl-by-mode`. Sem a execução verde no SHA candidato, a Unit fica pendente no Build and Test (NFR1.25, D-NFR3).
+1. **(Resolvido: aplicado pelo responsável; execução verde `46555212466` no `533ceb1`.)** **Responsável:** aplicar o texto pronto do `.github/workflows/load-test.yml` (abaixo; ele traz o `pnl-by-mode` e a pendência `real` do 261113) e disparar `gh workflow run load-test -f scenario=pnl-by-mode`. Sem a execução verde no SHA candidato, a Unit fica pendente no Build and Test (NFR1.25, D-NFR3).
 2. **À mão, antes do commit (Etapa 24):** `terraform validate`, `terraform test` e Checkov em `infra/terraform/`. O Terraform, o Checkov e o `promtool` não estão instalados nesta máquina; o `RealOpsAlarmParityTest` passou, e o `promtool` roda no job `backend` da CI.
 3. **`./mvnw verify` completo com JaCoCo ≥ 80% no `apps/api`:** não rodado localmente (memória curta; só execuções direcionadas). A prova é o `ci` do commit.
 4. **Etapa 26:** o spec `e2e/zz-paper-real-unico/paper-real-unico.spec.ts` não foi rodado localmente; ele não depende do realizado líquido da U1 e roda no `verify.sh` da CI.
@@ -112,7 +112,29 @@ Uma regra ArchUnit do ledger recusa tipo cujo nome termina em `Transaction` dent
 6. **Build and Test:** medianas de NFR1.4 e NFR1.5 dentro das metas (comparação intercalada com a Etapa 0) e NFR1.26.
 7. **Arquivo de sessão perdido:** `apps/web/aidlc/.aidlc-sessions/<sessão>.binding.json` foi criado pelo AI-DLC quando um comando rodou com o diretório em `apps/web`. Ele não é rastreado, mas o `format:check` do `apps/web` o acusa. Não foi tocado (arquivo do AI-DLC); o coordenador decide se o remove. Na CI ele não existe.
 
+## Loop-back 2 (2026-11-27 a 2026-12-01)
+
+O cenário `pnl-by-mode` (load-test `45961551331`) reprovou com 20 pessoas: a passada REAL refeita em cada leitura não cabia no prazo do bloco. O loop-back voltou ao NFR Design e à Code Generation da U2 (Fase H, Etapas 29 a 39 do `code-generation-plan.md`) e terminou com a execução `46555212466` do `533ceb1` aprovada nos grupos U2 e U3.
+
+| Commit | Mudança | Origem |
+|---|---|---|
+| `7710206` | Uma passada REAL por pessoa (`RealPnlEngine` com marcas) responde qualquer janela e é reaproveitada enquanto a versão dos dados (`RealLedgerVersion`, `SettledOrdersVersion`) é a mesma (`RealPassCache`, LRU) | decisão F8 do fundador |
+| `5f18a57` | `RealBlockFailureIT` espera a divergência das duas vendas da passada nova | CI vermelha `46433960201` |
+| `69e4f13` | Uma passada por pessoa de cada vez (voo único, JOINED), validade de 300 s e contadores de reuso no relatório | load-test `46447431671` |
+| `0a3e933` | `RealOpenSellsPlanIT` (U4) aceita qualquer um dos dois índices parciais | CI vermelha `46454255465`, decisão do fundador |
+| `a9cf4d3` | 2 threads próprias (`pnl-real-pass-*`, fila de 32) fazem a passada numa transação só de leitura e a guardam mesmo quando a leitura atrasa (LATE) | load-test `46474933294`, decisão do fundador |
+| `c5b3a66` | `max-events` de 2.000.000 | load-test `46493868157`, decisão do fundador |
+| `be19e3b` | Passada vencida com a mesma versão responde enquanto é refeita em segundo plano (REFRESH); a atribuição `PNL` mede o que a leitura espera, e as passadas das threads ficam em `pnl.real.pass.build` | load-test `46507620310`, decisões do fundador |
+| `71bbdfd` | G1 com `MaxGCPauseMillis=100` (`JAVA_TOOL_OPTIONS` no Compose e no Terraform), `block-timeout` de 1,2 s e registro do GC no relatório | load-test `46522881563`, decisões do fundador |
+| `533ceb1` | As leituras C4 RANGE da U3 têm a tolerância de `TIMEOUT` da U2 | load-test `46542440362`, decisão do fundador |
+
+- **Testes antes do código** (núcleo financeiro, `team.md`): `RealPnlTimelineEquivalencePropertyTest`, `RealPassCacheTest` e `RealPassReuseTest` foram escritos antes de cada mudança (Etapa 29 e as seguintes da Fase H).
+- **Desvio registrado:** o NFR1.17 dizia "0 caches novos". A passada guardada é a decisão F8, e o `scalability-design.md` e o `performance-design.md` da U2 trazem os limites finais.
+- **Resultado:** p95 do C4 de 0,13 s, atribuição de 0,25 s, nenhum `TIMEOUT` e nenhuma divergência (Performance Validation, `test-results.md`).
+
 ## Texto pronto para o responsável: `.github/workflows/load-test.yml` (NFR1.9)
+
+> Aplicado pelo responsável; o workflow roda o cenário desde 2026-11-27. O texto fica como registro.
 
 O texto substitui o arquivo inteiro. As ações estão fixadas pelos mesmos SHAs do arquivo atual.
 

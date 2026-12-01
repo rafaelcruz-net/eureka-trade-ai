@@ -534,7 +534,7 @@ O `pnl-by-mode` oficial do `a429943` (load-test 45961551331) reprovou os grupos 
 ### Etapa 33 — Alinhamentos de texto
 
 - [x] `u2-real-bot-pnl/nfr-design/performance-design.md` e `scalability-design.md`, e `u3-pnl-views/nfr-design/performance-design.md` e `scalability-design.md`: a frase "sem cache" passa a descrever o reaproveitamento da decisão F8, com os limites e a conferência da versão.
-- [ ] `code-summary.md` (seção "Loop-back 2"), `traceability.json`, `source-manifest.json` e `unit-test-instructions.md`.
+- [x] `code-summary.md` (seção "Loop-back 2"), `traceability.json`, `source-manifest.json` e `unit-test-instructions.md` (2026-12-01, depois da execução verde `46555212466`).
 
 ### Etapa 34 — Verificação e nova medida
 
