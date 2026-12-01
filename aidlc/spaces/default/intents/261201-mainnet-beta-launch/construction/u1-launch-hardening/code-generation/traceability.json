@@ -1,0 +1,37 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-launch-hardening",
+  "upstream_ids": [
+    "FR3.1", "FR3.2", "FR4.1",
+    "NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR2.5", "NFR2.6",
+    "NFR3.1", "NFR3.2", "NFR3.3", "NFR3.4", "NFR3.5",
+    "NFR4.1", "NFR4.2", "NFR4.3", "NFR4.4",
+    "NFR5.1", "NFR5.2",
+    "NFR6.1", "NFR6.2", "NFR6.3"
+  ],
+  "coverage": [
+    { "id": "FR3.1", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/identity/web/ClientIpResolver.java", "note": "SP-07: CIDR no par direto e em cada salto; InternalNetworks.java; ClientIpResolverTest, InternalNetworksTest, ArchitectureTest, ForwardedHeaderSourceTest. A parte do Terraform (NFR3.4) fica com o Environment Provisioning" },
+    { "id": "FR3.2", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/shared/config/DatabaseTlsEnvironmentPostProcessor.java", "note": "SP-17: DatabaseTls.java e o pós-processador na API e no TxSigner (apps/txsigner/.../infra/), spring.factories nas duas, pacote de CAs nos três Dockerfile; DatabaseTlsTest, DatabaseTlsEnvironmentPostProcessorTest (API e TxSigner), RdsCaBundleTest" },
+    { "id": "FR4.1", "status": "OK", "target": "apps/api/src/test/java/com/memetrade/infra/WorkflowsTest.java", "note": "permissionViolations aceita id-token: write só no job deploy do deploy.yml; testes com textos em memória. O deploy.yml é aplicado pelo fundador" },
+    { "id": "NFR2.1", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/shared/config/DatabaseTlsEnvironmentPostProcessor.java", "note": "API, worker e db-migrate (MigrationRunner); TxSigner e txsigner-migrate em apps/txsigner/src/main/java/com/memetrade/txsigner/infra/DatabaseTlsEnvironmentPostProcessor.java; pacote em /bootstrap/rds no infra/postgres/bootstrap/Dockerfile; PGSSLMODE e PGSSLROOTCERT nas definições de tarefa ficam com o Environment Provisioning. Testes: DatabaseTlsEnvironmentPostProcessorTest (API e TxSigner)" },
+    { "id": "NFR2.2", "status": "OK", "target": "apps/api/src/main/resources/application.yml", "note": "DB_URL_PARAMS na URL da API; TXSIGNER_DB_URL_PARAMS em apps/txsigner/src/main/resources/application.yml; DerivedDataSourcesUrlTest confere a URL local de hoje e as cinco fontes derivadas" },
+    { "id": "NFR2.3", "status": "OK", "target": "apps/api/Dockerfile", "note": "global-bundle.pem de 2026-12-01, SHA-256 90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b, em apps/api/rds, apps/txsigner/rds e infra/postgres/bootstrap/rds; sha256sum -c nos três Dockerfile; RdsCaBundleTest; docker build do bootstrap verde" },
+    { "id": "NFR2.4", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/shared/config/DatabaseTls.java", "note": "mensagem sem URL, host, usuário nem senha; igual no TxSigner; DatabaseTlsTest e captura de saída em DatabaseTlsEnvironmentPostProcessorTest" },
+    { "id": "NFR2.5", "status": "OK", "target": "apps/api/src/test/java/com/memetrade/shared/config/DatabaseTlsEnvironmentPostProcessorTest.java", "note": "sem a variável a partida local passa; docker-compose.yml e scripts/verify.sh sem as variáveis novas (conferido por busca); ITs da CI sem TLS" },
+    { "id": "NFR2.6", "status": "Deferred", "target": "consulta pg_stat_ssl na janela da mainnet (Deployment Execution, FR5.2); comando na seção 3 de docs/runbooks/rds-ca-bundle.md" },
+    { "id": "NFR3.1", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/identity/domain/ratelimit/InternalNetworks.java", "note": "IP ou CIDR, IPv4 e IPv6, só literais; InternalNetworksTest, ClientIpResolverTest" },
+    { "id": "NFR3.2", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/identity/web/ClientIpResolver.java", "note": "direita para a esquerda; par direto fora das faixas nunca lê o cabeçalho; todos confiáveis devolvem o mais à esquerda com WARN sem o valor; ClientIpResolverTest" },
+    { "id": "NFR3.3", "status": "OK", "target": "apps/api/src/test/java/com/memetrade/identity/web/ClientIpResolverTest.java", "note": "InternalNetworks.parse(settingName, ...) com TRUSTED_PROXIES; 10.40.0.0/33 e nome de host recusados a partir de IdentityProperties; InternalNetworksTest" },
+    { "id": "NFR3.4", "status": "Deferred", "target": "TRUSTED_PROXIES = join(\",\", module.network.public_subnet_cidrs) no Terraform com teste offline: Environment Provisioning (infra/terraform/ fora desta Unit por pedido)" },
+    { "id": "NFR3.5", "status": "OK", "target": "apps/api/src/test/java/com/memetrade/architecture/ArchitectureTest.java", "note": "regra de getRemoteAddr só no ClientIpResolver e no LegalDocumentsRateLimitFilter, com amostra que falha (architecture/clientip/DirectPeerReadingSample.java); ForwardedHeaderSourceTest confere o texto X-Forwarded-For só no ClientIpResolver.java" },
+    { "id": "NFR4.1", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/identity/domain/ratelimit/InternalNetworks.java", "note": "mesma comparação de prefixos dos documentos legais; testes de identidade que já existiam continuam verdes (LegalDocumentsRateLimiterTest, IdentityPropertiesTest)" },
+    { "id": "NFR4.2", "status": "Deferred", "target": "load-test (pnl-by-mode) verde do mesmo SHA antes da implantação e repetição do C4 com TLS na janela da mainnet (FR4.2, FR5.2)" },
+    { "id": "NFR4.3", "status": "N/A", "target": "nenhum processo, réplica, fila, cache, tabela nem migração novos: a Unit muda só código e configuração de processos que já existem" },
+    { "id": "NFR4.4", "status": "N/A", "target": "pools sem mudança: DB_POOL_MAX_SIZE e o pool do TxSigner iguais; só a URL ganhou parâmetros" },
+    { "id": "NFR5.1", "status": "OK", "target": "apps/api/src/main/java/com/memetrade/shared/config/DatabaseTls.java", "note": "erro em inglês que nomeia a configuração (MEMETRADE_DB_TLS_REQUIRED / parâmetro da URL), sem URL nem senha; TRUSTED_PROXIES em InternalNetworks.java; sem métrica nova" },
+    { "id": "NFR5.2", "status": "Deferred", "target": "alarmes metrics-absent-api, -worker, -txsigner e circuit breaker do ECS conferidos na janela da mainnet (sem mudança de código)" },
+    { "id": "NFR6.1", "status": "OK", "target": "apps/txsigner/src/main/java/com/memetrade/txsigner/infra/DatabaseTlsEnvironmentPostProcessor.java", "note": "falha rápida antes de qualquer bean na API e no TxSigner; TRUSTED_PROXIES inválido impede a partida; DatabaseTlsEnvironmentPostProcessorTest (API e TxSigner), ClientIpResolverTest" },
+    { "id": "NFR6.2", "status": "OK", "target": "docs/runbooks/rds-ca-bundle.md", "note": "comando openssl da validade, passos da troca do pacote e dos hashes" },
+    { "id": "NFR6.3", "status": "OK", "target": "apps/txsigner/src/test/java/com/memetrade/txsigner/infra/DatabaseTlsEnvironmentPostProcessorTest.java", "note": "caminho do saque sem mudança; sem TLS válido nenhum processo sobe em produção (API e TxSigner), sem meio-termo inseguro" }
+  ]
+}

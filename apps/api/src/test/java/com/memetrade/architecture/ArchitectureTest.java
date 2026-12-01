@@ -251,6 +251,37 @@ class ArchitectureTest {
                 .doesNotThrowAnyException();
     }
 
+    /**
+     * 261201-mainnet-beta-launch U1 (SP-07, NFR3.5): every per-IP limit counts the IP of the one resolver. The direct
+     * peer is read only by the resolver and by the legal documents filter (its internal networks exemption looks at
+     * the peer, not at the client).
+     */
+    static final ArchRule DIRECT_PEER_RULE = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName("com.memetrade.identity.web.ClientIpResolver")
+            .and()
+            .doNotHaveFullyQualifiedName("com.memetrade.identity.web.LegalDocumentsRateLimitFilter")
+            .should()
+            .callMethod(jakarta.servlet.http.HttpServletRequest.class, "getRemoteAddr")
+            .orShould()
+            .callMethod(jakarta.servlet.ServletRequest.class, "getRemoteAddr")
+            .because("the client IP of every limit comes from ClientIpResolver (SP-07, NFR3.5)");
+
+    @Test
+    void onlyTheResolverAndTheLegalFilterReadTheDirectPeer() {
+        DIRECT_PEER_RULE.check(PRODUCTION);
+    }
+
+    @Test
+    void theDirectPeerRuleFailsForAnotherClass() {
+        JavaClasses sample = new ClassFileImporter()
+                .importClasses(com.memetrade.architecture.clientip.DirectPeerReadingSample.class);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> DIRECT_PEER_RULE.check(sample))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("DirectPeerReadingSample");
+    }
+
     @Test
     void theBuildBansTheSolanaSdkOutsideTestScope() throws Exception {
         String pom = Files.readString(Path.of("pom.xml"), StandardCharsets.UTF_8);

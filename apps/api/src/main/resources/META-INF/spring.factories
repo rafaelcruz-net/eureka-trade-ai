@@ -1,0 +1,4 @@
+# 261201-mainnet-beta-launch U1 (SP-17): the TLS rule of the database connection runs before any bean, DataSource or
+# Liquibase, in the API, the worker and the db-migrate entry point (MigrationRunner).
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.memetrade.shared.config.DatabaseTlsEnvironmentPostProcessor

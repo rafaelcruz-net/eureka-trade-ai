@@ -18,6 +18,12 @@ ENV MEMETRADE_BUILD_SHA=$BUILD_SHA
 RUN addgroup -S memetrade && adduser -S -G memetrade -H -s /sbin/nologin memetrade
 WORKDIR /app
 COPY --from=build --chown=memetrade:memetrade /src/target/memetrade-api.jar /app/app.jar
+# 261201-mainnet-beta-launch U1 (SP-17, NFR2.3; change authorized by the founder): the RDS CA bundle of the
+# verify-full connection (DB_URL_PARAMS sslrootcert=/app/rds/global-bundle.pem), owned by root and read-only for the
+# app user. Downloaded on 2026-12-01 from https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem; a changed
+# file fails the build here. The same hash is pinned in apps/txsigner, infra/postgres/bootstrap and RdsCaBundleTest.
+COPY rds/global-bundle.pem /app/rds/global-bundle.pem
+RUN echo "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b  /app/rds/global-bundle.pem" | sha256sum -c -
 USER memetrade
 EXPOSE 8080 8081
 # Heap capped at 512 MB inside the 1 GB container limit.

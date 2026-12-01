@@ -94,6 +94,14 @@
 
 - NEVER somar os modos PAPER e REAL num total geral, em tela, API ou relatório. (origem: Q8) (affirmed 2026-11-21)
 
+- NEVER abrir a devnet aos usuários; os usuários usam só a mainnet. (origem: Q11 do intent 261201-mainnet-beta-launch, reescrita da regra de Q4 de 2026-11-21) (affirmed 2026-12-01)
+
+- NEVER provisionar conta, ambiente ou estado do Terraform `devnet` na AWS sem uma nova decisão registrada do fundador. (origem: pedido do fundador e Q1 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
+- NEVER liberar o REAL a um convidado durante a fase só PAPER do beta. (origem: pedido do fundador e Q9 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
+- NEVER enviar convites antes de a fatia de ponta a ponta estar verde na mainnet e de as pendências SP-09, SP-10, SP-16, SP-17 e SP-18 estarem fechadas. (origem: Q6 e Q10 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
@@ -130,6 +138,14 @@
 
 - ALWAYS corrigir uma `main` vermelha no commit seguinte, antes de qualquer outra mudança. (origem: Q2) (affirmed 2026-11-21)
 
+- ALWAYS manter na AWS só o ambiente `mainnet` nesta fase, num AWS Organizations com a conta de gerenciamento e uma única conta membro `mainnet`, sem conta, estado do Terraform nem GitHub Environment `devnet`, por custo. (origem: pedido do fundador e Q1 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
+- ALWAYS enviar a primeira leva de convites do beta a no máximo 20 pessoas e só para o modo PAPER (simulado), e liberar o REAL a convidados só depois, pelas etapas do rollout do REAL já afirmadas. (origem: pedido do fundador e Q9 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
+- ALWAYS fazer o primeiro uso do REAL na mainnet só com a carteira do fundador, com um teto autorizado baixo escolhido por ele e com o ensaio do kill switch e do saque com SOL real antes de qualquer convidado no REAL. (origem: Q7 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
+- ALWAYS exigir, para implantar um SHA na mainnet, `ci` e `security` verdes e a aprovação do fundador e, quando a mudança toca o REAL, o TxSigner ou uma leitura pesada, também um run verde do `load-test` do mesmo SHA. (origem: Q4 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
+
 ## Corrections
 
 <!-- Project-specific corrections from human feedback. -->
@@ -150,3 +166,5 @@
 - Na observabilidade na nuvem, o CloudWatch Agent lê as métricas a cada 60 s, para manter o custo de ingestão baixo; alarmes que disparam com dado ausente usam janela de pelo menos duas leituras. (learned 2026-11-20) <!-- cid:261113-trading-real-bot:observability-setup:45bb3abfcc3ed8faedb44032d9cc70aeba0d5fc20f9255a81041472a9a9db1b9 -->
 - Correção da regra anterior de 60 s: na observabilidade na nuvem, o CloudWatch Agent lê as métricas a cada 120 s; alarmes que disparam com dado ausente usam janelas múltiplas de 240 s (duas leituras) e os demais pelo menos 180 s (uma leitura); o orçamento mensal de cada conta é de US$ 350. (learned 2026-11-20) <!-- cid:261113-trading-real-bot:observability-setup:7f2ff85588c0c2b8b423268bc45244d391f23183f1a676dfc213f82b9e07e92f -->
 - Um erro 429 do Maven Central na CI ou no build da imagem é falha de infraestrutura: repete-se só o job que falhou e registra-se o caso como defeito; o código não muda para contorná-lo, porque o Dockerfile e os workflows são do responsável. (learned 2026-12-01) <!-- cid:261121-paper-real-unico:performance-validation:b9529f5abe8a33e1923460b10ab8e4e883568cb248a5eec7959f1e349429602f -->
+- Correção da regra Forbidden de 2026-11-21 (Q4) sobre a devnet: desde o intent 261201-mainnet-beta-launch não existe devnet na AWS; a parte "a devnet fica para os testes do fundador e a pré-produção" deixa de valer. A pré-produção é o ambiente local, a CI, o load-test e uma janela na mainnet com o REAL desligado, e o primeiro teste com rede real é a carteira do fundador na mainnet com teto baixo. (learned 2026-12-01) <!-- cid:261201-mainnet-beta-launch:practices-discovery:509854b2095e81d2ae1b4777a500a34d8c5a1e5dd4813827d583fd9a6a50448f -->
+- Correção do orçamento: desde o intent 261201-mainnet-beta-launch há uma só conta AWS (`mainnet`), com teto de US$ 400 por mês e alertas a 80% e 100%; os US$ 350 por conta do team.md (Deployment) e da correção do CloudWatch neste arquivo deixam de valer. (learned 2026-12-01) <!-- cid:261201-mainnet-beta-launch:infrastructure-design:6e8476fa9dc47af1b81c35ac1f2e241ac0c9627c0ceaf504b15440b854d82b6c -->

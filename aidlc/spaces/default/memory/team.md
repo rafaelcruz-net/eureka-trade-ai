@@ -44,7 +44,11 @@
   do intent `261113-trading-real-bot`), a proteção do download do Maven,
   `terraform fmt`, `validate` e `test` e o Checkov na CI. O `WorkflowsTest`
   precisa aceitar `id-token: write` só no `deploy.yml` antes que esse workflow
-  entre.
+  entre. O responsável acrescenta o `deploy.yml` antes da primeira implantação,
+  a partir do texto pronto ajustado neste intent: só o Environment `mainnet`,
+  sem a conferência do run `deploy devnet <sha>` do texto antigo
+  (`cd-config.md` do intent `261113-trading-real-bot`, seção 4.4), e com o
+  portão de implantação descrito em `## Deployment` [Q4, Q5, 261201].
 - **Revisão**: como trabalhamos sozinhos, não há revisão por outra pessoa no dia
   a dia. Cada mudança é revisada pelo responsável do projeto nos gates de
   aprovação do AI-DLC e pelos portões automáticos da CI.
@@ -132,6 +136,15 @@
   os dois bots, faz uma compra em cada modo e confere que cada bloco mostra só o
   próprio modo e que os modos nunca são somados [Q8]. A verificação continua
   sendo `bash scripts/verify.sh`.
+- **Fatia do intent `261201-mainnet-beta-launch`** [Q6, 261201]: o primeiro
+  `apply` na conta `mainnet` com o REAL desligado e nenhum convidado ainda:
+  navegador → hosts públicos (`app`, `api`) → balanceador → web → API → banco na
+  AWS, com a fonte de mercado real (CoinGecko) e a conta do fundador entrando por
+  assinatura de carteira e criando um bot PAPER. A prova é um smoke versionado
+  contra os hosts da mainnet (o smoke da implantação), que devolve código
+  diferente de zero em qualquer falha; o `bash scripts/verify.sh` continua sendo a
+  verificação do código em toda mudança. Nenhum convite sai antes desta fatia
+  verde e aprovada pelo fundador.
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -153,11 +166,15 @@
   idempotência da execução REAL (B4) antes do código. No intent
   `261121-paper-real-unico`, o P&L REAL por bot (custo médio por bot e rateio
   das vendas sem bot) já está dentro de "P&L" no núcleo financeiro, e os
-  cenários são escritos antes do código (CT-15 do registro de restrições).
+  cenários são escritos antes do código (CT-15 do registro de restrições). O
+  intent `261201-mainnet-beta-launch` (escopo `infra`) não muda a metodologia: a
+  decisão de não ter devnet muda onde a implantação é provada, não como os
+  testes são escritos.
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
-  `261121-paper-real-unico` registra `Standard`) [Q8]. O piso de cobertura
-  abaixo é somado à estratégia e nunca a substitui.
+  `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
+  também registra `Standard`) [Q8]. O piso de cobertura abaixo é somado à
+  estratégia e nunca a substitui.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -224,6 +241,10 @@
 - **Ambientes de teste**: a CI roda em Linux; o desenvolvimento local é no
   Windows. O fim de linha é padronizado em LF por `.gitattributes` e
   `.editorconfig` para que os testes deem o mesmo resultado nos dois ambientes.
+  **Sem devnet** [Q3, 261201]: a pré-produção é o ambiente local (Docker Compose
+  com o validador Solana local e o KMS simulado), a CI e o workflow `load-test`;
+  não existe ambiente de teste na nuvem além da própria mainnet, usada antes dos
+  convites como descrito em `## Deployment`.
 - **Frequência**: em toda mudança e no push para `main` rodam os testes de
   unidade e de integração de todas as partes (backend, TxSigner, `apps/web` e
   `apps/admin`), com o piso de cobertura, e mais o `scripts/verify.sh`. O
@@ -232,14 +253,19 @@
   jobs verdes.
 - **Testes da IaC**: os testes do Terraform (`infra/terraform/tests/`), o
   `terraform validate` e o Checkov existem e rodam à mão; levá-los para a CI é
-  pendência do responsável [Q5].
+  pendência do responsável [Q5]. Antes do primeiro `apply` da mainnet, os testes
+  do Terraform rodam com as raízes já sem a conta devnet e passam
+  [Q1, 261201].
 - **Testes instáveis**: teste instável é tratado como defeito e nunca é ignorado
   em silêncio.
 - **Ferramentas**: JUnit 5, Testcontainers, ArchUnit e JaCoCo no backend e no
   TxSigner; Jest com Testing Library nos dois apps; Playwright para ponta a ponta;
   `node:test` nos cenários de carga.
 - **Desempenho**: nenhum portão de desempenho ou carga até que os requisitos não
-  funcionais definam metas numéricas; o workflow `load-test` é manual.
+  funcionais definam metas numéricas; o workflow `load-test` é manual. Sem a
+  devnet, uma implantação na mainnet que mude código do REAL, do TxSigner ou de
+  uma leitura pesada (P&L, posições) só sai com um run verde do `load-test`
+  (cenário `real` ou o cenário da área) do mesmo SHA [Q4, 261201].
 
 ## Guard Policy
 
@@ -249,22 +275,37 @@
 
 - **Situação atual**: nenhum ambiente na nuvem está provisionado; o único
   ambiente que roda é o local, no Windows, com Docker Compose. O desenho abaixo
-  vem dos estágios de operação do intent `261113-trading-real-bot` e é a nossa
-  prática de implantação, **ainda não aplicada** [Q3].
+  vem dos estágios de operação do intent `261113-trading-real-bot`, ajustado no
+  intent `261201-mainnet-beta-launch` pela decisão do fundador de **não ter
+  devnet** (por custo) e de lançar o beta só na mainnet, primeiro no PAPER e
+  depois no REAL. Ele vira prática aplicada com o primeiro `apply` da mainnet
+  neste intent [Q3].
 - **Contas e IaC**: Terraform em `infra/terraform/`; um AWS Organizations com a
-  conta de gerenciamento e duas contas membro separadas, `devnet` e `mainnet`,
-  sem conexão entre elas; orçamento de US$ 350 por conta. A região ainda está a
-  definir.
+  conta de gerenciamento e **uma única conta membro, `mainnet`**, com o SCP; não
+  existe conta, estado do Terraform nem GitHub Environment `devnet`. Orçamento
+  de US$ 350 na conta `mainnet`. Região: `us-east-1` [Q1, Q2, 261201].
 - **Ambiente dos usuários**: os usuários usam só a **mainnet**. Nela o usuário
   cria bots PAPER e REAL lado a lado, com P&L por bot e por modo sempre
-  separados. A **devnet** serve aos testes do fundador e à pré-produção do mesmo
-  SHA; nenhum usuário a usa [Q4].
-- **Fluxo de implantação**: implantação manual de um commit de `main` com `ci` e
-  `security` verdes, pelo `deploy.yml` (`workflow_dispatch`) nos GitHub
-  Environments `devnet` e `mainnet`, com credencial AWS por OIDC e sem chave
-  longa. A devnet recebe implantação manual, não automática a cada merge; não
-  existe staging separado. O mesmo SHA passa primeiro pela devnet e só depois vai
-  para a mainnet [Q3].
+  separados. Não existe devnet [Q4]. O modo simulado dos usuários é o PAPER;
+  não existe bot operando na rede Solana devnet dentro do ambiente da mainnet.
+- **Pré-produção sem devnet** [Q3, 261201]: o que a devnet fazia passa para três
+  lugares: (1) o ambiente local com Docker Compose, o validador Solana local e o
+  KMS simulado (`scripts/verify.sh`), que prova o código em toda mudança; (2) a
+  CI (`ci` e `security` verdes no SHA); (3) a própria mainnet **antes do envio
+  dos convites**: o primeiro `apply` roda sem nenhum usuário além do fundador e
+  com o REAL desligado, e nessa janela fazemos o ensaio de rollback, o smoke, a
+  repetição da carga do C4 (U2-NFR1.24), a verificação das métricas e dos
+  alarmes no CloudWatch e as conferências SP-11, SP-12, SP-18 e VR-1, que o
+  `validation-report.md` marcava "conferir na devnet".
+- **Fluxo de implantação**: implantação manual de um commit de `main` pelo
+  `deploy.yml` (`workflow_dispatch`) no GitHub Environment `mainnet`, com
+  credencial AWS por OIDC e sem chave longa; não existe staging separado. O
+  portão, no lugar do antigo "mesmo SHA verde na devnet", é: `ci` e `security`
+  verdes no SHA e a aprovação do fundador; quando a mudança toca o REAL, o
+  TxSigner ou uma leitura pesada, também um run verde do `load-test` do mesmo
+  SHA [Q4, 261201]. O `deploy.yml` entra antes da primeira implantação; não há
+  implantação manual fora dele além do passo do fundador com MFA abaixo
+  [Q5, 261201].
 - **Passo do fundador com MFA**: antes de cada implantação, o fundador, da
   máquina dele e com MFA, publica a imagem do TxSigner, roda a migração do
   TxSigner, troca a revisão em serviço e confere a prontidão. O papel de
@@ -276,6 +317,14 @@
 - **Estratégia**: atualização rolling no ECS (tarefa nova saudável antes de a
   antiga sair), circuit breaker com volta automática, TxSigner primeiro, smoke e
   janela de observação de 10 minutos.
+- **Lançamento do beta: primeiro PAPER, depois REAL** [Q9, Q10, 261201]: a
+  primeira leva de convites vai a até 20 pessoas (o número medido na carga), só
+  para o PAPER (simulado), sem nenhuma liberação de REAL para convidado. Os
+  convites só saem com a fatia do esqueleto verde na mainnet e com as pendências
+  do `validation-report.md` marcadas "convidados" fechadas (SP-09, SP-10, SP-16,
+  SP-17 e SP-18). Mais de 20 pessoas exige antes uma nova medida de capacidade
+  (F2 do intent `261121-paper-real-unico`). O REAL chega aos convidados só pelo
+  rollout do REAL abaixo.
 - **Gates de REAL (G2/G3)**: nesta fase, o fundador (responsável do projeto) é o
   revisor único dos gates do REAL. O G2 é cumprido pelo modelo de ameaças da
   carteira do bot do ADR-005. O G3 (auditoria externa) fica dispensado nesta fase
@@ -283,13 +332,16 @@
   impede o avanço da função afetada; cobrança pública e implantação on-chain
   continuam bloqueadas até as aprovações específicas.
 - **Rollout do REAL**: o REAL avança por etapas, cada uma aprovada pelo fundador:
-  validador local e devnet (testes do fundador) desde o primeiro Bolt; depois a
+  validador local (testes do fundador e CI) desde o primeiro Bolt; depois a
   carteira do fundador na mainnet (Bolts B1 a B6 prontos, conta AWS e KMS reais,
-  dois provedores de RPC); depois até 20 convidados. A abertura aos convidados
-  exige as três condições: quarentena de 24 horas da liberação, pelo menos 7 dias
-  da carteira do fundador na mainnet sem divergência e parecer de custódia
-  decidido. Toda liberação de usuário para o REAL passa por uma quarentena de 24
-  horas entre o registro e o efeito.
+  dois provedores de RPC), que passa a ser também o **primeiro contato com o KMS
+  real, o RPC real e a Jupiter real**, já que não há devnet. Nessa etapa, e só
+  nela, o teto autorizado da carteira do fundador é baixo, num valor escolhido
+  por ele, e antes de qualquer convidado no REAL ele ensaia o kill switch e o
+  saque com SOL real [Q7, 261201]; depois até 20 convidados. A abertura aos convidados exige as três condições: quarentena de
+  24 horas da liberação, pelo menos 7 dias da carteira do fundador na mainnet sem
+  divergência e parecer de custódia decidido. Toda liberação de usuário para o
+  REAL passa por uma quarentena de 24 horas entre o registro e o efeito.
 - **Rollback**: toda implantação tem caminho de rollback documentado e testado
   (`rollback-runbook.md` do intent `261113-trading-real-bot`); artefatos são
   marcados com o SHA do commit; migrações de banco seguem o padrão
@@ -298,12 +350,21 @@
   implantação só termina quando o smoke test passa. No REAL, o rollback desliga
   primeiro o flag do REAL (`memetrade.real.enabled` e `txsigner.real.enabled`) ou
   aciona o kill switch REAL, e o saque continua disponível durante todo o
-  rollback.
+  rollback. **Sem devnet**, o ensaio do rollback (seção 8 do runbook) acontece na
+  mainnet antes do envio dos convites, com o REAL desligado e sem dado de
+  convidado; os passos do ensaio que usam o REAL entram no ensaio do kill switch
+  e do saque com a carteira do fundador [Q3, Q7, 261201].
 - **Flags**: as flags do REAL são variáveis de ambiente das definições de tarefa,
   versionadas no Terraform; mudar uma flag é uma implantação auditada separada,
   nunca junto com uma mudança de código. Kill switch e liberação ficam no banco.
+  **Sem devnet**, onde o texto anterior pedia "primeiro na devnet, depois na
+  mainnet com o mesmo SHA" (flag da quantidade própria da U4, U4-NFR8.3; flag das
+  saídas; prova do alarme da razão), a ordem passa a ser: validador local e
+  `load-test`; depois a mainnet enquanto o REAL só vale para a carteira do
+  fundador [Q8, 261201].
 - **Controles antes do beta multiusuário (G1)**: varredura dinâmica (DAST),
-  varredura de imagens e SBOM por release continuam candidatos (a definir).
+  varredura de imagens e SBOM por release continuam candidatos (a definir) e não
+  bloqueiam o envio dos convites PAPER [Q10, 261201].
 - **Quando implantar**: o fundador é o único on-call; uma implantação na mainnet
   só começa quando ele pode acompanhar a janela de observação e os 30 minutos
   seguintes.
@@ -361,7 +422,6 @@
 - **Fim de linha e codificação**: `.editorconfig` e `.gitattributes` fixando LF e
   UTF-8 (com exceção CRLF para `*.cmd`/`*.bat`).
 - Exceção única à regra de que toda consulta de dados de cliente filtra pelo tenant: `BotDirectory.ownedByAnotherTenant` consulta fora do tenant para auditar a tentativa de acesso a bot de outra conta; devolve só sim/não, nunca dados do bot, e é restrita por ArchUnit ao caminho do 404 (decisão do responsável, intent 261121-paper-real-unico). (learned 2026-11-24) <!-- cid:261121-paper-real-unico:functional-design:4b1fbf9e0fec15e62daa6053cd036697dd990e782f717c1d40152ee3bbbbfe2c -->
-
 ## Forbidden
 
 <!-- Team-specific forbidden patterns -->

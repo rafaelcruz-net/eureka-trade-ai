@@ -17,6 +17,12 @@ ENV MEMETRADE_BUILD_SHA=$BUILD_SHA
 RUN addgroup -S txsigner && adduser -S -G txsigner -H -s /sbin/nologin txsigner
 WORKDIR /app
 COPY --from=build --chown=txsigner:txsigner /src/target/memetrade-txsigner.jar /app/app.jar
+# 261201-mainnet-beta-launch U1 (SP-17, NFR2.3; change authorized by the founder): the RDS CA bundle of the
+# verify-full connection (TXSIGNER_DB_URL_PARAMS sslrootcert=/app/rds/global-bundle.pem), owned by root and read-only
+# for the app user. Downloaded on 2026-12-01 from https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem; a
+# changed file fails the build here. The same hash is pinned in apps/api, infra/postgres/bootstrap and RdsCaBundleTest.
+COPY rds/global-bundle.pem /app/rds/global-bundle.pem
+RUN echo "90a6f1a7978a1b1b096dca6c57511ca48d3b8cf052f8e704baf358f34ea2f21b  /app/rds/global-bundle.pem" | sha256sum -c -
 USER txsigner
 EXPOSE 8443 8444
 ENV JAVA_TOOL_OPTIONS="-Xmx384m -XX:+ExitOnOutOfMemoryError"

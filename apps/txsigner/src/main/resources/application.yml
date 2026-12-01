@@ -5,7 +5,10 @@ spring:
     banner-mode: off
   datasource:
     # Own schema and own login (infrastructure-specification.md): the api and the worker have no credential here.
-    url: jdbc:postgresql://${TXSIGNER_DB_HOST:localhost}:${TXSIGNER_DB_PORT:5432}/${TXSIGNER_DB_NAME:memetrade}?currentSchema=txsigner
+    # 261201-mainnet-beta-launch U1 (SP-17, NFR2.2): TXSIGNER_DB_URL_PARAMS is empty locally and in the CI (no TLS); in
+    # the cloud it is "&sslmode=verify-full&sslrootcert=/app/rds/global-bundle.pem" with MEMETRADE_DB_TLS_REQUIRED=true
+    # (DatabaseTlsEnvironmentPostProcessor).
+    url: jdbc:postgresql://${TXSIGNER_DB_HOST:localhost}:${TXSIGNER_DB_PORT:5432}/${TXSIGNER_DB_NAME:memetrade}?currentSchema=txsigner${TXSIGNER_DB_URL_PARAMS:}
     username: ${TXSIGNER_DB_USER:txsigner_app}
     password: ${TXSIGNER_DB_PASSWORD:}
     hikari:

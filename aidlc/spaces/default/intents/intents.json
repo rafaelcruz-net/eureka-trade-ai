@@ -30,5 +30,13 @@
     "scope": "feature",
     "status": "complete",
     "request": "4882c3e5"
+  },
+  {
+    "uuid": "01a232de-791e-7912-ace0-e2ac3075eb44",
+    "slug": "mainnet-beta-launch",
+    "dirName": "261201-mainnet-beta-launch",
+    "scope": "infra",
+    "status": "in-flight",
+    "request": "1928149f"
   }
 ]

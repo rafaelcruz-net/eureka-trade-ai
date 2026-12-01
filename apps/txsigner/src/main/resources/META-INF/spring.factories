@@ -1,0 +1,4 @@
+# 261201-mainnet-beta-launch U1 (SP-17): the TLS rule of the database connection runs before any bean, DataSource or
+# Liquibase, in the TxSigner and in the txsigner-migrate run (profile migrate).
+org.springframework.boot.env.EnvironmentPostProcessor=\
+com.memetrade.txsigner.infra.DatabaseTlsEnvironmentPostProcessor

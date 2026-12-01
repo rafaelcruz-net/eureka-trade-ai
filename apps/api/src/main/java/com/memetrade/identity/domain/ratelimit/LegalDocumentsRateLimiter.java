@@ -13,7 +13,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Limit of the public legal documents (security-design.md, NFR6.3): a 1-minute sliding window of at most
  * {@code limit} requests per client IP, with counters of its OWN (never shared with the login or invitation limiters).
  * The exemption of the internal networks is decided ONLY by the direct peer of the connection, never by the resolved
- * client IP nor by {@code X-Forwarded-For} (Q1 of the NFR Design), so a forged header never escapes the limit.
+ * client IP nor by the forwarded-for header (Q1 of the NFR Design), so a forged header never escapes the limit.
  * Counters live in the api process memory, per instance (scalability-design.md).
  */
 public class LegalDocumentsRateLimiter {

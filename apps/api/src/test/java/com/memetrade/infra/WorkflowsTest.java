@@ -36,16 +36,184 @@ class WorkflowsTest {
     void everyWorkflowDeclaresReadOnlyPermissionsAndNeverUsesPullRequestTarget() throws IOException {
         for (Path workflow : workflows()) {
             String text = Files.readString(workflow, StandardCharsets.UTF_8);
-            Map<String, Object> yaml = new Yaml().load(text);
-            assertThat(yaml).as(workflow.toString()).containsKey("permissions");
-            assertThat(String.valueOf(yaml.get("permissions")))
+            assertThat(permissionViolations(workflow.getFileName().toString(), text))
                     .as(workflow.toString())
-                    .isEqualTo("{contents=read}");
-            assertThat(text)
-                    .as(workflow.toString())
-                    .doesNotContain("pull_request_target")
-                    .doesNotContainPattern(":\\s*write\\b");
+                    .isEmpty();
         }
+    }
+
+    /**
+     * 261201-mainnet-beta-launch U1 (FR4.1, team.md "Integridade da CI"): the one write permission ever accepted is
+     * {@code id-token: write} (OIDC to AWS) inside the {@code deploy} job of {@code deploy.yml}.
+     */
+    @Test
+    void idTokenWriteIsAcceptedOnlyInTheDeployJobOfDeployYml() {
+        assertThat(permissionViolations(
+                        "deploy.yml",
+                        deployWorkflow("    permissions:\n" + "      contents: read\n" + "      id-token: write\n")))
+                .isEmpty();
+    }
+
+    @Test
+    void idTokenWriteAtTheTopIsRefused() {
+        String text = """
+                name: deploy
+                on: workflow_dispatch
+                permissions:
+                  contents: read
+                  id-token: write
+                jobs:
+                  deploy:
+                    runs-on: ubuntu-latest
+                    steps:
+                      - run: echo deploy
+                """;
+
+        assertThat(permissionViolations("deploy.yml", text))
+                .anyMatch(violation -> violation.contains("top-level permissions"));
+    }
+
+    @Test
+    void idTokenWriteInAnotherJobOrAnotherFileIsRefused() {
+        String otherJob = """
+                name: deploy
+                on: workflow_dispatch
+                permissions:
+                  contents: read
+                jobs:
+                  verify:
+                    runs-on: ubuntu-latest
+                    permissions:
+                      actions: read
+                      id-token: write
+                    steps:
+                      - run: echo verify
+                """;
+        String deployJob = "    permissions:\n      contents: read\n      id-token: write\n";
+
+        assertThat(permissionViolations("deploy.yml", otherJob))
+                .containsExactly("job verify has the write permission id-token");
+        assertThat(permissionViolations("ci.yml", deployWorkflow(deployJob)))
+                .containsExactly("job deploy has the write permission id-token");
+    }
+
+    @Test
+    void anyOtherWriteInTheDeployJobIsRefused() {
+        assertThat(permissionViolations(
+                        "deploy.yml",
+                        deployWorkflow("    permissions:\n" + "      contents: write\n" + "      id-token: write\n")))
+                .containsExactly("job deploy has the write permission contents");
+        assertThat(permissionViolations("deploy.yml", deployWorkflow("    permissions: write-all\n")))
+                .containsExactly("job deploy has the permissions write-all");
+    }
+
+    @Test
+    void aWriteOutsideAnyPermissionsBlockAndPullRequestTargetAreRefused() {
+        String text = """
+                name: ci
+                on:
+                  pull_request_target:
+                permissions:
+                  contents: read
+                jobs:
+                  build:
+                    runs-on: ubuntu-latest
+                    steps:
+                      - uses: ./local-action
+                        with:
+                          mode: write
+                """;
+
+        assertThat(permissionViolations("ci.yml", text))
+                .contains("uses pull_request_target")
+                .anyMatch(violation -> violation.startsWith("has 1 write"));
+    }
+
+    @Test
+    void theTopLevelMustBeExactlyContentsRead() {
+        String missing = "name: x\non: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n";
+        String wider = "name: x\non: push\npermissions:\n  contents: read\n  actions: read\njobs: {}\n";
+
+        assertThat(permissionViolations("x.yml", missing))
+                .contains("top-level permissions must be {contents=read}: null");
+        assertThat(permissionViolations("x.yml", wider))
+                .contains("top-level permissions must be {contents=read}: {contents=read, actions=read}");
+    }
+
+    /**
+     * Every rule of the permissions of one workflow file (team.md "Integridade da CI"): the top-level permissions are
+     * exactly {@code contents: read}; no {@code pull_request_target}; no job has a {@code write} permission except
+     * {@code id-token: write} in the {@code deploy} job of {@code deploy.yml}; and the text has no other
+     * {@code : write} than that one (so a write hidden elsewhere still fails).
+     */
+    @SuppressWarnings("unchecked")
+    static List<String> permissionViolations(String fileName, String text) {
+        List<String> violations = new ArrayList<>();
+        Map<String, Object> yaml = new Yaml().load(text);
+        String top = yaml == null ? "null" : String.valueOf(yaml.get("permissions"));
+        if (!"{contents=read}".equals(top)) {
+            violations.add("top-level permissions must be {contents=read}: " + top);
+        }
+        if (text.contains("pull_request_target")) {
+            violations.add("uses pull_request_target");
+        }
+        int allowedWrites = 0;
+        Object jobs = yaml == null ? null : yaml.get("jobs");
+        if (jobs instanceof Map<?, ?> jobMap) {
+            for (Map.Entry<?, ?> job : jobMap.entrySet()) {
+                Object permissions = job.getValue() instanceof Map<?, ?> body
+                        ? ((Map<String, Object>) body).get("permissions")
+                        : null;
+                if (permissions instanceof String scalar && scalar.contains("write")) {
+                    violations.add("job " + job.getKey() + " has the permissions " + scalar);
+                } else if (permissions instanceof Map<?, ?> scopes) {
+                    for (Map.Entry<?, ?> scope : scopes.entrySet()) {
+                        if (!"write".equals(String.valueOf(scope.getValue()))) {
+                            continue;
+                        }
+                        boolean deployIdToken = "deploy.yml".equals(fileName)
+                                && "deploy".equals(job.getKey())
+                                && "id-token".equals(scope.getKey());
+                        if (deployIdToken) {
+                            allowedWrites++;
+                        } else {
+                            violations.add("job " + job.getKey() + " has the write permission " + scope.getKey());
+                        }
+                    }
+                }
+            }
+        }
+        long textualWrites =
+                Pattern.compile(":\\s*write\\b").matcher(text).results().count();
+        long parsedViolations =
+                violations.stream().filter(v -> v.contains("write")).count();
+        if (textualWrites > allowedWrites + parsedViolations) {
+            violations.add("has " + (textualWrites - allowedWrites - parsedViolations)
+                    + " write outside the accepted id-token of the deploy job");
+        }
+        return violations;
+    }
+
+    private static String deployWorkflow(String deployJobPermissions) {
+        return "name: deploy\n"
+                + "on:\n"
+                + "  workflow_dispatch:\n"
+                + "permissions:\n"
+                + "  contents: read\n"
+                + "jobs:\n"
+                + "  verify:\n"
+                + "    runs-on: ubuntu-latest\n"
+                + "    permissions:\n"
+                + "      actions: read\n"
+                + "    steps:\n"
+                + "      - run: echo verify\n"
+                + "  deploy:\n"
+                + "    needs: verify\n"
+                + "    runs-on: ubuntu-latest\n"
+                + "    environment: mainnet\n"
+                + deployJobPermissions
+                + "    steps:\n"
+                + "      - run: echo deploy\n";
     }
 
     @Test

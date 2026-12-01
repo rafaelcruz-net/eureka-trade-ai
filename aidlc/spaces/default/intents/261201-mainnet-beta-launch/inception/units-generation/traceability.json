@@ -1,0 +1,27 @@
+{
+  "stage": "units-generation",
+  "upstream_ids": ["FR1.1", "FR1.2", "FR1.3", "FR1.4", "FR2.1", "FR2.2", "FR2.3", "FR3.1", "FR3.2", "FR3.3", "FR4.1", "FR4.2", "FR4.3", "FR4.4", "FR5.1", "FR5.2", "FR6.1", "FR6.2", "FR7.1", "FR7.2", "FR7.3"],
+  "coverage": [
+    { "id": "FR1.1", "status": "N/A", "target": "infraestrutura: Infrastructure Design e Environment Provisioning" },
+    { "id": "FR1.2", "status": "N/A", "target": "infraestrutura: Infrastructure Design e Environment Provisioning" },
+    { "id": "FR1.3", "status": "N/A", "target": "infraestrutura: Infrastructure Design e Environment Provisioning" },
+    { "id": "FR1.4", "status": "N/A", "target": "infraestrutura: Environment Provisioning" },
+    { "id": "FR2.1", "status": "N/A", "target": "infraestrutura: Environment Provisioning" },
+    { "id": "FR2.2", "status": "N/A", "target": "infraestrutura: Infrastructure Design" },
+    { "id": "FR2.3", "status": "N/A", "target": "sem mudança de código" },
+    { "id": "FR3.1", "status": "OK", "target": "U1" },
+    { "id": "FR3.2", "status": "OK", "target": "U1" },
+    { "id": "FR3.3", "status": "N/A", "target": "fora do escopo: condição para ligar o REAL" },
+    { "id": "FR4.1", "status": "N/A", "target": "implantação: Deployment Pipeline" },
+    { "id": "FR4.2", "status": "N/A", "target": "implantação: Deployment Pipeline" },
+    { "id": "FR4.3", "status": "N/A", "target": "implantação: Deployment Pipeline" },
+    { "id": "FR4.4", "status": "N/A", "target": "implantação: Infrastructure Design e Deployment Execution" },
+    { "id": "FR5.1", "status": "N/A", "target": "implantação: Deployment Execution" },
+    { "id": "FR5.2", "status": "N/A", "target": "implantação: Deployment Execution e Observability Setup" },
+    { "id": "FR6.1", "status": "N/A", "target": "configuração: Infrastructure Design (variáveis da tarefa)" },
+    { "id": "FR6.2", "status": "N/A", "target": "configuração: Infrastructure Design (variáveis da tarefa)" },
+    { "id": "FR7.1", "status": "N/A", "target": "já existe no admin; processo do fundador" },
+    { "id": "FR7.2", "status": "N/A", "target": "processo do fundador" },
+    { "id": "FR7.3", "status": "N/A", "target": "portão do fundador: Deployment Execution" }
+  ]
+}

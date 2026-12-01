@@ -1,0 +1,27 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-launch-hardening",
+  "upstream_ids": ["NFR2.1", "NFR2.2", "NFR2.3", "NFR2.4", "NFR2.5", "NFR2.6", "NFR3.1", "NFR3.2", "NFR3.3", "NFR3.4", "NFR3.5", "NFR4.1", "NFR4.2", "NFR4.3", "NFR4.4", "NFR5.1", "NFR5.2", "NFR6.1", "NFR6.2", "NFR6.3"],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "DatabaseTlsEnvironmentPostProcessor em cada aplicação (API, worker, db-migrate, TxSigner, txsigner-migrate); PGSSLMODE e PGSSLROOTCERT no db-bootstrap, com o pacote na imagem do bootstrap sujeito à autorização do fundador no plano de código" },
+    { "id": "NFR2.2", "status": "OK", "target": "DB_URL_PARAMS e TXSIGNER_DB_URL_PARAMS na URL; teste de ligação das cinco fontes derivadas" },
+    { "id": "NFR2.3", "status": "OK", "target": "global-bundle.pem em apps/api/rds e apps/txsigner/rds, sha256sum -c nos Dockerfile" },
+    { "id": "NFR2.4", "status": "OK", "target": "exceção do DatabaseTls sem URL nem senha; teste de captura de log" },
+    { "id": "NFR2.5", "status": "OK", "target": "variáveis vazias por padrão; required=false local" },
+    { "id": "NFR2.6", "status": "OK", "target": "consulta pg_stat_ssl na janela da mainnet" },
+    { "id": "NFR3.1", "status": "OK", "target": "InternalNetworks no ClientIpResolver" },
+    { "id": "NFR3.2", "status": "OK", "target": "resolve() da direita para a esquerda; saltos todos confiáveis devolvem o mais à esquerda" },
+    { "id": "NFR3.3", "status": "OK", "target": "InternalNetworks.parse com o nome da configuração" },
+    { "id": "NFR3.4", "status": "OK", "target": "TRUSTED_PROXIES no api_environment do Terraform com teste offline" },
+    { "id": "NFR3.5", "status": "OK", "target": "regra ArchUnit sobre getRemoteAddr e getHeader; teste de fonte sobre o texto X-Forwarded-For" },
+    { "id": "NFR4.1", "status": "OK", "target": "comparação de prefixos sem alocação nova" },
+    { "id": "NFR4.2", "status": "OK", "target": "TLS só na abertura da conexão do HikariCP; load-test do mesmo SHA" },
+    { "id": "NFR4.3", "status": "OK", "target": "nenhum processo, cache ou tabela novo" },
+    { "id": "NFR4.4", "status": "OK", "target": "pools sem mudança" },
+    { "id": "NFR5.1", "status": "OK", "target": "linha ERROR sem URL nem senha" },
+    { "id": "NFR5.2", "status": "OK", "target": "alarmes metrics-absent-* e evento do circuit breaker" },
+    { "id": "NFR6.1", "status": "OK", "target": "falha na partida; circuit breaker; smoke da janela" },
+    { "id": "NFR6.2", "status": "OK", "target": "comando openssl no runbook; troca do pacote por commit" },
+    { "id": "NFR6.3", "status": "OK", "target": "caminho do saque sem mudança" }
+  ]
+}

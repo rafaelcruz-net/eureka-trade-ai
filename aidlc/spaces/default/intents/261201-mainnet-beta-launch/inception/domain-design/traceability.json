@@ -1,0 +1,133 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR3.1",
+    "FR3.2",
+    "FR3.3",
+    "FR4.1",
+    "FR4.2",
+    "FR4.3",
+    "FR4.4",
+    "FR5.1",
+    "FR5.2",
+    "FR6.1",
+    "FR6.2",
+    "FR7.1",
+    "FR7.2",
+    "FR7.3"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "N/A",
+      "target": "infraestrutura: Infrastructure Design e Environment Provisioning"
+    },
+    {
+      "id": "FR1.2",
+      "status": "N/A",
+      "target": "infraestrutura: Infrastructure Design e Environment Provisioning"
+    },
+    {
+      "id": "FR1.3",
+      "status": "N/A",
+      "target": "infraestrutura: Infrastructure Design e Environment Provisioning"
+    },
+    {
+      "id": "FR1.4",
+      "status": "N/A",
+      "target": "infraestrutura: Infrastructure Design e Environment Provisioning"
+    },
+    {
+      "id": "FR2.1",
+      "status": "N/A",
+      "target": "infraestrutura: Infrastructure Design e Environment Provisioning"
+    },
+    {
+      "id": "FR2.2",
+      "status": "N/A",
+      "target": "infraestrutura: Infrastructure Design e Environment Provisioning"
+    },
+    {
+      "id": "FR2.3",
+      "status": "N/A",
+      "target": "sem mudança de código: o nome do produto não muda"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "IdentityAccess"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "ApiRuntimeSettingsGuard"
+    },
+    {
+      "id": "FR3.3",
+      "status": "N/A",
+      "target": "fora do escopo: condição para ligar o REAL"
+    },
+    {
+      "id": "FR4.1",
+      "status": "N/A",
+      "target": "implantação: CI Pipeline e Deployment Pipeline"
+    },
+    {
+      "id": "FR4.2",
+      "status": "N/A",
+      "target": "implantação: CI Pipeline e Deployment Pipeline"
+    },
+    {
+      "id": "FR4.3",
+      "status": "N/A",
+      "target": "implantação: CI Pipeline e Deployment Pipeline"
+    },
+    {
+      "id": "FR4.4",
+      "status": "N/A",
+      "target": "implantação: CI Pipeline e Deployment Pipeline"
+    },
+    {
+      "id": "FR5.1",
+      "status": "N/A",
+      "target": "implantação: Deployment Execution e Observability Setup"
+    },
+    {
+      "id": "FR5.2",
+      "status": "N/A",
+      "target": "implantação: Deployment Execution e Observability Setup"
+    },
+    {
+      "id": "FR6.1",
+      "status": "OK",
+      "target": "LegalDocuments"
+    },
+    {
+      "id": "FR6.2",
+      "status": "OK",
+      "target": "LegalDocuments"
+    },
+    {
+      "id": "FR7.1",
+      "status": "OK",
+      "target": "Invite"
+    },
+    {
+      "id": "FR7.2",
+      "status": "OK",
+      "target": "IdentityAccess"
+    },
+    {
+      "id": "FR7.3",
+      "status": "N/A",
+      "target": "portão de processo do fundador (esqueleto verde e SP fechadas): Deployment Execution"
+    }
+  ]
+}
