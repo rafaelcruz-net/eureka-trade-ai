@@ -7,11 +7,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memetrade.audit.infra.MismatchAuditWriter;
 import com.memetrade.pnl.RealPnlSeed;
+import com.memetrade.pnl.modeview.ModeBlockExecutor;
 import com.memetrade.testsupport.AbstractPaperRealIT;
 import com.memetrade.testsupport.SyntheticIds;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,6 +35,25 @@ class MismatchAuditAfterTheBlockIT extends AbstractPaperRealIT {
 
     @Autowired
     private MismatchAuditWriter writer;
+
+    @Autowired
+    private ModeBlockExecutor blocks;
+
+    /**
+     * Regression of the flaky failure of ci 47098166198 and 47131760586: a block of an earlier test with the fault
+     * {@code SLEEP} still ran on the shared pool and ended its REAL transaction after the writer of this test locked, so
+     * {@code realTransactionEnded} was not the one of this read. The order is measured only once the pool is idle.
+     */
+    @BeforeEach
+    void waitForTheBlocksOfEarlierTests() throws InterruptedException {
+        long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(10);
+        while (blocks.activeCount() > 0) {
+            assertThat(System.nanoTime())
+                    .as("the blocks of earlier tests ended")
+                    .isLessThan(deadline);
+            Thread.sleep(20);
+        }
+    }
 
     @AfterEach
     void releaseTheHook() {
