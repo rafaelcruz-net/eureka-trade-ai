@@ -81,7 +81,9 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
   await expect(page.getByTestId('bot-stop-dialog')).toBeVisible();
   await page.getByTestId('bot-stop-confirm').click();
   await expect(page.getByTestId('bot-state')).toHaveText(/Encerrado|Encerramento pendente/);
-  await expect(page.getByTestId('bot-controls').getByRole('button')).toHaveCount(0);
+  // 261201-bot-delete-discovery U1 (BR4.3): a stopped bot has no command left; only the selection stays editable.
+  await expect(page.getByTestId('bot-controls').getByRole('button')).toHaveCount(1);
+  await expect(page.getByTestId('bot-edit-selection')).toBeVisible();
 
   // A fresh visit of S5 is also visible in under 2 s.
   const reopened = Date.now();

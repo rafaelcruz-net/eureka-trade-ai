@@ -93,6 +93,15 @@ Testes que já existiam e quebraram com a mudança, corrigidos nesta etapa: `Loc
 que fixam os pools do worker (`RuntimeSettingsGuardWorkerCountTest`, `RuntimeSettingsGuardMismatchPoolTest`,
 `U5SettingsTest`, `ComposeFilesTest` e `WorkerProcessRoleContextIT`).
 
+Correções depois do run `ci` 47098166198 do commit `43c6e74` (vermelho em `backend` e `smoke`):
+
+- `AnonymizationMigrationIT` e `Migration0026IT` contam agora os 8 changesets das migrações 0028 a 0031 depois da
+  0026 e da 0027.
+- O spec `e2e/u5-bots-decision` espera, no bot encerrado, só o botão "Editar seleção" (BR4.3).
+- `MismatchAuditAfterTheBlockIT.onC4TheMainConnectionIsBackInThePoolBeforeTheAuditWrites` falhou na CI e passou aqui sem
+  mudança. A ordem das travas depende do tempo, então é um teste instável, registrado como defeito a corrigir. O código
+  desta Unit não toca o P&L por modo.
+
 `terraform` não está no PATH desta máquina; os testes do Terraform e o `terraform fmt -check` não rodaram.
 
 ## Testes escritos e não executados nesta etapa

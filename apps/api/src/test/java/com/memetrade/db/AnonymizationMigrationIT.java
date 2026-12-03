@@ -132,9 +132,11 @@ class AnonymizationMigrationIT extends AbstractPostgresIT {
         // 261121-paper-real-unico U4: the rollback above undoes and the migration applies again the 0026 (two
         // changesets,
         // each with its rollback) and the 0027 (one), the last migrations of the master.
-        assertThat(changesetsFrom("0026-bot-cycle-own-quantity-outcomes.sql")).isEqualTo(3);
+        // 261201-bot-delete-discovery U1: the 0028 (two), 0029 (two), 0030 (one) and 0031 (three) come after them.
+        assertThat(changesetsFrom("0026-bot-cycle-own-quantity-outcomes.sql")).isEqualTo(3 + 8);
         assertThat(changesetsFrom("0027-real-decision-request-bot-pending-sell-idx.sql"))
-                .isEqualTo(1);
+                .isEqualTo(1 + 8);
+        assertThat(changesetsFrom("0028-discovery-default-filter.sql")).isEqualTo(8);
     }
 
     @Test
