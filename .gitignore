@@ -69,3 +69,6 @@ apps/api/target/site/jacoco*/
 *.tfplan
 *.plan
 infra/terraform/**/*.tfvars
+
+# Local scratch of the AI-DLC sessions (CI logs, directives); never committed
+.aidlc-scratch/
