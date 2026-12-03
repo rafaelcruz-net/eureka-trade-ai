@@ -111,6 +111,40 @@ e `riskcontrol`; `realexits` usa `realexecution` (implementa as interfaces de ex
   `riskcontrol.infra.RiskRetentionDataSource`, a única importação de um pacote `infra` de outro módulo encontrada nos
   cinco módulos relidos.
 
+### Dependências recontadas em 2026-12-01
+
+Imports `com.memetrade.*` de produção, por módulo relido nesta execução (número de imports):
+
+| Módulo | Depende de |
+|---|---|
+| `administration` | `identity.api` (28), `botwallet.api` (7), `bots.api` (7), `riskcontrol.api` (4), `marketdata.api` (3), `audit.api` (3), `shared` |
+| `scanner` | `marketdata.api` (31), `riskassessment.api` (11), `identity.api` (4), `shared` |
+| `decision` | `marketdata.api` (26), `riskassessment.api` (6) |
+| `pnl` | `ledger.api` (68), `identity.api` (20), `marketdata.api` (12), `realexecution.api` (11), `audit.api` (9), `botwallet.api` (2), `scanner.web` (1), `ledger.loadtest` (1, só no `loadtest`), `shared` (inclusive `shared.jdbc`); nunca `bots.api` |
+| `bots` | além do listado em 2026-11-21, `pnl.api` (16: implementa `BotDirectory`, usa `RealBotHoldings`, `PortfolioRiskView`) |
+
+```mermaid
+flowchart LR
+  bots -->|"implementa BotDirectory e le RealBotHoldings"| pnl
+  bots --> decision
+  decision --> marketdata
+  scanner --> marketdata
+  administration -->|"token-blocks"| riskcontrol
+  administration -->|"usuarios e kill switch REAL"| botwallet
+  administration -->|"kill switch"| bots
+```
+
+Texto alternativo: `bots` depende de `pnl.api` para implementar o diretório C8 e ler a quantidade própria; o `pnl` declara
+o diretório na própria `api` e nunca importa `bots.api` (inversão de dependência). `bots` usa `decision`, que lê
+`marketdata`; o `scanner` também lê `marketdata`. A `administration` usa `riskcontrol` (lista de bloqueio), `botwallet`
+(usuários e kill switch REAL) e `bots` (kill switch).
+
+- **Inversão no diretório**: `pnl.api.BotDirectory` é declarado pelo consumidor e implementado por `bots`
+  (`BotDirectoryImpl`), o que evita o ciclo `bots` ↔ `pnl`.
+- **Exclusão e descoberta**: a exclusão mexe em `bots` e no contrato C8 (`BotPnlStatus`); a descoberta mexe em `bots`,
+  `decision` e precisa de um dono para o filtro padrão (por exemplo `scanner` ou `bots`) com rota na `administration`
+  ou no próprio módulo dono.
+
 ## Dependências entre aplicações
 
 | De | Para | Como |

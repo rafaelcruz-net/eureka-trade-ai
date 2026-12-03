@@ -135,8 +135,10 @@ public record Bot(
         private Optional<Instant> pausedAt;
         private Optional<Instant> stoppedAt;
         private Instant updatedAt;
+        private long version;
 
         private Builder(Bot base) {
+            this.version = base.version;
             this.base = base;
             this.parameters = base.parameters;
             this.selection = base.selection;
@@ -212,6 +214,15 @@ public record Bot(
             return this;
         }
 
+        /**
+         * 261201-bot-delete-discovery U1 (BR4.3): the version the row has after a conditional write that already
+         * incremented it in the database; the full-row save never reads it.
+         */
+        public Builder version(long value) {
+            this.version = value;
+            return this;
+        }
+
         public Bot build() {
             return new Bot(
                     base.botId,
@@ -233,7 +244,7 @@ public record Bot(
                     stoppedAt,
                     base.createdAt,
                     updatedAt,
-                    base.version,
+                    version,
                     base.market);
         }
     }

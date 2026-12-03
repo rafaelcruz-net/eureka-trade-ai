@@ -68,7 +68,9 @@ import org.springframework.transaction.support.TransactionTemplate;
             com.memetrade.pnl.web.RealPnlController.class,
             // 261113-trading-real-bot U7 (R5 of the addendum): the conditional exits and the fiscal export.
             com.memetrade.realexits.web.ConditionalController.class,
-            com.memetrade.realexits.fiscal.FiscalExportController.class
+            com.memetrade.realexits.fiscal.FiscalExportController.class,
+            // 261201-bot-delete-discovery U1 (C1): the default filter of the automatic discovery.
+            com.memetrade.discovery.infra.DefaultFilterController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -84,6 +86,10 @@ public abstract class GuestOpenApiSlice {
 
     @MockitoBean
     ChallengeService challengeService;
+
+    /** 261201-bot-delete-discovery U1 (C1, C6): the default filter in force. */
+    @MockitoBean
+    com.memetrade.discovery.api.DefaultFilterQuery defaultFilterQuery;
 
     @MockitoBean
     com.memetrade.botwallet.application.BotWalletService botWalletService;

@@ -49,7 +49,10 @@ test('U9: the dashboard shows a pause made in another tab without reloading', as
   await page.getByTestId('bot-create-name').fill('Bot do smoke U9');
   await page.getByTestId('bot-create-submit').click();
   await page.waitForURL((url) => /^\/bots\/new\/[0-9a-f-]{36}$/.test(url.pathname));
+  // 261201-bot-delete-discovery U1 (BR1.1): a new bot starts in the discovery; this smoke keeps its own filter.
+  await page.getByTestId('wizard-kind-CUSTOM_RULES').check();
   await page.getByTestId('wizard-add-rule').click();
+  await page.getByTestId('wizard-rule-0-value').fill('10000');
   await page.getByTestId('wizard-next-1').click();
   await page.getByTestId('wizard-next-2').click();
   await page.getByTestId('wizard-next-3').click();

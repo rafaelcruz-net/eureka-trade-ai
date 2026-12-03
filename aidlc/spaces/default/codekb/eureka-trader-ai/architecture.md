@@ -28,6 +28,12 @@ o app `apps/txsigner` (assinatura isolada) e o cliente da Jupiter. Esta execuç�
 `riskcontrol/real`, `apps/txsigner`, a infraestrutura e a nuvem não foram relidos e continuam descritos pelo estado
 anterior ou não descritos.
 
+**Atualização de 2026-12-01 (varredura focada do intent `261201-bot-delete-discovery`)**: relidos `bots`, `decision`,
+`scanner`, `marketdata` (pacote `api`), `riskcontrol` (`api` e a lista de bloqueio REAL), `pnl` (diretório C8 e o caminho
+do 404), `administration`, os contratos OpenAPI, `features/bots` e `app/bots` do app web e o app do administrador.
+`marketdata` tem hoje a fonte real CoinGecko além das simuladas. O ciclo de vida do bot, o que condiciona uma exclusão e
+a seleção de tokens estão em [Bots: exclusão e descoberta](#bots-exclusão-e-descoberta-2026-12-01).
+
 ### Architectural Style
 
 **Monólito modular** com fronteiras verificadas por ArchUnit (`apps/api/src/test/java/com/memetrade/architecture/`,
@@ -323,6 +329,62 @@ analisadas está em [Estado atual do modo REAL](#estado-atual-do-modo-real).
 | Processo `worker` | Lugar natural para jobs de execução e reconciliação | Pool de 14 conexões e 4 threads de agendamento dimensionados para o ciclo PAPER |
 | Login por assinatura | Ed25519 nativo, nonce de uso único | `chain: solana:mainnet` fixo na configuração |
 
+### Bots: exclusão e descoberta (2026-12-01)
+
+Seção dona deste tema, escrita na varredura focada do intent `261201-bot-delete-discovery` (commit `d625870`). Ela
+substitui, nas áreas relidas, o que as seções anteriores dizem sobre `bot.mode`, o P&L REAL por bot e a origem de mercado
+(hoje existem `GET /api/v1/pnl/by-mode`, `/pnl/compare`, `/bots/{botId}/pnl/lines`, o diretório C8 e a fonte real
+CoinGecko ao lado das simuladas).
+
+#### Ciclo de vida do bot hoje
+
+| Peça | Onde | Comportamento |
+|---|---|---|
+| Estados | `bots/api/BotState` | `DRAFT`, `VALIDATED`, `ACTIVE`, `PAUSED`, `CLOSING_PENDING`, `STOPPED` (terminal); mesmo nome no Java, JSON e banco (`bot_state_ck`) |
+| Status | `bots/domain/BotStatus` | Estado + conjunto de `PauseReason`; `PAUSED` se e só se houver motivo (`bot_paused_ck`) |
+| Motivos de pausa | `bots/api/PauseReason` | `PERSON`, `DAILY_LOSS`, `DRAWDOWN`, `SYSTEM`, `ADMIN_RELEASED`, `WAITING_ACTIVE_SLOT` |
+| Transições | `bots/domain/BotStateMachine` (função pura) | `validate` DRAFT→VALIDATED; `edit` VALIDATED→DRAFT; `start` VALIDATED→ACTIVE (kill switch e limite de 3 ativos); `pause`/`pauseBy`; `resume`; `liftSystem`; `midnight`; `stop` ACTIVE/PAUSED→STOPPED ou CLOSING_PENDING; `closingCompleted`; `anonymizeStop`; qualquer outra é `INVALID_TRANSITION` (409) |
+| Comandos | `bots/application/BotCommandService` | `create`, `saveDraft` (passos 1 a 4), `start`, `pause`, `resume`, `stop`, `changeLimits`; cada um é UMA transação READ COMMITTED com `lock_timeout` 2 s, travas na ordem global (`LockOrder`) antes da reivindicação da chave de idempotência (`IdempotencyGuard`) |
+| Rota | `POST /api/v1/bots/{botId}/commands/{command}` | Só `start`, `pause`, `resume`, `stop` (`COMMANDS`); não há `delete` nem rota `DELETE` |
+| Tela | `apps/web/src/features/bots/states.ts` | `validCommands`: VALIDATED→`start`; ACTIVE→`pause`,`stop`; PAUSED→`resume`,`stop`; DRAFT, CLOSING_PENDING e STOPPED sem ação |
+| Auditoria | `bots/infra/BotAudit` e `audit/api/AuditActions` | `BOT_CREATED`, `BOT_REAL_CREATION_REFUSED`, `BOT_STARTED`, `BOT_PAUSED`, `BOT_RESUMED`, `BOT_DAILY_LOSS_CLEARED`, `BOT_LIMITS_CHANGED`, `BOT_STOPPED`, `BOT_CLOSING_PENDING`, `BOT_SYSTEM_PAUSE_LIFTED`; na transação da mudança (outbox); repetição idempotente não publica; não há ação de exclusão |
+
+#### O que impede ou condiciona uma exclusão
+
+| Fato | Onde | Consequência para o intent |
+|---|---|---|
+| Nenhum `DELETE` de `bot` no código; nenhuma coluna `deleted_at` | `bots/infra/JdbcBotRepository`, `0010-bots-decision.sql` | A exclusão lógica precisa de coluna (expand-contract) ou de um estado novo; o `CHECK bot_state_ck` lista os seis estados |
+| FK para `bot (bot_id)` | `bot_limits_version`, `bot_cycle`, `bot_holding`, `decision` (0010) | Apagar de verdade exige que essas linhas não existam ou sejam apagadas antes |
+| `bot_limits_version` imutável | gatilho `bot_limits_version_immutable` (UPDATE ou DELETE) em 0010 | Um VALIDATED PAPER já tem a versão 1 de limites; só um DRAFT (ou um REAL validado, que não grava limites) fica sem ela |
+| `bot_id` sem FK | `paper_account` e filhas (0008), `order_evaluation`/`order_rejection` (0009), `real_decision_request`/`real_order` (0019) | O histórico PAPER e REAL guarda o id; ledger, `fill` e `real_ledger_entry` são append-only por gatilho; apagar o bot deixaria órfãos ou é bloqueado |
+| Privilégios | `infra/postgres/bootstrap/10-roles.sql` | O login de aplicação recebe `DELETE` por padrão em `public`; as proteções são os gatilhos e as revogações por tabela (0008, 0016) |
+| Lista e contagens | `JdbcBotRepository.list`, `count`, `countActive` | Filtram só tenant, pessoa, estado e `market`; um bot excluído aparece até que a consulta mude |
+| Diretório do P&L (C8) | `JdbcBotRepository.directory`, `BotDirectoryImpl` | Inclui ACTIVE, CLOSING_PENDING, PAUSED e STOPPED (este como `REMOVED`), nunca DRAFT/VALIDATED; é a fonte do P&L por bot e por modo (`PaperModeBlockReader`, `RealBotPnl`) |
+| Ciclo e jobs | `activeDispatch`, `botsWith`, `activeOrPaused` | O worker só roda ACTIVE; jobs da meia-noite e do kill switch leem PAUSED/ACTIVE; STOPPED já fica fora |
+| Bot REAL parado | `BotCommandService.stop`, `pnl/api/RealBotHoldings` | Parar não vende: a quantidade própria do bot fica na carteira do bot compartilhada; "sem posição aberta" precisa vir de `RealBotHoldings` (lido fora de transação) |
+| 404 de outra conta | `BotQueries`/`LockOrder.lockBot` filtram tenant e pessoa → `BotNotFoundException` → `404 NOT_FOUND` (`BotWebErrors`) | Sem auditoria; só `PnlController.refuseNotFound` chama `BotDirectory.ownedByAnotherTenant` e audita `TENANT_MISMATCH`, e a regra ArchUnit `ONLY_THE_404_PATH_ASKS_OTHER_TENANTS` restringe esse chamador |
+
+#### Seleção de tokens e descoberta hoje
+
+| Peça | Onde | Comportamento |
+|---|---|---|
+| Seleção do bot | `bots/domain/TokenSelection` | Até 10 tokens explícitos e até 5 regras; `isEmpty()` quando os dois estão vazios; guardada em `bot.token_selection` (JSONB) |
+| Regra | `decision/domain/SelectionRule` | Campo `LIQUIDITY`, `VOLUME_24H`, `HOLDERS`, `AGE_MINUTES` ou `RISK_SCORE`; operador `GTE`/`LTE` (inclusivo); valor decimal não negativo |
+| BR1.3 no passo 1 | `BotConfigValidator.selection` | Seleção vazia → `422` com `tokenSelection` "Escolha pelo menos um token ou uma regra de seleção."; mint Base58 e rede `solana` obrigatórios |
+| BR1.3 na validação | `BotCommandService.validate` | Repete a recusa da seleção vazia antes de DRAFT→VALIDATED (PAPER e REAL) |
+| BR1.3 na tela | `apps/web/src/features/bots/validation.ts`, `BotWizard.tsx` (`selectionEmpty`) | Mesma recusa no navegador |
+| Resolução no ciclo | `decision/domain/TokenSelectionResolver.resolve` | Explícitos primeiro; depois os tokens do scanner que passam em TODAS as regras (campo `Unknown` deixa o token de fora), por liquidez decrescente e mint, até 10 no total; por fim os tokens com posição aberta, sem repetir |
+| Leitura do scanner no ciclo | `bots/worker/CycleMarketReader.listed` | Só quando há regras; uma página de 100 (`LISTING_PAGE`) por liquidez decrescente, sem filtros no banco (`Filters.none()`), na hora do ciclo |
+| Listagem | `marketdata/api/MarketListingQuery` | Foto por `snapshotAt`, filtros inclusivos (`minLiquidity`, `maxAgeMinutes`, `minVolume24h`, `minHolders`, `maxRiskScore`, `sourceId`), ordem por campo com `unknown` por último, `excludedByUnknown` |
+| Scanner do convidado | `scanner/domain/ScannerService`, `GET /api/v1/scanner/tokens` | Mesmos filtros pela query; 503 `SOURCE_UNAVAILABLE` com todas as fontes FAILED; idade e cobertura calculadas, `unknown` nunca zero |
+| Fontes | `marketdata/infra/simulated`, `marketdata/infra/coingecko` | Simuladas e a fonte real CoinGecko (descoberta de pools novos e em alta a cada 5 min, até 50) |
+| Lista de bloqueio REAL | `real_blocked_token`, `riskcontrol/real`, `RealAdminController` `/api/v1/admin/real/token-blocks` | Global (sem tenant); a barreira REAL recusa a COMPRA de token bloqueado (`TOKEN_NOT_ELIGIBLE`/`BLOCKED`); não filtra a seleção do ciclo nem o scanner |
+| Configuração ajustável pelo administrador | — | Não existe tabela, rota, contrato nem tela de filtro padrão; as configurações do administrador são o kill switch (banco) e as do REAL (liberação, teto, bloqueio de token) |
+
+Com a seleção vazia, o resolvedor hoje devolve só os tokens com posição aberta; com regras, o filtro já funciona de ponta
+a ponta. A descoberta automática pode, portanto, reaproveitar o resolvedor (regras padrão no lugar das regras do bot),
+mas o ciclo precisa ler a listagem também quando a seleção é vazia.
+
 ## Interaction Diagrams
 
 ### Ciclo de um bot PAPER (worker)
@@ -565,3 +627,60 @@ decide; a decisão é gravada com `mode = 'REAL'`. Uma compra vira lamports; uma
 na carteira. O passo REAL descarta a decisão quando o bot já tem ordem em andamento ou a pessoa tem uma liquidação
 ativa, confere a posse do bot, passa pela barreira REAL e grava a decisão PENDING no M6, tudo na transação do ciclo.
 A execução (cotação, assinatura, envio e confirmação) acontece depois, fora do ciclo, no `realexecution`.
+
+### Comando de um bot hoje (stop como exemplo, 2026-12-01)
+
+```mermaid
+sequenceDiagram
+  participant W as apps/web BotDetail
+  participant C as BotController
+  participant S as BotCommandService
+  participant L as LockOrder
+  participant I as IdempotencyGuard identity
+  participant M as BotStateMachine
+  participant P as PaperExecution ledger
+  participant DB as PostgreSQL bot
+  participant A as BotAudit outbox
+  W->>C: POST /api/v1/bots/id/commands/stop com Idempotency-Key
+  C->>S: stop pessoa do token, bot e chave
+  S->>L: lock_timeout 2 s e trava o bot por tenant e pessoa
+  alt bot de outra pessoa ou inexistente
+    L-->>C: vazio, BotNotFoundException, 404 sem evento
+  end
+  S->>I: reivindica a chave, mesma chave devolve a mesma resposta
+  S->>M: stop confere ACTIVE ou PAUSED
+  opt bot PAPER
+    S->>P: closePositions na mesma transacao
+  end
+  S->>DB: grava STOPPED ou CLOSING_PENDING
+  S->>A: BOT_STOPPED ou BOT_CLOSING_PENDING na mesma transacao
+  C-->>W: BotSummary
+```
+
+Texto alternativo: a tela envia o comando com uma chave de idempotência; o serviço aplica o limite de espera por trava,
+trava o bot filtrando tenant e pessoa (um bot de outra pessoa ou inexistente vira 404, sem evento na trilha), reivindica
+a chave, confere a transição na máquina de estados pura, fecha as posições PAPER pelo ledger (um bot REAL não vende) e
+grava o estado e o evento na mesma transação. Uma exclusão nova se encaixaria neste mesmo molde.
+
+### Seleção dos tokens no ciclo (2026-12-01)
+
+```mermaid
+flowchart TD
+  B["Bot ACTIVE no slot"] --> Q{"Selecao tem regras?"}
+  Q -->|nao| E["listed vazio"]
+  Q -->|sim| L["CycleMarketReader.listed: 1 pagina de 100 por liquidez"]
+  L --> R["TokenSelectionResolver"]
+  E --> R
+  X["Tokens explicitos ate 10"] --> R
+  P["Tokens com posicao aberta"] --> R
+  R --> F["Explicitos, depois os que passam em todas as regras, Unknown fora, ate 10, depois posicoes"]
+  F --> D["Leitura de mercado e DecisionEngine"]
+  D --> G{"Bot REAL e compra?"}
+  G -->|sim| K["RealRiskGate recusa token bloqueado"]
+  G -->|nao| O["Barreira PAPER ou venda"]
+```
+
+Texto alternativo: no ciclo de um bot ativo, a listagem do scanner só é lida quando a seleção tem regras (uma página de
+100 tokens por liquidez). O resolvedor junta os tokens explícitos, depois os tokens da listagem que passam em todas as
+regras (um campo desconhecido exclui o token), até 10, e por fim os tokens com posição aberta. A decisão lê o mercado
+desses tokens; num bot REAL, uma compra de token da lista de bloqueio é recusada pela barreira REAL.

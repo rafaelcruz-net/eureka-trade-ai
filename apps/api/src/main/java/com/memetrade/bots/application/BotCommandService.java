@@ -101,6 +101,17 @@ public class BotCommandService {
         this.creationMetrics = metrics;
     }
 
+    private com.memetrade.bots.infra.JdbcBotCreationFacts creationFacts;
+
+    /**
+     * 261201-bot-delete-discovery U1 (BR1.4, NFR11): the creation fact, written once when the bot first leaves the
+     * draft, with the instant of its creation ({@code POST /bots}).
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    void useCreationFacts(com.memetrade.bots.infra.JdbcBotCreationFacts creationFacts) {
+        this.creationFacts = creationFacts;
+    }
+
     public BotCommandService(
             JdbcBotRepository bots,
             LockOrder locks,
@@ -402,6 +413,128 @@ public class BotCommandService {
         });
     }
 
+    /**
+     * 261201-bot-delete-discovery U1 (BR4.1 to BR4.3, NFR5.10, SD-4): {@code PUT /bots/{botId}/selection}. Only in
+     * VALIDATED, PAUSED or STOPPED, never changing the state nor the limits; a DRAFT goes through the wizard. The write is
+     * conditional on the version (the one sent, else the one locked); {@code BOT_SELECTION_CHANGED} only when the
+     * selection really changed. The values received never go to a log: only botId and kind.
+     */
+    public IdempotentResponse changeSelection(
+            Principal person,
+            UUID botId,
+            BotConfigValidator.RawSelection selection,
+            Optional<Long> expectedVersion,
+            IdempotencyKey key) {
+        String content = "selection:" + botId + ":" + write(selection) + ":" + expectedVersion.orElse(-1L);
+        return command(
+                person, IdempotentOperation.BOT_SELECTION_CHANGE, key, content, 200, () -> lock(person, botId), bot -> {
+                    requireSelectionEditable(bot);
+                    List<Violation> violations = validator.selection(selection, marketOf(bot));
+                    if (!violations.isEmpty()) {
+                        throw new BotValidationException(violations);
+                    }
+                    long expected = expectedVersion.orElse(bot.version());
+                    if (expected != bot.version()) {
+                        throw conflict();
+                    }
+                    TokenSelection after = BotConfigValidator.toSelection(selection);
+                    if (sameSelection(after, bot.selection())) {
+                        return bot;
+                    }
+                    Instant now = clock.instant();
+                    Bot changed =
+                            bot.toBuilder().selection(after).updatedAt(now).build();
+                    if (bots.saveSelection(changed, expected, now) != 1) {
+                        throw conflict();
+                    }
+                    audit.byPerson(changed.ref(), AuditActions.BOT_SELECTION_CHANGED, selectionChange(bot, changed));
+                    log.info("Bot selection changed: botId={}, kind={}", botId, after.kind());
+                    return changed.toBuilder().version(bot.version() + 1).build();
+                });
+    }
+
+    /**
+     * SD-4: the same kind, the same mints in the same order and the same rules with equal values (50000 and
+     * 50000.000000 are the same value: compared by {@code compareTo}, never by the scale).
+     */
+    static boolean sameSelection(TokenSelection a, TokenSelection b) {
+        if (a.kind() != b.kind()
+                || !a.tokens().equals(b.tokens())
+                || a.rules().size() != b.rules().size()) {
+            return false;
+        }
+        for (int i = 0; i < a.rules().size(); i++) {
+            var left = a.rules().get(i);
+            var right = b.rules().get(i);
+            if (left.field() != right.field()
+                    || left.operator() != right.operator()
+                    || left.value().compareTo(right.value()) != 0) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static void requireSelectionEditable(Bot bot) {
+        switch (bot.status().state()) {
+            case VALIDATED, PAUSED, STOPPED -> {
+                // BR4.3: editable without changing the state.
+            }
+            case DRAFT ->
+                throw new SelectionEditRefused(
+                        SelectionEditRefused.Reason.STATE, "Use o assistente para editar a seleção do rascunho.");
+            default ->
+                throw new SelectionEditRefused(SelectionEditRefused.Reason.STATE, "Pause o bot para editar a seleção.");
+        }
+    }
+
+    private static SelectionEditRefused conflict() {
+        return new SelectionEditRefused(
+                SelectionEditRefused.Reason.CONFLICT, "O bot mudou enquanto a seleção era gravada.");
+    }
+
+    /** SD-4: kinds, rules as field:operator (never the values), mints added and removed, and the version. */
+    private static Map<String, String> selectionChange(Bot before, Bot after) {
+        java.util.Set<String> mintsBefore = new java.util.TreeSet<>();
+        before.selection().tokens().forEach(t -> mintsBefore.add(t.mint()));
+        java.util.Set<String> mintsAfter = new java.util.TreeSet<>();
+        after.selection().tokens().forEach(t -> mintsAfter.add(t.mint()));
+        java.util.Set<String> added = new java.util.TreeSet<>(mintsAfter);
+        added.removeAll(mintsBefore);
+        java.util.Set<String> removed = new java.util.TreeSet<>(mintsBefore);
+        removed.removeAll(mintsAfter);
+        Map<String, String> payload = new LinkedHashMap<>();
+        payload.put("kindBefore", before.selection().kind().name());
+        payload.put("kindAfter", after.selection().kind().name());
+        payload.put("rulesBefore", rules(before.selection()));
+        payload.put("rulesAfter", rules(after.selection()));
+        // A whole mint is a 32-byte Base58 word, which the audit refuses as a possible wallet address (u2-retention
+        // BR2.3): the event carries each mint abbreviated, the same short form the screens show.
+        payload.put("mintsAdded", abbreviated(added));
+        payload.put("mintsRemoved", abbreviated(removed));
+        payload.put("botVersion", String.valueOf(before.version() + 1));
+        return payload;
+    }
+
+    /** SD-4: each mint as its first and last four characters ({@code AbCd...WxYz}), joined by commas. */
+    static String abbreviated(java.util.Set<String> mints) {
+        return String.join(
+                ",",
+                mints.stream()
+                        .map(mint -> mint.length() <= 8
+                                ? mint
+                                : mint.substring(0, 4) + "..." + mint.substring(mint.length() - 4))
+                        .toList());
+    }
+
+    private static String rules(TokenSelection selection) {
+        return String.join(
+                ",",
+                selection.rules().stream()
+                        .map(rule -> rule.field().name() + ":" + rule.operator().name())
+                        .toList());
+    }
+
     // ----- wizard steps -----
 
     private Bot saveStepOne(Bot bot, DraftInput input) {
@@ -412,7 +545,7 @@ public class BotCommandService {
         BotConfigValidator.RawSelection selection = input.tokenSelection() == null
                 ? new BotConfigValidator.RawSelection(List.of(), List.of())
                 : input.tokenSelection();
-        violations.addAll(validator.selection(selection));
+        violations.addAll(validator.selection(selection, marketOf(bot)));
         if (!violations.isEmpty()) {
             throw new BotValidationException(violations);
         }
@@ -489,15 +622,20 @@ public class BotCommandService {
         Map<String, String> parameters = new LinkedHashMap<>();
         bot.parameters().forEach((k, v) -> parameters.put(k, v.toPlainString()));
         pending.addAll(validator.parameters(template, parameters));
-        if (bot.selection().isEmpty()) {
+        // 261201-bot-delete-discovery U1 (BR1.2, BR1.3): an empty selection is the discovery, valid in the PAPER; a
+        // REAL bot in discovery stays refused until the U3, with the code of a malformed selection.
+        if (bot.selection().isDiscovery() && bot.real()) {
             pending.add(new Violation(
-                    "tokenSelection", Violation.Code.VALIDATION_FAILED, "Escolha pelo menos um token ou uma regra."));
+                    "tokenSelection.kind",
+                    Violation.Code.SELECTION_INVALID,
+                    "A descoberta automática ainda não está disponível no modo real."));
         }
         if (bot.real()) {
             if (!pending.isEmpty()) {
                 throw new BotValidationException(pending);
             }
             Change change = BotStateMachine.validate(bot.status());
+            recordCreationFact(bot);
             return saved(bot.toBuilder()
                     .status(change.after())
                     .draftStep(Math.max(bot.draftStep(), 3))
@@ -517,12 +655,21 @@ public class BotCommandService {
         int version = bot.currentLimitsVersion().orElse(0) + 1;
         Instant now = clock.instant();
         bots.insertLimits(bot.botId(), version, bot.draftLimits().orElseThrow(), person.userId(), now);
+        recordCreationFact(bot);
         return saved(bot.toBuilder()
                 .status(change.after())
                 .currentLimitsVersion(version)
                 .draftStep(Math.max(bot.draftStep(), 3))
                 .updatedAt(now)
                 .build());
+    }
+
+    /**
+     * BR1.4: the selection kind of the bot when it first leaves the draft, with the instant of its creation; a second
+     * validation (after an edit returned it to DRAFT) changes nothing.
+     */
+    private void recordCreationFact(Bot bot) {
+        creationFacts.recordOnce(bot.botId(), bot.scope(), bot.selection().kind(), bot.createdAt());
     }
 
     private Bot markStartStep(Bot bot) {
@@ -542,6 +689,10 @@ public class BotCommandService {
     private Bot saved(Bot bot) {
         bots.save(bot);
         return bot;
+    }
+
+    private static com.memetrade.bots.domain.BotMarket marketOf(Bot bot) {
+        return bot.real() ? com.memetrade.bots.domain.BotMarket.REAL : com.memetrade.bots.domain.BotMarket.PAPER;
     }
 
     // ----- helpers -----

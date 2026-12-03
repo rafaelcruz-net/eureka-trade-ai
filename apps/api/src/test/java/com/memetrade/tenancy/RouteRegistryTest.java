@@ -108,7 +108,10 @@ class RouteRegistryTest {
                         "GET /api/v1/pnl/by-mode",
                         // 261121-paper-real-unico U3 (C5, C6): the lines of a REAL bot and the comparison.
                         "GET /api/v1/bots/{botId}/pnl/lines",
-                        "GET /api/v1/pnl/compare");
+                        "GET /api/v1/pnl/compare",
+                        // 261201-bot-delete-discovery U1 (C1): the selection of a bot and its last cycle.
+                        "PUT /api/v1/bots/{botId}/selection",
+                        "GET /api/v1/bots/{botId}/selection/last-cycle");
         assertThat(registry.routes())
                 .extracting(RouteRegistry.Entry::scope)
                 .allMatch(s -> Set.of("GLOBAL", "SESSION", "ADMIN", "CLIENT").contains(s));

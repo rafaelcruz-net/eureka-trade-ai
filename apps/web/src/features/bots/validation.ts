@@ -29,13 +29,42 @@ export function validateParameters(
 }
 
 export interface SelectionDraft {
+  /**
+   * 261201-bot-delete-discovery U1 (BR1.2, BR4.1): DISCOVERY has neither tokens nor rules; CUSTOM_RULES has 1 to 5
+   * rules, one per field; TOKENS has 1 to 10 tokens. Absent, the rules of before the U1 apply.
+   */
+  kind?: 'DISCOVERY' | 'CUSTOM_RULES' | 'TOKENS';
   tokens: { chain: string; mint: string }[];
   rules: { field: string; operator: string; value: string }[];
 }
 
-/** BR1.3: at least one token or rule; up to 10 tokens without repetition and 5 rules. */
+/**
+ * BR1.3: at least one token or rule; up to 10 tokens without repetition and 5 rules. 261201-bot-delete-discovery U1
+ * (BR1.2, BR4.1): with a kind, DISCOVERY is valid empty, CUSTOM_RULES needs 1 to 5 rules with one per field, TOKENS
+ * needs 1 to 10 tokens.
+ */
 export function validateSelection(selection: SelectionDraft): FieldErrors {
   const errors: FieldErrors = {};
+  if (selection.kind === 'DISCOVERY') {
+    return errors;
+  }
+  if (selection.kind === 'CUSTOM_RULES') {
+    if (selection.rules.length === 0) {
+      errors['tokenSelection.rules'] = botMessages.discovery.rulesNeeded;
+      return errors;
+    }
+    const fields = new Set<string>();
+    selection.rules.forEach((rule, index) => {
+      if (fields.has(rule.field)) {
+        errors[`tokenSelection.rules[${index}].field`] = botMessages.discovery.repeatedField;
+      }
+      fields.add(rule.field);
+    });
+  }
+  if (selection.kind === 'TOKENS' && selection.tokens.length === 0) {
+    errors['tokenSelection.tokens'] = botMessages.discovery.tokensNeeded;
+    return errors;
+  }
   if (selection.tokens.length === 0 && selection.rules.length === 0) {
     errors.tokenSelection = text.selectionEmpty;
     return errors;

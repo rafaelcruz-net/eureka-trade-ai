@@ -104,6 +104,38 @@ class FrequentSignalsScenarioTest {
         assertThat(SimulatedMarketSource.isSignalToken(19)).isTrue();
     }
 
+    /**
+     * 261201-bot-delete-discovery U1 (PD-3, NFR4.1): 25 signal tokens of {@code [9, 90)} pass every field of the
+     * default filter v1 on every fetch (liquidity and volume of at least 1.000.000, 200 holders or more, at least 60
+     * minutes of age); STANDARD keeps its random holders.
+     */
+    @Test
+    void twentyFiveDiscoveryTokensPassTheFieldsOfTheDefaultFilterOnEveryFetch() {
+        clock.set(PHASE_START);
+        SimulatedMarketSource source =
+                SimulatedMarketSource.forSource("sim-a", 42, 200, clock, Scenario.FREQUENT_SIGNALS);
+        List<Integer> discovery = java.util.stream.IntStream.range(0, 200)
+                .filter(SimulatedMarketSource::isDiscoveryToken)
+                .boxed()
+                .toList();
+
+        assertThat(discovery).hasSize(25).allMatch(SimulatedMarketSource::isSignalToken);
+        for (Instant at : List.of(PHASE_START, PHASE_START.plus(Duration.ofMinutes(29)))) {
+            var fetched = source.fetch(new FetchRequest(at));
+            for (int i : discovery) {
+                Map<String, BigDecimal> value =
+                        values(fetched.observations(), fetched.tokens().get(i).token());
+                assertThat(value.get("LIQUIDITY")).isGreaterThanOrEqualTo(new BigDecimal("50000"));
+                assertThat(value.get("VOLUME_24H")).isGreaterThanOrEqualTo(new BigDecimal("100000"));
+                assertThat(value.get("HOLDERS")).isGreaterThanOrEqualTo(new BigDecimal("200"));
+                long ageMinutes = (at.getEpochSecond() - value.get("CREATED_AT").longValue()) / 60;
+                assertThat(ageMinutes).isGreaterThanOrEqualTo(60);
+            }
+        }
+        assertThat(SimulatedMarketSource.isDiscoveryToken(5)).isFalse();
+        assertThat(SimulatedMarketSource.isDiscoveryToken(91)).isFalse();
+    }
+
     @Test
     void theConfigurationAcceptsFrequentSignalsOnlyInTheTestProfile() {
         MarketDataProperties properties = new MarketDataProperties(

@@ -157,3 +157,59 @@ Fatos do código que o intent precisa tratar explicitamente:
    lamports.
 8. **Contrato gerado**: mudanças em `RealPnl` ou `BotSummary` mudam o `openapi-guest.yaml` e os tipos gerados do app
    web (`check:api` na CI).
+
+Nota de 2026-12-01: o intent `261121-paper-real-unico` foi construído depois desta lista; os itens 1 a 6 descrevem o
+código antes dele.
+
+## Área de bots, seleção e administração (2026-12-01)
+
+| Critério | Nota | Evidência |
+|---|---|---|
+| Clareza de nomes | boa | Vocabulário do domínio (`BotStateMachine`, `TokenSelectionResolver`, `BotDirectory`, `RealRiskGate`); Javadoc de abertura cita BR, NFR, Unit e intent |
+| Tamanho das funções | razoável | Domínio puro curto; arquivos grandes: `RealPnlEngine` (1.225 linhas), `JdbcRealLedger` (1.023), `RealBotPnl` (763), `CycleRunner` (678), `JdbcBotRepository` (656), `CoinGeckoAdapter` (634), `BotCommandService` (630) |
+| Tratamento de erros | boa | Recusas como `BotRuleViolation`/`BotValidationException` (4xx), falhas técnicas como `BotTechnicalFailure`; recusa REAL auditada depois do rollback; o 503 da elegibilidade falha fechado |
+| Presença de testes | boa | `bots` 23 Test e 50 IT; `pnl` 35 e 42; `riskcontrol` 21 e 27; `marketdata` 22 e 9; `scanner` 5 e 4; `decision` 6 e 0; `administration` 2 e 10; 21 classes ArchUnit; `features/bots` 9 arquivos Jest; admin 16 |
+| Duplicação | razoável | BR1.3 em três lugares (validador, `validate`, tela); filtros do scanner e regras do bot com campos parecidos e formatos diferentes |
+| Código morto | boa | Nenhum `TODO`/`FIXME` nos caminhos focados; 3 `@SuppressWarnings` |
+
+### Dívida técnica da área
+
+| Item | Onde | Impacto |
+|---|---|---|
+| 404 de bot sem auditoria fora do P&L | `bots/web/BotWebErrors.notFound` | A tentativa de acessar bot de outra conta só é auditada nas leituras do P&L; a regra ArchUnit restringe quem pode perguntar a outro tenant |
+| `bot.mode` fixo `PAPER` no banco e `BotSummary.mode` = `market` | `0010-bots-decision.sql`, `BotSummaryView` | Dois campos para o modo; o contrato marca `mode` como obsoleto |
+| Leitura da listagem só com regras | `CycleMarketReader.listed` | Uma seleção vazia nunca lê o scanner; a página fixa de 100 por liquidez limita o universo de descoberta |
+| Lista de bloqueio só na compra REAL | `RealRiskPolicy` | A seleção e o scanner não sabem do bloqueio; um bot REAL de descoberta gastaria decisões em tokens que a barreira recusa |
+| Sem configuração de negócio ajustável | — | Não há tabela nem padrão de "configuração do administrador com versão" além do kill switch e do REAL |
+
+## Riscos para o intent 261201-bot-delete-discovery
+
+Fatos do código que o intent precisa tratar explicitamente:
+
+1. **Ledger append-only e histórico**: `ledger_entry`, `fill` (0008) e `real_ledger_entry` (0016) recusam UPDATE e
+   DELETE por gatilho; `paper_account` e filhas, `order_evaluation`, `order_rejection`, `real_order` guardam `bot_id`
+   sem FK. Um bot que operou não pode ser apagado de verdade; a exclusão lógica precisa deixar todas essas linhas e o
+   P&L por bot intactos.
+2. **Apagar de verdade só o que nunca operou**: um DRAFT só tem a linha de `bot`; um VALIDATED PAPER já tem
+   `bot_limits_version`, imutável por gatilho (inclusive DELETE). "Nunca operou" precisa de definição (por exemplo,
+   `funded_at` e `activated_at` vazios) e o caso VALIDATED precisa de decisão.
+3. **Desfazer em segundos**: não existe estado intermediário nem job de expiração; o desfazer exige um estado ou coluna
+   com instante e uma rota própria, idempotentes pelo mecanismo comum (nova entrada no enum `IdempotentOperation`).
+4. **Lista, contagens e limite de ativos**: `list`, `count` e `countActive` não conhecem exclusão; o `totalCount` e o
+   limite de 3 ativos mudam de sentido se um bot excluído continuar contado.
+5. **P&L por bot e por modo**: o diretório C8 mostra STOPPED como `REMOVED`; um bot excluído precisa continuar lá (ou
+   num estado novo mapeado em `BotDirectoryImpl.status`, que hoje lança para estados desconhecidos), senão o total por
+   modo deixa de reconciliar com as linhas.
+6. **REAL**: `stop` não vende; "sem posição aberta" precisa da quantidade própria do bot (`RealBotHoldings`, fora de
+   transação, com falha `Unavailable`) e de ordens em andamento (`uq_real_order_bot_in_progress`); a carteira do bot é
+   compartilhada entre os bots REAL da pessoa.
+7. **404 e auditoria**: o 404 de outra conta já existe em todas as rotas de bots; auditar `TENANT_MISMATCH` na exclusão
+   exige um novo chamador de `ownedByAnotherTenant`, o que muda a regra ArchUnit e a exceção registrada no `team.md`.
+8. **BR1.3**: remover a recusa da seleção vazia em três lugares (validador, `validate`, tela) e fazer o ciclo ler a
+   listagem quando a seleção for vazia; os testes atuais de BR1.3 (por exemplo `rules.test.ts` e os de
+   `BotConfigValidator`) passam a falhar.
+9. **Filtro padrão ajustável**: precisa de tabela com versão e motivo, rota administrativa idempotente, contrato
+   admin, tela no `apps/admin` e auditoria; deve manter limites inclusivos, `unknown` fora e no máximo 10 tokens por
+   ciclo, e considerar a lista de bloqueio REAL para os bots REAL.
+10. **Testes antes do código**: limites de risco e ledger seguem a ordem de testes antes do código do `team.md`;
+    mudanças no ciclo REAL que tocam idempotência e estados das ordens também.

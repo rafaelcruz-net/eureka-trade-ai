@@ -6,6 +6,7 @@ import com.memetrade.marketdata.api.SourceStatus;
 import com.memetrade.marketdata.api.TokenId;
 import com.memetrade.marketdata.domain.FieldResolver;
 import com.memetrade.marketdata.domain.FieldResolver.SourcedObservation;
+import com.memetrade.marketdata.domain.Freshness;
 import com.memetrade.marketdata.domain.MarketStore;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
@@ -87,6 +88,116 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
                     row.position()));
         }
         return new ListingResult(tokens, hasMore, counts[0], counts[1], counts[2]);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (PD-1): the candidates of a cycle from {@code market_token_resolved}, by the index
+     * {@code market_token_resolved_liq_idx}; see {@link MarketListingQuery#select}. Runs in the transaction of the
+     * caller (the read before the cycle, read only, with its own statement timeout).
+     */
+    @Override
+    public List<ListedToken> select(SelectionRequest request) {
+        Instant now = request.snapshotAt();
+        Map<String, Object> params = new java.util.HashMap<>();
+        params.put("freshMarket", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.LIQUIDITY))));
+        params.put("freshDetail", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.HOLDERS))));
+        params.put("limit", request.limit());
+        StringBuilder where = new StringBuilder();
+        for (int i = 0; i < request.criteria().size(); i++) {
+            where.append(criterion(request.criteria().get(i), "c" + i, now, params));
+        }
+        List<Row> rows = new ArrayList<>();
+        new Sql(SELECT_CANDIDATES.replace("/*criteria*/", where.toString()), params)
+                .statement(jdbc)
+                .query(rs -> {
+                    rows.add(row(rs));
+                });
+        Map<TokenId, Map<MarketField, List<SourcedObservation>>> observations = observations(rows);
+        List<ListedToken> tokens = new ArrayList<>();
+        for (Row row : rows) {
+            tokens.add(new ListedToken(
+                    row.token(),
+                    row.symbol(),
+                    row.name(),
+                    StoredObservations.resolve(resolver, observations.getOrDefault(row.token(), Map.of()), now),
+                    row.risk(),
+                    row.position()));
+        }
+        return tokens;
+    }
+
+    /** The plan of {@link #select} (NFR4.7 check of {@code DiscoveryListingMeasurementIT}). */
+    @Transactional(readOnly = true)
+    public String explainSelect(SelectionRequest request, boolean analyze) {
+        Instant now = request.snapshotAt();
+        Map<String, Object> params = new java.util.HashMap<>();
+        params.put("freshMarket", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.LIQUIDITY))));
+        params.put("freshDetail", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.HOLDERS))));
+        params.put("limit", request.limit());
+        StringBuilder where = new StringBuilder();
+        for (int i = 0; i < request.criteria().size(); i++) {
+            where.append(criterion(request.criteria().get(i), "c" + i, now, params));
+        }
+        StringBuilder plan = new StringBuilder();
+        new Sql(
+                        (analyze ? "explain (analyze, buffers) " : "explain ")
+                                + SELECT_CANDIDATES.replace("/*criteria*/", where.toString()),
+                        params)
+                .statement(jdbc)
+                .query(rs -> {
+                    plan.append(rs.getString(1)).append('\n');
+                });
+        return plan.toString();
+    }
+
+    private static final String SELECT_CANDIDATES = """
+            select r.chain, r.mint, t.symbol, t.name, ra.status as risk_status, ra.score as stored_score,
+                   ra.band as risk_band, ra.unavailable_reason as risk_reason, ra.weight_set_version as risk_version,
+                   r.liquidity as sort_value
+            from market_token_resolved r
+            join token t on t.chain = r.chain and t.mint = r.mint
+            join risk_assessment ra on ra.chain = r.chain and ra.mint = r.mint and ra.status = 'AVAILABLE'
+            where r.liquidity is not null and r.liquidity_at >= :freshMarket
+              and r.volume_24h is not null and r.volume_24h_at >= :freshMarket
+              and r.holders is not null and r.holders_at >= :freshDetail
+              and r.token_created_at is not null and r.token_created_at_at >= :freshDetail
+              and ra.score is not null
+              /*criteria*/
+            order by r.liquidity desc, r.mint collate "C", r.chain collate "C"
+            limit :limit""";
+
+    /** One criterion as a bind-parameter clause; the column comes from a closed enum only (NFR6.2). */
+    private static String criterion(
+            SelectionCriterion criterion, String name, Instant now, Map<String, Object> params) {
+        String op = criterion.bound() == Bound.GTE ? ">=" : "<=";
+        BigDecimal value = criterion.value();
+        return switch (criterion.field()) {
+            case LIQUIDITY -> bind(" and r.liquidity " + op + " :" + name, name, value, params);
+            case VOLUME_24H -> bind(" and r.volume_24h " + op + " :" + name, name, value, params);
+            case HOLDERS -> bind(" and r.holders " + op + " :" + name, name, value, params);
+            case RISK_SCORE -> bind(" and ra.score " + op + " :" + name, name, value, params);
+            case AGE_MINUTES -> age(criterion.bound(), value, name, now, params);
+        };
+    }
+
+    /**
+     * Whole minutes since the creation, truncated like the decision: at least {@code v} minutes means created at or
+     * before {@code now - ceil(v)} minutes; at most {@code v} means created after {@code now - (floor(v) + 1)} minutes.
+     */
+    private static String age(Bound bound, BigDecimal value, String name, Instant now, Map<String, Object> params) {
+        if (bound == Bound.GTE) {
+            long minutes = value.setScale(0, java.math.RoundingMode.CEILING).longValueExact();
+            params.put(name, java.sql.Timestamp.from(now.minus(java.time.Duration.ofMinutes(minutes))));
+            return " and r.token_created_at <= :" + name;
+        }
+        long minutes = value.setScale(0, java.math.RoundingMode.FLOOR).longValueExact() + 1;
+        params.put(name, java.sql.Timestamp.from(now.minus(java.time.Duration.ofMinutes(minutes))));
+        return " and r.token_created_at > :" + name;
+    }
+
+    private static String bind(String clause, String name, BigDecimal value, Map<String, Object> params) {
+        params.put(name, value);
+        return clause;
     }
 
     @Override

@@ -6,12 +6,10 @@ import java.math.RoundingMode;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
@@ -22,8 +20,6 @@ import java.util.regex.Pattern;
 public final class BotConfigValidator {
 
     private static final Pattern DECIMAL = Pattern.compile("^-?\\d+(\\.\\d+)?$");
-    private static final Pattern BASE58 =
-            Pattern.compile("^[123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz]{32,44}$");
     private static final BigDecimal HUNDRED = new BigDecimal("100");
     private static final int USDC_SCALE = 6;
     private static final int PERCENT_SCALE = 4;
@@ -64,26 +60,20 @@ public final class BotConfigValidator {
         return violations;
     }
 
-    /** BR1.3: at least one token or one rule; up to 10 tokens without repetition and up to 5 rules. */
+    /** BR1.3 of U5: the selection of a PAPER bot; see {@link #selection(RawSelection, BotMarket)}. */
     public List<Violation> selection(RawSelection selection) {
-        List<RawToken> tokens = selection.tokens() == null ? List.of() : selection.tokens();
-        List<RawRule> rules = selection.rules() == null ? List.of() : selection.rules();
-        if (tokens.isEmpty() && rules.isEmpty()) {
-            return List.of(invalid("tokenSelection", "Escolha pelo menos um token ou uma regra de seleção."));
-        }
-        List<Violation> violations = new ArrayList<>();
-        if (tokens.size() > TokenSelection.MAX_TOKENS) {
-            violations.add(invalid("tokenSelection.tokens", "Escolha no máximo 10 tokens."));
-        } else {
-            checkTokens(tokens, violations);
-        }
-        if (rules.size() > TokenSelection.MAX_RULES) {
-            violations.add(invalid("tokenSelection.rules", "Use no máximo 5 regras."));
-        } else {
-            checkRules(rules, violations);
-        }
-        return violations;
+        return selection(selection, BotMarket.PAPER);
     }
+
+    /**
+     * 261201-bot-delete-discovery U1 (BR1.2, BR1.3, BR4.1): the selection of a new write, delegated to
+     * {@link SelectionValidator} with the market of the bot.
+     */
+    public List<Violation> selection(RawSelection selection, BotMarket market) {
+        return SELECTIONS.validate(selection, market);
+    }
+
+    private static final SelectionValidator SELECTIONS = new SelectionValidator();
 
     /** BR1.4: from the platform minimum to the cap, with 6 places; above the cap shows the cap. */
     public List<Violation> balance(String raw) {
@@ -158,11 +148,21 @@ public final class BotConfigValidator {
                                 SelectionRule.Operator.valueOf(r.operator()),
                                 new BigDecimal(r.value())))
                         .toList();
-        return new TokenSelection(tokens, rules);
+        com.memetrade.decision.api.SelectionKind kind =
+                raw.kind() == null ? null : com.memetrade.decision.api.SelectionKind.valueOf(raw.kind());
+        return new TokenSelection(kind, tokens, rules);
     }
 
-    /** The selection as received, decimals still as text. */
-    public record RawSelection(List<RawToken> tokens, List<RawRule> rules) {}
+    /**
+     * The selection as received, decimals still as text. 261201-bot-delete-discovery U1: {@code kind} is
+     * {@code DISCOVERY}, {@code CUSTOM_RULES} or {@code TOKENS}; {@code null} (the clients of before the U1) derives it.
+     */
+    public record RawSelection(String kind, List<RawToken> tokens, List<RawRule> rules) {
+
+        public RawSelection(List<RawToken> tokens, List<RawRule> rules) {
+            this(null, tokens, rules);
+        }
+    }
 
     public record RawToken(String chain, String mint) {}
 
@@ -197,47 +197,6 @@ public final class BotConfigValidator {
             return false;
         }
         return value.subtract(spec.min()).remainder(spec.step()).signum() == 0;
-    }
-
-    private static void checkTokens(List<RawToken> tokens, List<Violation> violations) {
-        Set<String> seen = new HashSet<>();
-        for (int i = 0; i < tokens.size(); i++) {
-            RawToken token = tokens.get(i);
-            String field = "tokenSelection.tokens[" + i + "]";
-            if (token == null || !"solana".equals(token.chain())) {
-                violations.add(invalid(field + ".chain", "Só a rede solana está disponível."));
-            } else if (token.mint() == null || !BASE58.matcher(token.mint()).matches()) {
-                violations.add(invalid(field + ".mint", "Endereço do token inválido."));
-            } else if (!seen.add(token.chain() + ":" + token.mint())) {
-                violations.add(invalid(field, "Token repetido na lista."));
-            }
-        }
-    }
-
-    private static void checkRules(List<RawRule> rules, List<Violation> violations) {
-        for (int i = 0; i < rules.size(); i++) {
-            RawRule rule = rules.get(i);
-            String field = "tokenSelection.rules[" + i + "]";
-            if (rule == null || !isEnum(SelectionRule.Field.class, rule.field())) {
-                violations.add(invalid(field + ".field", "Campo de filtro inválido."));
-            } else if (!isEnum(SelectionRule.Operator.class, rule.operator())) {
-                violations.add(invalid(field + ".operator", "Use maior ou igual (GTE) ou menor ou igual (LTE)."));
-            } else if (decimal(rule.value()).filter(v -> v.signum() >= 0).isEmpty()) {
-                violations.add(invalid(field + ".value", "Informe um número decimal não negativo."));
-            }
-        }
-    }
-
-    private static <E extends Enum<E>> boolean isEnum(Class<E> type, String value) {
-        if (value == null) {
-            return false;
-        }
-        for (E constant : type.getEnumConstants()) {
-            if (constant.name().equals(value)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static Optional<BigDecimal> positive(String raw, String field, int scale, List<Violation> violations) {

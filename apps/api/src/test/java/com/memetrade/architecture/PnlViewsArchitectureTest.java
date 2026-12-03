@@ -60,10 +60,37 @@ class PnlViewsArchitectureTest {
             .callMethod(JdbcBotRepository.class, "ownedByAnotherTenant", UUID.class, UUID.class)
             .because("the read outside the tenant has one entrance, the port of the P&L (F-2)");
 
+    /**
+     * 261201-bot-delete-discovery U1 (security-design.md SD-1, NFR3.3): the classes of the selection answer the bot of
+     * another tenant with the 404 of an unknown id, read inside the tenant of the token; none of them asks whether the
+     * bot belongs to another tenant, through the port or the repository.
+     */
+    static final ArchRule THE_SELECTION_NEVER_ASKS_OTHER_TENANTS = noClasses()
+            .that()
+            .haveFullyQualifiedName(com.memetrade.bots.web.BotController.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.bots.application.BotQueries.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.bots.application.BotCommandService.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.bots.web.SelectionBodyLimitFilter.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.decision.infra.CycleSelectionRecordRepository.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.discovery.infra.DefaultFilterController.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.bots.worker.DiscoverySelectionReader.class.getName())
+            .should()
+            .callMethodWhere(ASKS_OTHER_TENANTS)
+            .orShould()
+            .callMethod(JdbcBotRepository.class, "ownedByAnotherTenant", UUID.class, UUID.class)
+            .because("the selection reads only inside the tenant of the token (SD-1, NFR3.3)");
+
     @Test
     void onlyThe404PathAsksOtherTenants() {
         ONLY_THE_404_PATH_ASKS_OTHER_TENANTS.check(PRODUCTION);
         ONLY_THE_DIRECTORY_RUNS_THE_QUERY.check(PRODUCTION);
+        THE_SELECTION_NEVER_ASKS_OTHER_TENANTS.check(PRODUCTION);
     }
 
     @Test

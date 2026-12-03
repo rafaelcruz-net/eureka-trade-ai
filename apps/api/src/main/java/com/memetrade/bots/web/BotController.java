@@ -254,8 +254,17 @@ public class BotController {
             responses = {
                 @ApiResponse(responseCode = "200", description = "Etapa salva"),
                 @ApiResponse(
+                        responseCode = "413",
+                        description = "PAYLOAD_TOO_LARGE: corpo acima de 16 KB (261201-bot-delete-discovery U1)",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
                         responseCode = "422",
-                        description = "LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP ou VALIDATION_FAILED",
+                        description =
+                                "LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED ou"
+                                        + " BOT_SELECTION_INVALID (seleção mal formada ou descoberta automática num bot do modo real)",
                         content =
                                 @Content(
                                         mediaType = ProblemWriter.PROBLEM_JSON,
@@ -365,6 +374,107 @@ public class BotController {
         Principal person = auth.current();
         UUID bot = QueryParameters.requireUuid("botId", botId);
         return answer(commands.changeLimits(person, bot, body.raw(), key(request)));
+    }
+
+    @Operation(
+            operationId = "changeBotSelection",
+            summary = "Edita a seleção de tokens fora do rascunho: descoberta automática, filtros próprios ou tokens"
+                    + " (261201-bot-delete-discovery U1, BR4.1 a BR4.3)",
+            security = @SecurityRequirement(name = "accessToken"),
+            parameters = {
+                @Parameter(
+                        name = IdempotencyKey.HEADER,
+                        in = ParameterIn.HEADER,
+                        required = true,
+                        schema = @Schema(type = "string", format = "uuid")),
+                @Parameter(
+                        name = "If-Match",
+                        in = ParameterIn.HEADER,
+                        required = false,
+                        description = "Versão do bot vista pela tela (BotDetail.version); ausente, vale a versão atual",
+                        schema = @Schema(type = "string", pattern = "^\"?\\d{1,18}\"?$"))
+            },
+            responses = {
+                @ApiResponse(responseCode = "200", description = "Seleção gravada; o estado do bot não muda"),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: bot de outra pessoa ou inexistente",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "BOT_STATE_FORBIDS_EDIT: bot ACTIVE, CLOSING_PENDING ou rascunho (use o"
+                                + " assistente); BOT_CONFLICT: a versão do bot mudou; IDEMPOTENCY_CONFLICT, como hoje",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "413",
+                        description = "PAYLOAD_TOO_LARGE: corpo acima de 16 KB",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "422",
+                        description = "BOT_SELECTION_INVALID: seleção mal formada, campo não aceito (inclusive"
+                                + " tenantId) ou descoberta automática num bot do modo real; os campos dizem qual",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @PutMapping("/api/v1/bots/{botId}/selection")
+    public ResponseEntity<BotSummaryView> changeSelection(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId,
+            @RequestBody BotDtos.SelectionDto body,
+            @Parameter(hidden = true) HttpServletRequest request) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        Optional<Long> expected = expectedVersion(request.getHeader("If-Match"));
+        return answer(commands.changeSelection(person, bot, body.raw(), expected, key(request)));
+    }
+
+    @Operation(
+            operationId = "getBotLastCycleSelection",
+            summary = "Filtro usado e tokens escolhidos no último ciclo do bot (261201-bot-delete-discovery U1, US1.2)",
+            security = @SecurityRequirement(name = "accessToken"),
+            responses = {
+                @ApiResponse(responseCode = "200", description = "O último ciclo, ou nenhum ainda"),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: bot de outra pessoa ou inexistente",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @GetMapping("/api/v1/bots/{botId}/selection/last-cycle")
+    public ResponseEntity<BotDtos.LastCycleDto> lastCycle(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(BotDtos.LastCycleDto.of(queries.lastCycle(person, bot)));
+    }
+
+    /** BR4.3: the version the screen saw, as a number with or without the quotes of an entity tag. */
+    static Optional<Long> expectedVersion(String header) {
+        if (header == null || header.isBlank()) {
+            return Optional.empty();
+        }
+        String text = header.trim();
+        if (text.length() >= 2 && text.startsWith("\"") && text.endsWith("\"")) {
+            text = text.substring(1, text.length() - 1);
+        }
+        if (!text.matches("\\d{1,18}")) {
+            throw ApiException.validation("If-Match", "Informe a versão do bot.");
+        }
+        return Optional.of(Long.parseLong(text));
     }
 
     @Operation(

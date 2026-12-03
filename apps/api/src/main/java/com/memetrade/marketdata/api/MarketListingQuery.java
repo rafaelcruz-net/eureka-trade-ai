@@ -16,6 +16,55 @@ public interface MarketListingQuery {
 
     ListingResult list(ListingRequest request);
 
+    /**
+     * 261201-bot-delete-discovery U1 (BR2.3, BR2.9; performance-design.md PD-1): the candidates of the selection of a
+     * cycle, filtered IN THE DATABASE over every listed token of the resolved model {@code market_token_resolved}: each
+     * criterion with inclusive bounds, the four fields NOT NULL and fresh at {@code snapshotAt}, an AVAILABLE
+     * assessment; ordered by liquidity descending, then mint and chain in byte order; at most {@code limit} rows. The
+     * fields of each candidate are resolved again with the FieldResolver at {@code snapshotAt}, so the decision, the
+     * authority, checks the same values. The screen of the Scanner never uses it ({@link #list} does not change).
+     */
+    default List<ListedToken> select(SelectionRequest request) {
+        throw new UnsupportedOperationException(
+                "select is not provided by " + getClass().getSimpleName());
+    }
+
+    /** The field of a selection criterion; {@code AGE_MINUTES} compares whole minutes since the creation. */
+    enum SelectionField {
+        LIQUIDITY,
+        VOLUME_24H,
+        HOLDERS,
+        AGE_MINUTES,
+        RISK_SCORE
+    }
+
+    /** Inclusive bounds: {@code GTE} is {@code >=}, {@code LTE} is {@code <=}. */
+    enum Bound {
+        GTE,
+        LTE
+    }
+
+    record SelectionCriterion(SelectionField field, Bound bound, BigDecimal value) {
+        public SelectionCriterion {
+            java.util.Objects.requireNonNull(field, "field");
+            java.util.Objects.requireNonNull(bound, "bound");
+            java.util.Objects.requireNonNull(value, "value");
+        }
+    }
+
+    /** The maximum number of candidates read: 10 selected plus one to know a cut happened (BR2.2). */
+    int SELECTION_LIMIT = 11;
+
+    record SelectionRequest(Instant snapshotAt, List<SelectionCriterion> criteria, int limit) {
+        public SelectionRequest {
+            java.util.Objects.requireNonNull(snapshotAt, "snapshotAt");
+            criteria = List.copyOf(criteria);
+            if (limit < 1 || limit > SELECTION_LIMIT) {
+                throw new IllegalArgumentException("The selection reads 1 to " + SELECTION_LIMIT + " candidates");
+            }
+        }
+    }
+
     /** Status of every enabled source, ordered by id. */
     List<SourceStatus> sources();
 

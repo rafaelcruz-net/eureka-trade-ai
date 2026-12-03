@@ -203,15 +203,38 @@ function wizardApi(overrides: Partial<GuestApi> = {}) {
 }
 
 describe('S4 wizard /bots/new/{botId}', () => {
-  it('step 1 cannot continue without a token or a rule and says why', async () => {
+  // 261201-bot-delete-discovery U1 (BR1.1, BR1.2, BR5.3): a new draft starts in "Descoberta automática" with the five
+  // rules of the default filter and may continue without a token nor a rule; chosen tokens without a token cannot.
+  it('step 1 starts in the automatic discovery and says why another kind cannot continue yet', async () => {
     renderWith(<BotWizardPage />, wizardApi());
 
     expect(await screen.findByTestId('wizard-step')).toHaveTextContent(
       'Etapa 2 de 5: Estratégia e tokens',
     );
+    expect(screen.getByTestId('wizard-kind-DISCOVERY')).toBeChecked();
+    expect(await screen.findByTestId('wizard-filter-version')).toHaveTextContent(
+      'Filtro padrão (versão 1)',
+    );
+    expect(screen.getByTestId('wizard-next-1')).toBeEnabled();
+    expect(screen.queryByTestId('wizard-next-reason')).toBeNull();
+    await user.click(screen.getByTestId('wizard-kind-TOKENS'));
     expect(screen.getByTestId('wizard-next-1')).toBeDisabled();
-    expect(screen.getByTestId('wizard-next-reason')).toHaveTextContent(text.wizard.nextUnavailable);
+    expect(screen.getByTestId('wizard-next-reason')).toHaveTextContent(text.discovery.tokensNeeded);
     expect(screen.getByTestId('wizard-param-takeProfitPct-term')).toHaveTextContent('Take profit');
+  });
+
+  it('a draft in the discovery saves the kind with no token nor rule', async () => {
+    const api = wizardApi();
+    renderWith(<BotWizard />, api);
+
+    await screen.findByTestId('wizard-filter-version');
+    await user.click(screen.getByTestId('wizard-next-1'));
+
+    expect(api.saveBotDraft).toHaveBeenCalledWith(BOT_ID, {
+      step: 1,
+      parameters: { takeProfitPct: '10', stopLossPct: '5' },
+      tokenSelection: { kind: 'DISCOVERY', tokens: [], rules: [] },
+    });
   });
 
   it(
@@ -220,20 +243,20 @@ describe('S4 wizard /bots/new/{botId}', () => {
       const api = wizardApi();
       renderWith(<BotWizard />, api);
 
-      await user.type(await screen.findByTestId('wizard-mint'), MINT);
-      await user.click(screen.getByTestId('wizard-add-token'));
+      await user.click(await screen.findByTestId('wizard-kind-CUSTOM_RULES'));
       await user.click(screen.getByTestId('wizard-add-rule'));
-      await user.selectOptions(screen.getByTestId('wizard-rule-field-0'), 'HOLDERS');
-      await user.selectOptions(screen.getByTestId('wizard-rule-operator-0'), 'LTE');
-      await user.clear(screen.getByTestId('wizard-rule-value-0'));
-      await user.type(screen.getByTestId('wizard-rule-value-0'), '500');
+      await user.selectOptions(screen.getByTestId('wizard-rule-0-field'), 'HOLDERS');
+      await user.selectOptions(screen.getByTestId('wizard-rule-0-operator'), 'LTE');
+      await user.clear(screen.getByTestId('wizard-rule-0-value'));
+      await user.type(screen.getByTestId('wizard-rule-0-value'), '500');
       await user.click(screen.getByTestId('wizard-next-1'));
 
       expect(api.saveBotDraft).toHaveBeenCalledWith(BOT_ID, {
         step: 1,
         parameters: { takeProfitPct: '10', stopLossPct: '5' },
         tokenSelection: {
-          tokens: [{ chain: 'solana', mint: MINT }],
+          kind: 'CUSTOM_RULES',
+          tokens: [],
           rules: [{ field: 'HOLDERS', operator: 'LTE', value: '500' }],
         },
       });
@@ -388,11 +411,17 @@ describe('S4 wizard /bots/new/{botId}', () => {
 
     await user.click(await screen.findByTestId('wizard-retry'));
     expect(await screen.findByTestId('wizard-notice')).toHaveTextContent(text.wizard.fromScanner);
+    // A token from the scanner selects "Escolher tokens" (261201-bot-delete-discovery U1).
+    expect(screen.getByTestId('wizard-kind-TOKENS')).toBeChecked();
     expect(screen.getByTestId('wizard-token-0')).toHaveTextContent(MINT);
     await user.click(screen.getByTestId('wizard-token-remove-0'));
     expect(screen.queryByTestId('wizard-token-0')).toBeNull();
+    await user.type(screen.getByTestId('wizard-mint'), MINT);
+    await user.click(screen.getByTestId('wizard-add-token'));
+    expect(screen.getByTestId('wizard-token-0')).toHaveTextContent(MINT);
+    await user.click(screen.getByTestId('wizard-kind-CUSTOM_RULES'));
     await user.click(screen.getByTestId('wizard-add-rule'));
-    await user.click(screen.getByTestId('wizard-rule-remove-0'));
+    await user.click(screen.getByTestId('wizard-rule-0-remove'));
     expect(screen.queryByTestId('wizard-rule-0')).toBeNull();
   });
 

@@ -145,6 +145,18 @@
   diferente de zero em qualquer falha; o `bash scripts/verify.sh` continua sendo a
   verificação do código em toda mudança. Nenhum convite sai antes desta fatia
   verde e aprovada pelo fundador.
+- **Fatia do intent `261201-bot-delete-discovery`** [Q1, 261201-bot-delete-discovery]:
+  a descoberta automática no PAPER, a primeira capacidade da ordem "valor
+  primeiro": navegador (assistente de criação com "Descoberta automática", sem
+  mint nem regra) → API → bot PAPER → ciclo do worker com o adaptador de mercado
+  simulado aplicando o filtro padrão → decisão e ordem PAPER → ledger PAPER →
+  tela do bot com os filtros em uso e os tokens do último ciclo, sem token
+  `unknown` e com no máximo 10 por ciclo. Um spec de ponta a ponta novo, que o
+  responsável acrescenta ao `verify.sh` depois de `zz-paper-real-unico`, cobre a
+  fatia; como ele faz operação PAPER na conta do smoke, a pasta leva o prefixo
+  `zz-`. A exclusão, o desfazer, as partes do REAL e a tela do filtro padrão no
+  admin entram depois do esqueleto aprovado. A verificação continua sendo
+  `bash scripts/verify.sh`, e nenhum ambiente na nuvem participa da fatia.
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -153,7 +165,7 @@
 ## Testing Posture
 
 - **Methodology**: custom
-- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos) e na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL) escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada.
+- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos) e na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática e nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada.
 - **Methodology evidence**: decisão do responsável do projeto na entrevista
   (Q10, opção A). TDD no núcleo financeiro porque código gerado com IA tende a
   passar em testes escritos depois sobre o próprio código; com o teste escrito
@@ -169,12 +181,16 @@
   cenários são escritos antes do código (CT-15 do registro de restrições). O
   intent `261201-mainnet-beta-launch` (escopo `infra`) não muda a metodologia: a
   decisão de não ter devnet muda onde a implantação é provada, não como os
-  testes são escritos.
+  testes são escritos. No intent `261201-bot-delete-discovery` (Q2, opção A), a
+  ordem de testes antes do código foi estendida à seleção de tokens da descoberta
+  automática, porque ela decide sozinha o que um bot REAL compra (risco R1,
+  aceito pelo fundador), e às regras de exclusão do bot, que protegem o
+  histórico financeiro.
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
-  também registra `Standard`) [Q8]. O piso de cobertura abaixo é somado à
-  estratégia e nunca a substitui.
+  e o `261201-bot-delete-discovery` também registram `Standard`) [Q8]. O piso
+  de cobertura abaixo é somado à estratégia e nunca a substitui.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -223,7 +239,20 @@
     motivo;
   - uma única transação por ordem REAL: repetir a ordem com a mesma
     `Idempotency-Key`, reprocessar a decisão da fila ou repetir depois de uma
-    ordem ambígua nunca gera segunda transação.
+    ordem ambígua nunca gera segunda transação;
+  - excluir um bot nunca altera nem apaga lançamento do ledger PAPER ou REAL, e o
+    bot excluído continua nas linhas de P&L do próprio modo
+    [Q3, 261201-bot-delete-discovery];
+  - só o rascunho que nunca operou é apagado de verdade; qualquer outro bot é só
+    marcado como excluído;
+  - bot REAL só é excluído parado e sem posição aberta; nos demais estados a
+    exclusão é recusada com erro de domínio auditado;
+  - bot excluído não roda ciclo nem gera ordem;
+  - excluir, desfazer ou listar um bot de outra conta responde 404 e nunca o
+    dado;
+  - a descoberta automática nunca escolhe token com campo do filtro `unknown` e
+    nunca passa de 10 tokens por ciclo, no PAPER e no REAL;
+  - a mudança do filtro padrão é auditada e só o papel ADMIN consegue fazê-la.
 - **Defeitos**: todo defeito corrigido ganha um teste de regressão que o
   reproduz.
 - **Acessibilidade**: sem portão automático de acessibilidade na CI por enquanto.
@@ -283,7 +312,8 @@
 - **Contas e IaC**: Terraform em `infra/terraform/`; um AWS Organizations com a
   conta de gerenciamento e **uma única conta membro, `mainnet`**, com o SCP; não
   existe conta, estado do Terraform nem GitHub Environment `devnet`. Orçamento
-  de US$ 350 na conta `mainnet`. Região: `us-east-1` [Q1, Q2, 261201].
+  de US$ 400 por mês na conta `mainnet`, com alertas a 80% e 100%. Região:
+  `us-east-1` [Q1, Q2, 261201; Q5, 261201-bot-delete-discovery].
 - **Ambiente dos usuários**: os usuários usam só a **mainnet**. Nela o usuário
   cria bots PAPER e REAL lado a lado, com P&L por bot e por modo sempre
   separados. Não existe devnet [Q4]. O modo simulado dos usuários é o PAPER;

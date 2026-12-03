@@ -150,6 +150,28 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     changeBotLimits: jest.fn(async () => {
       throw new Error('no bot configured');
     }),
+    // 261201-bot-delete-discovery U1 (C1): the default filter v1, no cycle yet, and no selection change configured.
+    getDefaultFilter: jest.fn(async () => ({
+      version: 1,
+      riskWeightSetVersion: 1,
+      rules: [
+        { field: 'LIQUIDITY' as const, operator: 'GTE' as const, value: '50000' },
+        { field: 'VOLUME_24H' as const, operator: 'GTE' as const, value: '100000' },
+        { field: 'HOLDERS' as const, operator: 'GTE' as const, value: '200' },
+        { field: 'AGE_MINUTES' as const, operator: 'GTE' as const, value: '60' },
+        { field: 'RISK_SCORE' as const, operator: 'LTE' as const, value: '69' },
+      ],
+    })),
+    getBotLastCycle: jest.fn(async () => ({
+      filterKind: 'DEFAULT' as const,
+      filterVersion: null,
+      cycleAt: null,
+      outcome: null,
+      tokens: [],
+    })),
+    changeBotSelection: jest.fn(async () => {
+      throw new Error('no bot configured');
+    }),
     listBotDecisions: jest.fn(async () => ({ items: [], nextCursor: null })),
     // 261121-paper-real-unico U1 (C2, C3, C4): the REAL is off and the two blocks are empty unless a test says
     // otherwise.

@@ -37,6 +37,11 @@ import { fromForm, LimitFields, toForm, type LimitsForm } from '@/features/bots/
 import { botMessages } from '@/features/bots/messages';
 import { reasonsText, resumesAtText, stateText, validCommands } from '@/features/bots/states';
 import { validateLimits, type FieldErrors } from '@/features/bots/validation';
+import { BotFilterPanel } from '@/features/bots/BotFilterPanel';
+import { EditSelectionButton, EditSelectionDialog } from '@/features/bots/EditSelectionDialog';
+import { LastCycleTokens } from '@/features/bots/LastCycleTokens';
+import { kindOf } from '@/features/bots/SelectionStep';
+import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
 
 const text = botMessages.detail;
 
@@ -73,11 +78,16 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   const [positions, setPositions] = useState<PnlTokenLine[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'stop' | 'limits' | null>(null);
+  const [dialog, setDialog] = useState<'stop' | 'limits' | 'selection' | null>(null);
   const [revision, setRevision] = useState(0);
   const stopButton = useRef<HTMLButtonElement>(null);
   const limitsButton = useRef<HTMLButtonElement>(null);
+  const selectionButton = useRef<HTMLButtonElement>(null);
   const [botPnl, setBotPnl] = useState<BotPnl | null>(null);
+  // 261201-bot-delete-discovery U1 (BR1.5): the default filter, read only for a bot in the automatic discovery.
+  const filter = useDefaultFilter(
+    load.kind === 'ready' && kindOf(load.bot.tokenSelection) === 'DISCOVERY',
+  );
 
   /**
    * 261121-paper-real-unico U3 (BR4.6, BR2.8): the result of the bot is ITS line in the block of its mode of C4, with
@@ -297,7 +307,17 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
             {text.editLimits}
           </button>
         )}
+        <EditSelectionButton
+          ref={selectionButton}
+          state={state}
+          busy={busy}
+          onOpen={() => setDialog('selection')}
+        />
       </div>
+      <BotFilterPanel bot={bot} filter={filter.load} onRetry={filter.retry} />
+      {state !== 'DRAFT' && (
+        <LastCycleTokens key={`cycle-${revision}`} botId={botId} timeZone={zone} />
+      )}
       {botPnl && botPnl.market === 'PAPER' && (
         <PnlModeBlock
           variant="bot"
@@ -345,6 +365,17 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
           returnFocusTo={stopButton.current}
           onCancel={() => setDialog(null)}
           onConfirm={() => void run('stop')}
+        />
+      )}
+      {dialog === 'selection' && (
+        <EditSelectionDialog
+          bot={bot}
+          returnFocusTo={selectionButton.current}
+          onCancel={() => setDialog(null)}
+          onSaved={() => {
+            setDialog(null);
+            void fetchBot().then(() => setRevision((value) => value + 1));
+          }}
         />
       )}
       {dialog === 'limits' && bot.limits && (

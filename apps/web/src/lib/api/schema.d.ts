@@ -260,6 +260,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bots/{botId}/selection': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Edita a seleção de tokens fora do rascunho: descoberta automática, filtros próprios ou tokens (261201-bot-delete-discovery U1, BR4.1 a BR4.3) */
+    put: operations['changeBotSelection'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bots/{botId}/selection/last-cycle': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Filtro usado e tokens escolhidos no último ciclo do bot (261201-bot-delete-discovery U1, US1.2) */
+    get: operations['getBotLastCycleSelection'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/bots/{botId}/trades': {
     parameters: {
       query?: never;
@@ -269,6 +303,23 @@ export interface paths {
     };
     /** Operações simuladas do bot, cada uma uma única vez (AC4.10.3) */
     get: operations['listBotTrades'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/discovery/default-filter': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Filtro padrão vigente da descoberta automática, com a versão e as cinco regras */
+    get: operations['getDefaultFilter'];
     put?: never;
     post?: never;
     delete?: never;
@@ -1103,6 +1154,11 @@ export interface components {
       tokenSelection: components['schemas']['TokenSelection'];
       /** Format: date-time */
       updatedAt: string;
+      /**
+       * Format: int64
+       * @description 261201-bot-delete-discovery U1: versão do bot vista pela tela; enviada de volta no If-Match de PUT /bots/{botId}/selection
+       */
+      version?: number;
       virtualBalance?: string;
     };
     BotLimits: {
@@ -1478,6 +1534,20 @@ export interface components {
       simulated?: boolean;
       sourceId?: string;
     };
+    DefaultFilter: {
+      /** Format: int32 */
+      riskWeightSetVersion: number;
+      rules: components['schemas']['DefaultFilterRule'][];
+      /** Format: int32 */
+      version: number;
+    };
+    DefaultFilterRule: {
+      /** @enum {string} */
+      field: 'LIQUIDITY' | 'VOLUME_24H' | 'HOLDERS' | 'AGE_MINUTES' | 'RISK_SCORE';
+      /** @enum {string} */
+      operator: 'GTE' | 'LTE';
+      value: string;
+    };
     Divergence: {
       /** Format: date-time */
       observedAt: string;
@@ -1576,6 +1646,57 @@ export interface components {
        * @enum {string}
        */
       status: 'UNKNOWN';
+    };
+    LastCycleField: {
+      /** @enum {string} */
+      field: 'LIQUIDITY' | 'VOLUME_24H' | 'HOLDERS' | 'AGE_MINUTES' | 'RISK_SCORE';
+      /**
+       * Format: date-time
+       * @description Instante UTC do dado, quando conhecido
+       */
+      observedAt?: string;
+      /** @description Nome da fonte do dado, quando conhecida */
+      source?: string;
+      /** @enum {string} */
+      status: 'KNOWN' | 'UNKNOWN';
+      /** @description Só em KNOWN: decimal exato como texto */
+      value?: string;
+    };
+    LastCycleSelection: {
+      /**
+       * Format: date-time
+       * @description Null antes do primeiro ciclo
+       */
+      cycleAt: string | null;
+      /**
+       * @description O filtro do último ciclo; antes do primeiro ciclo, o da seleção atual do bot
+       * @enum {string}
+       */
+      filterKind: 'DEFAULT' | 'CUSTOM_RULES' | 'TOKENS';
+      /**
+       * Format: int32
+       * @description Versão do filtro padrão, só com DEFAULT depois de um ciclo
+       */
+      filterVersion: number | null;
+      /**
+       * @description SELECTED quando a seleção foi lida; os demais: o ciclo só avaliou saídas
+       * @enum {string|null}
+       */
+      outcome:
+        | 'SELECTED'
+        | 'FILTER_UNAVAILABLE'
+        | 'LISTING_UNAVAILABLE'
+        | 'SELECTION_CHANGED'
+        | null;
+      /** @description No máximo 10 tokens */
+      tokens: components['schemas']['LastCycleToken'][];
+    };
+    LastCycleToken: {
+      chain: string;
+      /** @description Os cinco campos, sempre na ordem Liquidez, Volume 24 h, Holders, Idade, Risco */
+      fields: components['schemas']['LastCycleField'][];
+      mint: string;
+      symbol?: string;
     };
     /** @description Lançamento imutável do ledger PAPER (AC5.2.1) */
     LedgerEntry: {
@@ -2510,6 +2631,11 @@ export interface components {
       value: string;
     };
     TokenSelection: {
+      /**
+       * @description 261201-bot-delete-discovery U1: DISCOVERY usa o filtro padrão vigente, sem tokens nem regras; CUSTOM_RULES usa de 1 a 5 regras próprias, uma por campo; TOKENS usa de 1 a 10 tokens. Sempre enviado na resposta; ausente no pedido, é derivado
+       * @enum {string}
+       */
+      kind?: 'DISCOVERY' | 'CUSTOM_RULES' | 'TOKENS';
       rules?: components['schemas']['TokenRule'][];
       tokens?: components['schemas']['TokenRef'][];
     };
@@ -3018,7 +3144,16 @@ export interface operations {
           'application/json': components['schemas']['BotSummary'];
         };
       };
-      /** @description LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP ou VALIDATION_FAILED */
+      /** @description PAYLOAD_TOO_LARGE: corpo acima de 16 KB (261201-bot-delete-discovery U1) */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED ou BOT_SELECTION_INVALID (seleção mal formada ou descoberta automática num bot do modo real) */
       422: {
         headers: {
           [name: string]: unknown;
@@ -3161,6 +3296,103 @@ export interface operations {
       };
     };
   };
+  changeBotSelection: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+        /** @description Versão do bot vista pela tela (BotDetail.version); ausente, vale a versão atual */
+        'If-Match'?: string;
+      };
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['TokenSelection'];
+      };
+    };
+    responses: {
+      /** @description Seleção gravada; o estado do bot não muda */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BotSummary'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra pessoa ou inexistente */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description BOT_STATE_FORBIDS_EDIT: bot ACTIVE, CLOSING_PENDING ou rascunho (use o assistente); BOT_CONFLICT: a versão do bot mudou; IDEMPOTENCY_CONFLICT, como hoje */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description PAYLOAD_TOO_LARGE: corpo acima de 16 KB */
+      413: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description BOT_SELECTION_INVALID: seleção mal formada, campo não aceito (inclusive tenantId) ou descoberta automática num bot do modo real; os campos dizem qual */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getBotLastCycleSelection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description O último ciclo, ou nenhum ainda */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LastCycleSelection'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra pessoa ou inexistente */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   listBotTrades: {
     parameters: {
       query?: {
@@ -3200,6 +3432,26 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getDefaultFilter: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description OK */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DefaultFilter'];
         };
       };
     };

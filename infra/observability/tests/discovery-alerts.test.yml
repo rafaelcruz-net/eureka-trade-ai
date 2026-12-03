@@ -1,0 +1,160 @@
+# 261201-bot-delete-discovery U1, Step 20 (observability-design.md OD-3, NFR5.11 to NFR5.13): one case that fires and
+# one that does not for each alert of discovery-alerts.yml, run by hand with
+# `promtool test rules infra/observability/tests/discovery-alerts.test.yml`. Samples every minute, rules evaluated
+# every minute. Every case that expects an alert carries its labels and its summary exactly as the rule writes it.
+rule_files:
+  - ../discovery-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 1. A PAPER bot starved for more than 30 minutes fires; both modes at 0 never do.
+  - interval: 1m
+    input_series:
+      - series: 'discovery_bots_without_selection_24h{mode="PAPER"}'
+        values: '1x60'
+      - series: 'discovery_bots_without_selection_24h{mode="REAL"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 29m
+        alertname: DiscoveryBotStarved
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: DiscoveryBotStarved
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "An ACTIVE discovery bot selected no token in 24 hours (NFR5.11); check the default filter and the scanner."
+
+  - interval: 1m
+    input_series:
+      - series: 'discovery_bots_without_selection_24h{mode="PAPER"}'
+        values: '0x60'
+      - series: 'discovery_bots_without_selection_24h{mode="REAL"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: DiscoveryBotStarved
+        exp_alerts: []
+
+  # 2. Unavailable reads every minute for more than 15 minutes fire; cycles whose selection changed never do.
+  - interval: 1m
+    input_series:
+      - series: 'discovery_cycle_unavailable_total{mode="PAPER",reason="LISTING_UNAVAILABLE"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: DiscoveryUnavailable
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: DiscoveryUnavailable
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "The discovery cycles could not read the filter or the scanner selection for 15 minutes (NFR5.12); the bots only evaluate exits."
+
+  - interval: 1m
+    input_series:
+      - series: 'discovery_cycle_unavailable_total{mode="PAPER",reason="LISTING_UNAVAILABLE"}'
+        values: '0x60'
+      - series: 'discovery_selection_changed_total{mode="PAPER"}'
+        values: '0+1x60'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: DiscoveryUnavailable
+        exp_alerts: []
+      - eval_time: 50m
+        alertname: DiscoveryUnavailable
+        exp_alerts: []
+
+  # 3. The mismatch: 30% of 600 candidates an hour fires; 10% does not, nor 100% of fewer than 50 candidates.
+  - interval: 1m
+    input_series:
+      - series: 'discovery_candidates_total{mode="PAPER"}'
+        values: '0+10x120'
+      - series: 'discovery_filter_mismatch_total{mode="PAPER"}'
+        values: '0+3x120'
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: DiscoveryFilterMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "The decision refused many candidates of the database, or discarded a BUY for an exit-only mint (NFR5.13)."
+
+  - interval: 1m
+    input_series:
+      - series: 'discovery_candidates_total{mode="PAPER"}'
+        values: '0+10x120'
+      - series: 'discovery_filter_mismatch_total{mode="PAPER"}'
+        values: '0+1x120'
+      - series: 'discovery_exit_only_buy_discarded_total{mode="PAPER"}'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: DiscoveryFilterMismatch
+        exp_alerts: []
+      - eval_time: 119m
+        alertname: DiscoveryFilterMismatch
+        exp_alerts: []
+
+  - interval: 1m
+    input_series:
+      - series: 'discovery_candidates_total{mode="REAL"}'
+        values: '0+0.5x120'
+      - series: 'discovery_filter_mismatch_total{mode="REAL"}'
+        values: '0+0.5x120'
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: DiscoveryFilterMismatch
+        exp_alerts: []
+
+  #    A BUY for an EXIT_ONLY mint fires on the first one, whatever the ratio.
+  - interval: 1m
+    input_series:
+      - series: 'discovery_exit_only_buy_discarded_total{mode="PAPER"}'
+        values: '0x10 1+0x50'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: DiscoveryFilterMismatch
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: DiscoveryFilterMismatch
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "The decision refused many candidates of the database, or discarded a BUY for an exit-only mint (NFR5.13)."
+
+  # 4. The starvation query: a last success stuck at 60 s fires after 30 minutes plus the 5 of `for`; a last success
+  #    that follows the clock never does.
+  - interval: 1m
+    input_series:
+      - series: 'discovery_starvation_last_success_timestamp_seconds'
+        values: '60x100'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: DiscoveryStarvationQueryFailing
+        exp_alerts: []
+      - eval_time: 40m
+        alertname: DiscoveryStarvationQueryFailing
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The starvation query of the discovery has not succeeded for 30 minutes; the starvation gauge is stale."
+
+  - interval: 1m
+    input_series:
+      - series: 'discovery_starvation_last_success_timestamp_seconds'
+        values: '60+60x100'
+    alert_rule_test:
+      - eval_time: 40m
+        alertname: DiscoveryStarvationQueryFailing
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: DiscoveryStarvationQueryFailing
+        exp_alerts: []

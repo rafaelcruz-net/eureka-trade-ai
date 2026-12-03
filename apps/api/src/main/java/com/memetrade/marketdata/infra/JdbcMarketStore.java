@@ -47,11 +47,12 @@ public class JdbcMarketStore implements MarketStore {
             """;
     private static final String UPSERT_OBSERVATION = """
             insert into market_observation
-              (observation_id, chain, mint, source_id, field, status, value, unknown_reason, observed_at)
-            values (:id, :chain, :mint, :source, :field, :status, :value, :reason, :observedAt)
+              (observation_id, chain, mint, source_id, field, status, value, unknown_reason, observed_at, recorded_at)
+            values (:id, :chain, :mint, :source, :field, :status, :value, :reason, :observedAt, clock_timestamp())
             on conflict (chain, mint, source_id, field) do update
               set status = excluded.status, value = excluded.value,
-                  unknown_reason = excluded.unknown_reason, observed_at = excluded.observed_at
+                  unknown_reason = excluded.unknown_reason, observed_at = excluded.observed_at,
+                  recorded_at = clock_timestamp()
             """;
     private static final String INSERT_SAMPLE = """
             insert into observation_sample

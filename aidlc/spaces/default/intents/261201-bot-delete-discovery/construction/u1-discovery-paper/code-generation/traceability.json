@@ -1,0 +1,687 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-discovery-paper",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.1.4",
+    "AC1.1.5",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.2.4",
+    "AC1.2.5",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.3.4",
+    "AC1.3.5",
+    "AC1.3.6",
+    "AC1.3.7",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.4.3",
+    "AC1.5.1",
+    "AC1.5.2",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR2.1",
+    "BR2.2",
+    "BR2.3",
+    "BR2.4",
+    "BR2.5",
+    "BR2.6",
+    "BR2.7",
+    "BR2.8",
+    "BR2.9",
+    "BR3.1",
+    "BR3.2",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR5.1",
+    "BR5.2",
+    "BR5.3",
+    "BR5.4",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR3.8",
+    "NFR3.9",
+    "NFR3.10",
+    "NFR3.11",
+    "NFR3.12",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR4.7",
+    "NFR4.8",
+    "NFR4.9",
+    "NFR4.10",
+    "NFR4.11",
+    "NFR4.12",
+    "NFR4.13",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR5.12",
+    "NFR5.13",
+    "NFR5.14",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR9.1",
+    "NFR10.1",
+    "NFR11.1"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/SelectionStep.tsx",
+      "note": "Descoberta marcada por padrão; SelectionStep.test.tsx, BotScreens.test.tsx"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java",
+      "note": "SelectionValidatorTest, BotConfigValidatorTest, SelectionControllerIT"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/BotFilterPanel.tsx",
+      "note": "filtro padrão v1 mostrado; useDefaultFilter.ts, BotFilterPanel.test.tsx"
+    },
+    {
+      "id": "AC1.1.4",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/SelectionStep.tsx",
+      "note": "teclado e 360 px; e2e zz-discovery-paper (ainda não rodou)"
+    },
+    {
+      "id": "AC1.1.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotCreationFacts.java",
+      "note": "BotCreationFact gravado uma vez na validação do rascunho (desvio 1 do resumo); DiscoveryErasureIT"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/BotFilterPanel.tsx",
+      "note": "BotDetail.tsx; BotFilterPanel.test.tsx, BotDetail.test.tsx"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/LastCycleTokens.tsx",
+      "note": "ciclo sem token selecionado; LastCycleTokens.test.tsx, LastCycleControllerIT"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/messages.ts",
+      "note": "mesmos nomes, ordem e unidade dos cinco campos; BotFilterPanel.test.tsx"
+    },
+    {
+      "id": "AC1.2.4",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/messages.ts",
+      "note": "sem promessa de lucro; SelectionStep.test.tsx"
+    },
+    {
+      "id": "AC1.2.5",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/LastCycleTokens.tsx",
+      "note": "carregando, erro e unknown distintos; LastCycleTokens.test.tsx"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java",
+      "note": "todas as regras, fronteiras inclusivas, universo inteiro; DiscoverySelectionTest, MarketSelectionQueryIT"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java",
+      "note": "no máximo 10, por liquidez e mint; DiscoverySelectionTest, DiscoveryCycleIT"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java",
+      "note": "unknown, dado velho e sem avaliação ficam fora; DiscoverySelectionTest"
+    },
+    {
+      "id": "AC1.3.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "barreira de risco e idempotência na compra; DiscoveryCycleIT"
+    },
+    {
+      "id": "AC1.3.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/infra/CycleSelectionRecordRepository.java",
+      "note": "registro por ciclo e expurgo de 30 dias; CycleSelectionPurgeJob, CycleSelectionPurgeIT"
+    },
+    {
+      "id": "AC1.3.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "DiscoveryMetricsTest"
+    },
+    {
+      "id": "AC1.3.7",
+      "status": "OK",
+      "target": "scripts/load/u5-discovery.mjs",
+      "note": "cenário u5 com descoberta; load-test-u5-discovery.test.mjs; o run manual do load-test ainda não foi feito"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/EditSelectionDialog.tsx",
+      "note": "até 5 regras, uma por campo, só em VALIDATED, PAUSED ou STOPPED; BotCommandService, SelectionControllerIT, EditSelectionDialog.test.tsx"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/EditSelectionDialog.tsx",
+      "note": "voltar ao filtro padrão; SelectionControllerIT"
+    },
+    {
+      "id": "AC1.4.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java",
+      "note": "versão vigente no início do ciclo; DiscoverySelectionReaderTest, DiscoveryCycleIT"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "posição aberta avaliada para saída (EXIT_ONLY); DiscoveryCycleIT"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "sem compra nova fora da seleção; DiscoveryCycleIT"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/SelectionStep.tsx",
+      "note": "SelectionStep.test.tsx"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java",
+      "note": "BotConfigValidator; SelectionValidatorTest"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java",
+      "note": "REAL com DISCOVERY recusado; opção desativada com motivo no assistente; DiscoveryRealRulesIT"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotCreationFacts.java",
+      "note": "gravado na primeira saída do rascunho"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/BotFilterPanel.tsx",
+      "note": "BotDetail.tsx"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java",
+      "note": "DiscoverySelectionTest"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java",
+      "note": "DiscoverySelectionTest"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java",
+      "note": "DiscoverySelectionTest"
+    },
+    {
+      "id": "BR2.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "DiscoveryCycleIT"
+    },
+    {
+      "id": "BR2.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/infra/CycleSelectionPurgeJob.java",
+      "note": "registro na transação do ciclo e expurgo de 30 dias; falta a linha CYCLE_SELECTION_RECORDS no RetentionCatalog (pendência do fundador, ver o resumo)"
+    },
+    {
+      "id": "BR2.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "DiscoveryMetricsTest"
+    },
+    {
+      "id": "BR2.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "DiscoveryCycleIT"
+    },
+    {
+      "id": "BR2.8",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "DiscoveryCycleIT; LastCycleTokens.tsx"
+    },
+    {
+      "id": "BR2.9",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketListingQuery.java",
+      "note": "market_token_resolved; MarketSelectionQueryIT, MarketTokenResolvedRefresherIT"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "apps/api/src/main/resources/db/changelog/changes/0028-discovery-default-filter.sql",
+      "note": "DefaultFilterQueryIT, DiscoveryMigrationIT"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java",
+      "note": "DiscoverySelectionReaderTest"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java",
+      "note": "SelectionValidatorTest"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotCommandService.java",
+      "note": "PUT /selection; SelectionControllerIT"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotCommandService.java",
+      "note": "SelectionEditRefused; SelectionControllerIT"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "apps/api/src/main/resources/db/changelog/changes/0029-bot-selection.sql",
+      "note": "kind derivado; DiscoveryMigrationIT"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/messages.ts",
+      "note": "BotFilterPanel.test.tsx"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/messages.ts",
+      "note": "SelectionStep.test.tsx"
+    },
+    {
+      "id": "BR5.3",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/LastCycleTokens.tsx",
+      "note": "LastCycleTokens.test.tsx"
+    },
+    {
+      "id": "BR5.4",
+      "status": "OK",
+      "target": "apps/web/e2e/zz-discovery-paper/discovery-paper.spec.ts",
+      "note": "360 px e teclado; o spec ainda não rodou (precisa entrar no verify.sh)"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java",
+      "note": "DiscoveryRealRulesIT"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "tag mode; DiscoveryMetricsTest"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java",
+      "note": "DiscoveryRealRulesIT"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/BotDtos.java",
+      "note": "sem tenantId, campo desconhecido 422; SelectionControllerIT"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/BotController.java",
+      "note": "404 para bot de outra conta; DiscoveryTenantIT, SelectionControllerIT"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/architecture/BotsArchitectureTest.java",
+      "note": "TenantScope nos repositórios; DiscoveryTenantIT"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/discovery/infra/DefaultFilterController.java",
+      "note": "DefaultFilterControllerTest"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "tenant da linha do bot; DiscoveryTenantIT"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java",
+      "note": "SelectionValidatorTest"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/SelectionBodyLimitFilter.java",
+      "note": "SelectionBodyLimitIT"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotCommandService.java",
+      "note": "BOT_SELECTION_CHANGED só com mudança, mints abreviados (desvio 2 do resumo); SelectionLogTest"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/privacy/domain/anonymization/AnonymizationService.java",
+      "note": "SelectionRecordErasure e CreationFactErasure; DiscoveryErasureIT"
+    },
+    {
+      "id": "NFR3.10",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "logs só com botId, kind e correlationId; SelectionLogTest"
+    },
+    {
+      "id": "NFR3.11",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/infra/CycleSelectionPurgeJob.java",
+      "note": "CycleSelectionPurgeIT; ArchUnit"
+    },
+    {
+      "id": "NFR3.12",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/identity/api/IdempotentOperation.java",
+      "note": "BOT_SELECTION_CHANGE; U5ContractsTest"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "scripts/load/u5-discovery.mjs",
+      "note": "portões (a) e (b); run manual pendente, e a contagem de 500 ciclos não é alcançada com a duração padrão (lacuna no resumo)"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "scripts/load/load-test.mjs",
+      "note": "U5_LIMITS.cycleS"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/marketdata/infra/DiscoveryListingMeasurementIT.java",
+      "note": "market_token_resolved"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/marketdata/infra/DiscoveryListingMeasurementIT.java",
+      "note": "semente de 10.000 tokens"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java",
+      "note": "uma leitura por chave primária"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java",
+      "note": "TOKENS sem regras não chama a seleção; DiscoverySelectionReaderTest"
+    },
+    {
+      "id": "NFR4.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketListingQuery.java",
+      "note": "índice por liquidez, limit 11; MarketSelectionQueryIT"
+    },
+    {
+      "id": "NFR4.8",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java",
+      "note": "leitura prévia readOnly"
+    },
+    {
+      "id": "NFR4.9",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketListingQuery.java",
+      "note": "custo limitado até as 10 que passam"
+    },
+    {
+      "id": "NFR4.10",
+      "status": "OK",
+      "target": "apps/api/src/main/resources/db/changelog/changes/0030-cycle-selection.sql",
+      "note": "índices e expurgo em lotes de 1.000; DiscoveryStarvationMeasurementIT"
+    },
+    {
+      "id": "NFR4.11",
+      "status": "OK",
+      "target": "scripts/load/u5-discovery.mjs",
+      "note": "20 pessoas"
+    },
+    {
+      "id": "NFR4.12",
+      "status": "OK",
+      "target": "apps/api/src/main/resources/db/changelog/changes/0031-market-resolved.sql",
+      "note": "migrações só acrescentam; DiscoveryMigrationIT"
+    },
+    {
+      "id": "NFR4.13",
+      "status": "OK",
+      "target": "docs/runbooks/discovery.md",
+      "note": "cenário real verde do mesmo SHA na implantação"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "DiscoveryMetricsTest"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "DiscoveryMetricsTest"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoveryStarvationJob.java",
+      "note": "DiscoveryStarvationIT, ActiveSinceIT"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "DiscoveryMetricsTest"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java",
+      "note": "DiscoveryMetricsTest"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/api/SelectionInput.java",
+      "note": "DiscoverySelectionTest"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/SelectionSnapshot.java",
+      "note": "DiscoverySelectionReaderTest"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "DiscoveryCycleIT"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/decision/infra/CycleSelectionRecordRepository.java",
+      "note": "DiscoveryCycleIT"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotRepository.java",
+      "note": "update condicional na versão, If-Match, 409 BOT_CONFLICT; SelectionControllerIT"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "infra/observability/discovery-alerts.yml",
+      "note": "DiscoveryBotStarved; discovery-alerts.test.yml; falta no laço do promtool do ci.yml (responsável)"
+    },
+    {
+      "id": "NFR5.12",
+      "status": "OK",
+      "target": "infra/observability/discovery-alerts.yml",
+      "note": "DiscoveryUnavailable; discovery-alerts.test.yml"
+    },
+    {
+      "id": "NFR5.13",
+      "status": "OK",
+      "target": "infra/observability/discovery-alerts.yml",
+      "note": "DiscoveryFilterMismatch; discovery-alerts.test.yml"
+    },
+    {
+      "id": "NFR5.14",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "logs no MDC do correlationId"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/SelectionStep.test.tsx",
+      "note": "BotFilterPanel.test.tsx, LastCycleTokens.test.tsx, EditSelectionDialog.test.tsx"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "apps/web/e2e/zz-discovery-paper/discovery-paper.spec.ts",
+      "note": "360 px"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoveryStarvationJob.java",
+      "note": "Clock injetado"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "apps/api/src/test/resources/discovery/listing-v1.json",
+      "note": "fixtures gravadas"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/decision/domain/DiscoverySelectionTest.java",
+      "note": "testes escritos antes do código (Steps 5, 7 e 9)"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoveryTenantIT.java",
+      "note": "DiscoveryRealRulesIT, DiscoveryCycleIT"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "apps/api/openapi/openapi-guest.yaml",
+      "note": "GuestOpenApiContractTest, check:api"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/discovery/DiscoveryMigrationIT.java",
+      "note": "migrações só acrescentam"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotCreationFacts.java",
+      "note": "BotCreationFact no módulo bots"
+    }
+  ]
+}

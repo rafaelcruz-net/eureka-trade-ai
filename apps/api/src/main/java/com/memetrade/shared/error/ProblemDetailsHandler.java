@@ -64,6 +64,10 @@ public class ProblemDetailsHandler {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ProblemResponse> handleUnreadable(HttpMessageNotReadableException exception) {
+        // 261201-bot-delete-discovery U1 (SD-3): a body that went past its limit while the parser read it.
+        if (com.memetrade.shared.web.PayloadTooLargeException.in(exception) != null) {
+            return handleApi(new ApiException(ErrorCode.PAYLOAD_TOO_LARGE, "Request body is too large."));
+        }
         if (exception.getCause() instanceof UnrecognizedPropertyException unknown) {
             return handleApi(ApiException.validation(unknown.getPropertyName(), "Field is not accepted."));
         }

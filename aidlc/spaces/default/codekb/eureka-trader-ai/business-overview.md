@@ -122,3 +122,36 @@ O que o código oferece e o que falta, nas áreas analisadas nesta execução:
 
 Os detalhes estão em [architecture.md](architecture.md#como-o-pl-é-calculado-hoje) e em
 [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261121-paper-real-unico).
+
+> Nota de 2026-12-01: a tabela acima registra o estado de 2026-11-21. O intent `261121-paper-real-unico` foi construído
+> depois: hoje existem o P&L REAL por bot, o rateio, o total por modo (`GET /api/v1/pnl/by-mode`), a comparação
+> (`GET /api/v1/pnl/compare`), as linhas por bot (`GET /api/v1/bots/{botId}/pnl/lines`) e a venda só da quantidade
+> própria atrás da flag `memetrade.real.own-quantity-sell` (desligada por padrão). O estado atual está em
+> [architecture.md](architecture.md#bots-exclusão-e-descoberta-2026-12-01).
+
+## Contexto do intent `261201-bot-delete-discovery`
+
+Atualização da varredura focada de 2026-12-01. O intent pede duas coisas:
+
+1. **Excluir o próprio bot**: exclusão lógica com alguns segundos para desfazer; um rascunho que nunca operou é
+   apagado de verdade; um bot REAL só quando estiver STOPPED e sem posição aberta; a ação é auditada; o id de um bot de
+   outra conta responde 404; o ledger continua append-only e o P&L continua reconciliável.
+2. **Descoberta automática**: criar um bot sem mint e sem regra; a seleção vazia passa a usar um filtro padrão do
+   scanner ajustável pelo administrador, em PAPER e REAL, com uma tela nova no app do administrador.
+
+O que o código oferece hoje, nas áreas analisadas:
+
+| Pedido do intent | Hoje no código |
+|---|---|
+| Excluir um bot | Não existe: nenhuma rota, comando, estado, coluna ou evento de auditoria de exclusão; o fim de vida é `stop` (estado `STOPPED`, terminal) |
+| Bot excluído some da lista | A lista (`GET /api/v1/bots`) devolve todos os bots da pessoa, rascunhos e STOPPED incluídos, com contagem total |
+| Bot excluído mantém o P&L | O diretório do P&L (C8) já mostra STOPPED como `REMOVED` e mantém o resultado; rascunhos nunca entram no P&L |
+| Rascunho apagado de verdade | Um DRAFT não tem linhas fora de `bot`; um VALIDATED PAPER já tem `bot_limits_version`, que recusa DELETE por gatilho |
+| REAL só STOPPED e sem posição | `stop` de um bot REAL não vende: as posições ficam na carteira do bot (compartilhada); a quantidade própria de cada bot é lida pelo `pnl` (`RealBotHoldings`) |
+| 404 para bot de outra conta | Todas as rotas de bots respondem 404; só as leituras de P&L auditam `TENANT_MISMATCH` |
+| Bot sem token nem regra | Recusado: BR1.3 exige pelo menos um token ou uma regra, no servidor (duas vezes) e na tela |
+| Filtro padrão do scanner | Não existe configuração ajustável; as regras da seleção (até 5) já filtram o scanner com limites inclusivos, até 10 tokens, por liquidez, `unknown` fora |
+| Tela de administração do filtro | Não existe; o app do administrador tem telas de estado, convites, kill switch, REAL (usuários, tokens bloqueados, kill switch REAL, divergências, restauração), feedback e pedidos |
+
+Detalhes em [architecture.md](architecture.md#bots-exclusão-e-descoberta-2026-12-01) e em
+[code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261201-bot-delete-discovery).

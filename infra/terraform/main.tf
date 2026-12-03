@@ -472,8 +472,10 @@ module "services" {
   }
 
   worker_environment = {
-    DB_POOL_MAX_SIZE    = "36"
-    SCHEDULER_POOL_SIZE = "28"
+    # 261201-bot-delete-discovery U1: 30 scheduled methods in the worker (resolved model refresh and discovery
+    # starvation gauge added), one thread and one connection each, plus 4 cycles and 4 reserve.
+    DB_POOL_MAX_SIZE    = "38"
+    SCHEDULER_POOL_SIZE = "30"
     # 261121-paper-real-unico U4 (F4): the REAL cycle sells only the own quantity of each bot.
     MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_worker)
   }

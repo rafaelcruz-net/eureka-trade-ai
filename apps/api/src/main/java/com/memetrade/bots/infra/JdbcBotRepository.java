@@ -183,6 +183,8 @@ public class JdbcBotRepository {
                                        draft_step = :step, current_limits_version = :limits,
                                        draft_limits = cast(:draftLimits as jsonb), funded_at = :funded,
                                        activated_at = :activated, paused_at = :paused, stopped_at = :stopped,
+                                       active_since = case when :state = 'ACTIVE' and state <> 'ACTIVE'
+                                                           then :updated else active_since end,
                                        updated_at = :updated, change_seq = nextval('bot_change_seq'),
                                        version = version + 1
                         where bot_id = :bot and tenant_id = :tenant and owner_user_id = :owner
@@ -203,6 +205,27 @@ public class JdbcBotRepository {
                 .param("bot", bot.botId())
                 .param("tenant", bot.scope().tenantId())
                 .param("owner", bot.scope().ownerUserId())
+                .update();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (BR4.3, NFR5.10): writes only the selection of the bot of the tenant when its
+     * version is still {@code expectedVersion}; returns the rows written (0 is {@code 409 BOT_CONFLICT}). The state
+     * and the limits never change here.
+     */
+    public int saveSelection(Bot bot, long expectedVersion, Instant now) {
+        return jdbc.sql("""
+                        update bot set token_selection = cast(:selection as jsonb), updated_at = :updated,
+                                       change_seq = nextval('bot_change_seq'), version = version + 1
+                        where bot_id = :bot and tenant_id = :tenant and owner_user_id = :owner
+                          and version = :expected
+                        """)
+                .param("selection", BotJson.selection(bot.selection()))
+                .param("updated", Timestamp.from(now))
+                .param("bot", bot.botId())
+                .param("tenant", bot.scope().tenantId())
+                .param("owner", bot.scope().ownerUserId())
+                .param("expected", expectedVersion)
                 .update();
     }
 
@@ -270,6 +293,31 @@ public class JdbcBotRepository {
                 .param("owner", scope.ownerUserId())
                 .query(Long.class)
                 .single();
+    }
+
+    /** 261201-bot-delete-discovery U1 (OD-2): an ACTIVE bot in discovery for 24 hours or more, and its mode. */
+    public record DiscoveryBot(UUID botId, boolean real) {}
+
+    /**
+     * 261201-bot-delete-discovery U1 (observability-design.md OD-2, SD-2): task of the system without tenant, called only
+     * by {@code DiscoveryStarvationJob} of the worker: the ACTIVE bots in DISCOVERY whose {@code active_since} is at or
+     * before {@code cutoff}. A selection stored without a kind (before the U1) is DISCOVERY when it has neither tokens
+     * nor rules (BR4.4). Only bot ids and modes leave this method; nothing goes to a log, a metric or a web answer.
+     */
+    public List<DiscoveryBot> activeDiscoveryBotsSince(Instant cutoff) {
+        return jdbc.sql("""
+                        select bot_id, market from bot
+                        where state = 'ACTIVE' and active_since <= :cutoff
+                          and coalesce(token_selection->>'kind',
+                                case when jsonb_array_length(coalesce(token_selection->'tokens', '[]'::jsonb)) > 0
+                                       then 'TOKENS'
+                                     when jsonb_array_length(coalesce(token_selection->'rules', '[]'::jsonb)) > 0
+                                       then 'CUSTOM_RULES'
+                                     else 'DISCOVERY' end) = 'DISCOVERY'""")
+                .param("cutoff", Timestamp.from(cutoff))
+                .query((rs, row) ->
+                        new DiscoveryBot(rs.getObject("bot_id", UUID.class), "REAL".equals(rs.getString("market"))))
+                .list();
     }
 
     /** BR7.3: bots per state of every tenant (every state present, zero included), without any identifier. */

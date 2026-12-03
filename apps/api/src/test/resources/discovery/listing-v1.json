@@ -1,0 +1,15 @@
+{
+  "_comment": "Recorded scanner candidates for the discovery selection tests (261201-bot-delete-discovery U1). Synthetic mints only (Disc...), never a real mint. snapshotAt is 2026-12-02T12:00:00Z; createdAt is epoch seconds. A field absent is UNKNOWN; stale true marks a KNOWN value older than its freshness; divergent true marks sources in disagreement; risk null means no assessment.",
+  "snapshotAt": "2026-12-02T12:00:00Z",
+  "tokens": [
+    { "mint": "DiscEdge1111111111111111111111111111111111", "liquidity": "50000", "volume24h": "100000", "holders": "200", "createdAt": 1796209200, "risk": 69 },
+    { "mint": "DiscLowLiq11111111111111111111111111111111", "liquidity": "49999.999999", "volume24h": "900000", "holders": "900", "createdAt": 1790000000, "risk": 10 },
+    { "mint": "DiscHighRisk111111111111111111111111111111", "liquidity": "900000", "volume24h": "900000", "holders": "900", "createdAt": 1790000000, "risk": 70 },
+    { "mint": "DiscYoung11111111111111111111111111111111", "liquidity": "900000", "volume24h": "900000", "holders": "900", "createdAt": 1796209260, "risk": 10 },
+    { "mint": "DiscUnknownVol111111111111111111111111111", "liquidity": "800000", "holders": "900", "createdAt": 1790000000, "risk": 10 },
+    { "mint": "DiscStaleHold11111111111111111111111111111", "liquidity": "700000", "volume24h": "900000", "holders": "900", "createdAt": 1790000000, "risk": 10, "stale": ["HOLDERS"] },
+    { "mint": "DiscNoRisk111111111111111111111111111111", "liquidity": "600000", "volume24h": "900000", "holders": "900", "createdAt": 1790000000, "risk": null },
+    { "mint": "DiscDivergent1111111111111111111111111111", "liquidity": "500000", "volume24h": "900000", "holders": "900", "createdAt": 1790000000, "risk": 10, "divergent": ["LIQUIDITY"] },
+    { "mint": "DiscGood0111111111111111111111111111111111", "liquidity": "400000", "volume24h": "900000", "holders": "900", "createdAt": 1790000000, "risk": 10 }
+  ]
+}

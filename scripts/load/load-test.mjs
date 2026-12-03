@@ -25,6 +25,15 @@ import {
 } from './u6-evaluate.mjs';
 import { expectedU5Slices, u5SlicesSql } from './u5-slices.mjs';
 import { u5DecisionsLine, u5Failures } from './u5-failures.mjs';
+import {
+  cyclesWithTokenSql,
+  discoveryFailures,
+  discoveryMarkdown,
+  parseCyclesWithToken,
+  parseStopwatch,
+  selectionGroups,
+  u5Selection,
+} from './u5-discovery.mjs';
 import { legalMarkdown, runLegal } from './legal.mjs';
 import { reacceptanceMarkdown, runReacceptance } from './reacceptance.mjs';
 import { dataRequestsMarkdown, runDataRequests, walletFromSmokeFile } from './data-requests.mjs';
@@ -1240,7 +1249,12 @@ async function u5Call(person, method, path, body) {
   throw new Error('unreachable');
 }
 
-/** Three ACTIVE bots of a person, made exactly as the wizard makes them. */
+/**
+ * Three ACTIVE bots of a person, made exactly as the wizard makes them. 261201-bot-delete-discovery U1 (PD-3,
+ * NFR4.1): the second bot of each person is in the automatic discovery; the first (the heavy one, with the seeded
+ * decisions) and the third (paused and resumed by the user) keep their own rule. A person has at most 3 ACTIVE bots
+ * (BotStateMachine.ACTIVE_LIMIT), so the discovery bot takes the place of the second one, never a fourth.
+ */
 async function u5Bots(person) {
   person.bots = [];
   for (let n = 1; n <= 3; n += 1) {
@@ -1251,7 +1265,7 @@ async function u5Bots(person) {
       {
         step: 1,
         parameters: U5_PARAMETERS,
-        tokenSelection: { tokens: [], rules: [{ field: 'LIQUIDITY', operator: 'GTE', value: '1000000' }] },
+        tokenSelection: u5Selection(n),
       },
       { step: 2, limits: U5_LIMITS_OF_BOT, virtualBalance: '1000.000000' },
       { step: 3 },
@@ -1416,11 +1430,23 @@ async function stopwatchLines() {
   const { stdout, stderr } = await run('docker', ['logs', process.env.WORKER_CONTAINER], {
     maxBuffer: 512 * 1024 * 1024,
   });
-  return `${stdout}\n${stderr}`
-    .split('\n')
-    .map((line) => /Loadtest cycle timing totalMs=(\d+) decisionMs=(\d+) gateMs=(\d+) kind=(\w+)/.exec(line))
-    .filter(Boolean)
-    .map((m) => ({ totalMs: Number(m[1]), decisionMs: Number(m[2]), gateMs: Number(m[3]), kind: m[4] }));
+  // 261201-bot-delete-discovery U1 (PD-3): each line also carries selection=<kind> (scripts/load/u5-discovery.mjs).
+  return parseStopwatch(`${stdout}\n${stderr}`);
+}
+
+/** NFR4.1: the discovery cycles of the run with a selected token, from cycle_selection_record. */
+async function u5CyclesWithToken(startedAt) {
+  if (!process.env.POSTGRES_CONTAINER) return null;
+  return parseCyclesWithToken(await psql(cyclesWithTokenSql(new Date(startedAt).toISOString())));
+}
+
+/** Gate (b) of NFR4.1: the p95 of the own-filter cycles of the run of the previous commit, in ms, when given. */
+function u5BaselineCustomP95Ms() {
+  const value = process.env.U5_BASELINE_CUSTOM_P95_MS;
+  if (value === undefined || value === '') return null;
+  const number = Number(value);
+  if (!Number.isFinite(number) || number <= 0) throw new Error('U5_BASELINE_CUSTOM_P95_MS must be a positive number');
+  return number;
 }
 
 /** NFR2.2 and the slices that fit whole in the run (scripts/load/u5-slices.mjs), from the database of the run. */
@@ -1485,10 +1511,12 @@ ${routes}
 - Comandos aceitos: ${report.commands}; erros de cliente ${report.errors}
 - Memória máxima: api ${Math.round(report.maxMemoryMb.api ?? 0)} MB, postgres ${Math.round(report.maxMemoryMb.postgres ?? 0)} MB, worker ${Math.round(report.maxMemoryMb.worker ?? 0)} MB (limite ${MEMORY_LIMIT_MB} MB)
 - Falhas: ${report.failures.length === 0 ? 'nenhuma' : report.failures.join(', ')}
-`;
+
+${discoveryMarkdown(report.selection.groups, report.selection.cyclesWithToken, report.selection.baselineCustomP95Ms)}`;
 }
 
 async function runU5() {
+  const baselineCustomP95Ms = u5BaselineCustomP95Ms();
   const preparationStarted = Date.now();
   const people = await u7People();
   for (const person of people) await u5Bots(person);
@@ -1549,8 +1577,17 @@ async function runU5() {
     pool,
     workerPool,
     maxMemoryMb: memory.maxMemoryMb,
+    // 261201-bot-delete-discovery U1 (NFR4.1, PD-3): the cycles of each selection group and the discovery hits.
+    selection: {
+      groups: selectionGroups(lines),
+      cyclesWithToken: await u5CyclesWithToken(startedAt),
+      baselineCustomP95Ms,
+    },
   };
   report.failures = u5Failures(report, U5_LIMITS, MEMORY_LIMIT_MB);
+  report.failures.push(
+    ...discoveryFailures(report.selection.groups, report.selection.cyclesWithToken, baselineCustomP95Ms),
+  );
   report.passed = report.failures.length === 0;
   writeFileSync('load-test-report.json', JSON.stringify(report, null, 2));
   mkdirSync('docs/perf', { recursive: true });

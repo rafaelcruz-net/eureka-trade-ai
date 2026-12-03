@@ -5,6 +5,7 @@ import com.memetrade.bots.domain.Bot;
 import com.memetrade.bots.domain.BotLimits;
 import com.memetrade.bots.domain.TenantScope;
 import com.memetrade.bots.infra.JdbcBotRepository;
+import com.memetrade.decision.api.CycleSelectionHistory;
 import com.memetrade.decision.infra.JdbcDecisionRepository;
 import com.memetrade.identity.api.Principal;
 import java.util.Optional;
@@ -21,10 +22,12 @@ public class BotQueries {
 
     private final JdbcBotRepository bots;
     private final JdbcDecisionRepository decisions;
+    private final CycleSelectionHistory history;
 
-    public BotQueries(JdbcBotRepository bots, JdbcDecisionRepository decisions) {
+    public BotQueries(JdbcBotRepository bots, JdbcDecisionRepository decisions, CycleSelectionHistory history) {
         this.bots = bots;
         this.decisions = decisions;
+        this.history = history;
     }
 
     /** One bot of the person with the limits in force (or the draft limits before VALIDATED). */
@@ -63,6 +66,23 @@ public class BotQueries {
                 .flatMap(version -> bots.limits(botId, version))
                 .or(bot::draftLimits);
         return new BotDetail(bot, limits);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (C1, US1.2): a bot of the person and the record of its last cycle, empty before
+     * the first one.
+     */
+    public record LastCycleView(Bot bot, Optional<CycleSelectionHistory.LastCycle> lastCycle) {}
+
+    /**
+     * 261201-bot-delete-discovery U1 (C1, US1.2, NFR3.3; security-design.md SD-1): the filter and the tokens of the
+     * last cycle of a bot of the person; a bot of another person or tenant is not found (404, the same answer as an
+     * unknown id). Both reads filter by the tenant of the token.
+     */
+    @Transactional(readOnly = true)
+    public LastCycleView lastCycle(Principal person, UUID botId) {
+        Bot bot = bots.find(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
+        return new LastCycleView(bot, history.lastCycle(botId, person.tenantId()));
     }
 
     public JdbcDecisionRepository.DecisionPage decisions(

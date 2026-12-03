@@ -56,6 +56,17 @@ public enum ErrorCode {
     /** U5 (BR1.1 to BR1.7): a well-formed draft or limits body whose values break a rule; the fields say which. */
     BOT_VALIDATION_FAILED(422, "validation", "Validation failed", "VALIDATION_FAILED"),
     /**
+     * 261201-bot-delete-discovery U1 (BR1.2, BR1.3, BR4.1): a malformed token selection (DISCOVERY with tokens or rules,
+     * more than 5 rules, a repeated field, a negative value) or a REAL bot in discovery before the U3.
+     */
+    BOT_SELECTION_INVALID(422, "validation", "Invalid token selection"),
+    /** 261201-bot-delete-discovery U1 (BR4.3): the selection of an ACTIVE or CLOSING_PENDING bot is not edited. */
+    BOT_STATE_FORBIDS_EDIT(409, "conflict", "Bot state forbids the edit"),
+    /** 261201-bot-delete-discovery U1 (BR4.3, NFR5.10): the version of the bot changed during the write. */
+    BOT_CONFLICT(409, "conflict", "Bot changed concurrently"),
+    /** 261201-bot-delete-discovery U1 (SD-3, NFR3.6): the body of a selection or draft is above the limit. */
+    PAYLOAD_TOO_LARGE(413, "validation", "Payload too large"),
+    /**
      * u3-reacceptance (BR3.1, L3): a guest without an acceptance of the effective current version of the terms; every
      * guest route outside the allowed prefixes answers this, with {@code currentVersion} in the problem.
      */

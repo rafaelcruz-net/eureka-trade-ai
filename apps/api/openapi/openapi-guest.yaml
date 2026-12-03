@@ -458,12 +458,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/BotSummary"
           description: Etapa salva
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "PAYLOAD_TOO_LARGE: corpo acima de 16 KB (261201-bot-delete-discovery\
+            \ U1)"
         "422":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: "LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP ou VALIDATION_FAILED"
+          description: "LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED\
+            \ ou BOT_SELECTION_INVALID (seleção mal formada ou descoberta automática\
+            \ num bot do modo real)"
       security:
       - accessToken: []
       summary: Salva a etapa do assistente (AC4.1.3)
@@ -615,6 +624,105 @@ paths:
       summary: Ordens recusadas com o limite que barrou e o horário (AC4.10.4)
       tags:
       - rejection-controller
+  /api/v1/bots/{botId}/selection:
+    put:
+      operationId: changeBotSelection
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - description: "Versão do bot vista pela tela (BotDetail.version); ausente,\
+          \ vale a versão atual"
+        in: header
+        name: If-Match
+        schema:
+          type: string
+          pattern: "^\"?\\d{1,18}\"?$"
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TokenSelection"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotSummary"
+          description: Seleção gravada; o estado do bot não muda
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra pessoa ou inexistente"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "BOT_STATE_FORBIDS_EDIT: bot ACTIVE, CLOSING_PENDING ou rascunho\
+            \ (use o assistente); BOT_CONFLICT: a versão do bot mudou; IDEMPOTENCY_CONFLICT,\
+            \ como hoje"
+        "413":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "PAYLOAD_TOO_LARGE: corpo acima de 16 KB"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "BOT_SELECTION_INVALID: seleção mal formada, campo não aceito\
+            \ (inclusive tenantId) ou descoberta automática num bot do modo real;\
+            \ os campos dizem qual"
+      security:
+      - accessToken: []
+      summary: "Edita a seleção de tokens fora do rascunho: descoberta automática,\
+        \ filtros próprios ou tokens (261201-bot-delete-discovery U1, BR4.1 a BR4.3)"
+      tags:
+      - bot-controller
+  /api/v1/bots/{botId}/selection/last-cycle:
+    get:
+      operationId: getBotLastCycleSelection
+      parameters:
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LastCycleSelection"
+          description: "O último ciclo, ou nenhum ainda"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra pessoa ou inexistente"
+      security:
+      - accessToken: []
+      summary: "Filtro usado e tokens escolhidos no último ciclo do bot (261201-bot-delete-discovery\
+        \ U1, US1.2)"
+      tags:
+      - bot-controller
   /api/v1/bots/{botId}/trades:
     get:
       operationId: listBotTrades
@@ -662,6 +770,22 @@ paths:
       summary: "Operações simuladas do bot, cada uma uma única vez (AC4.10.3)"
       tags:
       - ledger-controller
+  /api/v1/discovery/default-filter:
+    get:
+      operationId: getDefaultFilter
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefaultFilter"
+          description: OK
+      security:
+      - accessToken: []
+      summary: "Filtro padrão vigente da descoberta automática, com a versão e as\
+        \ cinco regras"
+      tags:
+      - default-filter-controller
   /api/v1/feedback:
     post:
       operationId: sendFeedback
@@ -2450,6 +2574,12 @@ components:
         updatedAt:
           type: string
           format: date-time
+        version:
+          type: integer
+          format: int64
+          description: "261201-bot-delete-discovery U1: versão do bot vista pela tela;\
+            \ enviada de volta no If-Match de PUT /bots/{botId}/selection"
+          minimum: 0
         virtualBalance:
           type: string
       required:
@@ -3264,6 +3394,48 @@ components:
           type: boolean
         sourceId:
           type: string
+    DefaultFilter:
+      type: object
+      additionalProperties: false
+      properties:
+        riskWeightSetVersion:
+          type: integer
+          format: int32
+        rules:
+          type: array
+          items:
+            $ref: "#/components/schemas/DefaultFilterRule"
+        version:
+          type: integer
+          format: int32
+      required:
+      - riskWeightSetVersion
+      - rules
+      - version
+    DefaultFilterRule:
+      type: object
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          enum:
+          - LIQUIDITY
+          - VOLUME_24H
+          - HOLDERS
+          - AGE_MINUTES
+          - RISK_SCORE
+        operator:
+          type: string
+          enum:
+          - GTE
+          - LTE
+        value:
+          type: string
+          pattern: ^\d+(\.\d+)?$
+      required:
+      - field
+      - operator
+      - value
     Divergence:
       type: object
       additionalProperties: false
@@ -3486,6 +3658,102 @@ components:
       required:
       - reason
       - status
+    LastCycleField:
+      type: object
+      additionalProperties: false
+      properties:
+        field:
+          type: string
+          enum:
+          - LIQUIDITY
+          - VOLUME_24H
+          - HOLDERS
+          - AGE_MINUTES
+          - RISK_SCORE
+        observedAt:
+          type: string
+          format: date-time
+          description: "Instante UTC do dado, quando conhecido"
+        source:
+          type: string
+          description: "Nome da fonte do dado, quando conhecida"
+        status:
+          type: string
+          enum:
+          - KNOWN
+          - UNKNOWN
+        value:
+          type: string
+          description: "Só em KNOWN: decimal exato como texto"
+      required:
+      - field
+      - status
+    LastCycleSelection:
+      type: object
+      additionalProperties: false
+      properties:
+        cycleAt:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Null antes do primeiro ciclo
+        filterKind:
+          type: string
+          description: "O filtro do último ciclo; antes do primeiro ciclo, o da seleç\
+            ão atual do bot"
+          enum:
+          - DEFAULT
+          - CUSTOM_RULES
+          - TOKENS
+        filterVersion:
+          type:
+          - integer
+          - "null"
+          format: int32
+          description: "Versão do filtro padrão, só com DEFAULT depois de um ciclo"
+        outcome:
+          type:
+          - string
+          - "null"
+          description: "SELECTED quando a seleção foi lida; os demais: o ciclo só\
+            \ avaliou saídas"
+          enum:
+          - SELECTED
+          - FILTER_UNAVAILABLE
+          - LISTING_UNAVAILABLE
+          - SELECTION_CHANGED
+        tokens:
+          type: array
+          description: No máximo 10 tokens
+          items:
+            $ref: "#/components/schemas/LastCycleToken"
+      required:
+      - cycleAt
+      - filterKind
+      - filterVersion
+      - outcome
+      - tokens
+    LastCycleToken:
+      type: object
+      additionalProperties: false
+      properties:
+        chain:
+          type: string
+        fields:
+          type: array
+          description: "Os cinco campos, sempre na ordem Liquidez, Volume 24 h, Holders,\
+            \ Idade, Risco"
+          items:
+            $ref: "#/components/schemas/LastCycleField"
+        mint:
+          type: string
+        symbol:
+          type: string
+      required:
+      - chain
+      - fields
+      - mint
     LedgerEntry:
       type: object
       additionalProperties: false
@@ -5612,6 +5880,16 @@ components:
       type: object
       additionalProperties: false
       properties:
+        kind:
+          type: string
+          description: "261201-bot-delete-discovery U1: DISCOVERY usa o filtro padrã\
+            o vigente, sem tokens nem regras; CUSTOM_RULES usa de 1 a 5 regras pró\
+            prias, uma por campo; TOKENS usa de 1 a 10 tokens. Sempre enviado na resposta;\
+            \ ausente no pedido, é derivado"
+          enum:
+          - DISCOVERY
+          - CUSTOM_RULES
+          - TOKENS
         rules:
           type: array
           items:

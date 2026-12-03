@@ -1,0 +1,178 @@
+'use client';
+
+import { forwardRef, useState } from 'react';
+import { ApiError } from '@/lib/api/client';
+import { useApi } from '@/lib/api/ApiProvider';
+import type { BotDetail, BotState, BotTokenSelection } from '@/lib/api/guest-api';
+import { useSession } from '@/features/auth/SessionProvider';
+import { Dialog } from '@/features/bots/Dialog';
+import { fieldErrorsOf, isUnauthenticated } from '@/features/bots/errors';
+import { botMessages } from '@/features/bots/messages';
+import {
+  blockedReason,
+  kindOf,
+  SelectionStep,
+  selectionReady,
+  type KindedSelection,
+} from '@/features/bots/SelectionStep';
+import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
+import { validateSelection, type FieldErrors } from '@/features/bots/validation';
+
+const text = botMessages.discovery;
+
+/** BR4.3: outside the draft, the selection is edited only in VALIDATED, PAUSED or STOPPED. */
+export function selectionEditable(state: BotState): boolean {
+  return state === 'VALIDATED' || state === 'PAUSED' || state === 'STOPPED';
+}
+
+/**
+ * "Editar seleção" on the bot screen (261201-bot-delete-discovery U1; US1.4; BR4.3): absent for a draft (the wizard
+ * edits it); disabled for ACTIVE and CLOSING_PENDING with the visible reason "Pause o bot para editar a seleção.".
+ */
+export const EditSelectionButton = forwardRef<
+  HTMLButtonElement,
+  { state: BotState; busy: boolean; onOpen: () => void }
+>(function EditSelectionButton({ state, busy, onOpen }, ref) {
+  if (state === 'DRAFT') {
+    return null;
+  }
+  const editable = selectionEditable(state);
+  return (
+    <span className="edit-selection">
+      <button
+        ref={ref}
+        type="button"
+        className="secondary"
+        disabled={busy || !editable}
+        aria-describedby={editable ? undefined : 'bot-edit-selection-blocked'}
+        data-testid="bot-edit-selection"
+        onClick={onOpen}
+      >
+        {text.edit}
+      </button>
+      {!editable && (
+        <span
+          id="bot-edit-selection-blocked"
+          className="muted"
+          data-testid="bot-edit-selection-blocked"
+        >
+          {' '}
+          {text.editBlocked}
+        </span>
+      )}
+    </span>
+  );
+});
+
+/**
+ * The dialog of the selection (261201-bot-delete-discovery U1; US1.4; BR4.1 to BR4.3; NFR5.10): the same three kinds
+ * of the wizard; "Salvar seleção" sends `PUT /bots/{botId}/selection` with the version the screen saw. The key of ONE
+ * confirmation is created when the dialog opens and reused on every new attempt, so a repeated click never writes
+ * twice. A newer version on the server (409 BOT_CONFLICT) says so; nothing is written.
+ */
+export function EditSelectionDialog({
+  bot,
+  returnFocusTo,
+  onCancel,
+  onSaved,
+}: {
+  bot: BotDetail;
+  returnFocusTo: HTMLElement | null;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const api = useApi();
+  const { expire } = useSession();
+  const real = bot.market === 'REAL';
+  const [selection, setSelection] = useState<KindedSelection>(() => ({
+    kind: kindOf(bot.tokenSelection),
+    tokens: bot.tokenSelection.tokens ?? [],
+    rules: bot.tokenSelection.rules ?? [],
+  }));
+  const [key] = useState(() => crypto.randomUUID());
+  const [errors, setErrors] = useState<FieldErrors>({});
+  const [notice, setNotice] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const filter = useDefaultFilter(selection.kind === 'DISCOVERY');
+  const ready = selectionReady(selection, filter.load);
+  const reason = blockedReason(selection, filter.load);
+
+  async function save() {
+    const local = validateSelection(selection);
+    if (Object.keys(local).length > 0) {
+      setErrors(local);
+      return;
+    }
+    setSaving(true);
+    setErrors({});
+    setNotice(null);
+    try {
+      await api.changeBotSelection(bot.botId, selection as BotTokenSelection, bot.version, key);
+      onSaved();
+    } catch (failure) {
+      if (isUnauthenticated(failure)) {
+        expire();
+        return;
+      }
+      const fields = fieldErrorsOf(failure);
+      setErrors(fields);
+      if (Object.keys(fields).length === 0) {
+        setNotice(
+          failure instanceof ApiError &&
+            (failure.code === 'BOT_CONFLICT' || failure.code === 'BOT_STATE_FORBIDS_EDIT')
+            ? failure.code === 'BOT_CONFLICT'
+              ? text.editConflict
+              : text.editBlocked
+            : text.editError,
+        );
+      }
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog
+      title={text.editTitle}
+      testId="bot-selection-dialog"
+      onClose={onCancel}
+      returnFocusTo={returnFocusTo}
+    >
+      <p>{text.editIntro}</p>
+      {notice && (
+        <p role="alert" className="notice notice-error" data-testid="bot-selection-notice">
+          {notice}
+        </p>
+      )}
+      <SelectionStep
+        selection={selection}
+        errors={errors}
+        filter={filter.load}
+        onRetryFilter={filter.retry}
+        onChange={setSelection}
+        idPrefix="bot-selection"
+        discoveryAvailable={!real}
+      />
+      {reason && (
+        <p className="muted" data-testid="bot-selection-reason">
+          {reason}
+        </p>
+      )}
+      <button
+        type="button"
+        className="secondary"
+        data-testid="bot-selection-cancel"
+        onClick={onCancel}
+      >
+        {text.editCancel}
+      </button>
+      <button
+        type="button"
+        disabled={saving || !ready}
+        data-testid="bot-selection-save"
+        onClick={() => void save()}
+      >
+        {saving ? botMessages.wizard.saving : text.editSave}
+      </button>
+    </Dialog>
+  );
+}

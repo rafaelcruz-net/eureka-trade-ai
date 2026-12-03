@@ -1,0 +1,29 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-02
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u1-discovery-paper/infrastructure-design/monitoring-design.md > cabeçalho e linha "CloudWatch Agent" de infrastructure-specification.md > Infrastructure Services; traceability.json > NFR5.3 | O desenho afirma que as métricas `discovery_*` "entram com as demais" pelo CloudWatch Agent, sem mudança. Não é o que o IaC faz: `infra/terraform/modules/services/metrics-agent.tf` publica só a lista de permissão `app_metric_declarations` (regex `agent_keep_regex` descarta o resto logo após a leitura) e essa lista vive em `modules/observability/app-metrics.tf`. As oito métricas novas e os cinco alarmes não chegam ao CloudWatch sem alterar o Terraform. Como a configuração do agente faz parte da definição da tarefa `api_worker`, essa mudança também gera uma revisão nova da tarefa. A especificação diz "IaC sem mudança" e não diz quem aplica o Terraform, nem em que ordem em relação à migração e à troca da tarefa. | Corrigir o texto: as métricas `discovery_*` entram na lista de permissão do agente e nos alarmes, dashboard e `RdsFreeStorageLow` pelo Terraform do Observability Setup. Declarar que isso é uma mudança de IaC. Fixar a ordem na implantação (aplicar o Terraform do agente, migrar, trocar a tarefa) e quem aplica. Incluir os testes do Terraform de `infra/terraform/tests/` entre as verificações dessa mudança. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u1-discovery-paper/infrastructure-design/cicd-pipeline.md > Implantação na mainnet, passos 5 e 6 | A janela de observação é de 10 minutos, mas o refresher varre a cada 15 minutos e faz o preenchimento completo no primeiro ciclo (até 20 lotes de 500). A janela pode fechar antes de `market_token_resolved` estar preenchida. Os gatilhos de rollback também dependem disso: `discovery_selected_tokens` só é informativo com a tabela cheia. | Acrescentar à implantação a conferência explícita de que a linha de `market_resolved_refresh_state` avançou e de que `market_token_resolved` tem linhas, antes de dar a janela por encerrada. Ou estender a janela quando a U1 for implantada. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u1-discovery-paper/infrastructure-design/cicd-pipeline.md > Rollback, gatilhos | "Ciclo com erro acima do de antes" e "erro 5xx novo" não têm métrica nem limite. O desenho não diz de onde sai a linha de base, e o fundador é o único on-call. | Fixar o limite e a fonte: por exemplo, taxa de ciclos `FAILED` ou `SKIPPED` do worker e 5xx do balanceador na janela, comparados com a hora anterior à troca. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u1-discovery-paper/infrastructure-design/infrastructure-specification.md > Armazenamento e Infrastructure Services | Não há estimativa de custo. Mesmo sem recurso novo, entram cinco alarmes, um bloco de painel, métricas EMF novas e crescimento de disco, contra o teto de US$ 400 por mês. O RDS tem 20 GB fixos, sem `max_allocated_storage` (confirmado em `modules/data/main.tf`), então o alarme de 4 GB é a única proteção. A premissa de 1 KB por registro só é medida no Build and Test. | Acrescentar uma linha de custo incremental estimada (alarmes e métricas) e registrar que o disco só cresce por ação manual do fundador. Dizer o que se faz se o alarme disparar durante o beta. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u1-discovery-paper/infrastructure-design/monitoring-design.md > Alerts, Prometheus | O job `backend` do `ci.yml` roda `promtool check rules` sobre uma lista fixa de seis arquivos. `discovery-alerts.yml` e o teste de regras não entram sozinhos, e `promtool test rules` não roda na CI. O texto declara isso como pendência do responsável, mas não diz que a lista fixa do `ci.yml` é o ponto a alterar. | Nomear na pendência do responsável a alteração do laço de arquivos do `ci.yml` e a inclusão de `promtool test rules`, para que o responsável saiba o que mudar. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Conferência manual do IaC (`modules/data/main.tf`, `modules/services/api-worker.tf`, `metrics-agent.tf`) | RDS `db.t4g.micro` 20 GB `gp3`. Tarefa de 1 vCPU e 3 GB. `minimum_healthy 100` e `maximum 200`, com circuit breaker. Agente com lista de permissão. | Os números do desenho conferem. A afirmação sobre o agente não confere (ver o finding Major). |
+| Conferência do código (`BotJson.selection`, `CycleRunner.SLOT`) | `selection` lê a árvore JSON e ignora o campo `kind`. `SLOT` é de 5 min. | A compatibilidade da versão anterior e o teto de 288 ciclos por dia estão corretos. |
+| Conferência da CI (`ci.yml`, `verify.sh`, `load-test.yml`) | O spec `zz-paper-real-unico` é o último do `verify.sh`. O `load-test` tem os cenários `u5` e `real`. O `promtool` roda sobre lista fixa. | As pendências do responsável (`verify.sh` e CI das regras) são reais e estão declaradas. Nenhuma mudança de workflow ficou escondida. |
+
+### Summary
+
+O desenho cumpre a regra da `team.md`: não altera workflows, usa migrações só de acréscimo, volta só por imagem e mantém os portões `ci`, `security`, `load-test` e a aprovação do fundador. A falha relevante é tratar a observabilidade na nuvem como "sem mudança de IaC", quando as métricas e os alarmes novos exigem alterar a lista de permissão do agente e o Terraform de observabilidade, com ordem de aplicação a definir. Isso é corrigível no texto, sem refazer o desenho, e há um Major e quatro Minor, o que não impede o READY.

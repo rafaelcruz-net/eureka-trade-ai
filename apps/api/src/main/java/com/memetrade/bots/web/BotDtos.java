@@ -11,6 +11,7 @@ import com.memetrade.bots.domain.BotLimits;
 import com.memetrade.bots.domain.ParameterSpec;
 import com.memetrade.bots.domain.StrategyTemplate;
 import com.memetrade.bots.domain.TokenSelection;
+import com.memetrade.decision.api.CycleSelectionHistory;
 import com.memetrade.decision.infra.JdbcDecisionRepository.StoredDecision;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.Instant;
@@ -97,11 +98,26 @@ final class BotDtos {
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED, pattern = "^-?\\d+(\\.\\d+)?$")
             String value) {}
 
+    /**
+     * The selection of a bot. 261201-bot-delete-discovery U1 (BR1.2, BR4.1, BR4.4): {@code kind} is always answered;
+     * a request without it (the clients of before the U1) has it derived from what it carries.
+     */
     @Schema(name = "TokenSelection")
-    record SelectionDto(List<TokenDto> tokens, List<RuleDto> rules) {
+    record SelectionDto(
+            @Schema(
+                    allowableValues = {"DISCOVERY", "CUSTOM_RULES", "TOKENS"},
+                    description = "261201-bot-delete-discovery U1: DISCOVERY usa o filtro padrão vigente, sem tokens"
+                            + " nem regras; CUSTOM_RULES usa de 1 a 5 regras próprias, uma por campo; TOKENS usa de 1"
+                            + " a 10 tokens. Sempre enviado na resposta; ausente no pedido, é derivado")
+            String kind,
+
+            List<TokenDto> tokens,
+
+            List<RuleDto> rules) {
 
         BotConfigValidator.RawSelection raw() {
             return new BotConfigValidator.RawSelection(
+                    kind,
                     tokens == null
                             ? List.of()
                             : tokens.stream()
@@ -116,6 +132,7 @@ final class BotDtos {
 
         static SelectionDto of(TokenSelection selection) {
             return new SelectionDto(
+                    selection.kind().name(),
                     selection.tokens().stream()
                             .map(t -> new TokenDto(t.chain(), t.mint()))
                             .toList(),
@@ -345,7 +362,16 @@ final class BotDtos {
             Instant stoppedAt,
 
             @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
-            Instant updatedAt) {
+            Instant updatedAt,
+
+            // 261201-bot-delete-discovery U1 (BR4.3, NFR5.10): always sent, out of `required` so the generated type
+            // accepts the answer of an api before the U1; the screen sends it back in If-Match on PUT /selection.
+            @Schema(
+                    requiredMode = Schema.RequiredMode.NOT_REQUIRED,
+                    minimum = "0",
+                    description = "261201-bot-delete-discovery U1: versão do bot vista pela tela; enviada de volta no"
+                            + " If-Match de PUT /bots/{botId}/selection")
+            long version) {
 
         static BotDetailDto of(BotQueries.BotDetail detail, Instant now) {
             Bot bot = detail.bot();
@@ -371,7 +397,160 @@ final class BotDtos {
                     detail.limits().map(LimitsDto::of).orElse(null),
                     bot.activatedAt().orElse(null),
                     bot.stoppedAt().orElse(null),
-                    bot.updatedAt());
+                    bot.updatedAt(),
+                    bot.version());
+        }
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (C1, BR1.5, BR2.8, BR5.1, BR5.3): one of the five fields of a token of the last
+     * cycle, in the fixed order of the screens; KNOWN with its value as text, or UNKNOWN (never zero).
+     */
+    @Schema(name = "LastCycleField")
+    record LastCycleFieldDto(
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"LIQUIDITY", "VOLUME_24H", "HOLDERS", "AGE_MINUTES", "RISK_SCORE"})
+            String field,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"KNOWN", "UNKNOWN"})
+            String status,
+
+            @Schema(description = "Só em KNOWN: decimal exato como texto")
+            String value,
+
+            @Schema(description = "Nome da fonte do dado, quando conhecida")
+            String source,
+
+            @Schema(format = "date-time", description = "Instante UTC do dado, quando conhecido")
+            Instant observedAt) {
+
+        static LastCycleFieldDto known(String field, String value, String source, Instant observedAt) {
+            return new LastCycleFieldDto(field, "KNOWN", value, source, observedAt);
+        }
+
+        static LastCycleFieldDto unknown(String field) {
+            return new LastCycleFieldDto(field, "UNKNOWN", null, null, null);
+        }
+    }
+
+    @Schema(name = "LastCycleToken")
+    record LastCycleTokenDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String chain,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String mint,
+
+            String symbol,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    description = "Os cinco campos, sempre na ordem Liquidez, Volume 24 h, Holders, Idade, Risco")
+            List<LastCycleFieldDto> fields) {}
+
+    /**
+     * 261201-bot-delete-discovery U1 (C1, US1.2): the filter the last cycle used and the tokens it chose. Before the
+     * first cycle {@code cycleAt} and {@code outcome} are null and {@code tokens} is empty ("Ainda procurando
+     * tokens."); an empty list after a cycle is "Nenhum token passou no filtro no último ciclo." (BR2.8).
+     */
+    @Schema(name = "LastCycleSelection")
+    record LastCycleDto(
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"DEFAULT", "CUSTOM_RULES", "TOKENS"},
+                    description = "O filtro do último ciclo; antes do primeiro ciclo, o da seleção atual do bot")
+            String filterKind,
+
+            @JsonInclude(JsonInclude.Include.ALWAYS)
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    nullable = true,
+                    description = "Versão do filtro padrão, só com DEFAULT depois de um ciclo")
+            Integer filterVersion,
+
+            @JsonInclude(JsonInclude.Include.ALWAYS)
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    nullable = true,
+                    description = "Null antes do primeiro ciclo")
+            Instant cycleAt,
+
+            @JsonInclude(JsonInclude.Include.ALWAYS)
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    nullable = true,
+                    allowableValues = {"SELECTED", "FILTER_UNAVAILABLE", "LISTING_UNAVAILABLE", "SELECTION_CHANGED"},
+                    description = "SELECTED quando a seleção foi lida; os demais: o ciclo só avaliou saídas")
+            String outcome,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "No máximo 10 tokens")
+            List<LastCycleTokenDto> tokens) {
+
+        static LastCycleDto of(BotQueries.LastCycleView view) {
+            if (view.lastCycle().isEmpty()) {
+                return new LastCycleDto(filterKind(view.bot().selection()), null, null, null, List.of());
+            }
+            CycleSelectionHistory.LastCycle cycle = view.lastCycle().get();
+            return new LastCycleDto(
+                    cycle.filterKind().name(),
+                    cycle.filterVersion().orElse(null),
+                    cycle.cycleAt(),
+                    cycle.outcome() == com.memetrade.decision.api.SelectionStatus.READ
+                            ? "SELECTED"
+                            : cycle.outcome().name(),
+                    cycle.selected().stream()
+                            .limit(TokenSelection.MAX_TOKENS)
+                            .map(token -> token(token, cycle.cycleAt()))
+                            .toList());
+        }
+
+        private static String filterKind(TokenSelection selection) {
+            return switch (selection.kind()) {
+                case DISCOVERY -> "DEFAULT";
+                case CUSTOM_RULES -> "CUSTOM_RULES";
+                case TOKENS -> "TOKENS";
+            };
+        }
+
+        /** BR5.1: always the five fields, in the order Liquidez, Volume 24 h, Holders, Idade, Risco. */
+        private static LastCycleTokenDto token(CycleSelectionHistory.LastCycleToken token, Instant cycleAt) {
+            List<LastCycleFieldDto> fields = new ArrayList<>();
+            fields.add(field("LIQUIDITY", token.fields().get("LIQUIDITY")));
+            fields.add(field("VOLUME_24H", token.fields().get("VOLUME_24H")));
+            fields.add(field("HOLDERS", token.fields().get("HOLDERS")));
+            fields.add(age(token.fields().get("CREATED_AT"), cycleAt));
+            fields.add(token.riskScore()
+                    .map(score -> LastCycleFieldDto.known("RISK_SCORE", String.valueOf(score), null, null))
+                    .orElseGet(() -> LastCycleFieldDto.unknown("RISK_SCORE")));
+            return new LastCycleTokenDto(token.chain(), token.mint(), token.symbol(), fields);
+        }
+
+        private static LastCycleFieldDto field(String name, CycleSelectionHistory.ObservedField observed) {
+            if (observed == null || !observed.known()) {
+                return LastCycleFieldDto.unknown(name);
+            }
+            return LastCycleFieldDto.known(
+                    name,
+                    observed.value().orElseThrow().toPlainString(),
+                    observed.source().orElse(null),
+                    observed.observedAt().orElse(null));
+        }
+
+        /** The age in whole minutes at the cycle, from the creation time in epoch seconds (truncated, like BR2.1). */
+        private static LastCycleFieldDto age(CycleSelectionHistory.ObservedField created, Instant cycleAt) {
+            if (created == null || !created.known()) {
+                return LastCycleFieldDto.unknown("AGE_MINUTES");
+            }
+            long seconds =
+                    cycleAt.getEpochSecond() - created.value().orElseThrow().longValue();
+            return LastCycleFieldDto.known(
+                    "AGE_MINUTES",
+                    String.valueOf(Math.max(0, seconds) / 60),
+                    created.source().orElse(null),
+                    created.observedAt().orElse(null));
         }
     }
 

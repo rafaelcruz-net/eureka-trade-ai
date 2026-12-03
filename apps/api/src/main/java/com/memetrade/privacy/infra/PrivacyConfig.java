@@ -97,7 +97,9 @@ public class PrivacyConfig {
             AnonymizationOutcomes outcomes,
             AnonymizationTimeouts timeouts,
             Clock clock,
-            com.memetrade.botwallet.api.RealAnonymization realWallets) {
+            com.memetrade.botwallet.api.RealAnonymization realWallets,
+            com.memetrade.decision.api.SelectionRecordErasure selectionRecords,
+            com.memetrade.bots.api.CreationFactErasure creationFacts) {
         return new AnonymizationService(
                 store,
                 idempotency,
@@ -109,7 +111,8 @@ public class PrivacyConfig {
                 outcomes,
                 timeouts,
                 clock,
-                realWallets);
+                realWallets,
+                java.util.List.of(selectionRecords::eraseTenant, creationFacts::eraseTenant));
     }
 
     @Bean

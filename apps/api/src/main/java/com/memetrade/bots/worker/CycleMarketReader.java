@@ -13,7 +13,6 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
@@ -52,18 +51,27 @@ public class CycleMarketReader {
                 assessments.assess(token));
     }
 
-    /** BR4.9: one scanner page by liquidity descending, only when the selection has rules. */
+    /**
+     * BR4.9 of U5, 261201-bot-delete-discovery U1 (BR2.9, PD-1): the candidates of the rules, filtered in the database
+     * over every listed token of the resolved model (no first page read without filters), at most 11; nothing when the
+     * selection has no rule.
+     */
     public List<ListedToken> listed(List<SelectionRule> rules, Instant now) {
+        return candidates(rules, now);
+    }
+
+    /** 261201-bot-delete-discovery U1 (BR2.9): {@link MarketListingQuery#select} with the rules as criteria. */
+    public List<ListedToken> candidates(List<SelectionRule> rules, Instant now) {
         if (rules.isEmpty()) {
             return List.of();
         }
-        return listing.list(new MarketListingQuery.ListingRequest(
-                        now,
-                        MarketListingQuery.Filters.none(),
-                        MarketListingQuery.SortField.LIQUIDITY,
-                        MarketListingQuery.SortOrder.DESC,
-                        Optional.empty(),
-                        LISTING_PAGE))
-                .tokens();
+        List<MarketListingQuery.SelectionCriterion> criteria = rules.stream()
+                .map(rule -> new MarketListingQuery.SelectionCriterion(
+                        MarketListingQuery.SelectionField.valueOf(rule.field().name()),
+                        MarketListingQuery.Bound.valueOf(rule.operator().name()),
+                        rule.value()))
+                .toList();
+        return listing.select(
+                new MarketListingQuery.SelectionRequest(now, criteria, MarketListingQuery.SELECTION_LIMIT));
     }
 }

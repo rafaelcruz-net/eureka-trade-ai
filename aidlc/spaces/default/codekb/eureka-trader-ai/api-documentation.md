@@ -192,3 +192,52 @@ cliente HTTP próprio (`infra/jupiter/JupiterClient`, `JupiterConfig`) e monta a
 (`SimulatedTriggerAdapter`) no perfil de teste; o app web assina transações do modo Assinada
 (`features/real/sign-transaction.ts`). RPC Solana, KMS e TxSigner ficam no `botwallet` e no `apps/txsigner`, fora desta
 execução.
+
+Atualização de 2026-12-01: o `marketdata` tem a fonte real CoinGecko (`infra/coingecko`), com orçamento de chamadas,
+circuito e descoberta de pools a cada 5 min.
+
+## Atualização de 2026-12-01 (intent `261201-bot-delete-discovery`)
+
+As contagens acima são de 2026-11-13 e 2026-11-21. No commit `d625870`, `openapi-guest.yaml` tem 61 operações e
+`openapi-admin.yaml` tem 38.
+
+### Rotas de bots hoje
+
+| Método | Caminho | operationId | Observações |
+|---|---|---|---|
+| GET | `/api/v1/strategy-templates` | — | Modelos v1 |
+| GET | `/api/v1/bots` | `listBots` | `state`, `market` (`PAPER`/`REAL`), `cursor`, `limit` (1 a 100, padrão 50); ordem `updated_at desc, bot_id desc`; devolve itens, cursor, `activeCount`, limite de ativos, `matchingCount`, `totalCount` e a flag da quantidade própria; inclui rascunhos e STOPPED |
+| POST | `/api/v1/bots` | `createBot` | `templateId`, `name`, `market` opcional; `409 REAL_NOT_ELIGIBLE` com motivo (`KILL_SWITCH`, `REAL_DISABLED`, `WALLET_INACTIVE`, `NOT_RELEASED`, `QUARANTINE`); `422`; `503` fechado |
+| GET | `/api/v1/bots/real-eligibility` | `getRealEligibility` | Se a pessoa pode criar bot REAL agora |
+| GET | `/api/v1/bots/{botId}` | `getBot` | `404 NOT_FOUND` para bot de outra pessoa |
+| PUT | `/api/v1/bots/{botId}/draft` | `saveBotDraft` | Passos 1 a 4; passo 1 recusa seleção vazia (BR1.3) com `422` no campo `tokenSelection` |
+| POST | `/api/v1/bots/{botId}/commands/{command}` | `runBotCommand` | Só `start`, `pause`, `resume`, `stop`; `409 INVALID_TRANSITION`, `ACTIVE_BOT_LIMIT`, `PAUSED_BY_SYSTEM`, `DAILY_LOSS_LIMIT_REACHED` |
+| POST | `/api/v1/bots/{botId}/limits` | `changeBotLimits` | Só PAPER; um bot REAL recebe `422` |
+| GET | `/api/v1/bots/{botId}/decisions`, `/rejections`, `/trades`, `/day-usage`, `/pnl/lines` | `listBotDecisions`, `listBotRejections`, `listBotTrades`, `getBotDayUsage`, `listBotPnlLines` | Leituras por bot; só `/pnl/lines` audita a tentativa de outra conta |
+| GET | `/api/v1/pnl`, `/pnl/by-mode`, `/pnl/compare` | — | P&L PAPER por período; P&L por modo (`ALL` ou `RANGE`, blocos separados, nunca somados); comparação de um bot PAPER com um REAL |
+
+Não existe rota `DELETE /api/v1/bots/{botId}` nem comando `delete`/`undo`. O corpo de `saveBotDraft` leva
+`tokenSelection { tokens[{chain, mint}], rules[{field, operator, value}] }`, valores decimais como texto.
+
+### Rotas da administração REAL relevantes
+
+| Método | Caminho | operationId | Observações |
+|---|---|---|---|
+| GET | `/api/v1/admin/real/token-blocks` | `listRealTokenBlocks` | Lista global, mais recente primeiro; `Cache-Control: no-store` |
+| POST | `/api/v1/admin/real/token-blocks` | `blockRealToken` | `mint` Base58 e `reason` (1 a 500); `Idempotency-Key`; `201` |
+| DELETE | `/api/v1/admin/real/token-blocks/{mint}` | `unblockRealToken` | `Idempotency-Key`; devolve `unblocked` |
+
+Também em `/api/v1/admin/real`: `users`, `users/{userId}`, `users/{userId}/release` (POST e DELETE),
+`users/{userId}/cap`, `kill-switch` (GET, PUT, DELETE), `divergences`, `divergences/{divergenceId}/compensation`,
+`restore/confirmation`. Não há rota de configuração do scanner, de descoberta ou de filtro padrão.
+
+### Contratos internos relevantes (2026-12-01)
+
+| Contrato | Interface | Dono → consumidores | Regras relevantes |
+|---|---|---|---|
+| C8 | `pnl.api.BotDirectory` (`botsOf`, `botOf`, `ownedByAnotherTenant`) | declarado pelo `pnl`, implementado por `bots` | Rascunhos nunca aparecem; STOPPED é `REMOVED`; `ownedByAnotherTenant` é a única leitura fora do tenant, só pelo caminho do 404 do P&L (ArchUnit) |
+| C15 (P&L) | `pnl.api.RealBotHoldings.holdings(tenant, user, bot, budget)` | `pnl` → ciclo REAL do worker | Quantidade própria de um bot REAL, fora de transação; falha vira `Unavailable` |
+| — | `bots.api.OwnQuantitySell.enabled()` | `bots` → ciclo REAL e página de bots | Flag `memetrade.real.own-quantity-sell`, desligada por padrão |
+| — | `marketdata.api.MarketListingQuery.list(ListingRequest)` | `marketdata` → `scanner`, ciclo dos bots | Foto por instante, filtros inclusivos, `unknown` por último e contado em `excludedByUnknown` |
+| — | `riskcontrol.api.RealRiskGate` (`blockToken`, `unblockToken`, `blockedTokens`) | `riskcontrol` → `administration`, `realexits` | Lista global; bloqueio só barra compras REAL |
+| Auditoria | `audit.api.AuditActions` (42 constantes) | `audit` → todos | Ações de bot: `BOT_CREATED`, `BOT_REAL_CREATION_REFUSED`, `BOT_STARTED`, `BOT_PAUSED`, `BOT_RESUMED`, `BOT_DAILY_LOSS_CLEARED`, `BOT_LIMITS_CHANGED`, `BOT_STOPPED`, `BOT_CLOSING_PENDING`, `BOT_SYSTEM_PAUSE_LIFTED`; o validador aceita qualquer ação em maiúsculas com sublinhado |

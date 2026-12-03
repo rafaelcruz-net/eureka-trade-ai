@@ -68,7 +68,10 @@ class BotsArchitectureTest {
                         "com.memetrade.bots.infra..",
                         "com.memetrade.bots.web..",
                         "com.memetrade.bots.worker..",
-                        "com.memetrade.decision..")
+                        // 261201-bot-delete-discovery U1 (C7, SD-6): decision.api is the public interface of the
+                        // decision module (the privacy erases the cycle selection records through it).
+                        "com.memetrade.decision.domain..",
+                        "com.memetrade.decision.infra..")
                 .because("U8 and U9 use BotAdministration and BotChangeMarks only (C16, C18)")
                 .check(PRODUCTION);
     }
@@ -262,6 +265,186 @@ class BotsArchitectureTest {
                 .check(PRODUCTION);
     }
 
+    // ----- 261201-bot-delete-discovery U1 (Step 21; NFR3.3, NFR3.11, NFR7.1, NFR4.8) -----
+
+    /**
+     * security-design.md SD-2: the two tasks of the system without a tenant are reached only by their worker job:
+     * {@code purgeOlderThan} by the purge of the decision module, {@code botsWithSelectionSince} and the read of the
+     * starving bots by {@code DiscoveryStarvationJob}; no web class reaches them.
+     */
+    static final com.tngtech.archunit.lang.ArchRule SYSTEM_TASKS_ONLY_IN_WORKER = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(com.memetrade.decision.infra.CycleSelectionPurgeJob.class.getName())
+            .should()
+            .callMethodWhere(DescribedPredicate.describe(
+                    "purgeOlderThan of the cycle selection records",
+                    call -> call.getName().equals("purgeOlderThan")
+                            && call.getTargetOwner()
+                                    .isAssignableTo(com.memetrade.decision.infra.CycleSelectionRecordRepository.class)))
+            .orShould()
+            .callMethodWhere(DescribedPredicate.describe(
+                    "botsWithSelectionSince or activeDiscoveryBotsSince outside DiscoveryStarvationJob",
+                    call -> (call.getName().equals("botsWithSelectionSince")
+                                            && call.getTargetOwner()
+                                                    .isAssignableTo(
+                                                            com.memetrade.decision.api.CycleSelectionHistory.class)
+                                    || call.getName().equals("activeDiscoveryBotsSince"))
+                            && !call.getOriginOwner()
+                                    .getName()
+                                    .equals(com.memetrade.bots.worker.DiscoveryStarvationJob.class.getName())))
+            .because("the tasks without a tenant run only in their worker job (SD-2, NFR3.11)");
+
+    @Test
+    void theSystemTasksWithoutATenantRunOnlyInTheirWorkerJobs() throws Exception {
+        SYSTEM_TASKS_ONLY_IN_WORKER.check(PRODUCTION);
+        classes()
+                .that()
+                .haveFullyQualifiedName(com.memetrade.decision.infra.CycleSelectionPurgeJob.class.getName())
+                .or()
+                .haveFullyQualifiedName(com.memetrade.bots.worker.DiscoveryStarvationJob.class.getName())
+                .should(role(ProcessRole.Kind.WORKER))
+                .check(PRODUCTION);
+        noClasses()
+                .that()
+                .resideInAPackage("..web..")
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(com.memetrade.decision.infra.CycleSelectionPurgeJob.class.getName())
+                .orShould()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(com.memetrade.bots.worker.DiscoveryStarvationJob.class.getName())
+                .check(PRODUCTION);
+        java.lang.reflect.Method hits = com.memetrade.decision.api.CycleSelectionHistory.class.getMethod(
+                "botsWithSelectionSince", Set.class, Instant.class);
+        org.assertj.core.api.Assertions.assertThat(hits.getGenericReturnType().getTypeName())
+                .as("only bot ids leave the task (SD-2)")
+                .isEqualTo("java.util.Set<java.util.UUID>");
+        org.assertj.core.api.Assertions.assertThat(com.memetrade.decision.infra.CycleSelectionRecordRepository.class
+                        .getMethod("purgeOlderThan", Instant.class, int.class)
+                        .getReturnType())
+                .isEqualTo(int.class);
+    }
+
+    /** team.md (module boundaries): from outside, the discovery module is only its api; its domain is pure. */
+    @Test
+    void theDiscoveryModuleIsReachedOnlyThroughItsApiAndItsDomainIsPure() {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage("com.memetrade.discovery..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage("com.memetrade.discovery.domain..", "com.memetrade.discovery.infra..")
+                .because("a module talks to another only through its public interface (team.md)")
+                .check(PRODUCTION);
+        noClasses()
+                .that()
+                .resideInAPackage("com.memetrade.discovery.domain..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "com.memetrade.discovery.infra..", "org.springframework..", "java.sql..", "javax.sql..")
+                .because("the domain does not depend on infrastructure (team.md)")
+                .check(PRODUCTION);
+        noClasses()
+                .that()
+                .resideInAPackage("com.memetrade.discovery.api..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage("com.memetrade.discovery.infra..", "org.springframework..")
+                .check(PRODUCTION);
+    }
+
+    /**
+     * ADR-003, SD-6: {@code decision.api} is the only way into {@code cycle_selection_record} from outside the decision
+     * module, and only its repository names the table.
+     */
+    @Test
+    void decisionApiIsTheOnlyEntranceOfTheCycleSelectionRecords() throws Exception {
+        noClasses()
+                .that()
+                .resideOutsideOfPackage("com.memetrade.decision..")
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(com.memetrade.decision.infra.CycleSelectionRecordRepository.class.getName())
+                .because("the records are read, written and erased through decision.api (ADR-003)")
+                .check(PRODUCTION);
+        List<String> naming = new java.util.ArrayList<>();
+        for (java.nio.file.Path file : javaSources()) {
+            String code = code(file);
+            if (code.contains("cycle_selection_record")
+                    && !file.endsWith(java.nio.file.Path.of(
+                            "com", "memetrade", "decision", "infra", "CycleSelectionRecordRepository.java"))) {
+                naming.add(file.toString());
+            }
+        }
+        org.assertj.core.api.Assertions.assertThat(naming)
+                .as("production code outside the repository naming the table")
+                .isEmpty();
+    }
+
+    /** team.md (Determinism): the discovery reads its instants from the injectable clock too. */
+    @Test
+    void theDiscoveryClassesNeverReadTheWallClock() {
+        noClasses()
+                .that()
+                .resideInAnyPackage("com.memetrade.discovery..")
+                .or()
+                .haveFullyQualifiedName(com.memetrade.marketdata.infra.MarketTokenResolvedRefresher.class.getName())
+                .or()
+                .haveFullyQualifiedName(com.memetrade.shared.web.PayloadTooLargeException.class.getName())
+                .should()
+                .callMethod(Instant.class, "now")
+                .orShould()
+                .callMethod(LocalDate.class, "now")
+                .orShould()
+                .callMethod(LocalDateTime.class, "now")
+                .orShould()
+                .callMethod(Clock.class, "systemUTC")
+                .because("every instant comes from the injectable clock (team.md)")
+                .check(PRODUCTION);
+    }
+
+    /**
+     * NFR4.8 (performance-design.md PD-2): the read before the cycle transaction takes no row lock: it never goes
+     * through the lock order, and none of its queries (the bot, the default filter, the scanner selection) has a
+     * {@code FOR UPDATE} or {@code FOR SHARE}.
+     */
+    @Test
+    void theReadBeforeTheCycleTakesNoLock() throws Exception {
+        noClasses()
+                .that()
+                .haveFullyQualifiedName(com.memetrade.bots.worker.DiscoverySelectionReader.class.getName())
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(com.memetrade.bots.infra.LockOrder.class.getName())
+                .check(PRODUCTION);
+        for (String source : List.of(
+                "com/memetrade/bots/worker/DiscoverySelectionReader.java",
+                "com/memetrade/discovery/infra/JdbcDefaultFilterRepository.java",
+                "com/memetrade/marketdata/infra/JdbcMarketListingQuery.java")) {
+            String code = code(MAIN.resolve(source)).toLowerCase(java.util.Locale.ROOT);
+            org.assertj.core.api.Assertions.assertThat(code)
+                    .as(source)
+                    .doesNotContain("for update")
+                    .doesNotContain("for share")
+                    .doesNotContain("for no key update");
+        }
+    }
+
+    private static final java.nio.file.Path MAIN = java.nio.file.Path.of("src", "main", "java");
+
+    private static List<java.nio.file.Path> javaSources() throws java.io.IOException {
+        try (java.util.stream.Stream<java.nio.file.Path> files = java.nio.file.Files.walk(MAIN)) {
+            return files.filter(path -> path.toString().endsWith(".java")).toList();
+        }
+    }
+
+    /** The source without its comments: a Javadoc may name a table or a lock clause; only the code counts. */
+    private static String code(java.nio.file.Path file) throws java.io.IOException {
+        String text = java.nio.file.Files.readString(file, java.nio.charset.StandardCharsets.UTF_8);
+        return text.replaceAll("(?s)/\\*.*?\\*/", "").replaceAll("(?m)^\\s*//.*$", "");
+    }
+
     private static ArchCondition<JavaClass> role(ProcessRole.Kind kind) {
         return new ArchCondition<>("carry @ProcessRole(" + kind + ")") {
             @Override
@@ -292,6 +475,8 @@ class BotsArchitectureTest {
                 // hands its decisions to the execution through M6 (realexecution.api); never their internals.
                 "com.memetrade.botwallet.api.",
                 "com.memetrade.realexecution.api.",
+                // 261201-bot-delete-discovery U1 (C6): the worker reads the default filter through discovery.api.
+                "com.memetrade.discovery.api.",
                 "com.memetrade.shared.");
         return new DescribedPredicate<>("an internal class of another module") {
             @Override

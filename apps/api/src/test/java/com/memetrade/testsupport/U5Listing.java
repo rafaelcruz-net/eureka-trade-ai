@@ -21,6 +21,8 @@ public final class U5Listing implements MarketListingQuery {
 
     public void clear() {
         scripted.set(null);
+        selects.set(0);
+        beforeSelect.set(null);
     }
 
     @Override
@@ -30,6 +32,37 @@ public final class U5Listing implements MarketListingQuery {
             return real.list(request);
         }
         return new ListingResult(tokens, false, tokens.size(), 0, 0);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1: the candidates of the selection; the scripted listing when one is set (filtered by
+     * nothing: the decision applies the rules again), else the real resolved model.
+     */
+    @Override
+    public List<ListedToken> select(SelectionRequest request) {
+        selects.incrementAndGet();
+        Runnable hook = beforeSelect.get();
+        if (hook != null) {
+            hook.run();
+        }
+        List<ListedToken> tokens = scripted.get();
+        if (tokens == null) {
+            return real.select(request);
+        }
+        return tokens.stream().limit(request.limit()).toList();
+    }
+
+    /** How many times {@link #select} was called since the last {@link #clear}. */
+    public int selects() {
+        return selects.get();
+    }
+
+    private final java.util.concurrent.atomic.AtomicInteger selects = new java.util.concurrent.atomic.AtomicInteger();
+    private final AtomicReference<Runnable> beforeSelect = new AtomicReference<>();
+
+    /** Runs {@code hook} inside the read of the selection, before the candidates (a slow query, a concurrent edit). */
+    public void beforeSelect(Runnable hook) {
+        beforeSelect.set(hook);
     }
 
     @Override

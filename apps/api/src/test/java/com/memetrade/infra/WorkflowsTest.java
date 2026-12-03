@@ -400,6 +400,9 @@ class WorkflowsTest {
         String script = Files.readString(Path.of("..", "..", "scripts", "load-test.sh"), StandardCharsets.UTF_8);
         String runner =
                 Files.readString(Path.of("..", "..", "scripts", "load", "load-test.mjs"), StandardCharsets.UTF_8);
+        // 261201-bot-delete-discovery U1 (PD-3): the stopwatch line is parsed in the discovery module of the runner.
+        String discovery =
+                Files.readString(Path.of("..", "..", "scripts", "load", "u5-discovery.mjs"), StandardCharsets.UTF_8);
 
         assertThat(workflow).contains("- u5\n");
         assertThat(unpinnedActions(workflow)).isEmpty();
@@ -415,7 +418,7 @@ class WorkflowsTest {
                 .contains("components?.loadtestBots")
                 .contains("loadtest_bots_cycle_seconds")
                 .contains("loadtest_bots_gate_seconds")
-                .contains("Loadtest cycle timing")
+                .contains("parseStopwatch(")
                 .contains("cycleS: 2.0")
                 .contains("gateS: 0.5")
                 .contains("routesS: 1.0")
@@ -424,6 +427,7 @@ class WorkflowsTest {
                 .contains("maxConnections: 14")
                 .contains("/api/v1/stream/dashboard")
                 .contains("docs/perf/u5-bots-decision-${report.date}.md");
+        assertThat(discovery).contains("Loadtest cycle timing");
     }
 
     static List<String> unpinnedActions(String workflow) {

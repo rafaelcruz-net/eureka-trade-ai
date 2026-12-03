@@ -149,8 +149,8 @@ services:
       # 261121-paper-real-unico U1 (review R-01): the test-only first cycle of the recorded swap (RecordedSwapFirstCycle,
       # test profile with RECORDED_MINT only) is one scheduled method more in this run, so the worker keeps one
       # scheduler thread and one connection per scheduled method (RuntimeSettingsGuardWorkerCountTest).
-      SCHEDULER_POOL_SIZE: '29'
-      DB_POOL_MAX_SIZE: '37'
+      SCHEDULER_POOL_SIZE: '31'
+      DB_POOL_MAX_SIZE: '39'
     depends_on:
       solana-validator:
         condition: service_healthy

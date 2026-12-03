@@ -135,6 +135,26 @@ public class CycleRunner {
         this.ownMetrics = metrics;
     }
 
+    /**
+     * 261201-bot-delete-discovery U1 (PD-2, RD-1, BR2.5 to BR2.7): the read of the selection before the transaction, the
+     * record of the selection of each cycle (owned by the decision module) and the meters of the discovery. Without them
+     * (a context without the worker beans) the selection is the one of before the U1.
+     */
+    private DiscoverySelectionReader selectionReader;
+
+    private com.memetrade.decision.api.CycleSelectionHistory selectionHistory;
+    private com.memetrade.bots.infra.DiscoveryMetrics discoveryMetrics;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useDiscovery(
+            DiscoverySelectionReader reader,
+            com.memetrade.decision.api.CycleSelectionHistory history,
+            com.memetrade.bots.infra.DiscoveryMetrics metrics) {
+        this.selectionReader = reader;
+        this.selectionHistory = history;
+        this.discoveryMetrics = metrics;
+    }
+
     /** 261113-trading-real-bot U4: the test strategy of the recorded swap; exists only in the test profile. */
     private RecordedSwapStrategy recordedSwap;
 
@@ -209,9 +229,20 @@ public class CycleRunner {
                             || market.filter(m -> m != BotMarket.REAL).isPresent()
                     ? new HoldingsSnapshot.Skipped("P0_MARKET")
                     : auth.as(bot.owner(), () -> ownHoldings.read(bot, market, slotStart));
+            // 261201-bot-delete-discovery U1 (PD-2): the selection is read BEFORE the transaction, as the owner, in a
+            // read-only transaction of its own with a 1 s statement timeout; a failure never reaches the cycle.
+            Optional<SelectionSnapshot> selection =
+                    selectionReader == null ? Optional.empty() : auth.as(bot.owner(), () -> selectionReader.read(bot));
             CycleResult result = auth.as(
-                    bot.owner(), () -> transactions.execute(status -> cycle(bot, slotStart, cycleId, stage, snapshot)));
-            timings.cycle(Duration.ofNanos(System.nanoTime() - started), result);
+                    bot.owner(),
+                    () -> transactions.execute(status -> cycle(bot, slotStart, cycleId, stage, snapshot, selection)));
+            Duration took = Duration.ofNanos(System.nanoTime() - started);
+            // 261201-bot-delete-discovery U1 (PD-3): with the selection kind read before the cycle, when there is one.
+            if (selection.isPresent()) {
+                timings.cycle(took, result, selection.get().fingerprint().kind());
+            } else {
+                timings.cycle(took, result);
+            }
             log.info(
                     "Bot cycle: cycleId={}, botId={}, slotStart={}, result={}, action={}, outcome={}",
                     cycleId,
@@ -240,7 +271,13 @@ public class CycleRunner {
         }
     }
 
-    private CycleResult cycle(BotRef ref, Instant slotStart, UUID cycleId, Stage stage, HoldingsSnapshot snapshot) {
+    private CycleResult cycle(
+            BotRef ref,
+            Instant slotStart,
+            UUID cycleId,
+            Stage stage,
+            HoldingsSnapshot snapshot,
+            Optional<SelectionSnapshot> selection) {
         stage.at(CycleCause.DATABASE);
         locks.applyCycleTimeouts();
         Instant now = clock.instant();
@@ -301,9 +338,23 @@ public class CycleRunner {
             paperLimits = Optional.of(limits);
             maxOrderSize = limits.maxOrderSize();
         }
-        DecisionRequest request = request(bot, version, maxOrderSize, slotStart, now, stage, real);
+        Chosen chosen = new Chosen(selection);
+        DecisionRequest request = request(bot, version, maxOrderSize, slotStart, now, stage, real, chosen);
         stage.at(CycleCause.OTHER);
         DecisionOutcome outcome = engine.decide(request);
+        // 261201-bot-delete-discovery U1 (BR2.7, NFR5.8): a BUY for an EXIT_ONLY mint never reaches the barrier.
+        if (chosen.result != null) {
+            com.memetrade.decision.domain.DiscoverySelection.Guarded guarded =
+                    com.memetrade.decision.domain.DiscoverySelection.guard(outcome, chosen.result);
+            if (guarded.buyDiscarded()) {
+                log.error(
+                        "Discovery buy of an exit-only mint discarded: botId={}, kind={}",
+                        bot.botId(),
+                        bot.selection().kind());
+                discoveryMetrics.exitOnlyBuyDiscarded(com.memetrade.bots.infra.DiscoveryMetrics.modeOf(bot.real()));
+                outcome = guarded.outcome();
+            }
+        }
         // Test profile only (RecordedSwapStrategy): a test bot of the recorded swap decides by its own fixed rule; the
         // open position is read in the mode of the bot only (the bot wallet for REAL, the PAPER account for PAPER).
         Optional<RecordedSwapStrategy.Decision> recorded = Optional.empty();
@@ -346,6 +397,7 @@ public class CycleRunner {
                 now,
                 decisionMode(bot.real())));
         timings.decision(Duration.ofNanos(System.nanoTime() - decideStarted));
+        recordSelection(bot, now, chosen);
         String result;
         if (!outcome.isOrder()) {
             result = "NO_ORDER";
@@ -391,7 +443,8 @@ public class CycleRunner {
             Instant slotStart,
             Instant now,
             Stage stage,
-            Optional<RealCycle.Inputs> real) {
+            Optional<RealCycle.Inputs> real,
+            Chosen chosen) {
         stage.at(CycleCause.EXECUTION);
         BigDecimal balance;
         List<PositionInput> positions = new ArrayList<>();
@@ -427,12 +480,22 @@ public class CycleRunner {
                 .filter(token -> !held.contains(token.mint()))
                 .forEach(token -> bots.closeHolding(bot.botId(), token));
         stage.at(CycleCause.MARKET_DATA);
-        List<TokenId> resolved = TokenSelectionResolver.resolve(
-                bot.selection().tokens(),
-                bot.selection().rules(),
-                market.listed(bot.selection().rules(), now),
-                positions.stream().map(PositionInput::token).toList(),
-                now);
+        List<TokenId> openTokens = positions.stream().map(PositionInput::token).toList();
+        List<TokenId> resolved;
+        if (chosen.snapshot.isPresent()) {
+            // 261201-bot-delete-discovery U1 (RD-1, BR2.1 to BR2.3, BR2.7): the snapshot read before the lock; a
+            // selection changed in between, or a read that failed, gives only the exits of the open positions.
+            chosen.result = com.memetrade.decision.domain.DiscoverySelection.select(
+                    selectionInput(bot, chosen.snapshot.get(), openTokens));
+            resolved = chosen.result.tokens();
+        } else {
+            resolved = TokenSelectionResolver.resolve(
+                    bot.selection().tokens(),
+                    bot.selection().rules(),
+                    market.listed(bot.selection().rules(), now),
+                    openTokens,
+                    now);
+        }
         List<TokenId> tokens = own.map(inputs -> inputs.requestTokens(resolved)).orElse(resolved);
         BigDecimal window = bot.parameters().get("windowMinutes");
         List<TokenInputs> inputs =
@@ -665,6 +728,102 @@ public class CycleRunner {
                 Optional.empty(),
                 now);
         return CycleResult.skipped(cycleId, reason);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (RD-1, NFR5.7): the input of the selection. The print of the bot locked above is
+     * compared with the print of the read (never the version of the row, which rises on any write of the bot): a
+     * difference is SELECTION_CHANGED.
+     */
+    static com.memetrade.decision.api.SelectionInput selectionInput(
+            Bot bot, SelectionSnapshot snapshot, List<TokenId> openPositions) {
+        boolean changed = !SelectionSnapshot.Fingerprint.of(bot.selection()).equals(snapshot.fingerprint());
+        return switch (snapshot) {
+            case SelectionSnapshot.Read read ->
+                new com.memetrade.decision.api.SelectionInput(
+                        bot.selection().kind(),
+                        changed
+                                ? com.memetrade.decision.api.SelectionStatus.SELECTION_CHANGED
+                                : com.memetrade.decision.api.SelectionStatus.READ,
+                        read.filterVersion(),
+                        read.rules(),
+                        bot.selection().tokens(),
+                        read.candidates(),
+                        openPositions,
+                        read.snapshotAt());
+            case SelectionSnapshot.Unavailable unavailable ->
+                new com.memetrade.decision.api.SelectionInput(
+                        bot.selection().kind(),
+                        changed ? com.memetrade.decision.api.SelectionStatus.SELECTION_CHANGED : unavailable.reason(),
+                        Optional.empty(),
+                        List.of(),
+                        bot.selection().tokens(),
+                        List.of(),
+                        openPositions,
+                        Instant.EPOCH);
+        };
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (BR2.5, BR2.6, OD-1, OD-4): the record of the selection in the cycle transaction,
+     * with the tenant of the row of the bot the worker read (NFR3.5), its meters and one DEBUG line.
+     */
+    private void recordSelection(Bot bot, Instant now, Chosen chosen) {
+        if (chosen.result == null || selectionHistory == null) {
+            return;
+        }
+        com.memetrade.decision.api.SelectionResult result = chosen.result;
+        com.memetrade.bots.infra.DiscoveryMetrics.Mode mode =
+                com.memetrade.bots.infra.DiscoveryMetrics.modeOf(bot.real());
+        Optional<SelectionSnapshot.Read> read = chosen.snapshot
+                .filter(SelectionSnapshot.Read.class::isInstance)
+                .map(SelectionSnapshot.Read.class::cast);
+        selectionHistory.record(new com.memetrade.decision.api.CycleSelectionHistory.NewRecord(
+                bot.botId(),
+                bot.scope().tenantId(),
+                decisionMode(bot.real()),
+                now,
+                bot.selection().kind(),
+                read.flatMap(SelectionSnapshot.Read::filterVersion),
+                read.flatMap(SelectionSnapshot.Read::riskScoreMax),
+                result));
+        if (result.status() == com.memetrade.decision.api.SelectionStatus.READ) {
+            discoveryMetrics.selected(
+                    mode,
+                    bot.selection().kind(),
+                    result.selected().size(),
+                    read.map(r -> r.candidates().size()).orElse(0),
+                    result.mismatches());
+            if (result.mismatches() > 0 && bot.selection().kind() != com.memetrade.decision.api.SelectionKind.TOKENS) {
+                log.warn(
+                        "Discovery filter mismatch: botId={}, mode={}, refused={}",
+                        bot.botId(),
+                        mode,
+                        result.mismatches());
+            }
+        } else {
+            discoveryMetrics.unavailable(mode, result.status());
+            log.warn("Discovery selection not used: botId={}, mode={}, reason={}", bot.botId(), mode, result.status());
+        }
+        log.debug(
+                "Discovery selection: botId={}, mode={}, kind={}, filterVersion={}, selected={}",
+                bot.botId(),
+                mode,
+                bot.selection().kind(),
+                read.flatMap(SelectionSnapshot.Read::filterVersion)
+                        .map(String::valueOf)
+                        .orElse("-"),
+                result.selected().size());
+    }
+
+    /** The snapshot of the selection and, once computed in the transaction, its result. */
+    private static final class Chosen {
+        private final Optional<SelectionSnapshot> snapshot;
+        private com.memetrade.decision.api.SelectionResult result;
+
+        Chosen(Optional<SelectionSnapshot> snapshot) {
+            this.snapshot = snapshot;
+        }
     }
 
     /** Where the cycle is, for the cause of a failure (NFR9.2). */

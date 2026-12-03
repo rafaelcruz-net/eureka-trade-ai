@@ -10,6 +10,11 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
 (carteira do bot, depósito, saque, liberação, reconciliação com a rede), o subpacote `riskcontrol/real` (barreira REAL
 `RealRiskGate`) e o app `apps/txsigner` (assinatura isolada com o KMS).
 
+Atualização de 2026-12-01: a varredura focada do intent `261201-bot-delete-discovery` releu a fundo `bots`, `decision`,
+`scanner`, `marketdata`, `riskcontrol`, `pnl`, `administration`, `openapi-contracts`, `web-bots` e `admin-app`, cada um
+com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `realexecution`, `realexits`, `web-real`,
+`web-dashboard` e `web-pnl-route` continuam no estado de 2026-11-21.
+
 ## Backend (`apps/api`)
 
 ### shared
@@ -52,14 +57,27 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
   recente de fonte não FAILED) com divergência por tolerância; histórico de 5 min; leitura C11 (`MarketDataQuery`), da
   lista do scanner e das entradas do risco; limpeza horária; marcas de estado das fontes.
 - **Relevância para o Trading REAL**: ponto de entrada de um adaptador de preço real; hoje `KNOWN_SOURCES` aceita só
-  `sim-a` e `sim-b` e ArchUnit proíbe `java.net` no módulo.
-- **Profundidade**: profunda.
+  `sim-a` e `sim-b` e ArchUnit proíbe `java.net` no módulo. (Estado de 2026-11-13.)
+- **2026-12-01**: existe a fonte real `infra/coingecko` (`CoinGeckoAdapter`: preços em lotes, descoberta de pools novos e
+  em alta a cada 5 min, até 50, detalhes de holders e criação, orçamento de chamadas e circuito Resilience4j) ao lado
+  das simuladas; `MarketListingQuery` lista a foto com filtros inclusivos e `excludedByUnknown`; `WatchedTokens` mantém
+  precificados os tokens pedidos por outros módulos; `MarketValue` continua `Known`/`Unknown` (`NOT_PROVIDED`,
+  `SOURCE_UNAVAILABLE`, `NOT_YET_OBSERVED`).
+- **Relevância para o intent `261201-bot-delete-discovery`**: a descoberta automática depende da listagem e da cobertura
+  da fonte real; campo desconhecido nunca passa num filtro.
+- **Profundidade**: profunda no pacote `api` (2026-12-01); superficial em `infra`.
 
 ### scanner
 - **Local**: `apps/api/src/main/java/com/memetrade/scanner/`
 - **Responsabilidade**: lista do scanner com filtros, ordenação e cursor de foto, detalhe da avaliação de um token,
   limitador por pessoa e rota; responde `503 SOURCE_UNAVAILABLE` quando todas as fontes falham.
-- **Profundidade**: superficial.
+- **2026-12-01**: `ScannerService` fixa `snapshotAt` na primeira página, calcula idade em minutos inteiros e a cobertura
+  (campos conhecidos de 5) e nunca transforma `unknown` em zero; `ScannerQueryParser` aceita `minLiquidity`,
+  `maxAgeMinutes`, `minVolume24h`, `minHolders`, `maxRiskScore`, `sourceId`, `sort` e `order` e recusa parâmetro
+  desconhecido. Os filtros do scanner (`MarketListingQuery.Filters`) e as regras do bot (`SelectionRule`) são parecidos,
+  mas não iguais (o scanner tem `sourceId` e limites só mínimos ou só máximos por campo).
+- **Relevância para o intent `261201-bot-delete-discovery`**: é a lista que o filtro padrão da descoberta reaproveita.
+- **Profundidade**: profunda (2026-12-01).
 
 ### riskassessment
 - **Local**: `apps/api/src/main/java/com/memetrade/riskassessment/`
@@ -77,7 +95,13 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
   expurgo diário das avaliações aprovadas antigas pelo papel `risk_retention`.
 - **Relevância para o Trading REAL**: todas as verificações do PRD §9 por ordem já existem, mas leem o ledger PAPER e
   estimam o slippage pela política simulada.
-- **Profundidade**: profunda.
+- **2026-12-01**: o subpacote `real` (barreira REAL M5, `RealRiskGate`, `RealRiskPolicy`) guarda a lista de bloqueio
+  global `real_blocked_token` (sem tenant); `blockToken`/`unblockToken` só pela `administration`, auditados como
+  `REAL_TOKEN_BLOCKED`/`REAL_TOKEN_UNBLOCKED`; a política recusa só COMPRAS de token bloqueado
+  (`TOKEN_NOT_ELIGIBLE`, detalhe `BLOCKED`); o `realexits` também recusa condicional de token bloqueado.
+- **Relevância para o intent `261201-bot-delete-discovery`**: a descoberta REAL pode escolher um token bloqueado; a
+  barreira o recusa na compra, mas a seleção não o exclui.
+- **Profundidade**: profunda no `api` e na lista de bloqueio (2026-12-01); superficial no restante.
 
 ### bots
 - **Local**: `apps/api/src/main/java/com/memetrade/bots/`
@@ -98,13 +122,28 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
   ponto onde "vender só a própria quantidade" muda.
 - **Profundidade**: profunda (2026-11-21) no ramo REAL do ciclo, nos comandos, no modelo e nas rotas; superficial no
   canal ao vivo, nos repositórios e na carga.
+- **2026-12-01**: `BotSummary.mode` passou a ser sempre igual a `market` (obsoleto no contrato); a criação REAL lê a
+  elegibilidade dentro do comando (`RealEligibilityReader`, `409 REAL_NOT_ELIGIBLE`, recusa auditada como
+  `BOT_REAL_CREATION_REFUSED`); um bot REAL não tem saldo virtual nem limites próprios; `BotDirectoryImpl` implementa o
+  diretório C8 do `pnl` (STOPPED vira `REMOVED`, rascunhos nunca aparecem); a quantidade própria (`Own*`,
+  `OwnHoldingsStep`, flag `memetrade.real.own-quantity-sell`, desligada por padrão) limita a venda de um bot REAL; a
+  lista aceita `market` e devolve `matchingCount` e `totalCount`. Não há exclusão: nenhum comando, rota, estado, coluna
+  ou evento; a seleção vazia é recusada (BR1.3) em `BotConfigValidator.selection` e em `BotCommandService.validate`.
+- **Relevância para o intent `261201-bot-delete-discovery`**: dono da exclusão (comando, estado ou coluna, lista,
+  auditoria, 404) e da seleção vazia (validação e leitura da listagem no ciclo).
+- **Profundidade (2026-12-01)**: profunda nos estados, na máquina de estados, na validação, nos comandos, nas
+  consultas, no repositório, no diretório e na leitura do mercado do ciclo; superficial no canal ao vivo e na carga.
 
 ### decision
 - **Local**: `apps/api/src/main/java/com/memetrade/decision/`
 - **Responsabilidade**: motor de decisão puro e determinístico, sem IA (`DecisionEngine`, `MomentumVolumeStrategy`,
   `RangeBreakoutStrategy`, `ExitRules`, `OrderSizer`, `TokenSelectionResolver`), texto da decisão em pt-BR,
   persistência da decisão explicada (`JdbcDecisionRepository`, `DecisionJson`).
-- **Profundidade**: superficial (lido por classe).
+- **2026-12-01**: `SelectionRule` (campos `LIQUIDITY`, `VOLUME_24H`, `HOLDERS`, `AGE_MINUTES`, `RISK_SCORE`; `GTE`/`LTE`
+  inclusivos) e `TokenSelectionResolver` (explícitos, depois os aprovados por todas as regras com `unknown` fora, por
+  liquidez decrescente e mint, até `MAX_SELECTED` = 10, depois as posições abertas); `OwnQuantityContext` leva a
+  quantidade própria para o texto da decisão; o repositório apaga decisões HOLD/NO_TRADE antigas junto com o ciclo.
+- **Profundidade**: profunda na seleção e no resolvedor (2026-12-01); superficial no motor e nas estratégias.
 
 ### ledger
 - **Local**: `apps/api/src/main/java/com/memetrade/ledger/`
@@ -137,6 +176,16 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
   (`GET /api/v1/pnl?botId=`); o REAL por bot, o rateio e o total por modo começam aqui.
 - **Profundidade**: profunda (2026-11-21) no P&L PAPER e REAL; superficial na visão de risco, no pico e na
   reconciliação.
+- **2026-12-01**: o intent `261121-paper-real-unico` foi construído: `pnl.api.BotDirectory` (C8, implementado por
+  `bots`), `BotEntry`, `BotPnlStatus` (`ACTIVE`, `PAUSED`, `REMOVED`), bloco PAPER (`PaperModeBlockReader`) e REAL
+  (`RealBotPnl`, `real/RealPnlEngine`, rateio `RealProration`/`LargestRemainder`, reconciliação `RealPnlReconciliation`),
+  visão por modo (`modeview`), `RealBotHoldings` (quantidade própria de um bot REAL); rotas `/api/v1/pnl/by-mode`,
+  `/pnl/compare`, `/bots/{botId}/pnl/lines`. `PnlController.refuseNotFound` é o único chamador de
+  `ownedByAnotherTenant` e audita `TENANT_MISMATCH`.
+- **Relevância para o intent `261201-bot-delete-discovery`**: um bot excluído precisa continuar no diretório para o P&L
+  por modo continuar reconciliável; o diretório hoje é a única lista de bots fora do módulo `bots`.
+- **Profundidade (2026-12-01)**: profunda no `api`, no diretório, nos blocos por modo e no caminho do 404; superficial
+  nos motores de cálculo.
 
 ### realexecution
 - **Local**: `apps/api/src/main/java/com/memetrade/realexecution/`
@@ -176,7 +225,14 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
   subida), estado do sistema com contagens (`SystemStatusAssembler`), lista de tenants.
 - **Relevância para o Trading REAL**: pausa todos os bots; não cancela transações enviadas nem ordens condicionais
   externas.
-- **Profundidade**: profunda.
+- **2026-12-01**: `web/RealAdminController` (`/api/v1/admin/real`) expõe usuários REAL e liberação, teto, lista de
+  bloqueio de tokens (`GET`/`POST /token-blocks`, `DELETE /token-blocks/{mint}`), kill switch REAL, divergências com
+  compensação e confirmação de restauração; cada mudança tem `Idempotency-Key`, motivo, uma transação e
+  `AdminAccess.requireAdministrator`; chama só `botwallet.api` e `riskcontrol.api`. Nenhuma configuração de descoberta
+  ou de filtro padrão existe.
+- **Relevância para o intent `261201-bot-delete-discovery`**: molde da rota administrativa nova do filtro padrão
+  (idempotência, motivo, auditoria pelo módulo dono, `Cache-Control: no-store`).
+- **Profundidade**: profunda (2026-12-01).
 
 ### feedback
 - **Local**: `apps/api/src/main/java/com/memetrade/feedback/`
@@ -237,8 +293,16 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
   `api.getPnl({ from, to, botId })` e usa `features/pnl/BotTradesTable`); rotas `/bots`, `/bots/new`,
   `/bots/new/[botId]`, `/bots/[botId]`.
 - **Relevância para o intent `261121-paper-real-unico`**: toda a feature é PAPER: títulos "Bots PAPER", botão "Iniciar
-  bot PAPER", nenhuma escolha nem exibição de `market`; `createBot` não envia `market`.
-- **Profundidade**: profunda nas telas, chamadas e textos; superficial nos testes.
+  bot PAPER", nenhuma escolha nem exibição de `market`; `createBot` não envia `market`. (Estado de 2026-11-21.)
+- **2026-12-01**: a feature tem hoje o filtro por modo (`BotModeFilter`), o passo do modo na criação (`ModeStep`,
+  `getRealEligibility`, `RealConfirmDialog`), o passo de limites REAL só leitura (`RealBotLimitsStep`) e o detalhe com o
+  P&L por modo e as linhas do bot (`getPnlByMode`, `listBotPnlLines`). `states.ts` mostra só as ações aceitas
+  (`validCommands`: VALIDATED→start, ACTIVE→pause/stop, PAUSED→resume/stop); `validation.ts` e `BotWizard.tsx` repetem
+  BR1.3 (`selectionEmpty`). 32 arquivos, 9 de teste.
+- **Relevância para o intent `261201-bot-delete-discovery`**: a ação "Excluir" com desfazer e o passo de seleção sem
+  token nem regra mudam aqui.
+- **Profundidade (2026-12-01)**: profunda em `states.ts`, `validation.ts`, no assistente e nas rotas; superficial nos
+  testes.
 
 ### web-real
 - **Local**: `apps/web/src/features/real/`
@@ -274,7 +338,24 @@ descrevem o estado de 2026-11-13. Existem hoje componentes que este inventário 
 - **Local**: `apps/admin/`
 - **Responsabilidade**: app do administrador — entrada por carteira da lista, estado do sistema, convites, feedback,
   kill switch com faixa de aviso, pedidos de titular e anonimização, documentos legais; tipos gerados do OpenAPI admin.
-- **Profundidade**: superficial (estrutura, `package.json`, `jest.config.ts`).
+- **2026-12-01**: rotas em `src/app/` (`/`, `/convites`, `/feedback`, `/kill-switch`, `/pedidos`, `/pedidos/[id]`,
+  `/pedidos/novo`, `/privacidade`, `/termos`, `/real`, `/real/usuarios/[id]`, `/real/tokens`, `/real/kill-switch`,
+  `/real/divergencias`, `/real/restauracao`), cada página fina dentro de `AdminShell`; features `accounts`, `auth`,
+  `data-requests`, `feedback`, `invites`, `killswitch`, `layout` (navegação: Estado, Convites, Kill switch, REAL,
+  Feedback, Pedidos), `legal`, `real` (telas, `useAdminLoad`, `useAdminAction` com chave nova por ação,
+  `AdminActionDialog`, `money.ts`, `real-lint.test.ts`) e `status`. `RealTokensScreen` é o modelo mais próximo de uma
+  tela de configuração com motivo e confirmação.
+- **Relevância para o intent `261201-bot-delete-discovery`**: a tela nova do filtro padrão entra como rota e feature
+  aqui, com item novo na navegação.
+- **Profundidade**: profunda na estrutura, nas rotas e na tela de tokens (2026-12-01); superficial nas demais telas.
+
+### openapi-contracts
+- **Local**: `apps/api/openapi/`
+- **Responsabilidade**: contratos gerados do código e versionados: `openapi-guest.yaml` (61 operações em 2026-12-01) e
+  `openapi-admin.yaml` (38 operações); os testes de contrato e o `check:api` dos apps comparam.
+- **Relevância para o intent `261201-bot-delete-discovery`**: a rota de exclusão e a de filtro padrão mudam os dois
+  arquivos e os tipos gerados dos dois apps.
+- **Profundidade**: profunda nas rotas de bots, P&L, scanner e administração REAL (2026-12-01).
 
 ### e2e-tests
 - **Local**: `apps/web/e2e/`

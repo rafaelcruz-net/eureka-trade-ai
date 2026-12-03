@@ -29,6 +29,13 @@ public final class FilterOrder {
     /** U4: per person and route limit of the scanner routes, after authentication and the role rule (NFR6.3). */
     public static final int RATE_LIMIT = Ordered.HIGHEST_PRECEDENCE + 17;
 
+    /**
+     * 261201-bot-delete-discovery U1 (security-design.md SD-3): the byte limit of the selection and draft bodies, after
+     * authentication (a call without a session is 401 first) and BEFORE the mode guard, the first filter that reads a
+     * body, so no body above the limit is ever read whole.
+     */
+    public static final int SELECTION_BODY_LIMIT = Ordered.HIGHEST_PRECEDENCE + 19;
+
     public static final int MODE_GUARD = Ordered.HIGHEST_PRECEDENCE + 20;
     public static final int IDEMPOTENCY_KEY = Ordered.HIGHEST_PRECEDENCE + 30;
 

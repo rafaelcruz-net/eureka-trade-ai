@@ -118,7 +118,8 @@ class BotConfigValidatorTest {
                         List.of(
                                 new RawRule("PRICE", "GTE", "1"),
                                 new RawRule("HOLDERS", "EQ", "1"),
-                                new RawRule("HOLDERS", "GTE", "-1"))))))
+                                // 261201-bot-delete-discovery U1 (BR4.1): one rule per field, so another field here.
+                                new RawRule("VOLUME_24H", "GTE", "-1"))))))
                 .containsExactly(
                         "tokenSelection.rules[0].field",
                         "tokenSelection.rules[1].operator",

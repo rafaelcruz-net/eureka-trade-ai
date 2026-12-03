@@ -2,6 +2,7 @@ package com.memetrade.bots.loadtest;
 
 import com.memetrade.bots.worker.CycleResult;
 import com.memetrade.bots.worker.CycleTimings;
+import com.memetrade.decision.api.SelectionKind;
 import com.memetrade.shared.config.ProcessRole;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -32,8 +33,11 @@ public class CycleStopwatch implements CycleTimings {
     private final Timer cycle;
     private final Timer decision;
     private final Timer gate;
+    private final MeterRegistry registry;
+    private final java.util.Map<SelectionKind, Timer> bySelection = new java.util.concurrent.ConcurrentHashMap<>();
 
     public CycleStopwatch(MeterRegistry registry) {
+        this.registry = registry;
         this.cycle = timer(
                 registry,
                 "loadtest.bots.cycle",
@@ -54,6 +58,13 @@ public class CycleStopwatch implements CycleTimings {
     private static Timer timer(MeterRegistry registry, String name, String description, Duration limit) {
         return Timer.builder(name)
                 .description(description)
+                .publishPercentileHistogram()
+                .serviceLevelObjectives(Duration.ofMillis(250), Duration.ofMillis(500), limit)
+                .register(registry);
+    }
+
+    private Timer timer(Timer.Builder builder, String description, Duration limit) {
+        return builder.description(description)
                 .publishPercentileHistogram()
                 .serviceLevelObjectives(Duration.ofMillis(250), Duration.ofMillis(500), limit)
                 .register(registry);
@@ -81,6 +92,34 @@ public class CycleStopwatch implements CycleTimings {
                 stages[0] / 1_000_000,
                 stages[1] / 1_000_000,
                 result.kind());
+        STAGES.remove();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (performance-design.md PD-3, NFR4.1): the same timer and line, plus the timer
+     * {@code loadtest.bots.selection.cycle} with the tag {@code selection} and {@code selection=<kind>} at the end of the
+     * line. The timer {@code loadtest.bots.cycle} keeps a single series, so the reads of the earlier reports stay the
+     * same (gate (b) of NFR4.1 compares with them).
+     */
+    @Override
+    public void cycle(Duration duration, CycleResult result, SelectionKind kind) {
+        cycle.record(duration);
+        bySelection
+                .computeIfAbsent(
+                        kind,
+                        key -> timer(
+                                Timer.builder("loadtest.bots.selection.cycle").tag("selection", key.name()),
+                                "Whole bot cycle by selection kind (NFR4.1)",
+                                Duration.ofSeconds(2)))
+                .record(duration);
+        long[] stages = STAGES.get();
+        log.info(
+                "Loadtest cycle timing totalMs={} decisionMs={} gateMs={} kind={} selection={}",
+                duration.toMillis(),
+                stages[0] / 1_000_000,
+                stages[1] / 1_000_000,
+                result.kind(),
+                kind);
         STAGES.remove();
     }
 }

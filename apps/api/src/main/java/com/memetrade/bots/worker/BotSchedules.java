@@ -20,13 +20,19 @@ public class BotSchedules {
     private final ClosingCheckJob closingCheck;
     private final MidnightJob midnight;
     private final DecisionPurgeJob purge;
+    private final com.memetrade.decision.infra.CycleSelectionPurgeJob selectionPurge;
 
     public BotSchedules(
-            SlotDispatcher dispatcher, ClosingCheckJob closingCheck, MidnightJob midnight, DecisionPurgeJob purge) {
+            SlotDispatcher dispatcher,
+            ClosingCheckJob closingCheck,
+            MidnightJob midnight,
+            DecisionPurgeJob purge,
+            com.memetrade.decision.infra.CycleSelectionPurgeJob selectionPurge) {
         this.dispatcher = dispatcher;
         this.closingCheck = closingCheck;
         this.midnight = midnight;
         this.purge = purge;
+        this.selectionPurge = selectionPurge;
     }
 
     @Scheduled(cron = "${memetrade.bots.slot-cron}", zone = "UTC")
@@ -42,6 +48,12 @@ public class BotSchedules {
 
     @Scheduled(cron = "${memetrade.bots.decision-purge-cron}", zone = "UTC")
     public void purge() {
-        purge.runOnce();
+        try {
+            purge.runOnce();
+        } finally {
+            // 261201-bot-delete-discovery U1 (BR2.5): the cycle selection records of the decision module, in the same
+            // daily round, even when the decision purge failed.
+            selectionPurge.runOnce();
+        }
     }
 }

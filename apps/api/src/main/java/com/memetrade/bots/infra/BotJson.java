@@ -6,6 +6,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memetrade.bots.domain.BotLimits;
 import com.memetrade.bots.domain.TokenSelection;
+import com.memetrade.decision.api.SelectionKind;
 import com.memetrade.decision.domain.SelectionRule;
 import com.memetrade.marketdata.api.TokenId;
 import java.math.BigDecimal;
@@ -41,6 +42,8 @@ final class BotJson {
 
     static String selection(TokenSelection selection) {
         ObjectNode node = MAPPER.createObjectNode();
+        // 261201-bot-delete-discovery U1 (BR4.4): the kind is written on every new save; a row without it is derived.
+        node.put("kind", selection.kind().name());
         var tokens = node.putArray("tokens");
         selection
                 .tokens()
@@ -68,7 +71,9 @@ final class BotJson {
                         SelectionRule.Field.valueOf(r.get("field").asText()),
                         SelectionRule.Operator.valueOf(r.get("operator").asText()),
                         decimal(r.get("value")))));
-        return new TokenSelection(tokens, rules);
+        SelectionKind kind =
+                node.hasNonNull("kind") ? SelectionKind.valueOf(node.get("kind").asText()) : null;
+        return new TokenSelection(kind, tokens, rules);
     }
 
     static String limits(BotLimits limits) {

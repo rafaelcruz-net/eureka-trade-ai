@@ -48,7 +48,9 @@ public final class RetentionDeclarations {
                         // exits and operations, one declaration per table.
                         com.memetrade.realexecution.infra.RealExecutionRetentionDeclarationConfig.class,
                         com.memetrade.realexits.infra.RealExitsRetentionDeclarationConfig.class,
-                        com.memetrade.botwallet.infra.RealOpsRetentionDeclarationConfig.class);
+                        com.memetrade.botwallet.infra.RealOpsRetentionDeclarationConfig.class,
+                        // 261201-bot-delete-discovery U1 (BR2.5): the purge of the cycle selection records.
+                        com.memetrade.decision.infra.DecisionRetentionDeclarationConfig.class);
     }
 
     /** The declarations of {@link #context()}, in bean-name order. */

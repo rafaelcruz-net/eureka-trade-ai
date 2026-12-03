@@ -274,6 +274,18 @@ memetrade:
     # 261121-paper-real-unico U1 (NFR1.2, BR2.5): the whole deadline of the reads of the REAL eligibility (C1, C2),
     # 100 ms to 900 ms. The api task may set it through MEMETRADE_BOTS_REALELIGIBILITYTIMEOUT, with this same value.
     real-eligibility-timeout: 500ms
+  # 261201-bot-delete-discovery U1 (performance-design.md PD-1, PD-2; observability-design.md OD-2): the resolved model
+  # of the scanner is refreshed every 60 s with a full sweep every 15 min; the starvation gauge runs every 5 min; the
+  # read of the selection before the cycle transaction has a statement timeout of 1 s.
+  discovery:
+    refresh-interval: 60s
+    sweep-interval: 15m
+    starvation-interval: 5m
+    selection-read-timeout: 1s
+  # 261201-bot-delete-discovery U1 (security-design.md SD-3): the largest body of PUT /bots/{id}/selection and
+  # PUT /bots/{id}/draft, in bytes; above it the answer is 413 PAYLOAD_TOO_LARGE before the domain.
+  web:
+    selection-body-limit: 16384
   pnl:
     # 261121-paper-real-unico U1 (NFR1.9, NFR1.10, NFR4.4): GET /api/v1/pnl/by-mode. Each block has its own deadline
     # (100 ms to 1.2 s; 1.2 s after the load of be19e3b, founder decision) in a bounded pool; a full queue gives

@@ -102,3 +102,16 @@ As versões das bibliotecas acima não foram relidas nesta varredura focada. Nas
 | Assinatura no navegador (modo Assinada) | `apps/web/src/features/real/sign-transaction.ts` | O navegador só assina; montagem e envio ficam no servidor |
 
 KMS, TxSigner, RPC Solana e a configuração de cluster ficam no `botwallet` e no `apps/txsigner`, não relidos.
+
+## Atualização de 2026-12-01 (intent `261201-bot-delete-discovery`)
+
+As versões das bibliotecas não foram relidas nesta varredura focada (`pom.xml` e `package.json` ficaram fora). Nas
+áreas relidas:
+
+| Peça | Onde | Observação |
+|---|---|---|
+| Fonte de mercado real | `marketdata/infra/coingecko/` (`CoinGeckoAdapter`, `CoinGeckoHttp`, `CallBudget`) | Cliente HTTP próprio, orçamento de chamadas, circuito Resilience4j, só no worker |
+| Migrações | Liquibase, `0001` a `0027` | Expand-contract; a tabela `bot` é de `0010` com `market` em `0019` |
+| Configuração por flag | `memetrade.real.own-quantity-sell` (`OwnQuantitySellProperties`) | Lida uma vez na subida; mudar é uma implantação |
+| Persistência | `JdbcClient` com SQL explícito, JSONB para `token_selection`, `parameters` e `draft_limits` | Sem ORM |
+| Testes de arquitetura | 21 classes ArchUnit em `apps/api/src/test/java/com/memetrade/architecture/` | Inclusive `NeverSumModesArchitectureTest`, `PnlViewsArchitectureTest`, `OwnQuantityArchitectureTest` |

@@ -175,3 +175,55 @@ subpacote). As demais são do commit de 2026-11-13; os módulos `botwallet` (com
   (`page.tsx` que monta `features/pnl/PnlScreen`): páginas finas, com comentários "PAPER beta".
 - **Área REAL** em `src/app/real/` (`/real`, `/real/ativacao`, `/real/carteira`, `/real/deposito-saque`, `/real/modo`,
   `/real/ordens`), listada e não lida nesta execução.
+
+## Atualização de 2026-12-01 (intent `261201-bot-delete-discovery`)
+
+Recontagem dos arquivos `.java` de produção por subpacote nos módulos relidos (commit `d625870`):
+
+| Módulo | api | domain | application | infra | web | worker | outros | Linhas |
+|---|---|---|---|---|---|---|---|---|
+| `bots` | 8 | 26 | 15 | 14 | 7 | 19 | `loadtest` 2 | 9.746 |
+| `decision` | — | 21 | — | 3 | — | — | — | 1.709 |
+| `scanner` | — | 7 | — | 3 | 5 | — | — | 1.319 |
+| `marketdata` | 21 | 11 | — | 31 (com `coingecko` 14 e `simulated` 2) | — | — | — | 6.025 |
+| `riskcontrol` | 22 | 16 | — | 15 | 4 | — | `real` 23, `loadtest` 4 | 7.245 |
+| `pnl` | 26 | 5 | 23 | 9 | 10 | — | `real` 12, `modeview` 10, `loadtest` 2 | 10.431 |
+| `ledger` (percorrido) | 28 | 17 | 8 | 10 | 2 | — | `loadtest` 5 | 7.046 |
+| `audit` (percorrido) | 9 | 14 | — | 33 | 2 | — | — | 3.993 |
+| `administration` | 1 | 8 | — | 9 | 7 | — | — | 2.909 |
+
+Migrações hoje: `0001-identity.sql` a `0027-real-decision-request-bot-pending-sell-idx.sql`.
+
+### Arquivos-chave da exclusão e da descoberta
+
+| Módulo | Arquivo | Papel |
+|---|---|---|
+| `bots` | `api/BotState.java`, `api/PauseReason.java`, `domain/BotStatus.java` | Estados e motivos de pausa |
+| `bots` | `domain/BotStateMachine.java` | Transições puras; ponto de uma transição nova de exclusão |
+| `bots` | `domain/BotConfigValidator.java` (`selection`, linhas 67-86) | BR1.3 no passo 1 |
+| `bots` | `domain/TokenSelection.java` | Seleção do bot (10 tokens, 5 regras, `isEmpty`) |
+| `bots` | `application/BotCommandService.java` (`validate`, linhas 483-526) | BR1.3 de novo na validação; molde dos comandos idempotentes |
+| `bots` | `application/BotQueries.java`, `infra/JdbcBotRepository.java` (`list`, `count`, `directory`, `ownedByAnotherTenant`) | Lista, contagens e diretório C8 |
+| `bots` | `application/BotDirectoryImpl.java` | Adaptador do diretório do P&L |
+| `bots` | `web/BotController.java`, `web/BotWebErrors.java` | Rotas e o 404 sem auditoria |
+| `bots` | `worker/CycleMarketReader.java`, `worker/CycleRunner.java` (resolução, linhas 425-436) | Leitura da listagem só com regras e resolução dos tokens |
+| `decision` | `domain/SelectionRule.java`, `domain/TokenSelectionResolver.java` | Regras e resolvedor |
+| `marketdata` | `api/MarketListingQuery.java`, `infra/JdbcMarketListingQuery.java` | Listagem do scanner |
+| `scanner` | `domain/ScannerService.java`, `domain/ScannerQueryParser.java` | Lista do convidado e filtros |
+| `riskcontrol` | `api/RealRiskGate.java`, `real/infra/JdbcRealRiskStore.java`, `real/domain/RealRiskPolicy.java` | Lista de bloqueio REAL |
+| `pnl` | `api/BotDirectory.java`, `web/PnlController.java` (`refuseNotFound`) | Diretório e o 404 auditado |
+| `administration` | `web/RealAdminController.java`, `web/RealAdminDtos.java` | Molde de rota administrativa idempotente com motivo |
+| migração | `0010-bots-decision.sql` | Tabela `bot`, FKs e gatilho `bot_limits_version_immutable` |
+
+### Frontends relidos (2026-12-01)
+
+- **`apps/web/src/features/bots`** (32 arquivos, 9 de teste): `BotList`, `BotModeFilter`, `BotCreate`, `ModeStep`,
+  `RealConfirmDialog`, `BotWizard`, `RealBotLimitsStep`, `BotDetail`, `BotsShell`, `Dialog`, `LimitFields`, `states.ts`,
+  `validation.ts`, `decimal.ts`, `errors.ts`, `messages.ts`, `mode-messages.ts`, `fixtures.ts`. Os textos "Bots PAPER"
+  descritos acima foram trocados pela visão com os dois modos.
+- **`apps/web/src/app/bots`**: quatro páginas finas (`/bots`, `/bots/new`, `/bots/new/[botId]`, `/bots/[botId]`).
+- **`apps/admin/src/app`**: uma pasta por rota, páginas finas com `AdminShell`; a área REAL tem `/real`,
+  `/real/usuarios/[id]`, `/real/tokens`, `/real/kill-switch`, `/real/divergencias`, `/real/restauracao`.
+- **`apps/admin/src/features`**: `accounts`, `auth`, `data-requests`, `feedback`, `invites`, `killswitch`, `layout`,
+  `legal`, `real` (`components/`, `hooks/`, `screens/`, `money.ts`, `messages.ts`, `real-lint.test.ts`), `status`;
+  93 arquivos entre app e features, 16 de teste.

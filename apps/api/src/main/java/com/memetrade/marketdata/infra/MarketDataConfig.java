@@ -151,6 +151,9 @@ public class MarketDataConfig {
         return WatchedTokens.NONE;
     }
 
+    /** 261201-bot-delete-discovery U1 (PD-1): the bound of the transaction of a collection write. */
+    public static final int COLLECTION_WRITE_TIMEOUT_SECONDS = 120;
+
     @Bean
     public MarketCollector marketCollector(
             MarketStore store,
@@ -158,7 +161,11 @@ public class MarketDataConfig {
             TransactionTemplate transactions,
             Clock clock,
             WatchedTokens watched) {
-        return new MarketCollector(store, fetcher, new TransactionUnitOfWork(transactions), clock, watched);
+        // 261201-bot-delete-discovery U1 (PD-1): the write of one collection round lasts at most 2 min, well below the
+        // 5-minute margin of the watermark of MarketTokenResolvedRefresher, so no late commit is ever skipped.
+        TransactionTemplate bounded = new TransactionTemplate(transactions.getTransactionManager(), transactions);
+        bounded.setTimeout(COLLECTION_WRITE_TIMEOUT_SECONDS);
+        return new MarketCollector(store, fetcher, new TransactionUnitOfWork(bounded), clock, watched);
     }
 
     @Bean

@@ -1,0 +1,445 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-discovery-paper",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/api/AuditActions.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/api/CreationFactErasure.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotCommandService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotQueries.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/SelectionEditRefused.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/Bot.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/BotConfigValidator.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/SelectionValidator.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/TokenSelection.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/Violation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/BotJson.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/DiscoveryMetrics.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotCreationFacts.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/loadtest/CycleStopwatch.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/BotController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/BotDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/BotWebErrors.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/SelectionBodyLimitFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/BotSchedules.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/CycleMarketReader.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/CycleTimings.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoverySelectionReader.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/DiscoveryStarvationJob.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/SelectionSnapshot.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/CycleSelectionHistory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/SelectionInput.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/SelectionKind.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/SelectionRecordErasure.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/SelectionResult.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/api/SelectionStatus.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/domain/DiscoverySelection.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/infra/CycleSelectionPurgeJob.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/infra/CycleSelectionRecordRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/decision/infra/DecisionRetentionDeclarationConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/api/DefaultFilterQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/api/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/domain/DefaultFilterVersion.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/domain/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/infra/DefaultFilterController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/infra/DiscoveryProperties.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/infra/JdbcDefaultFilterRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/discovery/infra/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/IdempotentOperation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/api/MarketListingQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketListingQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/infra/MarketDataConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/infra/MarketTokenResolvedRefresher.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/infra/simulated/SimulatedMarketSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/anonymization/AnonymizationService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/anonymization/TenantErasure.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/PrivacyConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/config/RuntimeSettingsGuard.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/error/ErrorCode.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/error/ProblemDetailsHandler.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/FilterOrder.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/PayloadTooLargeException.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/application.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/application-worker.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0028-discovery-default-filter.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0029-bot-selection.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0030-cycle-selection.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0031-market-resolved.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/db.changelog-master.yaml"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/BotsArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/PnlViewsArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/SelectionLogTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/domain/BotConfigValidatorTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/domain/SelectionValidatorTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/infra/ActiveSinceIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/infra/DiscoveryMetricsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/loadtest/CycleStopwatchTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/U5ContractsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/AbstractSelectionRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/LastCycleControllerIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/SelectionBodyLimitIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/SelectionControllerIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoveryCycleIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoveryRealRulesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoverySelectionReaderTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoveryStarvationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoveryStarvationMeasurementIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/DiscoveryTenantIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U5SettingsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/WorkerProcessRoleContextIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/decision/domain/DiscoverySelectionTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/decision/infra/CycleSelectionPurgeIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/discovery/DefaultFilterControllerTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/discovery/DefaultFilterQueryIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/discovery/DiscoveryMigrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/infra/ComposeFilesTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/infra/WorkflowsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/marketdata/infra/DiscoveryListingMeasurementIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/marketdata/infra/MarketSelectionQueryIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/marketdata/infra/MarketTokenResolvedRefresherIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/marketdata/infra/simulated/FrequentSignalsScenarioTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/DiscoveryErasureIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardMismatchPoolTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardWorkerCountTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/retention/RetentionEnforcerDeclarationTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/tenancy/RouteRegistryTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/DiscoveryFixtures.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/DiscoveryRows.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/RetentionDeclarations.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/U5Listing.java"
+    },
+    {
+      "path": "apps/api/src/test/resources/discovery/listing-v1.json"
+    },
+    {
+      "path": "apps/web/e2e/u5-bots-decision/smoke.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/u9-dashboard/smoke.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-discovery-paper/discovery-paper.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-paper-real-unico/paper-real-unico.spec.ts"
+    },
+    {
+      "path": "apps/web/src/features/auth/test-support.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotFilterPanel.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotFilterPanel.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotScreens.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotWizard.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/EditSelectionDialog.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/EditSelectionDialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/fixtures.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/LastCycleTokens.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/LastCycleTokens.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/SelectionStep.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/SelectionStep.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/useDefaultFilter.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/validation.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/client.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/guest-api.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "docker-compose.yml"
+    },
+    {
+      "path": "docs/runbooks/discovery.md"
+    },
+    {
+      "path": "infra/docker-compose.real.yml"
+    },
+    {
+      "path": "infra/observability/discovery-alerts.yml"
+    },
+    {
+      "path": "infra/observability/tests/discovery-alerts.test.yml"
+    },
+    {
+      "path": "infra/terraform/main.tf"
+    },
+    {
+      "path": "infra/terraform/tests/services_secrets.tftest.hcl"
+    },
+    {
+      "path": "scripts/load/load-test.mjs"
+    },
+    {
+      "path": "scripts/load/load-test-u5-discovery.test.mjs"
+    },
+    {
+      "path": "scripts/load/u5-discovery.mjs"
+    }
+  ]
+}

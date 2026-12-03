@@ -148,6 +148,9 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     await page.waitForURL((url) => /^\/bots\/new\/[0-9a-f-]{36}$/.test(url.pathname));
     await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Estratégia e tokens');
     await expect(page.getByTestId('wizard-mode')).toContainText(real ? 'REAL' : 'SIMULADO');
+    // 261201-bot-delete-discovery U1 (BR1.1, BR1.3): a PAPER draft starts in the discovery, a REAL one in "Escolher
+    // tokens"; both bots of this spec use the recorded mint as their only token.
+    await page.getByTestId('wizard-kind-TOKENS').check();
     await page.getByTestId('wizard-mint').fill(mint);
     await page.getByTestId('wizard-add-token').click();
     await expect(page.getByTestId('wizard-token-0')).toHaveText(mint);

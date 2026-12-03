@@ -1,0 +1,22 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-01T23:58:35Z
+**Iteration:** 2
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261201-bot-delete-discovery/ideation/intent-capture/intent-statement.md > Initial Scope Signal (último parágrafo de "Decisões que o pedido deixa...") | O texto diz que tudo do REAL entra antes dos convites (Q8 = nada fica de fora, Q9 = A), mas também deixa em aberto "se a descoberta vale para o REAL ou só para o PAPER no começo". A opção Q8-A (descoberta só PAPER na primeira versão) não foi marcada, então o fundador já decidiu que a descoberta automática no REAL entra. Quem lê não sabe se a descoberta no REAL está decidida ou aberta. É a parte de maior risco do pedido: um bot com dinheiro real escolhendo tokens sozinho. | Remover essa decisão da lista de pendentes, ou registrá-la como decisão já tomada (Q8, Q9) e apontar para as próximas etapas a pergunta de risco: como a descoberta no REAL respeita o teto autorizado, a quarentena e a política do TxSigner. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261201-bot-delete-discovery/ideation/intent-capture/intent-statement.md > Success Metrics | As três metas não são mensuráveis: "a maioria", "poucos minutos" e "no mesmo dia" não têm limite numérico nem base de comparação. A regra de ideação exige métricas mensuráveis. QA não consegue dizer "passou" ou "falhou". | Dar a cada meta um limite que o fundador confirme, por exemplo percentual mínimo de bots criados sem mint nem regra e tempo máximo até o primeiro bot. Se ele preferir manter o texto, registrar como suposição explícita. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/ideation/intent-capture/intent-statement.md > Initial Scope Signal e Assumptions & Open Questions | Três decisões ficam adiadas (valores do filtro padrão, descoberta no REAL, o que o P&L mostra de bot excluído), mas `## Assumptions & Open Questions` diz `None.`. Elas são perguntas em aberto e deveriam estar visíveis ali. | Listar as decisões adiadas na seção de perguntas em aberto, cada uma com o tag `[assumption]`, ou confirmar com o fundador que ficam fora desta seção de propósito. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/ideation/intent-capture/intent-statement.md > Success Metrics e Initial Scope Signal | A exclusão não tem meta de sucesso. A opção Q3-D ("excluir nunca muda o P&L já registrado nem quebra a reconciliação") não foi marcada, embora o ledger append-only e o P&L reconciliável sejam obrigatórios (M1, M2). Metade do escopo fica sem critério de aceite. | Confirmar com o fundador se a integridade do P&L após exclusão é um critério de aceite mesmo sem ser meta de negócio. Se for, registrá-la na etapa de requisitos. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/ideation/intent-capture/intent-statement.md > Initial Scope Signal (item "Talvez apagar de verdade um rascunho que nunca operou") | O item está dentro de "O que entra" com a palavra "talvez". Não há resposta do fundador que o confirme ou o descarte, e a regra "nada fica de fora" não decide por ele. Fica ambíguo se o rascunho é apagado de fato, e isso se choca com o desfazer exclusão, que está no escopo. | Pedir ao fundador que decida (entra ou não) ou mover o item para as perguntas em aberto. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261201-bot-delete-discovery/ideation/intent-capture/stakeholder-map.md > Envolvidos e interesses (linha do Administrador) | O administrador aparece só como quem acompanha bots e auditoria. O escopo confirmado dá a ele o ajuste do filtro padrão (Q8, Q9), então esse interesse e essa autoridade faltam no mapa. | Acrescentar ao interesse do administrador o ajuste do filtro padrão, com o tag `[Q8]` e `[Q9]`. | New |
+
+### Summary
+
+A captura está bem fundamentada: as fontes são rastreáveis, o escopo `feature` está separado do limite de produto confirmado e a regra do primeiro lote só PAPER foi respeitada. Dois pontos pedem atenção do fundador antes de aprovar: a contradição sobre a descoberta no REAL, que está dentro do escopo mas aparece como decisão aberta, e as métricas sem limite numérico. Nenhum dos dois impede a próxima etapa, mas ambos devem ser fechados nos requisitos.

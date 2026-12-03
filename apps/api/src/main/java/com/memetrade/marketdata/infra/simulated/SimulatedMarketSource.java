@@ -77,6 +77,7 @@ public class SimulatedMarketSource implements MarketSourceAdapter {
     }
 
     static final int SIGNAL_PHASE_MINUTES = 30;
+    static final long DISCOVERY_MIN_HOLDERS = 1_000L;
     private static final BigDecimal SIGNAL_MIN_LIQUIDITY = new BigDecimal("1000000.00");
     private static final BigDecimal HUNDRED = new BigDecimal("100");
 
@@ -197,6 +198,22 @@ public class SimulatedMarketSource implements MarketSourceAdapter {
         return i >= MIN_TOKENS && (last == 1 || last == 5 || last == 9);
     }
 
+    /** 261201-bot-delete-discovery U1 (performance-design.md PD-3): the first index of the discovery tokens. */
+    static final int DISCOVERY_FIRST = 9;
+
+    /** The index after the last discovery token: the signal tokens in [9, 90) are exactly 25. */
+    static final int DISCOVERY_END = 90;
+
+    /**
+     * 261201-bot-delete-discovery U1 (PD-3, NFR4.1; load scenario {@code u5}, test profile only): the 25 signal tokens
+     * of {@code [9, 90)}, which with {@link Scenario#FREQUENT_SIGNALS} always have 200 holders or more. Their liquidity
+     * (at least 1.000.000), their volume (at least 1.000.000) and their age (at least 66 minutes) already pass the
+     * default filter v1, so the discovery bots of the scenario always have candidates, observed on every fetch.
+     */
+    static boolean isDiscoveryToken(int i) {
+        return isSignalToken(i) && i >= DISCOVERY_FIRST && i < DISCOVERY_END;
+    }
+
     @Override
     public SourceRef source() {
         return source;
@@ -250,6 +267,10 @@ public class SimulatedMarketSource implements MarketSourceAdapter {
                     .multiply(HUNDRED.add(BigDecimal.valueOf(5 * phase)))
                     .divide(HUNDRED, 2, java.math.RoundingMode.HALF_EVEN);
             liquidity = SIGNAL_MIN_LIQUIDITY.add(decimal(base.nextInt(100_000_000), 2));
+            if (isDiscoveryToken(i)) {
+                // 261201-bot-delete-discovery U1 (PD-3): a fixed number of holders, never below the filter v1.
+                holders = BigDecimal.valueOf(DISCOVERY_MIN_HOLDERS + base.nextInt(4_000));
+            }
         }
         if (divergeAsB && i % 10 == 3) {
             price = price.multiply(DIVERGENT_PRICE);

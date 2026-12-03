@@ -14,6 +14,15 @@ public interface CycleTimings {
     /** The whole cycle, from the start of the transaction to the commit. */
     default void cycle(Duration duration, CycleResult result) {}
 
+    /**
+     * 261201-bot-delete-discovery U1 (performance-design.md PD-3, NFR4.1): the whole cycle with the selection kind of
+     * the bot, so the load scenario {@code u5} compares the discovery with the own filters. Without an override, it is
+     * {@link #cycle(Duration, CycleResult)}.
+     */
+    default void cycle(Duration duration, CycleResult result, com.memetrade.decision.api.SelectionKind kind) {
+        cycle(duration, result);
+    }
+
     /** The reads of the inputs, the decision and its record. */
     default void decision(Duration duration) {}
 

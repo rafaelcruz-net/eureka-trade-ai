@@ -1,0 +1,20 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-discovery-paper",
+  "upstream_ids": ["NFR3.7", "NFR4.1", "NFR4.2", "NFR4.10", "NFR4.11", "NFR4.12", "NFR4.13", "NFR5.3", "NFR5.11", "NFR5.12", "NFR5.13", "NFR5.14", "NFR10.1"],
+  "coverage": [
+    { "id": "NFR3.7", "status": "OK", "target": "limite de 16 KB na aplicação (SelectionBodyLimitFilter), sem mudança no balanceador" },
+    { "id": "NFR4.1", "status": "OK", "target": "workflow manual load-test, cenário u5 com bots em descoberta (cicd-pipeline.md)" },
+    { "id": "NFR4.2", "status": "OK", "target": "U5_LIMITS.cycleS do load-test, sem mudança" },
+    { "id": "NFR4.10", "status": "OK", "target": "RDS app de 20 GB: teto de cerca de 1,73 milhão de registros em 30 dias, abaixo de 3 GB; alarme RdsFreeStorageLow" },
+    { "id": "NFR4.11", "status": "OK", "target": "tarefa api_worker sem mudança, medida com 20 pessoas no u5" },
+    { "id": "NFR4.12", "status": "OK", "target": "migrações expand-only no RDS app, sem índice novo em tabela grande existente" },
+    { "id": "NFR4.13", "status": "OK", "target": "portão de implantação: load-test cenário real do mesmo SHA (cicd-pipeline.md)" },
+    { "id": "NFR5.3", "status": "OK", "target": "DiscoveryStarvationJob no agendador do worker; publicação no CloudWatch depende de acrescentar a métrica a app_metric_declarations no Observability Setup" },
+    { "id": "NFR5.11", "status": "OK", "target": "DiscoveryBotStarved em discovery-alerts.yml e alarme CloudWatch no Observability Setup" },
+    { "id": "NFR5.12", "status": "OK", "target": "DiscoveryUnavailable em discovery-alerts.yml e alarme CloudWatch no Observability Setup" },
+    { "id": "NFR5.13", "status": "OK", "target": "DiscoveryFilterMismatch em discovery-alerts.yml e alarme CloudWatch no Observability Setup" },
+    { "id": "NFR5.14", "status": "OK", "target": "stdout da tarefa para o CloudWatch Logs, sem mudança" },
+    { "id": "NFR10.1", "status": "OK", "target": "migrações antes da troca rolling; rollback só por imagem" }
+  ]
+}

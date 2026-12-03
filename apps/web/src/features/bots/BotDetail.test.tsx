@@ -422,6 +422,77 @@ describe('S5 bot screen /bots/{botId}', () => {
   });
 });
 
+/** 261201-bot-delete-discovery U1, Step 23 (US1.2, US1.4; BR1.5, BR4.3): the selection on the bot screen. */
+describe('S5 bot screen with the selection of the bot', () => {
+  it('a bot in the discovery shows the default filter in use and the tokens of the last cycle', async () => {
+    const api = renderBot(
+      fakeApi({
+        getBot: jest.fn(async () =>
+          detail({ state: 'ACTIVE', limits: LIMITS, activatedAt: '2026-10-28T10:00:00Z' }),
+        ),
+        getBotLastCycle: jest.fn(async () => ({
+          filterKind: 'DEFAULT' as const,
+          filterVersion: 1,
+          cycleAt: '2026-10-28T14:55:00Z',
+          outcome: 'SELECTED' as const,
+          tokens: [],
+        })),
+      }),
+    );
+
+    expect(await screen.findByTestId('bot-filter-default-version')).toHaveTextContent(
+      'Filtro padrão (versão 1)',
+    );
+    expect(await screen.findByTestId('bot-last-cycle-empty')).toHaveTextContent(
+      botMessages.discovery.emptyCycle,
+    );
+    expect(api.getDefaultFilter).toHaveBeenCalledTimes(1);
+    // ACTIVE: the edit of the selection is disabled with the reason in text.
+    expect(screen.getByTestId('bot-edit-selection')).toBeDisabled();
+    expect(screen.getByTestId('bot-edit-selection-blocked')).toHaveTextContent(
+      'Pause o bot para editar a seleção.',
+    );
+  });
+
+  it('a paused bot edits its selection and reloads the screen', async () => {
+    const getBot = jest
+      .fn()
+      .mockResolvedValueOnce(
+        detail({ state: 'PAUSED', pauseReasons: ['PERSON'], limits: LIMITS, version: 4 }),
+      )
+      .mockResolvedValue(
+        detail({
+          state: 'PAUSED',
+          pauseReasons: ['PERSON'],
+          limits: LIMITS,
+          version: 5,
+          tokenSelection: { kind: 'TOKENS', tokens: [{ chain: 'solana', mint: MINT }], rules: [] },
+        }),
+      );
+    const api = renderBot(
+      fakeApi({
+        getBot,
+        changeBotSelection: jest.fn(async () => summary({ state: 'PAUSED' })),
+      }),
+    );
+
+    await userEvent.click(await screen.findByTestId('bot-edit-selection'));
+    await userEvent.click(screen.getByTestId('bot-selection-kind-TOKENS'));
+    await userEvent.type(screen.getByTestId('bot-selection-mint'), MINT);
+    await userEvent.click(screen.getByTestId('bot-selection-add-token'));
+    await userEvent.click(screen.getByTestId('bot-selection-save'));
+
+    await waitFor(() => expect(screen.queryByTestId('bot-selection-dialog')).toBeNull());
+    expect(api.changeBotSelection).toHaveBeenCalledWith(
+      BOT_ID,
+      { kind: 'TOKENS', tokens: [{ chain: 'solana', mint: MINT }], rules: [] },
+      4,
+      expect.any(String),
+    );
+    expect(await screen.findByTestId('bot-filter-tokens')).toHaveTextContent('Test…1111');
+  });
+});
+
 /** 261121-paper-real-unico U3, Step 21 (BR4.5, BR4.6, BR8.2, BR9.3; AC3.10.1, AC3.10.3, AC4.2.4). */
 describe('S5 bot screen with the P&L of its mode', () => {
   const REAL_DETAIL = detail({

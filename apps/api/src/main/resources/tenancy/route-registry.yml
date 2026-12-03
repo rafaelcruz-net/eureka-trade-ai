@@ -100,6 +100,11 @@ routes:
   - { method: POST, path: '/api/v1/bots/{botId}/commands/{command}', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotRoutesIT#anotherPersonsBotIsNotFoundOnEveryRoute }
   - { method: POST, path: '/api/v1/bots/{botId}/limits', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotRoutesIT#anotherPersonsBotIsNotFoundOnEveryRoute }
   - { method: GET, path: '/api/v1/bots/{botId}/decisions', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotRoutesIT#anotherPersonsBotIsNotFoundOnEveryRoute }
+  # 261201-bot-delete-discovery U1 (C1, SD-1): the selection of a bot and its last cycle, tenant only from the token; a
+  # bot of another tenant answers 404 like an unknown id. The default filter is not data of a client (GLOBAL).
+  - { method: PUT, path: '/api/v1/bots/{botId}/selection', scope: CLIENT, negativeTest: com.memetrade.bots.web.SelectionControllerIT#aBotOfAnotherTenantIsNotFoundLikeAnUnknownId }
+  - { method: GET, path: '/api/v1/bots/{botId}/selection/last-cycle', scope: CLIENT, negativeTest: com.memetrade.bots.web.LastCycleControllerIT#anotherTenantAndNoSessionNeverSeeTheRecord }
+  - { method: GET, path: /api/v1/discovery/default-filter, scope: GLOBAL }
   # U5 (C7, BR8.2): the live channel of the caller; every event is read with the scope of the channel's own person.
   - { method: GET, path: /api/v1/stream/dashboard, scope: CLIENT, negativeTest: com.memetrade.bots.web.DashboardStreamIT#aChannelNeverReceivesAnEventOfAnotherPerson }
   # 261113-trading-real-bot U1 (R2, BR6.4): the bot wallet of the guest; tenant and person only from the access token,
@@ -148,6 +153,11 @@ jobs:
   # U2 retention purge and outbox cleanup: system jobs over the whole trail, no tenant input (BR3.1 to BR3.4).
   - { name: AuditJobSchedule, scope: GLOBAL }
   - { name: MarketCollectorJob, scope: GLOBAL }
+  # 261201-bot-delete-discovery U1 (PD-1): the resolved model of the scanner; market data shared by everybody.
+  - { name: MarketTokenResolvedRefresher, scope: GLOBAL }
+  # 261201-bot-delete-discovery U1 (OD-2, SD-2): the starvation gauge; publishes only a count by mode, never a bot,
+  # a tenant nor a mint.
+  - { name: DiscoveryStarvationJob, scope: GLOBAL }
   # U4: market history cleanup over global market data, no tenant input (F6, BR1.8).
   - { name: MarketHistoryCleanup, scope: GLOBAL }
   # U4: drops idle keys of the per-person scanner limiter; no customer data.

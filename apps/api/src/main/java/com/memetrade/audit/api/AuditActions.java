@@ -110,6 +110,8 @@ public final class AuditActions {
 
     /** U5 (BR5.1): a new limits version; details carry the version numbers, never amounts of other people. */
     public static final String BOT_LIMITS_CHANGED = "BOT_LIMITS_CHANGED";
+    /** 261201-bot-delete-discovery U1 (SD-4): the selection of a bot changed (kind, rules or mints). */
+    public static final String BOT_SELECTION_CHANGED = "BOT_SELECTION_CHANGED";
 
     /** U5 (BR2.7, BR2.8): the bot is STOPPED (by its owner, or by the closing check with actor system). */
     public static final String BOT_STOPPED = "BOT_STOPPED";

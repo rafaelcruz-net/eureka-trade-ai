@@ -63,7 +63,7 @@ export function detail(overrides: Partial<BotDetail> = {}): BotDetail {
     templateId: 'MOMENTUM_VOLUME',
     templateVersion: 'v1',
     parameters: { takeProfitPct: '10', stopLossPct: '5' },
-    tokenSelection: { tokens: [], rules: [] },
+    tokenSelection: { kind: 'DISCOVERY', tokens: [], rules: [] },
     updatedAt: '2026-10-28T12:00:00Z',
     ...overrides,
   };

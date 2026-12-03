@@ -74,6 +74,11 @@ export interface RequestOptions {
    * become an error at the first attempt (the screen offers its own "Tentar de novo"). Default `true`.
    */
   retry?: boolean;
+  /**
+   * 261201-bot-delete-discovery U1 (BR4.3, NFR5.10): the version of the resource the screen saw, sent as `If-Match`; a
+   * newer version on the server answers 409 BOT_CONFLICT and nothing is written.
+   */
+  ifMatch?: string;
 }
 
 /**
@@ -149,6 +154,9 @@ export function createApiClient(settings: ClientSettings) {
       headers['Idempotency-Key'] = options.idempotencyKey;
     } else if (options.idempotent) {
       headers['Idempotency-Key'] = newId();
+    }
+    if (options.ifMatch !== undefined) {
+      headers['If-Match'] = options.ifMatch;
     }
     const token = tokenStore.get();
     if (options.authenticated && token) {

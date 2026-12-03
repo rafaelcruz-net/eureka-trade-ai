@@ -38,5 +38,13 @@
     "scope": "infra",
     "status": "in-flight",
     "request": "1928149f"
+  },
+  {
+    "uuid": "01a233ed-7227-7ecc-80c6-cfc565a8195d",
+    "slug": "bot-delete-discovery",
+    "dirName": "261201-bot-delete-discovery",
+    "scope": "feature",
+    "status": "in-flight",
+    "request": "d6398db9"
   }
 ]

@@ -527,6 +527,45 @@ export function guestApi(
         ),
       );
     },
+    /** 261201-bot-delete-discovery U1 (C1, BR1.5, BR5.1): the default filter in force, its version and five rules. */
+    getDefaultFilter(options: { signal?: AbortSignal } = {}) {
+      return withRenewal(() =>
+        client.request<DefaultFilter>('/api/v1/discovery/default-filter', {
+          authenticated: true,
+          signal: options.signal,
+        }),
+      );
+    },
+    /** 261201-bot-delete-discovery U1 (C1, US1.2): the filter and the tokens of the last cycle of a bot. */
+    getBotLastCycle(botId: string, options: { signal?: AbortSignal } = {}) {
+      return withRenewal(() =>
+        client.request<LastCycleSelection>(
+          `/api/v1/bots/${encodeURIComponent(botId)}/selection/last-cycle`,
+          { authenticated: true, signal: options.signal },
+        ),
+      );
+    },
+    /**
+     * 261201-bot-delete-discovery U1 (C1, BR4.1 to BR4.3): the selection of a bot outside the draft, conditional on
+     * the version the screen saw. The dialog passes the key of ONE confirmation and reuses it on "Tentar de novo", so a
+     * repeated attempt never writes twice.
+     */
+    changeBotSelection(
+      botId: string,
+      selection: BotTokenSelection,
+      version: number | undefined,
+      idempotencyKey?: string,
+    ) {
+      const ifMatch = version === undefined ? {} : { ifMatch: String(version) };
+      return withRenewal(() =>
+        client.request<BotSummary>(
+          `/api/v1/bots/${encodeURIComponent(botId)}/selection`,
+          idempotencyKey
+            ? { method: 'PUT', body: selection, idempotencyKey, authenticated: true, ...ifMatch }
+            : { method: 'PUT', body: selection, idempotent: true, authenticated: true, ...ifMatch },
+        ),
+      );
+    },
     /** U5 (BR5.1): a new version of the limits. */
     changeBotLimits(botId: string, body: BotLimits) {
       return withRenewal(() =>
@@ -819,6 +858,13 @@ export type BotDetail = components['schemas']['BotDetail'];
 export type BotPage = components['schemas']['BotPage'];
 export type BotLimits = components['schemas']['BotLimits'];
 export type BotTokenSelection = components['schemas']['TokenSelection'];
+// 261201-bot-delete-discovery U1 (C1): the default filter of the discovery and the last cycle of a bot.
+export type SelectionKind = NonNullable<BotTokenSelection['kind']>;
+export type DefaultFilter = components['schemas']['DefaultFilter'];
+export type DefaultFilterRule = components['schemas']['DefaultFilterRule'];
+export type LastCycleSelection = components['schemas']['LastCycleSelection'];
+export type LastCycleToken = components['schemas']['LastCycleToken'];
+export type LastCycleField = components['schemas']['LastCycleField'];
 export type CreateBotRequest = components['schemas']['CreateBotRequest'];
 export type DraftStepRequest = components['schemas']['DraftStepRequest'];
 export type Decision = components['schemas']['Decision'];

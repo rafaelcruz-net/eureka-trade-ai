@@ -1,10 +1,12 @@
 package com.memetrade.bots.web;
 
+import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import com.memetrade.bots.application.BotNotFoundException;
 import com.memetrade.bots.application.BotTechnicalFailure;
 import com.memetrade.bots.application.BotValidationException;
 import com.memetrade.bots.application.EligibilitySourceUnavailable;
 import com.memetrade.bots.application.RealNotEligibleException;
+import com.memetrade.bots.application.SelectionEditRefused;
 import com.memetrade.bots.domain.BotRuleViolation;
 import com.memetrade.bots.domain.Violation;
 import com.memetrade.bots.infra.JdbcBotRepository;
@@ -15,12 +17,14 @@ import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.FieldViolation;
 import com.memetrade.shared.error.ProblemDetailsHandler;
 import com.memetrade.shared.error.ProblemResponse;
+import com.memetrade.shared.web.PayloadTooLargeException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -49,16 +53,21 @@ public class BotWebErrors {
     @ExceptionHandler(BotValidationException.class)
     public ResponseEntity<ProblemResponse> invalid(BotValidationException failure, HttpServletRequest request) {
         List<Violation> violations = failure.violations();
-        ErrorCode code = violations.stream().anyMatch(v -> v.code() == Violation.Code.LIMIT_INCOHERENT)
-                ? ErrorCode.LIMIT_INCOHERENT
-                : violations.stream().anyMatch(v -> v.code() == Violation.Code.VIRTUAL_BALANCE_ABOVE_CAP)
-                        ? ErrorCode.VIRTUAL_BALANCE_ABOVE_CAP
-                        : ErrorCode.BOT_VALIDATION_FAILED;
+        ErrorCode code = com.memetrade.bots.domain.SelectionValidator.errorCode(violations)
+                .orElseGet(() -> legacyCode(violations));
         List<FieldViolation> fields = violations.stream()
                 .map(v -> new FieldViolation(v.field(), v.message()))
                 .toList();
         return problems.handleApi(
                 new ApiException(code, "One or more fields are invalid.", fields, null, Map.of()), request);
+    }
+
+    private static ErrorCode legacyCode(List<Violation> violations) {
+        return violations.stream().anyMatch(v -> v.code() == Violation.Code.LIMIT_INCOHERENT)
+                ? ErrorCode.LIMIT_INCOHERENT
+                : violations.stream().anyMatch(v -> v.code() == Violation.Code.VIRTUAL_BALANCE_ABOVE_CAP)
+                        ? ErrorCode.VIRTUAL_BALANCE_ABOVE_CAP
+                        : ErrorCode.BOT_VALIDATION_FAILED;
     }
 
     @ExceptionHandler(BotRuleViolation.class)
@@ -74,6 +83,43 @@ public class BotWebErrors {
                 new ApiException(
                         code, code.title() + ".", List.of(), failure.value().orElse(null), Map.of()),
                 request);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (BR4.3, NFR5.10): {@code 409 BOT_STATE_FORBIDS_EDIT} ("Pause o bot para editar a
+     * seleção.") or {@code 409 BOT_CONFLICT}; nothing was written.
+     */
+    @ExceptionHandler(SelectionEditRefused.class)
+    public ResponseEntity<ProblemResponse> selectionRefused(SelectionEditRefused failure, HttpServletRequest request) {
+        ErrorCode code =
+                switch (failure.reason()) {
+                    case STATE -> ErrorCode.BOT_STATE_FORBIDS_EDIT;
+                    case CONFLICT -> ErrorCode.BOT_CONFLICT;
+                };
+        return problems.handleApi(new ApiException(code, failure.getMessage()), request);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (SD-1, SD-3, NFR3.1, NFR3.7): on {@code PUT /bots/{botId}/selection} a field the
+     * selection does not declare (a {@code tenantId}, for one) is {@code 422 BOT_SELECTION_INVALID} with its name; a
+     * body past the limit is {@code 413}; every other unreadable body keeps the common answer.
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ProblemResponse> unreadable(
+            HttpMessageNotReadableException failure, HttpServletRequest request) {
+        if (PayloadTooLargeException.in(failure) == null
+                && failure.getCause() instanceof UnrecognizedPropertyException unknown
+                && request.getRequestURI().endsWith("/selection")) {
+            return problems.handleApi(
+                    new ApiException(
+                            ErrorCode.BOT_SELECTION_INVALID,
+                            "One or more fields are invalid.",
+                            List.of(new FieldViolation(unknown.getPropertyName(), "Campo não aceito.")),
+                            null,
+                            Map.of()),
+                    request);
+        }
+        return problems.handleUnreadable(failure);
     }
 
     @ExceptionHandler(BotTechnicalFailure.class)

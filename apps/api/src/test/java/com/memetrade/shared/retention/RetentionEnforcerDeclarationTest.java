@@ -46,7 +46,9 @@ class RetentionEnforcerDeclarationTest {
                         "real-ops-purge/releases",
                         "real-ops-purge/reconciliations",
                         "real-ops-purge/divergences",
-                        "real-ops-purge/txsigner-commands");
+                        "real-ops-purge/txsigner-commands",
+                        // 261201-bot-delete-discovery U1, Step 18 (BR2.5): the selection records of the cycles.
+                        "cycleSelectionPurge");
         assertDeclared(declared, "real-risk-purge", RetentionTerm.months(13), RetentionAnchor.CREATED);
         assertDeclared(declared, "real-execution-purge/orders", RetentionTerm.months(60), RetentionAnchor.CREATED);
         assertDeclared(declared, "real-execution-purge/decisions", RetentionTerm.months(13), RetentionAnchor.CONCLUDED);
@@ -56,6 +58,7 @@ class RetentionEnforcerDeclarationTest {
         assertDeclared(declared, "real-ops-purge/divergences", RetentionTerm.months(60), RetentionAnchor.CONCLUDED);
         assertDeclared(
                 declared, "real-ops-purge/txsigner-commands", RetentionTerm.months(13), RetentionAnchor.CONCLUDED);
+        assertDeclared(declared, "cycleSelectionPurge", RetentionTerm.days(30), RetentionAnchor.CREATED);
         assertDeclared(declared, "dataSubjectRequestPurge", RetentionTerm.months(12), RetentionAnchor.CONCLUDED);
         assertDeclared(declared, "auditRetention", RetentionTerm.months(12), RetentionAnchor.CREATED);
         assertDeclared(declared, "auditOutboxCleanup", RetentionTerm.days(7), RetentionAnchor.DELIVERED);

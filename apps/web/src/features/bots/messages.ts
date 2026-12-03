@@ -101,6 +101,85 @@ export const botMessages = {
     startSystem: 'Pausado pelo sistema: o início está indisponível agora.',
     fromScanner: 'Token vindo do scanner adicionado à seleção.',
   },
+  /**
+   * 261201-bot-delete-discovery U1 (BR1.1, BR1.5, BR2.8, BR4.3, BR5.1 to BR5.3): the automatic discovery. The five
+   * fields always in the order Liquidez, Volume 24 h, Holders, Idade, Risco; no sentence promises a result (BR5.2).
+   */
+  discovery: {
+    kindLegend: 'Como o bot escolhe os tokens',
+    kinds: {
+      DISCOVERY: 'Descoberta automática',
+      CUSTOM_RULES: 'Usar meus filtros',
+      TOKENS: 'Escolher tokens',
+    } as Record<string, string>,
+    kindHelp: {
+      DISCOVERY:
+        'A cada ciclo, o bot escolhe até 10 tokens que passam em todas as regras do filtro padrão.',
+      CUSTOM_RULES: 'A cada ciclo, o bot escolhe até 10 tokens que passam nas suas regras.',
+      TOKENS: 'O bot avalia só os tokens que você escolher.',
+    } as Record<string, string>,
+    fieldOrder: [
+      'LIQUIDITY',
+      'VOLUME_24H',
+      'HOLDERS',
+      'AGE_MINUTES',
+      'RISK_SCORE',
+    ] as readonly string[],
+    fields: {
+      LIQUIDITY: 'Liquidez',
+      VOLUME_24H: 'Volume 24 h',
+      HOLDERS: 'Holders',
+      AGE_MINUTES: 'Idade',
+      RISK_SCORE: 'Risco',
+    } as Record<string, string>,
+    units: {
+      LIQUIDITY: 'US$',
+      VOLUME_24H: 'US$',
+      HOLDERS: 'holders',
+      AGE_MINUTES: 'minutos',
+      RISK_SCORE: 'de 0 a 100',
+    } as Record<string, string>,
+    rule: (field: string, operator: string, value: string, unit: string) =>
+      `${field} ${operator === 'LTE' ? 'menor ou igual a' : 'maior ou igual a'} ${value} ${unit}`,
+    defaultFilter: (version: number) => `Filtro padrão (versão ${version})`,
+    ownFilters: 'Meus filtros',
+    chosenTokens: 'Tokens escolhidos',
+    filterLoading: 'Carregando o filtro padrão…',
+    filterError: 'Não foi possível carregar o filtro padrão.',
+    filterBlocks: 'Carregue o filtro padrão para continuar.',
+    realUnavailable: 'A descoberta automática ainda não está disponível no modo real.',
+    addRule: 'Adicionar regra',
+    rulesHelp: 'De 1 a 5 regras, uma por campo.',
+    rulesNeeded: 'Adicione pelo menos uma regra para continuar.',
+    tokensNeeded: 'Adicione pelo menos um token para continuar.',
+    repeatedField: 'Use no máximo uma regra por campo.',
+    lastCycleTitle: 'Tokens do último ciclo',
+    lastCycleLoading: 'Carregando os tokens do último ciclo…',
+    lastCycleError: 'Não foi possível carregar os tokens do último ciclo.',
+    searching: 'Ainda procurando tokens.',
+    emptyCycle: 'Nenhum token passou no filtro no último ciclo.',
+    cycleAt: (when: string) => `Último ciclo: ${when}`,
+    onlyExits: {
+      FILTER_UNAVAILABLE: 'O filtro padrão não pôde ser lido neste ciclo; o bot só avaliou saídas.',
+      LISTING_UNAVAILABLE:
+        'Os dados do scanner não puderam ser lidos neste ciclo; o bot só avaliou saídas.',
+      SELECTION_CHANGED: 'A seleção mudou durante o ciclo; o bot só avaliou saídas.',
+    } as Record<string, string>,
+    token: 'Token',
+    source: 'Fonte',
+    observedAt: 'Horário do dado',
+    unknown: 'unknown',
+    tableLabel: 'Tokens escolhidos no último ciclo',
+    edit: 'Editar seleção',
+    editBlocked: 'Pause o bot para editar a seleção.',
+    editTitle: 'Editar a seleção de tokens',
+    editIntro: 'A mudança vale a partir do próximo ciclo. O estado e os limites do bot não mudam.',
+    editSave: 'Salvar seleção',
+    editCancel: 'Cancelar',
+    editConflict:
+      'O bot mudou enquanto a seleção era gravada. Feche e abra de novo para ver a versão atual.',
+    editError: 'Não foi possível salvar a seleção. Tente de novo.',
+  },
   limitFields: {
     maxOrderSize: {
       label: 'Tamanho máximo por ordem',

@@ -36,10 +36,14 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
     'não pode ser trocado depois da criação',
   );
 
-  // Step 1: the default parameters and one scanner rule (liquidity >= 10.000 USDC).
+  // Step 1: the default parameters and one scanner rule (liquidity >= 10.000 USDC). 261201-bot-delete-discovery U1
+  // (BR1.1): a new bot starts in "Descoberta automática"; this smoke keeps its own filter.
   await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Estratégia e tokens');
+  await expect(page.getByTestId('wizard-kind-DISCOVERY')).toBeChecked();
+  await page.getByTestId('wizard-kind-CUSTOM_RULES').check();
   await expect(page.getByTestId('wizard-next-1')).toBeDisabled();
   await page.getByTestId('wizard-add-rule').click();
+  await page.getByTestId('wizard-rule-0-value').fill('10000');
   await page.getByTestId('wizard-next-1').click();
 
   // Step 2: the default balance and the proportional limits.

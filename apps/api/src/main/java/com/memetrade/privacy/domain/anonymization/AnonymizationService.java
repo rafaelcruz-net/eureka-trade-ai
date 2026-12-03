@@ -87,6 +87,7 @@ public class AnonymizationService {
     private final AnonymizationTimeouts timeouts;
     private final Clock clock;
     private final RealAnonymization realWallets;
+    private final java.util.List<TenantErasure> erasures;
 
     public AnonymizationService(
             DataRequestStore requests,
@@ -129,6 +130,39 @@ public class AnonymizationService {
             AnonymizationTimeouts timeouts,
             Clock clock,
             RealAnonymization realWallets) {
+        this(
+                requests,
+                idempotency,
+                accounts,
+                bots,
+                feedback,
+                events,
+                requestEvents,
+                outcomes,
+                timeouts,
+                clock,
+                realWallets,
+                java.util.List.of());
+    }
+
+    /**
+     * 261201-bot-delete-discovery U1 (NFR3.9, SD-6): with the erasure ports of the modules that own rows tied to the
+     * tenant (cycle selection records, creation facts), called in the same transaction after the bots are stopped.
+     */
+    public AnonymizationService(
+            DataRequestStore requests,
+            IdempotencyGuard idempotency,
+            AccountAnonymizationPort accounts,
+            BotOwnerDataPort bots,
+            FeedbackOwnerDataPort feedback,
+            AnonymizationEvents events,
+            DataRequestEvents requestEvents,
+            AnonymizationOutcomes outcomes,
+            AnonymizationTimeouts timeouts,
+            Clock clock,
+            RealAnonymization realWallets,
+            java.util.List<TenantErasure> erasures) {
+        this.erasures = java.util.List.copyOf(Objects.requireNonNull(erasures, "erasures"));
         this.realWallets = Objects.requireNonNull(realWallets, "realWallets");
         this.requests = Objects.requireNonNull(requests, "requests");
         this.idempotency = Objects.requireNonNull(idempotency, "idempotency");
@@ -260,6 +294,8 @@ public class AnonymizationService {
                             + " for every order and withdrawal to end before the anonymization.");
         }
         int stopped = bots.anonymizeOwnerBots(tenantId, userId);
+        // 261201-bot-delete-discovery U1 (NFR3.9): the owners of the discovery rows erase those of the tenant.
+        erasures.forEach(erasure -> erasure.eraseTenant(tenantId));
         int erased = feedback.deleteByUser(tenantId, userId);
         AccountAnonymization anonymized = accounts.anonymizeAccount(tenantId, userId, now);
         if (anonymized.alreadyAnonymized()) {

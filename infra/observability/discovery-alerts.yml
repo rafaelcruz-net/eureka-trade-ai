@@ -1,0 +1,42 @@
+# Alert rules of the automatic discovery (261201-bot-delete-discovery U1, observability-design.md OD-3, NFR5.11 to
+# NFR5.13), in the Prometheus format, for the meters DiscoveryMetrics exposes on /actuator/prometheus of the worker.
+# Checked by `promtool check rules infra/observability/discovery-alerts.yml` and tested by
+# `promtool test rules infra/observability/tests/discovery-alerts.test.yml` (by hand; adding them to the ci.yml is a
+# pending item of the project owner). Severities: high (e-mail and SMS), medium (e-mail).
+# The selection changed under a cycle (discovery_selection_changed_total) is out of every alert on purpose.
+groups:
+  - name: discovery
+    rules:
+      - alert: DiscoveryBotStarved
+        expr: max(discovery_bots_without_selection_24h) > 0
+        for: 30m
+        labels: { severity: medium }
+        annotations:
+          summary: An ACTIVE discovery bot selected no token in 24 hours (NFR5.11); check the default filter and the scanner.
+      - alert: DiscoveryUnavailable
+        expr: sum(increase(discovery_cycle_unavailable_total[15m])) > 0
+        for: 15m
+        labels: { severity: high }
+        annotations:
+          summary: The discovery cycles could not read the filter or the scanner selection for 15 minutes (NFR5.12); the bots only evaluate exits.
+      # The resolved row may lag the observations by up to about 60 s (PD-1): an isolated refusal near the freshness
+      # limit is expected, 20% of at least 50 candidates in one hour is a defect. A BUY for an EXIT_ONLY mint alerts on
+      # the first one.
+      - alert: DiscoveryFilterMismatch
+        expr: >-
+          (
+            sum(increase(discovery_filter_mismatch_total[1h])) / sum(increase(discovery_candidates_total[1h])) > 0.2
+            and sum(increase(discovery_candidates_total[1h])) >= 50
+          )
+          or sum(increase(discovery_exit_only_buy_discarded_total[15m])) > 0
+        labels: { severity: high }
+        annotations:
+          summary: The decision refused many candidates of the database, or discarded a BUY for an exit-only mint (NFR5.13).
+      # The gauge starts at 0 before the first run (1 minute after the start): the 5 minutes of `for` keep a start of
+      # the worker out of the alert.
+      - alert: DiscoveryStarvationQueryFailing
+        expr: time() - discovery_starvation_last_success_timestamp_seconds > 1800
+        for: 5m
+        labels: { severity: medium }
+        annotations:
+          summary: The starvation query of the discovery has not succeeded for 30 minutes; the starvation gauge is stale.

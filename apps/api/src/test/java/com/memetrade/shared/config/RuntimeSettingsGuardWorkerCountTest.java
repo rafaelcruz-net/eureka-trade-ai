@@ -123,22 +123,23 @@ class RuntimeSettingsGuardWorkerCountTest {
         String pool = resolve(String.valueOf(worker.getProperty("spring.datasource.hikari.maximum-pool-size")));
         String scheduler = resolve(String.valueOf(worker.getProperty("spring.task.scheduling.pool.size")));
 
-        assertThat(pool).isEqualTo("36");
-        assertThat(scheduler).isEqualTo("28");
+        assertThat(pool).isEqualTo("38");
+        assertThat(scheduler).isEqualTo("30");
         assertThatCode(() -> new RuntimeSettingsGuard(environment(pool, scheduler)))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void theOldWorkerDefaultsAreRefusedWithTheVariableNamed() {
-        // 261113-trading-real-bot U7: the defaults of the U5 (33 and 25) are now refused too.
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("33", "28")))
+        // 261201-bot-delete-discovery U1: the defaults of the U7 of 261113-trading-real-bot (36 and 28) are now
+        // refused.
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("36", "30")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE")
-                .hasMessageContaining("between 36 and 48");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("36", "25")))
+                .hasMessageContaining("between 38 and 48");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("38", "28")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 28 and 32");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("36", "twenty-five")))
+                .hasMessageContaining("between 30 and 32");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("38", "twenty-five")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE");
     }
 

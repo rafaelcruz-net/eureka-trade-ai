@@ -489,8 +489,8 @@ class ComposeFilesTest {
                             "POSTGRES_PASSWORD")
                     .containsKeys("DB_HOST", "DB_PORT", "DB_NAME", "DB_USER", "DB_PASSWORD", "MARKET_SOURCES");
             assertThat(String.valueOf(environment.get("MEMETRADE_PROCESS"))).isEqualTo("worker");
-            assertThat(String.valueOf(environment.get("DB_POOL_MAX_SIZE"))).isEqualTo("36");
-            assertThat(String.valueOf(environment.get("SCHEDULER_POOL_SIZE"))).isEqualTo("28");
+            assertThat(String.valueOf(environment.get("DB_POOL_MAX_SIZE"))).isEqualTo("38");
+            assertThat(String.valueOf(environment.get("SCHEDULER_POOL_SIZE"))).isEqualTo("30");
             assertThat(String.valueOf(environment.get("SPRING_PROFILES_ACTIVE")))
                     .endsWith("worker");
             assertThat(dependsOn(services, "worker"))
@@ -540,8 +540,9 @@ class ComposeFilesTest {
         // feedback retention, 1 connection each.
         int applyLock = 1;
         int feedbackRetention = 1;
-        // 261113-trading-real-bot U5 (U5-NFR3.7): 4 cycles + 4 reserve + one per job; U7: 28 jobs.
-        int worker = 36;
+        // 261113-trading-real-bot U5 (U5-NFR3.7): 4 cycles + 4 reserve + one per job; U7: 28 jobs;
+        // 261201-bot-delete-discovery U1: 30 jobs.
+        int worker = 38;
         int startUp = 2;
         int superuserReserved = 3;
         int total = api
@@ -554,20 +555,20 @@ class ComposeFilesTest {
                 + startUp
                 + superuserReserved;
 
-        assertThat(total).isEqualTo(67).isLessThanOrEqualTo(100);
+        assertThat(total).isEqualTo(69).isLessThanOrEqualTo(100);
         // The REAL overlay sets its own pool of the worker (read from the file, never assumed) and adds the TxSigner.
         Map<String, Object> realWorker = (Map<String, Object>)
                 ((Map<String, Object>) yaml("infra/docker-compose.real.yml").get("services")).get("worker");
         int realWorkerPool = Integer.parseInt(
                 String.valueOf(((Map<String, Object>) realWorker.get("environment")).get("DB_POOL_MAX_SIZE")));
         int withTheRealOverlay = total - worker + realWorkerPool + 10;
-        assertThat(withTheRealOverlay).as("with the REAL overlay").isEqualTo(78).isLessThanOrEqualTo(100);
+        assertThat(withTheRealOverlay).as("with the REAL overlay").isEqualTo(80).isLessThanOrEqualTo(100);
         assertThat(read("docker-compose.yml"))
                 .contains("api 20 + pnl-mismatch-audit 2 + trail retention (U2) 1 + U6 retention 1")
-                .contains("+ U8 apply lock 1 + U8 feedback retention 1 + worker 36")
+                .contains("+ U8 apply lock 1 + U8 feedback retention 1 + worker 38")
                 .contains("+ db-bootstrap and db-migrate at start-up 2 + 3 reserved")
-                .contains("for the superuser = 67")
-                .contains("the REAL overlay (worker 37) adds the TxSigner (up to 10), 78 of 100");
+                .contains("for the superuser = 69")
+                .contains("the REAL overlay (worker 39) adds the TxSigner (up to 10), 80 of 100");
     }
 
     // ----- u1-legal-documents (infrastructure-specification.md "Rede" and "Configuração nova da api", NFR6.3) -----

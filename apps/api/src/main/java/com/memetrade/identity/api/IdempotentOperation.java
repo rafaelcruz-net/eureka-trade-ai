@@ -41,6 +41,8 @@ public enum IdempotentOperation {
     BOT_STOP("bots.stop", Retention.DEFAULT),
     /** U5 (BR5.1): a new version of the limits. */
     BOT_LIMITS("bots.limits", Retention.DEFAULT),
+    /** 261201-bot-delete-discovery U1 (BR4.3, SD-4): {@code PUT /api/v1/bots/{botId}/selection}. */
+    BOT_SELECTION_CHANGE("bots.selection-change", Retention.DEFAULT),
     /** U8 (BR1.1): administrator challenge, kept only until it expires, like the guest one. */
     ADMIN_AUTH_CHALLENGE("admin.auth.challenge", Retention.UNTIL_RESULT_EXPIRES),
     /** U8 (BR1.2): administrator verification, never stored; the single-use nonce guarantees one session. */

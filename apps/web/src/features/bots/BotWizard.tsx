@@ -29,11 +29,18 @@ import {
   validateParameters,
   validateSelection,
   type FieldErrors,
-  type SelectionDraft,
 } from '@/features/bots/validation';
+import {
+  blockedReason,
+  kindOf,
+  NEW_SELECTION,
+  SelectionStep,
+  selectionReady,
+  type KindedSelection,
+} from '@/features/bots/SelectionStep';
+import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
 
 const text = botMessages.wizard;
-const FIELDS = ['LIQUIDITY', 'VOLUME_24H', 'HOLDERS', 'AGE_MINUTES', 'RISK_SCORE'];
 const GLOSSARY: Record<string, string> = {
   takeProfitPct: botMessages.glossary.takeProfit,
   stopLossPct: botMessages.glossary.stopLoss,
@@ -61,7 +68,7 @@ export function BotWizard() {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [step, setStep] = useState(1);
   const [parameters, setParameters] = useState<Record<string, string>>({});
-  const [selection, setSelection] = useState<SelectionDraft>({ tokens: [], rules: [] });
+  const [selection, setSelection] = useState<KindedSelection>(NEW_SELECTION);
   const [balance, setBalance] = useState('1000.000000');
   const [limits, setLimits] = useState<LimitsForm>(toForm(defaultLimits('1000.000000')));
   const [touched, setTouched] = useState<Set<string>>(new Set());
@@ -99,10 +106,15 @@ export function BotWizard() {
       setParameters({ ...bot.parameters });
       const scanned = scannerToken(new URLSearchParams(scanQuery));
       const tokens = bot.tokenSelection.tokens ?? [];
+      // 261201-bot-delete-discovery U1 (BR1.1, BR1.3, BR4.4): a new draft starts in DISCOVERY; a token from the
+      // scanner, or a REAL bot (no discovery until the U3), starts with chosen tokens.
+      const stored = kindOf(bot.tokenSelection);
+      const kind = scanned || (bot.market === 'REAL' && stored === 'DISCOVERY') ? 'TOKENS' : stored;
       setSelection({
+        kind,
         tokens:
           scanned && !tokens.some((t) => t.mint === scanned.mint) ? [...tokens, scanned] : tokens,
-        rules: bot.tokenSelection.rules ?? [],
+        rules: kind === 'TOKENS' && stored !== 'TOKENS' ? [] : (bot.tokenSelection.rules ?? []),
       });
       if (scanned) {
         setNotice(text.fromScanner);
@@ -136,6 +148,9 @@ export function BotWizard() {
   }, [status, fetchDraft]);
 
   const realBot = load.kind === 'ready' && load.bot.market === 'REAL';
+  const filter = useDefaultFilter(
+    load.kind === 'ready' && step === 1 && selection.kind === 'DISCOVERY',
+  );
   useEffect(() => {
     if (realBot && step === 2) {
       void fetchAccountLimits();
@@ -232,7 +247,8 @@ export function BotWizard() {
   }
 
   const { template } = load;
-  const selectionEmpty = selection.tokens.length === 0 && selection.rules.length === 0;
+  const ready = selectionReady(selection, filter.load);
+  const reason = blockedReason(selection, filter.load);
   const steps = realBot
     ? text.steps.map((name, index) => (index === 1 ? realLimitsMessages.title : name))
     : text.steps;
@@ -278,15 +294,26 @@ export function BotWizard() {
               />
             ))}
           </fieldset>
-          <SelectionEditor selection={selection} errors={errors} onChange={setSelection} />
-          {selectionEmpty && (
+          <fieldset>
+            <legend>{text.selection}</legend>
+            <SelectionStep
+              selection={selection}
+              errors={errors}
+              filter={filter.load}
+              onRetryFilter={filter.retry}
+              onChange={setSelection}
+              idPrefix="wizard"
+              discoveryAvailable={!realBot}
+            />
+          </fieldset>
+          {reason && (
             <p className="muted" data-testid="wizard-next-reason">
-              {text.nextUnavailable}
+              {reason}
             </p>
           )}
           <button
             type="button"
-            disabled={busy || selectionEmpty}
+            disabled={busy || !ready}
             data-testid="wizard-next-1"
             onClick={() =>
               void save(
@@ -526,149 +553,4 @@ function ParameterField({
       )}
     </div>
   );
-}
-
-/** The explicit tokens (up to 10) and the scanner rules (up to 5) of the selection (BR1.3). */
-function SelectionEditor({
-  selection,
-  errors,
-  onChange,
-}: {
-  selection: SelectionDraft;
-  errors: FieldErrors;
-  onChange: (selection: SelectionDraft) => void;
-}) {
-  const [mint, setMint] = useState('');
-  return (
-    <fieldset data-testid="wizard-selection">
-      <legend>{text.selection}</legend>
-      <p className="muted">{text.selectionHelp}</p>
-      {errors.tokenSelection && (
-        <p className="field-error" data-testid="wizard-selection-error">
-          {errors.tokenSelection}
-        </p>
-      )}
-      <ul>
-        {selection.tokens.map((token, index) => (
-          <li key={token.mint}>
-            <span data-testid={`wizard-token-${index}`}>{token.mint}</span>{' '}
-            <button
-              type="button"
-              className="secondary"
-              data-testid={`wizard-token-remove-${index}`}
-              onClick={() =>
-                onChange({ ...selection, tokens: selection.tokens.filter((_, i) => i !== index) })
-              }
-            >
-              {text.removeToken}
-            </button>
-            {errors[`tokenSelection.tokens[${index}].mint`] && (
-              <span className="field-error"> {errors[`tokenSelection.tokens[${index}].mint`]}</span>
-            )}
-          </li>
-        ))}
-      </ul>
-      <label htmlFor="wizard-mint">{text.tokenMint}</label>
-      <input
-        id="wizard-mint"
-        value={mint}
-        data-testid="wizard-mint"
-        onChange={(event) => setMint(event.target.value)}
-      />
-      <button
-        type="button"
-        className="secondary"
-        data-testid="wizard-add-token"
-        disabled={mint.trim().length === 0 || selection.tokens.length >= 10}
-        onClick={() => {
-          onChange({
-            ...selection,
-            tokens: [...selection.tokens, { chain: 'solana', mint: mint.trim() }],
-          });
-          setMint('');
-        }}
-      >
-        {text.addToken}
-      </button>
-      {selection.rules.map((rule, index) => (
-        <div key={index} className="field" data-testid={`wizard-rule-${index}`}>
-          <label htmlFor={`wizard-rule-field-${index}`}>{text.ruleField}</label>
-          <select
-            id={`wizard-rule-field-${index}`}
-            value={rule.field}
-            data-testid={`wizard-rule-field-${index}`}
-            onChange={(event) =>
-              onChange(updateRule(selection, index, { field: event.target.value }))
-            }
-          >
-            {FIELDS.map((field) => (
-              <option key={field} value={field}>
-                {text.ruleFields[field]}
-              </option>
-            ))}
-          </select>
-          <label htmlFor={`wizard-rule-operator-${index}`}>{text.ruleOperator}</label>
-          <select
-            id={`wizard-rule-operator-${index}`}
-            value={rule.operator}
-            data-testid={`wizard-rule-operator-${index}`}
-            onChange={(event) =>
-              onChange(updateRule(selection, index, { operator: event.target.value }))
-            }
-          >
-            <option value="GTE">{text.operators.GTE}</option>
-            <option value="LTE">{text.operators.LTE}</option>
-          </select>
-          <label htmlFor={`wizard-rule-value-${index}`}>{text.ruleValue}</label>
-          <input
-            id={`wizard-rule-value-${index}`}
-            inputMode="decimal"
-            value={rule.value}
-            data-testid={`wizard-rule-value-${index}`}
-            onChange={(event) =>
-              onChange(updateRule(selection, index, { value: event.target.value }))
-            }
-          />
-          {errors[`tokenSelection.rules[${index}].value`] && (
-            <span className="field-error">{errors[`tokenSelection.rules[${index}].value`]}</span>
-          )}
-          <button
-            type="button"
-            className="secondary"
-            data-testid={`wizard-rule-remove-${index}`}
-            onClick={() =>
-              onChange({ ...selection, rules: selection.rules.filter((_, i) => i !== index) })
-            }
-          >
-            {text.removeRule}
-          </button>
-        </div>
-      ))}
-      <button
-        type="button"
-        className="secondary"
-        data-testid="wizard-add-rule"
-        disabled={selection.rules.length >= 5}
-        onClick={() =>
-          onChange({
-            ...selection,
-            rules: [...selection.rules, { field: 'LIQUIDITY', operator: 'GTE', value: '10000' }],
-          })
-        }
-      >
-        {text.addRule}
-      </button>
-    </fieldset>
-  );
-}
-
-function updateRule(
-  selection: SelectionDraft,
-  index: number,
-  change: Partial<SelectionDraft['rules'][number]>,
-): SelectionDraft {
-  return {
-    ...selection,
-    rules: selection.rules.map((rule, i) => (i === index ? { ...rule, ...change } : rule)),
-  };
 }
