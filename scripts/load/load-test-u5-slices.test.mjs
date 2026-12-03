@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import * as failures from './u5-failures.mjs';
 import { expectedU5Slices, SLICE_MS, u5SlicesSql } from './u5-slices.mjs';
+import { DELETED_SHARE, deletionPlan, markedShare, seedDeletions } from './bot-deletion-seed.mjs';
 
 const at = (iso) => Date.parse(iso);
 const iso = (slices) => slices.map((slice) => new Date(slice).toISOString());
@@ -153,4 +154,56 @@ test('the report shows how many BUY and SELL decisions came out during the run',
     '- Decisões durante a carga: BUY 12, SELL 7 (sem elas, a barreira não tem o que medir)',
   );
   assert.equal(failures.u5DecisionsLine({ checked: false }), '- Decisões durante a carga: não conferido');
+});
+
+// ----- 261201-bot-delete-discovery U2, Step 24 (PD-2, NFR4.2): the scenario u5 with 30% of the bots marked -----
+
+test('u5 marks 2 new bots of each person next to its 3 ACTIVE ones: 40%, never below 30%', () => {
+  const plan = deletionPlan({ total: 3, fromExisting: false });
+
+  assert.deepEqual(plan, { marked: 2, existing: 0, created: 2, total: 5 });
+  assert.ok(markedShare(plan) >= DELETED_SHARE);
+});
+
+test('u5 starts and stops half of the new bots before deleting them, and never touches the ACTIVE ones', async () => {
+  const calls = [];
+  const io = {
+    request: async (person, method, route) => {
+      calls.push(`${method} ${route}`);
+      if (method === 'POST' && route === '/api/v1/bots') return { status: 201, body: { botId: `n${calls.length}` } };
+      if (method === 'DELETE') return { status: 200, body: { outcome: 'MARKED' } };
+      return { status: 200, body: {} };
+    },
+  };
+
+  const done = await seedDeletions({
+    person: {},
+    plan: deletionPlan({ total: 3, fromExisting: false }),
+    existingIds: ['active-1', 'active-2', 'active-3'],
+    io,
+  });
+
+  assert.deepEqual(done, { marked: 2, refused: 0, withHistory: 1 });
+  assert.equal(calls.filter((call) => call.endsWith('/commands/start')).length, 1);
+  assert.ok(calls.every((call) => !call.includes('active-')));
+});
+
+test('a start refused by the limit of ACTIVE bots leaves the bot without history, still deleted', async () => {
+  const io = {
+    request: async (person, method, route) => {
+      if (method === 'POST' && route === '/api/v1/bots') return { status: 201, body: { botId: 'n' } };
+      if (route.endsWith('/commands/start')) return { status: 409, body: { code: 'ACTIVE_BOT_LIMIT' } };
+      if (method === 'DELETE') return { status: 200, body: { outcome: 'MARKED' } };
+      return { status: 200, body: {} };
+    },
+  };
+
+  const done = await seedDeletions({
+    person: {},
+    plan: deletionPlan({ total: 3, fromExisting: false }),
+    existingIds: [],
+    io,
+  });
+
+  assert.deepEqual(done, { marked: 2, refused: 0, withHistory: 0 });
 });

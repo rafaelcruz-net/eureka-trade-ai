@@ -30,6 +30,11 @@ export class ApiError extends Error {
      * no text of its own (never a stack trace).
      */
     readonly detail?: string,
+    /**
+     * 261201-bot-delete-discovery U2 (C2): the extensions of a refused deletion of a bot (BOT_DELETE_NOT_ALLOWED,
+     * REAL_DELETE_NOT_AVAILABLE): the state of the bot and its open PAPER positions.
+     */
+    readonly deletion?: { state?: string; openPositions?: number },
   ) {
     super(`${status} ${code}`);
     this.name = 'ApiError';
@@ -206,9 +211,13 @@ async function parse<T>(response: Response, responseType: 'json' | 'blob'): Prom
   if (response.ok) {
     return (response.status === 204 ? undefined : await response.json()) as T;
   }
-  let problem: Partial<Problem> & { sources?: SourceStatusProblem[] } = {};
+  let problem: Partial<Problem> & {
+    sources?: SourceStatusProblem[];
+    state?: string;
+    openPositions?: number;
+  } = {};
   try {
-    problem = (await response.json()) as Partial<Problem> & { sources?: SourceStatusProblem[] };
+    problem = (await response.json()) as typeof problem;
   } catch {
     problem = {};
   }
@@ -225,6 +234,9 @@ async function parse<T>(response: Response, responseType: 'json' | 'blob'): Prom
     retryAfter(response),
     problem.currentVersion,
     problem.detail,
+    problem.state === undefined && problem.openPositions === undefined
+      ? undefined
+      : { state: problem.state, openPositions: problem.openPositions },
   );
 }
 

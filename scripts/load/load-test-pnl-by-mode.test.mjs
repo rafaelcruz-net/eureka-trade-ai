@@ -26,6 +26,7 @@ import {
   u2Failures,
   u3Failures,
 } from './pnl-by-mode.mjs';
+import { DELETED_SHARE, deletionPlan, markedShare, seedDeletions } from './bot-deletion-seed.mjs';
 
 const zero = () => Object.fromEntries(CAUSES.map((cause) => [cause, 0]));
 const byLabel = (value = 0) => Object.fromEntries(CYCLE.map((label) => [label, value]));
@@ -365,4 +366,71 @@ test('U3: the Markdown of the report has both groups, the pending Units and the 
   assert.match(text, /Pendentes: U3/);
   assert.match(text, /\| `compareRange366` \| 600 \| 0\.200 s \| 0\.400 s \| 0\.600 s \| 1 s \| 0 \| 0 \|/);
   assert.doesNotMatch(text, /total geral/i);
+});
+
+// ----- 261201-bot-delete-discovery U2, Step 24 (PD-2, NFR4.1): 30% of the bots of each person marked as deleted -----
+
+test('the scenario pnl-by-mode marks at least 30% of the bots of each person, half of them with history', () => {
+  assert.equal(DELETED_SHARE, 0.3);
+  // The seed gives each person 5 PAPER and 5 REAL bots; one PAPER bot stays for the reads of C5 and C6.
+  const plan = deletionPlan({ total: 10, existingAvailable: 4 });
+
+  assert.ok(markedShare(plan) >= DELETED_SHARE, `share ${markedShare(plan)}`);
+  assert.deepEqual(plan, { marked: 4, existing: 2, created: 2, total: 12 });
+  assert.ok(plan.existing >= Math.floor(plan.marked / 2) && plan.created >= Math.floor(plan.marked / 2));
+});
+
+test('the plan never goes below the share, whatever the number of bots of the person', () => {
+  for (let total = 0; total <= 40; total++) {
+    const plan = deletionPlan({ total, existingAvailable: Math.max(0, total - 1) });
+    assert.ok(markedShare(plan) >= DELETED_SHARE || total + plan.created === 0, `total ${total}`);
+    assert.equal(plan.existing + plan.created, plan.marked);
+  }
+  assert.throws(() => deletionPlan({ total: 10, share: 0 }), /share/);
+  assert.throws(() => deletionPlan({ total: -1 }), /total/);
+});
+
+test('the seed marks by the route DELETE: stops the bots with history, creates and validates the others', async () => {
+  const calls = [];
+  const io = {
+    request: async (person, method, route) => {
+      calls.push(`${method} ${route}`);
+      if (method === 'POST' && route === '/api/v1/bots') return { status: 201, body: { botId: `new-${calls.length}` } };
+      if (method === 'DELETE') return { status: 200, body: { outcome: 'MARKED', undoDeadline: 'x' } };
+      return { status: 200, body: {} };
+    },
+  };
+  const plan = deletionPlan({ total: 10, existingAvailable: 4 });
+
+  const done = await seedDeletions({ person: {}, plan, existingIds: ['p1', 'p2', 'p3', 'p4'], io });
+
+  assert.deepEqual(done, { marked: 4, refused: 0, withHistory: 2 });
+  assert.deepEqual(calls.slice(0, 4), [
+    'POST /api/v1/bots/p1/commands/stop',
+    'DELETE /api/v1/bots/p1',
+    'POST /api/v1/bots/p2/commands/stop',
+    'DELETE /api/v1/bots/p2',
+  ]);
+  assert.equal(calls.filter((call) => call.startsWith('DELETE')).length, 4);
+  assert.equal(calls.filter((call) => call.startsWith('PUT') && call.endsWith('/draft')).length, 6);
+});
+
+test('a refused deletion is counted and never taken as marked', async () => {
+  const io = {
+    request: async (person, method, route) =>
+      method === 'DELETE'
+        ? { status: 409, body: { code: 'BOT_DELETE_NOT_ALLOWED', reason: 'STATE_CLOSING_PENDING' } }
+        : route === '/api/v1/bots' && method === 'POST'
+          ? { status: 201, body: { botId: 'b' } }
+          : { status: 200, body: {} },
+  };
+
+  const done = await seedDeletions({
+    person: {},
+    plan: { marked: 1, existing: 1, created: 0, total: 3 },
+    existingIds: ['p1'],
+    io,
+  });
+
+  assert.deepEqual(done, { marked: 0, refused: 1, withHistory: 0 });
 });

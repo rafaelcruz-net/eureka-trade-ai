@@ -200,7 +200,19 @@ public final class ModePnlDtos {
             @Schema(requiredMode = RequiredMode.REQUIRED) PnlAmountDto unrealized,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, pattern = DECIMAL)
-            String fees) {}
+            String fees,
+
+            @Schema(
+                    format = "date-time",
+                    description = "261201-bot-delete-discovery U2 (BR6.1): presente só no bot excluído, com o horário"
+                            + " da exclusão em UTC")
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Instant deletedAt,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "261201-bot-delete-discovery U2 (BR6.1): false no bot excluído, que não tem tela")
+            boolean linkable) {}
 
     @Schema(
             name = "RealModeBlock",
@@ -269,7 +281,19 @@ public final class ModePnlDtos {
             @Schema(requiredMode = RequiredMode.REQUIRED, pattern = LAMPORTS)
             String feesLamports,
 
-            @Schema(requiredMode = RequiredMode.REQUIRED) ProratedSharesDto prorated) {}
+            @Schema(requiredMode = RequiredMode.REQUIRED) ProratedSharesDto prorated,
+
+            @Schema(
+                    format = "date-time",
+                    description = "261201-bot-delete-discovery U2 (BR6.1): presente só no bot excluído, com o horário"
+                            + " da exclusão em UTC")
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Instant deletedAt,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "261201-bot-delete-discovery U2 (BR6.1): false no bot excluído, que não tem tela")
+            boolean linkable) {}
 
     @Schema(name = "ProratedShares", description = "Dono do formato: U2. Vazio até a U2")
     public record ProratedSharesDto(
@@ -352,7 +376,18 @@ public final class ModePnlDtos {
                     types = {"string", "null"},
                     description = "Cursor opaco da página seguinte; null quando não há mais linhas")
             @JsonInclude(JsonInclude.Include.ALWAYS)
-            String nextCursor) {}
+            String nextCursor,
+
+            @Schema(
+                    format = "date-time",
+                    description = "261201-bot-delete-discovery U2 (BR6.1): presente só quando o bot foi excluído")
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Instant deletedAt,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "261201-bot-delete-discovery U2 (BR6.1): false quando o bot foi excluído")
+            boolean linkable) {}
 
     /** C5 (BR4.1, BR4.4): one line; a buy realizes {@code "0"}, which is not missing data. */
     @Schema(name = "RealBotPnlLineItem")

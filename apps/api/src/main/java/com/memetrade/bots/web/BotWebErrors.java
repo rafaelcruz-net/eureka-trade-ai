@@ -78,6 +78,7 @@ public class BotWebErrors {
                     case ACTIVE_BOT_LIMIT -> ErrorCode.ACTIVE_BOT_LIMIT;
                     case PAUSED_BY_SYSTEM -> ErrorCode.PAUSED_BY_SYSTEM;
                     case DAILY_LOSS_LIMIT_REACHED -> ErrorCode.DAILY_LOSS_LIMIT_REACHED;
+                    case CONFLICT -> ErrorCode.BOT_CONFLICT;
                 };
         return problems.handleApi(
                 new ApiException(
@@ -120,6 +121,47 @@ public class BotWebErrors {
                     request);
         }
         return problems.handleUnreadable(failure);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR1.2, BR1.4; functional-spec.md section 5): {@code 409 BOT_DELETE_NOT_ALLOWED} or
+     * {@code 409 REAL_DELETE_NOT_AVAILABLE} with the extensions {@code reason}, {@code state} and {@code openPositions};
+     * already handed to the limited audit by the service, after its rollback.
+     */
+    @ExceptionHandler(com.memetrade.bots.application.BotDeletionRefused.class)
+    public ResponseEntity<BotDtos.DeletionRefusedProblemDto> deletionRefused(
+            com.memetrade.bots.application.BotDeletionRefused failure) {
+        com.memetrade.bots.domain.DeletionRefusal refusal = failure.refusal();
+        ErrorCode code =
+                switch (refusal.code()) {
+                    case BOT_DELETE_NOT_ALLOWED -> ErrorCode.BOT_DELETE_NOT_ALLOWED;
+                    case REAL_DELETE_NOT_AVAILABLE -> ErrorCode.REAL_DELETE_NOT_AVAILABLE;
+                };
+        String detail = refusal.code() == com.memetrade.bots.domain.DeletionRefusal.Code.REAL_DELETE_NOT_AVAILABLE
+                ? "The deletion of a REAL bot is not available yet."
+                : "The bot cannot be deleted in its current state.";
+        return ResponseEntity.status(code.status())
+                .contentType(org.springframework.http.MediaType.parseMediaType(
+                        com.memetrade.shared.web.ProblemWriter.PROBLEM_JSON))
+                .body(new BotDtos.DeletionRefusedProblemDto(
+                        code.type(),
+                        code.title(),
+                        code.status(),
+                        detail,
+                        code.code(),
+                        com.memetrade.shared.web.CorrelationId.current(),
+                        refusal.reason().name(),
+                        refusal.state().name(),
+                        refusal.openPositions()));
+    }
+
+    /** 261201-bot-delete-discovery U2 (BR3.1): {@code 409 UNDO_WINDOW_EXPIRED}; the bot stays deleted. */
+    @ExceptionHandler(com.memetrade.bots.application.UndoWindowExpired.class)
+    public ResponseEntity<ProblemResponse> undoExpired(
+            com.memetrade.bots.application.UndoWindowExpired failure, HttpServletRequest request) {
+        return problems.handleApi(
+                new ApiException(ErrorCode.UNDO_WINDOW_EXPIRED, "The undo window of the deletion has passed."),
+                request);
     }
 
     @ExceptionHandler(BotTechnicalFailure.class)

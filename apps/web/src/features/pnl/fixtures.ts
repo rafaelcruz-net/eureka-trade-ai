@@ -37,6 +37,7 @@ export const PAPER_BLOCK: PaperModeBlock = {
       realized: '12.400000',
       unrealized: { status: 'KNOWN', value: '0.000000' },
       fees: '0.400000',
+      linkable: true,
     },
   ],
 };
@@ -66,6 +67,7 @@ export const REAL_BLOCK: RealModeBlock = {
       unrealizedLamports: { status: 'KNOWN', value: '31215000' },
       feesLamports: '10000',
       prorated: { summary: [], count: 0, lines: [] },
+      linkable: true,
     },
   ],
   unowned: {
@@ -180,6 +182,7 @@ export const LINES_PAGE_1: RealBotPnlLinePage = {
   currency: 'SOL',
   items: Array.from({ length: 50 }, (_, index) => lineItem(index)),
   nextCursor: LINES_CURSOR,
+  linkable: true,
 };
 export const LINES_PAGE_2: RealBotPnlLinePage = {
   currency: 'SOL',
@@ -189,6 +192,7 @@ export const LINES_PAGE_2: RealBotPnlLinePage = {
     lineItem(52, { origin: 'SOLD_BY_OTHER_BOT', side: 'SELL' }),
   ],
   nextCursor: null,
+  linkable: true,
 };
 
 /** C6 of the PAPER bot and the REAL bot of the same strategy (synthetic ids and template). */

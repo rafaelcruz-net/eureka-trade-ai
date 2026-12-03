@@ -11,6 +11,8 @@ import java.util.UUID;
  * {@code GET /api/v1/pnl?botId=} since the beginning, in exact US$. On the closed PAPER list of NEVER_SUM_MODES.
  *
  * @param total {@code realized + unrealized - fees}; unknown when the unrealized is unknown
+ * @param deletedAt 261201-bot-delete-discovery U2 (BR6.1): the instant of the deletion mark, {@code null} for a bot
+ *     that is not deleted
  */
 public record PaperBotPnlLine(
         UUID botId,
@@ -19,7 +21,8 @@ public record PaperBotPnlLine(
         BigDecimal realized,
         Amount unrealized,
         BigDecimal fees,
-        Amount total) {
+        Amount total,
+        java.time.Instant deletedAt) {
 
     public PaperBotPnlLine {
         Objects.requireNonNull(botId, "botId");

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
@@ -42,6 +42,10 @@ import { EditSelectionButton, EditSelectionDialog } from '@/features/bots/EditSe
 import { LastCycleTokens } from '@/features/bots/LastCycleTokens';
 import { kindOf } from '@/features/bots/SelectionStep';
 import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
+import { BotNotFound } from '@/features/bots/BotNotFound';
+import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
+import { deletionMessages } from '@/features/bots/deletion-messages';
+import { handOverUndo } from '@/features/bots/deletion-state';
 
 const text = botMessages.detail;
 
@@ -78,8 +82,10 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   const [positions, setPositions] = useState<PnlTokenLine[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'stop' | 'limits' | 'selection' | null>(null);
+  const [dialog, setDialog] = useState<'stop' | 'limits' | 'selection' | 'delete' | null>(null);
   const [revision, setRevision] = useState(0);
+  const router = useRouter();
+  const deleteButton = useRef<HTMLButtonElement>(null);
   const stopButton = useRef<HTMLButtonElement>(null);
   const limitsButton = useRef<HTMLButtonElement>(null);
   const selectionButton = useRef<HTMLButtonElement>(null);
@@ -211,15 +217,9 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
             {text.loading}
           </p>
         )}
-        {/* 261121-paper-real-unico U3 (BR8.2, AC3.10.3): only the sentence and the way back, no data at all. */}
-        {load.kind === 'not-found' && (
-          <div role="alert" className="notice" data-testid="bot-not-found">
-            <p>{modeText.notFound}</p>
-            <Link href="/bots" data-testid="bot-not-found-back">
-              {modeText.back}
-            </Link>
-          </div>
-        )}
+        {/* 261121-paper-real-unico U3 (BR8.2, AC3.10.3): only the sentence and the way back, no data at all.
+            261201-bot-delete-discovery U2 (M11, BR7.4): the same screen for a deleted bot. */}
+        {load.kind === 'not-found' && <BotNotFound />}
         {load.kind === 'error' && (
           <div role="alert" className="notice notice-error" data-testid="bot-error">
             <p>{text.error}</p>
@@ -313,6 +313,16 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
           busy={busy}
           onOpen={() => setDialog('selection')}
         />
+        <button
+          ref={deleteButton}
+          type="button"
+          className="secondary"
+          disabled={busy}
+          data-testid="bot-delete"
+          onClick={() => setDialog('delete')}
+        >
+          {deletionMessages.action}
+        </button>
       </div>
       <BotFilterPanel bot={bot} filter={filter.load} onRetry={filter.retry} />
       {state !== 'DRAFT' && (
@@ -365,6 +375,22 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
           returnFocusTo={stopButton.current}
           onCancel={() => setDialog(null)}
           onConfirm={() => void run('stop')}
+        />
+      )}
+      {dialog === 'delete' && (
+        <DeleteBotDialog
+          bot={bot}
+          returnFocusTo={deleteButton.current}
+          onClose={() => setDialog(null)}
+          onDeleted={(result, message) => {
+            setDialog(null);
+            // BR7.2: the notice "Desfazer" lives on the list; the screen of the bot hands it over and goes there.
+            if (result.outcome === 'MARKED' && !message) {
+              handOverUndo({ botId: bot.botId, name: bot.name });
+            }
+            router.push('/bots');
+          }}
+          onStop={() => setDialog('stop')}
         />
       )}
       {dialog === 'selection' && (

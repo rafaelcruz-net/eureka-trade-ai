@@ -6,6 +6,7 @@ import type { BotPage, GuestApi, PnlByMode } from '@/lib/api/guest-api';
 import { fakeApi, Providers } from '@/features/auth/test-support';
 import { BotList } from '@/features/bots/BotList';
 import { summary } from '@/features/bots/fixtures';
+import { handOverUndo, resetDeletionState, takePendingUndo } from '@/features/bots/deletion-state';
 import {
   BY_MODE,
   PAPER_BLOCK,
@@ -458,5 +459,127 @@ describe('BotList with the notice of the own quantity', () => {
     expect(notice.textContent?.toLowerCase()).not.toMatch(/lucro|garant/);
     expect(notice.closest('[data-testid="bots-disclaimer"]')).toBeNull();
     expect(notice.closest('[data-testid="bots-list"]')).toBeNull();
+  });
+});
+
+/**
+ * 261201-bot-delete-discovery U2, Step 21 (M5, M7; BR7.1, BR7.2; US2.1, US2.4): "Excluir" in each line opens the dialog
+ * of its kind; a MARKED deletion shows the notice "Desfazer" with the name, a new one replaces it, the undo brings the
+ * bot back, and a deletion made on the screen of the bot shows its notice here once.
+ */
+describe('BotList with the deletion', () => {
+  const stopped = summary({
+    botId: PAPER_BOT_ID,
+    name: 'Simulado A',
+    market: 'PAPER',
+    mode: 'PAPER',
+    state: 'STOPPED',
+    deletionKind: 'MARK',
+  });
+  const other = summary({
+    botId: 'b0700000-0000-4000-8000-0000000000d4',
+    name: 'Simulado B',
+    market: 'PAPER',
+    mode: 'PAPER',
+    state: 'VALIDATED',
+    deletionKind: 'MARK',
+  });
+
+  beforeEach(() => resetDeletionState());
+
+  function listOf(items: BotPage['items']) {
+    return jest.fn(async () => ({ ...page(), items })) as unknown as GuestApi['listBots'];
+  }
+
+  it('"Excluir" opens the dialog; MARKED shows the notice with the name and reloads the list', async () => {
+    const user = userEvent.setup();
+    const listBots = listOf([stopped, other]);
+    const api = renderList({
+      listBots,
+      deleteBot: jest.fn(async () => ({
+        outcome: 'MARKED' as const,
+        undoDeadline: '2026-12-03T12:00:15Z',
+      })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Simulado A' }));
+    await user.click(screen.getByTestId('bot-delete-confirm'));
+
+    expect(await screen.findByTestId('bots-undo-toast')).toHaveTextContent(
+      '“Simulado A” foi excluído.',
+    );
+    expect(api.deleteBot).toHaveBeenCalledWith(PAPER_BOT_ID, expect.any(String));
+    await waitFor(() => expect(listBots).toHaveBeenCalledTimes(2));
+  });
+
+  it('a new deletion replaces the notice of the previous one', async () => {
+    const user = userEvent.setup();
+    renderList({
+      listBots: listOf([stopped, other]),
+      deleteBot: jest.fn(async () => ({
+        outcome: 'MARKED' as const,
+        undoDeadline: '2026-12-03T12:00:15Z',
+      })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Simulado A' }));
+    await user.click(screen.getByTestId('bot-delete-confirm'));
+    await screen.findByText('“Simulado A” foi excluído.');
+    await user.click(screen.getByRole('button', { name: 'Excluir o bot Simulado B' }));
+    await user.click(screen.getByTestId('bot-delete-confirm'));
+
+    expect(await screen.findByText('“Simulado B” foi excluído.')).toBeInTheDocument();
+    expect(screen.getAllByTestId('bots-undo-toast')).toHaveLength(1);
+  });
+
+  it('"Desfazer" undoes the deletion and reloads the list', async () => {
+    const user = userEvent.setup();
+    const listBots = listOf([stopped]);
+    const api = renderList({
+      listBots,
+      deleteBot: jest.fn(async () => ({
+        outcome: 'MARKED' as const,
+        undoDeadline: '2026-12-03T12:00:15Z',
+      })),
+      undoBotDeletion: jest.fn(async () => stopped),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Simulado A' }));
+    await user.click(screen.getByTestId('bot-delete-confirm'));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+
+    expect(await screen.findByText('“Simulado A” voltou para a sua lista.')).toBeInTheDocument();
+    expect(api.undoBotDeletion).toHaveBeenCalledWith(PAPER_BOT_ID, expect.any(String));
+    await waitFor(() => expect(listBots).toHaveBeenCalledTimes(3));
+  });
+
+  it('a draft really deleted has no notice "Desfazer"', async () => {
+    const user = userEvent.setup();
+    const draft = summary({
+      botId: DRAFT_ID,
+      name: 'Rascunho',
+      state: 'DRAFT',
+      deletionKind: 'HARD_DELETE',
+    });
+    renderList({
+      listBots: listOf([draft]),
+      deleteBot: jest.fn(async () => ({ outcome: 'HARD_DELETED' as const, undoDeadline: null })),
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Rascunho' }));
+    await user.click(screen.getByRole('button', { name: 'Apagar rascunho' }));
+
+    await waitFor(() => expect(screen.queryByTestId('bot-delete-dialog')).toBeNull());
+    expect(screen.queryByTestId('bots-undo-toast')).toBeNull();
+  });
+
+  it('a deletion made on the screen of the bot shows its notice on the list, once', async () => {
+    handOverUndo({ botId: PAPER_BOT_ID, name: 'Simulado A' });
+    renderList({ listBots: listOf([other]) });
+
+    expect(await screen.findByTestId('bots-undo-toast')).toHaveTextContent(
+      '“Simulado A” foi excluído.',
+    );
+    expect(takePendingUndo()).toBeNull();
   });
 });

@@ -12,3 +12,4 @@
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+- 2026-12-03T17:33:45Z — [unit u2-bot-deletion] a revisão 2 deixou aberto um Major: a auditoria síncrona do TENANT_MISMATCH de excluir/desfazer faz o 404 de outra conta demorar mais que o de id inexistente (contra NFR3.4), e as escritas competem pelas 2 conexões do pool pnl-mismatch-audit; o NFR Design resolve (escrita fora da thread do pedido ou custo igual nos dois casos, e o tamanho do pool).

@@ -58,8 +58,8 @@ public class RealBlockSource {
     /** 261121-paper-real-unico U3 (BR2.4): the REAL block of the window ALL or RANGE. */
     public ModePnlDtos.RealModeBlockDto block(Principal person, PnlWindow window) {
         RealModePnl pnl = query.modePnl(person.tenantId(), person.userId(), window);
-        Map<UUID, String> names = directory.botsOf(person.tenantId(), person.userId(), PnlMarket.REAL).stream()
-                .collect(Collectors.toMap(BotEntry::botId, BotEntry::name, (first, second) -> first));
+        Map<UUID, BotEntry> entries = directory.botsOf(person.tenantId(), person.userId(), PnlMarket.REAL).stream()
+                .collect(Collectors.toMap(BotEntry::botId, entry -> entry, (first, second) -> first));
         return new ModePnlDtos.RealModeBlockDto(
                 "AVAILABLE",
                 "REAL",
@@ -70,8 +70,25 @@ public class RealBlockSource {
                 amount(pnl.total().unrealized()),
                 pnl.total().unrealizedAsOf(),
                 Long.toString(pnl.total().feesLamports()),
-                pnl.lines().stream().map(line(names)).toList(),
+                // 261201-bot-delete-discovery U2 (BR6.2): a deleted bot without any result has no line; the total of
+                // the
+                // mode above is still the one of the REAL ledger (BR6.3).
+                pnl.lines().stream()
+                        .filter(line -> !deletedWithoutResult(line, entries.get(line.botId())))
+                        .map(line(entries))
+                        .toList(),
                 unowned(pnl));
+    }
+
+    /** BR6.2: a line of a deleted bot that never had a result: nothing realized, open, paid nor shared. */
+    static boolean deletedWithoutResult(RealBotPnlLine line, BotEntry entry) {
+        return entry != null
+                && entry.deletion().isPresent()
+                && line.realizedLamports() == 0
+                && line.feesLamports() == 0
+                && line.shares().isEmpty()
+                && line.unrealized() instanceof LamportsValue.Known known
+                && known.lamports() == 0;
     }
 
     /**
@@ -88,7 +105,7 @@ public class RealBlockSource {
                 "SOL",
                 bot.createdAt(),
                 bot.templateId(),
-                line(Map.of(bot.botId(), bot.name())).apply(line));
+                line(Map.of(bot.botId(), bot)).apply(line));
     }
 
     /**
@@ -98,11 +115,14 @@ public class RealBlockSource {
      */
     public Optional<ModePnlDtos.RealBotPnlLinePageDto> lines(
             Principal person, UUID botId, Optional<String> cursor, int limit) {
+        // 261201-bot-delete-discovery U2 (BR6.1): the page of a deleted bot says so, and has no link to the bot.
+        Optional<java.time.Instant> deletedAt =
+                directory.botOf(person.tenantId(), person.userId(), botId).flatMap(BotEntry::deletion);
         return query.botLines(person.tenantId(), person.userId(), botId, cursor, limit)
-                .map(RealBlockSource::page);
+                .map(page -> page(page, deletedAt.orElse(null)));
     }
 
-    private static ModePnlDtos.RealBotPnlLinePageDto page(RealPnlLinePage page) {
+    private static ModePnlDtos.RealBotPnlLinePageDto page(RealPnlLinePage page, java.time.Instant deletedAt) {
         return new ModePnlDtos.RealBotPnlLinePageDto(
                 "SOL",
                 page.items().stream()
@@ -116,19 +136,27 @@ public class RealBlockSource {
                                 Long.toString(item.feeLamports()),
                                 Long.toString(item.realizedLamports())))
                         .toList(),
-                page.nextCursor().orElse(null));
+                page.nextCursor().orElse(null),
+                deletedAt,
+                deletedAt == null);
     }
 
-    private static Function<RealBotPnlLine, ModePnlDtos.RealBotPnlLineDto> line(Map<UUID, String> names) {
-        return line -> new ModePnlDtos.RealBotPnlLineDto(
-                line.botId(),
-                names.getOrDefault(line.botId(), ""),
-                line.status().name(),
-                amount(line.total()),
-                Long.toString(line.realizedLamports()),
-                amount(line.unrealized()),
-                Long.toString(line.feesLamports()),
-                shares(line.shares()));
+    private static Function<RealBotPnlLine, ModePnlDtos.RealBotPnlLineDto> line(Map<UUID, BotEntry> entries) {
+        return line -> {
+            Optional<BotEntry> entry = Optional.ofNullable(entries.get(line.botId()));
+            java.time.Instant deletedAt = entry.flatMap(BotEntry::deletion).orElse(null);
+            return new ModePnlDtos.RealBotPnlLineDto(
+                    line.botId(),
+                    entry.map(BotEntry::name).orElse(""),
+                    line.status().name(),
+                    amount(line.total()),
+                    Long.toString(line.realizedLamports()),
+                    amount(line.unrealized()),
+                    Long.toString(line.feesLamports()),
+                    shares(line.shares()),
+                    deletedAt,
+                    deletedAt == null);
+        };
     }
 
     /** BR4.7: the realized by origin, the count and the most recent shares, newest first. */

@@ -527,6 +527,30 @@ export function guestApi(
         ),
       );
     },
+    /**
+     * 261201-bot-delete-discovery U2 (C2, BR1.7): deletes a bot: MARKED with the deadline of the undo, or HARD_DELETED
+     * for a draft that never operated. The dialog passes the key of ONE confirmation and reuses it on "Tentar de novo",
+     * so a repeated attempt never deletes twice.
+     */
+    deleteBot(botId: string, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<DeletionResult>(`/api/v1/bots/${encodeURIComponent(botId)}`, {
+          method: 'DELETE',
+          idempotencyKey,
+          authenticated: true,
+        }),
+      );
+    },
+    /** 261201-bot-delete-discovery U2 (C2, BR3.1, BR3.2): undoes the deletion within the window of the server. */
+    undoBotDeletion(botId: string, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<BotSummary>(`/api/v1/bots/${encodeURIComponent(botId)}/deletion/undo`, {
+          method: 'POST',
+          idempotencyKey,
+          authenticated: true,
+        }),
+      );
+    },
     /** 261201-bot-delete-discovery U1 (C1, BR1.5, BR5.1): the default filter in force, its version and five rules. */
     getDefaultFilter(options: { signal?: AbortSignal } = {}) {
       return withRenewal(() =>
@@ -854,6 +878,9 @@ export type OrderRejection = components['schemas']['OrderRejection'];
 export type StrategyTemplate = components['schemas']['StrategyTemplate'];
 export type StrategyParameter = components['schemas']['StrategyParameter'];
 export type BotSummary = components['schemas']['BotSummary'];
+/** 261201-bot-delete-discovery U2 (C2): what a deletion did, and the kind of deletion of a bot. */
+export type DeletionResult = components['schemas']['DeletionResult'];
+export type DeletionKind = NonNullable<BotSummary['deletionKind']>;
 export type BotDetail = components['schemas']['BotDetail'];
 export type BotPage = components['schemas']['BotPage'];
 export type BotLimits = components['schemas']['BotLimits'];

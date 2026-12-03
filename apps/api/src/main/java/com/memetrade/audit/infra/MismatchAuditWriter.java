@@ -11,6 +11,8 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
 import java.util.function.LongConsumer;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -58,16 +60,77 @@ public class MismatchAuditWriter implements RateLimitedAuditPublisher {
         this.registry = Objects.requireNonNull(registry, "registry");
     }
 
+    /**
+     * 261201-bot-delete-discovery U2 (scalability-design.md NFR4.8): the lane {@code REFUSAL} (the refused reads of the
+     * P&L and the refusals of the deletion of a bot, summed) holds at most ONE of the connections of the pool at a time;
+     * the reconciliation mismatch always has the other one.
+     */
+    private final Semaphore refusalLane = new Semaphore(1, true);
+
+    /** The path of the reconciliation mismatch: the lane {@code RECONCILIATION}, unbounded by the refusals. */
     @Override
     public Outcome publishOncePerHour(AuditEventCommand command, String fingerprint, Instant deadline) {
+        return publishOncePerHour(command, fingerprint, deadline, Lane.RECONCILIATION);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U2 (NFR4.8): in the lane {@code REFUSAL} the write first tries the semaphore of the
+     * lane until the deadline (by the injected clock) and releases it at the end; not getting it in time throws
+     * {@link DeadlinePassed} and writes nothing.
+     */
+    @Override
+    public Outcome publishOncePerHour(AuditEventCommand command, String fingerprint, Instant deadline, Lane lane) {
         Objects.requireNonNull(command, "command");
         Objects.requireNonNull(fingerprint, "fingerprint");
         Objects.requireNonNull(deadline, "deadline");
+        Objects.requireNonNull(lane, "lane");
         if (!fingerprint.equals(command.details().get("fingerprint"))) {
             throw new IllegalArgumentException("the fingerprint of the event is in its details");
         }
         validator.validate(command);
-        return pool.transactions().execute(status -> write(command, fingerprint, deadline));
+        if (lane == Lane.RECONCILIATION) {
+            return pool.transactions().execute(status -> write(command, fingerprint, deadline));
+        }
+        enterRefusalLane(deadline);
+        peakRefusalWriters.accumulateAndGet(refusalWriters.incrementAndGet(), Math::max);
+        try {
+            return pool.transactions().execute(status -> write(command, fingerprint, deadline));
+        } finally {
+            refusalWriters.decrementAndGet();
+            refusalLane.release();
+        }
+    }
+
+    private final java.util.concurrent.atomic.AtomicInteger refusalWriters =
+            new java.util.concurrent.atomic.AtomicInteger();
+    private final java.util.concurrent.atomic.AtomicInteger peakRefusalWriters =
+            new java.util.concurrent.atomic.AtomicInteger();
+
+    /** The most writes ever inside the lane {@code REFUSAL} at the same time (always 1 at most; AuditLanesIT). */
+    public int peakRefusalWriters() {
+        return peakRefusalWriters.get();
+    }
+
+    private void enterRefusalLane(Instant deadline) {
+        Duration left = Duration.between(clock.instant(), deadline);
+        if (left.isNegative() || left.isZero()) {
+            throw new DeadlinePassed();
+        }
+        boolean entered;
+        try {
+            entered = refusalLane.tryAcquire(left.toNanos(), TimeUnit.NANOSECONDS);
+        } catch (InterruptedException interrupted) {
+            Thread.currentThread().interrupt();
+            throw new DeadlinePassed();
+        }
+        if (!entered) {
+            throw new DeadlinePassed();
+        }
+    }
+
+    /** The permits of the lane {@code REFUSAL} free now (1 when nobody writes in it; for the tests of the lane). */
+    public int freeRefusalPermits() {
+        return refusalLane.availablePermits();
     }
 
     private Outcome write(AuditEventCommand command, String fingerprint, Instant deadline) {

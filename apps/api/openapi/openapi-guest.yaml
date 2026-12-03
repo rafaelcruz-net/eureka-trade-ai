@@ -282,6 +282,63 @@ paths:
       tags:
       - bot-controller
   /api/v1/bots/{botId}:
+    delete:
+      operationId: deleteBot
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - description: "Versão do bot vista pela tela (BotDetail.version); ausente,\
+          \ vale a versão atual"
+        in: header
+        name: If-Match
+        schema:
+          type: string
+          pattern: "^\"?\\d{1,18}\"?$"
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeletionResult"
+          description: "MARKED com o prazo do desfazer, ou HARD_DELETED sem prazo"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra pessoa, de outra conta ou inexistente\
+            \ (o mesmo corpo)"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/BotDeletionRefusedProblem"
+          description: "BOT_DELETE_NOT_ALLOWED (estado ou posição aberta) ou REAL_DELETE_NOT_AVAILABLE,\
+            \ com reason, state e openPositions; BOT_CONFLICT (o bot está ocupado\
+            \ ou mudou) e IDEMPOTENCY_CONFLICT, como Problem"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas;\
+            \ tentar de novo"
+      security:
+      - accessToken: []
+      summary: "Exclui o bot: marca (com desfazer) ou apaga de verdade só o rascunho\
+        \ sem limites e sem ordem (261201-bot-delete-discovery U2, FR6, BR1 a BR2)"
+      tags:
+      - bot-controller
     get:
       operationId: getBot
       parameters:
@@ -427,6 +484,49 @@ paths:
       security:
       - accessToken: []
       summary: "Decisões explicadas do bot, mais novas primeiro (US4.5)"
+      tags:
+      - bot-controller
+  /api/v1/bots/{botId}/deletion/undo:
+    post:
+      operationId: undoBotDeletion
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotSummary"
+          description: O bot como estava; sem efeito quando o bot não está excluído
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra pessoa, de outra conta ou inexistente\
+            \ (o mesmo corpo)"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "UNDO_WINDOW_EXPIRED: o prazo passou e o bot fica excluído;\
+            \ BOT_CONFLICT; IDEMPOTENCY_CONFLICT"
+      security:
+      - accessToken: []
+      summary: "Desfaz a exclusão dentro da janela de 15 s do servidor (261201-bot-delete-discovery\
+        \ U2, FR7)"
       tags:
       - bot-controller
   /api/v1/bots/{botId}/draft:
@@ -2515,6 +2615,59 @@ components:
       - band
       - score
       - status
+    BotDeletionRefusedProblem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - BOT_DELETE_NOT_ALLOWED
+          - REAL_DELETE_NOT_AVAILABLE
+        correlationId:
+          type: string
+        detail:
+          type: string
+        openPositions:
+          type: integer
+          format: int32
+          description: Posições PAPER abertas ou com fechamento pendente; 0 quando
+            não se aplica
+          minimum: 0
+        reason:
+          type: string
+          enum:
+          - STATE_ACTIVE
+          - STATE_PAUSED
+          - STATE_CLOSING_PENDING
+          - OPEN_POSITION
+          - REAL_NOT_AVAILABLE
+        state:
+          type: string
+          enum:
+          - DRAFT
+          - VALIDATED
+          - ACTIVE
+          - PAUSED
+          - CLOSING_PENDING
+          - STOPPED
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+      required:
+      - code
+      - correlationId
+      - openPositions
+      - reason
+      - state
+      - status
+      - title
+      - type
     BotDetail:
       type: object
       additionalProperties: false
@@ -2525,6 +2678,14 @@ components:
         botId:
           type: string
           format: uuid
+        deletionKind:
+          type: string
+          description: "261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria\
+            \ agora; calculado na leitura, a exclusão confere tudo de novo"
+          enum:
+          - HARD_DELETE
+          - MARK
+          - REFUSED
         draftStep:
           type: integer
           format: int32
@@ -2679,6 +2840,14 @@ components:
         botId:
           type: string
           format: uuid
+        deletionKind:
+          type: string
+          description: "261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria\
+            \ agora; calculado na leitura, a exclusão confere tudo de novo"
+          enum:
+          - HARD_DELETE
+          - MARK
+          - REFUSED
         draftStep:
           type: integer
           format: int32
@@ -3436,6 +3605,25 @@ components:
       - field
       - operator
       - value
+    DeletionResult:
+      type: object
+      additionalProperties: false
+      properties:
+        outcome:
+          type: string
+          enum:
+          - MARKED
+          - HARD_DELETED
+        undoDeadline:
+          type:
+          - string
+          - "null"
+          format: date-time
+          description: Prazo do desfazer no servidor (15 s depois da exclusão); null
+            quando HARD_DELETED
+      required:
+      - outcome
+      - undoDeadline
     Divergence:
       type: object
       additionalProperties: false
@@ -4146,9 +4334,18 @@ components:
           - ACTIVE
           - PAUSED
           - REMOVED
+        deletedAt:
+          type: string
+          format: date-time
+          description: "261201-bot-delete-discovery U2 (BR6.1): presente só no bot\
+            \ excluído, com o horário da exclusão em UTC"
         fees:
           type: string
           pattern: ^-?\d+(\.\d+)?$
+        linkable:
+          type: boolean
+          description: "261201-bot-delete-discovery U2 (BR6.1): false no bot excluí\
+            do, que não tem tela"
         name:
           type: string
         realized:
@@ -4162,6 +4359,7 @@ components:
       - botId
       - botStatus
       - fees
+      - linkable
       - name
       - realized
       - total
@@ -4747,9 +4945,18 @@ components:
           - ACTIVE
           - PAUSED
           - REMOVED
+        deletedAt:
+          type: string
+          format: date-time
+          description: "261201-bot-delete-discovery U2 (BR6.1): presente só no bot\
+            \ excluído, com o horário da exclusão em UTC"
         feesLamports:
           type: string
           pattern: "^-?[0-9]{1,20}$"
+        linkable:
+          type: boolean
+          description: "261201-bot-delete-discovery U2 (BR6.1): false no bot excluí\
+            do, que não tem tela"
         name:
           type: string
         prorated:
@@ -4765,6 +4972,7 @@ components:
       - botId
       - botStatus
       - feesLamports
+      - linkable
       - name
       - prorated
       - realizedLamports
@@ -4821,10 +5029,19 @@ components:
           type: string
           enum:
           - SOL
+        deletedAt:
+          type: string
+          format: date-time
+          description: "261201-bot-delete-discovery U2 (BR6.1): presente só quando\
+            \ o bot foi excluído"
         items:
           type: array
           items:
             $ref: "#/components/schemas/RealBotPnlLineItem"
+        linkable:
+          type: boolean
+          description: "261201-bot-delete-discovery U2 (BR6.1): false quando o bot\
+            \ foi excluído"
         nextCursor:
           type:
           - string
@@ -4833,6 +5050,7 @@ components:
       required:
       - currency
       - items
+      - linkable
       - nextCursor
     RealChallengeRequest:
       type: object

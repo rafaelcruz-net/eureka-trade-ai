@@ -64,6 +64,15 @@ public enum ErrorCode {
     BOT_STATE_FORBIDS_EDIT(409, "conflict", "Bot state forbids the edit"),
     /** 261201-bot-delete-discovery U1 (BR4.3, NFR5.10): the version of the bot changed during the write. */
     BOT_CONFLICT(409, "conflict", "Bot changed concurrently"),
+    /**
+     * 261201-bot-delete-discovery U2 (BR1.2): the bot is ACTIVE, PAUSED or CLOSING_PENDING, or has an open PAPER
+     * position; {@code reason}, {@code state} and {@code openPositions} say which.
+     */
+    BOT_DELETE_NOT_ALLOWED(409, "conflict", "Bot cannot be deleted now"),
+    /** 261201-bot-delete-discovery U2 (BR1.4): the deletion of a REAL bot is not available before the U4. */
+    REAL_DELETE_NOT_AVAILABLE(409, "conflict", "REAL bot deletion not available"),
+    /** 261201-bot-delete-discovery U2 (BR3.1): the undo arrived after the deadline of the mark; the bot stays deleted. */
+    UNDO_WINDOW_EXPIRED(409, "conflict", "Undo window expired"),
     /** 261201-bot-delete-discovery U1 (SD-3, NFR3.6): the body of a selection or draft is above the limit. */
     PAYLOAD_TOO_LARGE(413, "validation", "Payload too large"),
     /**

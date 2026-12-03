@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * of somebody else is simply absent. Read only, in the transaction of the caller.
  */
 @Component
-public class BotDirectoryImpl implements BotDirectory {
+public class BotDirectoryImpl implements BotDirectory, com.memetrade.bots.api.BotOwnership {
 
     private final JdbcBotRepository bots;
 
@@ -42,7 +42,10 @@ public class BotDirectoryImpl implements BotDirectory {
                 .map(BotDirectoryImpl::entry);
     }
 
-    /** 261121-paper-real-unico U3 (F-2): by the primary key, in the read-only transaction of the request; a boolean. */
+    /**
+     * 261121-paper-real-unico U3 (F-2): by the primary key, in the read-only transaction of the request; a boolean.
+     * Since 261201-bot-delete-discovery U2 (ADR-006) the method of {@code bots.api.BotOwnership}.
+     */
     @Override
     public boolean ownedByAnotherTenant(UUID tenantId, UUID botId) {
         return bots.ownedByAnotherTenant(tenantId, botId);
@@ -65,7 +68,8 @@ public class BotDirectoryImpl implements BotDirectory {
                 PnlMarket.valueOf(row.market()),
                 row.templateId(),
                 status(row.state()),
-                row.createdAt());
+                row.createdAt(),
+                row.deletedAt());
     }
 
     private static TenantScope scope(UUID tenantId, UUID userId) {

@@ -88,7 +88,38 @@ public class RuntimeSettingsGuard {
             // connections and the threads of its executor; named by its property (no variable of the task sets it).
             check(environment, MISMATCH_AUDIT_POOL_PROPERTY, MISMATCH_AUDIT_POOL_PROPERTY, 1, 2);
             checkAdminOrigin(environment.getProperty(ADMIN_ORIGIN_PROPERTY));
+            checkUndoWindow(environment.getProperty(UNDO_WINDOW_PROPERTY));
         }
+    }
+
+    /** 261201-bot-delete-discovery U2 (NFR10.4, RD-3): the window of the undo of a bot deletion, 10 s to 30 s. */
+    static final String UNDO_WINDOW_PROPERTY = "memetrade.bots.deletion.undo-window";
+
+    static final java.time.Duration MIN_UNDO_WINDOW = java.time.Duration.ofSeconds(10);
+    static final java.time.Duration MAX_UNDO_WINDOW = java.time.Duration.ofSeconds(30);
+
+    /**
+     * 261201-bot-delete-discovery U2 (NFR10.4, RD-3): an absent value keeps the default of {@code application.yml}
+     * (PT15S); anything that is not a duration from 10 s to 30 s stops the api naming the property.
+     */
+    static void checkUndoWindow(String raw) {
+        if (raw == null) {
+            return;
+        }
+        java.time.Duration window;
+        try {
+            window = org.springframework.boot.convert.DurationStyle.detectAndParse(raw.trim());
+        } catch (IllegalArgumentException malformed) {
+            throw invalidUndoWindow();
+        }
+        if (window.compareTo(MIN_UNDO_WINDOW) < 0 || window.compareTo(MAX_UNDO_WINDOW) > 0) {
+            throw invalidUndoWindow();
+        }
+    }
+
+    private static IllegalArgumentException invalidUndoWindow() {
+        return new IllegalArgumentException(
+                UNDO_WINDOW_PROPERTY + " is out of range: expected a duration between 10s and 30s");
     }
 
     /**

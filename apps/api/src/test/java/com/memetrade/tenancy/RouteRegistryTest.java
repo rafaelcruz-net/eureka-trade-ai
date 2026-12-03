@@ -111,7 +111,10 @@ class RouteRegistryTest {
                         "GET /api/v1/pnl/compare",
                         // 261201-bot-delete-discovery U1 (C1): the selection of a bot and its last cycle.
                         "PUT /api/v1/bots/{botId}/selection",
-                        "GET /api/v1/bots/{botId}/selection/last-cycle");
+                        "GET /api/v1/bots/{botId}/selection/last-cycle",
+                        // 261201-bot-delete-discovery U2 (C2): the deletion of a bot and its undo.
+                        "DELETE /api/v1/bots/{botId}",
+                        "POST /api/v1/bots/{botId}/deletion/undo");
         assertThat(registry.routes())
                 .extracting(RouteRegistry.Entry::scope)
                 .allMatch(s -> Set.of("GLOBAL", "SESSION", "ADMIN", "CLIENT").contains(s));

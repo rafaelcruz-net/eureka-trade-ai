@@ -48,7 +48,13 @@ public class PaperModeBlockReader {
         Bounds bounds = bounds(window);
         List<PaperBotPnlLine> lines = new ArrayList<>();
         for (BotEntry bot : directory.botsOf(person.tenantId(), person.userId(), PnlMarket.PAPER)) {
-            lines.add(line(person, bot, bounds));
+            PnlCalculator.Report report = report(person, bot, bounds);
+            // 261201-bot-delete-discovery U2 (BR6.2): a deleted bot without any result in the mode has no line; the
+            // total of the mode below still comes from the whole PAPER ledger (BR6.3).
+            if (bot.deletion().isPresent() && report.empty()) {
+                continue;
+            }
+            lines.add(line(bot, report));
         }
         PnlView mode = pnl.reportSince(person, bounds.from(), bounds.to(), Optional.empty());
         PnlCalculator.Report report = mode.report();
@@ -71,12 +77,15 @@ public class PaperModeBlockReader {
         if (bot.market() != PnlMarket.PAPER) {
             throw new IllegalArgumentException("Only a PAPER bot has a PAPER line");
         }
-        return line(person, bot, bounds(window));
+        return line(bot, report(person, bot, bounds(window)));
     }
 
-    private PaperBotPnlLine line(Principal person, BotEntry bot, Bounds bounds) {
-        PnlCalculator.Report report = pnl.reportSince(person, bounds.from(), bounds.to(), Optional.of(bot.botId()))
+    private PnlCalculator.Report report(Principal person, BotEntry bot, Bounds bounds) {
+        return pnl.reportSince(person, bounds.from(), bounds.to(), Optional.of(bot.botId()))
                 .report();
+    }
+
+    private static PaperBotPnlLine line(BotEntry bot, PnlCalculator.Report report) {
         return new PaperBotPnlLine(
                 bot.botId(),
                 bot.name(),
@@ -84,7 +93,8 @@ public class PaperModeBlockReader {
                 report.realized(),
                 report.unrealized(),
                 report.fees(),
-                total(report));
+                total(report),
+                bot.deletedAt());
     }
 
     /** {@code [from, to)} of the window; ALL ends at the instant of the injectable clock. */

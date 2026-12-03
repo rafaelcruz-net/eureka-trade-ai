@@ -48,6 +48,12 @@ public class JdbcBotRepository {
                    b.created_at, b.updated_at, b.version, b.market
             from bot b""";
 
+    /**
+     * 261201-bot-delete-discovery U2 (BR4.1, BR4.4; PD-1, NFR4.5): the anti-join of the product reads with the mark, by
+     * the primary key of {@code bot_deletion}. The reads of the privacy flow never use it (BR2.8).
+     */
+    static final String NOT_DELETED = " and not exists (select 1 from bot_deletion d where d.bot_id = b.bot_id)";
+
     /** PostgreSQL orders uuid by unsigned bytes: the all-zero id is below every other one (keyset start). */
     private static final UUID LOWEST_ID = new UUID(0L, 0L);
 
@@ -63,13 +69,15 @@ public class JdbcBotRepository {
      * tenant and person (index {@code bot_owner_state_idx}); no lock.
      */
     public List<DirectoryRow> directory(TenantScope scope, Optional<String> market, Optional<UUID> botId) {
+        // 261201-bot-delete-discovery U2 (PD-1; BR6.1): the deletion mark by the primary key of bot_deletion.
         return jdbc.sql("""
-                        select bot_id, name, market, template_id, state, created_at from bot
-                        where tenant_id = :tenant and owner_user_id = :owner
-                          and state in ('ACTIVE', 'CLOSING_PENDING', 'PAUSED', 'STOPPED')
-                          and (cast(:market as varchar) is null or market = cast(:market as varchar))
-                          and (cast(:bot as uuid) is null or bot_id = cast(:bot as uuid))
-                        order by created_at, bot_id""")
+                        select b.bot_id, b.name, b.market, b.template_id, b.state, b.created_at, d.deleted_at
+                        from bot b left join bot_deletion d on d.bot_id = b.bot_id
+                        where b.tenant_id = :tenant and b.owner_user_id = :owner
+                          and b.state in ('ACTIVE', 'CLOSING_PENDING', 'PAUSED', 'STOPPED')
+                          and (cast(:market as varchar) is null or b.market = cast(:market as varchar))
+                          and (cast(:bot as uuid) is null or b.bot_id = cast(:bot as uuid))
+                        order by b.created_at, b.bot_id""")
                 .param("tenant", scope.tenantId())
                 .param("owner", scope.ownerUserId())
                 .param("market", market.orElse(null))
@@ -80,7 +88,10 @@ public class JdbcBotRepository {
                         rs.getString("market"),
                         rs.getString("template_id"),
                         BotState.valueOf(rs.getString("state")),
-                        rs.getTimestamp("created_at").toInstant()))
+                        rs.getTimestamp("created_at").toInstant(),
+                        rs.getTimestamp("deleted_at") == null
+                                ? null
+                                : rs.getTimestamp("deleted_at").toInstant()))
                 .list();
     }
 
@@ -105,10 +116,11 @@ public class JdbcBotRepository {
      */
     public long count(TenantScope scope, Optional<BotState> state, Optional<String> market) {
         return jdbc.sql("""
-                        select count(*) from bot
-                        where tenant_id = :tenant and owner_user_id = :owner
-                          and (cast(:state as varchar) is null or state = cast(:state as varchar))
-                          and (cast(:market as varchar) is null or market = cast(:market as varchar))""")
+                        select count(*) from bot b
+                        where b.tenant_id = :tenant and b.owner_user_id = :owner
+                          and (cast(:state as varchar) is null or b.state = cast(:state as varchar))
+                          and (cast(:market as varchar) is null or b.market = cast(:market as varchar))
+                          and not exists (select 1 from bot_deletion d where d.bot_id = b.bot_id)""")
                 .param("tenant", scope.tenantId())
                 .param("owner", scope.ownerUserId())
                 .param("state", state.map(BotState::name).orElse(null))
@@ -119,7 +131,13 @@ public class JdbcBotRepository {
 
     /** One row of {@link #directory}: the minimal projection of a bot for the P&L (ADR-007). */
     public record DirectoryRow(
-            UUID botId, String name, String market, String templateId, BotState state, Instant createdAt) {}
+            UUID botId,
+            String name,
+            String market,
+            String templateId,
+            BotState state,
+            Instant createdAt,
+            Instant deletedAt) {}
 
     /** A page of bots of one person, by last update descending (BR6.1). */
     public record BotPage(List<Bot> items, Optional<String> next) {}
@@ -164,6 +182,20 @@ public class JdbcBotRepository {
 
     public Optional<Bot> find(UUID botId, TenantScope scope) {
         return jdbc.sql(SELECT_BOT + " where b.bot_id = :bot and b.tenant_id = :tenant and b.owner_user_id = :owner")
+                .param("bot", botId)
+                .param("tenant", scope.tenantId())
+                .param("owner", scope.ownerUserId())
+                .query(JdbcBotRepository::mapBot)
+                .optional();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR4.2, SD-1): the bot of the person by its id, absent when it is marked as
+     * deleted; the reads by id of the screens use it, so a deleted bot is the 404 of any unknown bot, without audit.
+     */
+    public Optional<Bot> findNotDeleted(UUID botId, TenantScope scope) {
+        return jdbc.sql(SELECT_BOT + " where b.bot_id = :bot and b.tenant_id = :tenant and b.owner_user_id = :owner"
+                        + NOT_DELETED)
                 .param("bot", botId)
                 .param("tenant", scope.tenantId())
                 .param("owner", scope.ownerUserId())
@@ -255,8 +287,10 @@ public class JdbcBotRepository {
     public BotPage list(
             TenantScope scope, Optional<BotState> state, Optional<String> market, Optional<String> cursor, int limit) {
         Optional<Cursor> after = cursor.map(Cursor::decode);
-        StringBuilder sql =
-                new StringBuilder(SELECT_BOT).append(" where b.tenant_id = :tenant and b.owner_user_id = :owner");
+        // 261201-bot-delete-discovery U2 (BR4.1, PD-1): a bot marked as deleted never appears in the list.
+        StringBuilder sql = new StringBuilder(SELECT_BOT)
+                .append(" where b.tenant_id = :tenant and b.owner_user_id = :owner")
+                .append(NOT_DELETED);
         state.ifPresent(s -> sql.append(" and b.state = :state"));
         market.ifPresent(m -> sql.append(" and b.market = :market"));
         after.ifPresent(c -> sql.append(" and (b.updated_at, b.bot_id) < (:afterUpdated, :afterBot)"));
@@ -287,8 +321,8 @@ public class JdbcBotRepository {
 
     /** BR2.2: the ACTIVE bots of the person, counted by the caller UNDER the owner lock. */
     public long countActive(TenantScope scope) {
-        return jdbc.sql("select count(*) from bot where tenant_id = :tenant and owner_user_id = :owner"
-                        + " and state = 'ACTIVE'")
+        return jdbc.sql("select count(*) from bot b where b.tenant_id = :tenant and b.owner_user_id = :owner"
+                        + " and b.state = 'ACTIVE'" + NOT_DELETED)
                 .param("tenant", scope.tenantId())
                 .param("owner", scope.ownerUserId())
                 .query(Long.class)
@@ -332,8 +366,8 @@ public class JdbcBotRepository {
     /** BR7.3: bots per state of ONE person. */
     public Map<BotState, Long> countByState(TenantScope scope) {
         Map<BotState, Long> counts = zeroes();
-        jdbc.sql("select state, count(*) as n from bot where tenant_id = :tenant and owner_user_id = :owner"
-                        + " group by state")
+        jdbc.sql("select state, count(*) as n from bot b where b.tenant_id = :tenant and b.owner_user_id = :owner"
+                        + NOT_DELETED + " group by state")
                 .param("tenant", scope.tenantId())
                 .param("owner", scope.ownerUserId())
                 .query(rs -> {
@@ -346,7 +380,8 @@ public class JdbcBotRepository {
 
     /** BR3.1: the ACTIVE bots of the slot, by the partial index of the dispatch. */
     public List<BotRef> activeBots() {
-        return jdbc.sql("select bot_id, tenant_id, owner_user_id from bot where state = 'ACTIVE' order by bot_id")
+        return jdbc.sql("select bot_id, tenant_id, owner_user_id from bot b where b.state = 'ACTIVE'" + NOT_DELETED
+                        + " order by bot_id")
                 .query(JdbcBotRepository::mapRef)
                 .list();
     }
@@ -354,8 +389,9 @@ public class JdbcBotRepository {
     // ----- 261121-paper-real-unico U4: the dispatch with the market and the checks before the read (BR2.5) -----
 
     /** {@link #activeBots} with the market of each bot; the scope still comes from each row (BR2.10). */
-    static final String ACTIVE_DISPATCH_SQL =
-            "select bot_id, tenant_id, owner_user_id, market from bot where state = 'ACTIVE' order by bot_id";
+    static final String ACTIVE_DISPATCH_SQL = "select bot_id, tenant_id, owner_user_id, market from bot b"
+            + " where b.state = 'ACTIVE' and not exists (select 1 from bot_deletion d where d.bot_id = b.bot_id)"
+            + " order by bot_id";
 
     /** P1: the state, the pause reasons and the market of the bot, and its mark M0 (BR3.1); by the primary key. */
     static final String PRECHECK_SQL = "select state, pause_reasons, market, change_seq from bot"

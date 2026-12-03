@@ -69,6 +69,9 @@ public class PaperBlockSource {
                 PnlAmountDto.of(line.total()),
                 line.realized().toPlainString(),
                 PnlAmountDto.of(line.unrealized()),
-                line.fees().toPlainString());
+                line.fees().toPlainString(),
+                // 261201-bot-delete-discovery U2 (BR6.1): a deleted bot keeps its line, marked and without a link.
+                line.deletedAt(),
+                line.deletedAt() == null);
     }
 }

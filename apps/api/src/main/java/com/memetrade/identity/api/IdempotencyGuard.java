@@ -15,4 +15,14 @@ public interface IdempotencyGuard {
      * together.
      */
     IdempotentResponse execute(IdempotencyRequest request, Supplier<IdempotentOutcome> action);
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR1.7, RD-1): the stored response of a COMPLETED key, read BEFORE the caller reads
+     * or locks anything, without claiming the key; empty when there is none (or it is still in progress: the caller
+     * then goes through {@link #execute}, which waits for it). The same key with different content fails like
+     * {@link #execute} ({@code 409 IDEMPOTENCY_CONFLICT}).
+     */
+    default java.util.Optional<IdempotentResponse> stored(IdempotencyRequest request) {
+        return java.util.Optional.empty();
+    }
 }

@@ -21,14 +21,19 @@ public class PnlViewsParts {
     final PnlModeMetrics modeMetrics;
     final PnlCompareMetrics compareMetrics;
 
+    /** 261201-bot-delete-discovery U2 (ADR-006, C8): the query of the 404, the only use of the bots by the pnl. */
+    final com.memetrade.bots.api.BotOwnership ownership;
+
     public PnlViewsParts(
             BotDirectory directory,
             ReadRefusalAudit refusals,
             PnlModeMetrics modeMetrics,
-            PnlCompareMetrics compareMetrics) {
+            PnlCompareMetrics compareMetrics,
+            com.memetrade.bots.api.BotOwnership ownership) {
         this.directory = directory;
         this.refusals = refusals;
         this.modeMetrics = modeMetrics;
         this.compareMetrics = compareMetrics;
+        this.ownership = ownership;
     }
 }

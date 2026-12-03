@@ -141,6 +141,7 @@ describe('BotPnlLines', () => {
         currency: 'SOL' as const,
         items: [],
         nextCursor: null,
+        linkable: true,
       })),
     });
     expect(await screen.findByTestId('bot-lines-empty')).toHaveTextContent(

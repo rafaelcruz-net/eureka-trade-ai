@@ -149,6 +149,26 @@ class GuestCorsPolicyTest {
         assertThat(cancel.getHeader("Access-Control-Allow-Credentials")).isNull();
     }
 
+    /**
+     * 261201-bot-delete-discovery U2 (C2): the deletion of a bot is a {@code DELETE} on the bot; it is accepted there
+     * (without credentials) and still refused on the other bot routes, such as the undo or the selection.
+     */
+    @Test
+    void theDeleteOfABotIsAllowedOnlyOnTheBotItself() throws Exception {
+        MockHttpServletResponse delete =
+                preflight(GUEST, "/api/v1/bots/0dde0000-0000-4000-8000-000000000002", "DELETE");
+
+        assertThat(delete.getStatus()).isEqualTo(200);
+        assertThat(delete.getHeader("Access-Control-Allow-Methods")).contains("DELETE");
+        assertThat(delete.getHeader("Access-Control-Allow-Credentials")).isNull();
+        assertThat(preflight(GUEST, "/api/v1/bots/0dde0000-0000-4000-8000-000000000002/selection", "DELETE")
+                        .getStatus())
+                .isEqualTo(403);
+        assertThat(preflight(GUEST, "/api/v1/bots/0dde0000-0000-4000-8000-000000000002/deletion/undo", "POST")
+                        .getStatus())
+                .isEqualTo(200);
+    }
+
     /** U7: the cookie branch (verify, refresh, logout) refuses {@code DELETE} too. */
     @Test
     void theDeleteIsRefusedOnTheCookieRoutes() throws Exception {

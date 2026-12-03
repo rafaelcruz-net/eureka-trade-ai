@@ -697,8 +697,25 @@ public class BotCommandService {
 
     // ----- helpers -----
 
+    /**
+     * 261201-bot-delete-discovery U2 (BR4.3, BR2.2; SD-1, RD-2): under the lock of the bot, a bot marked as deleted is
+     * {@code 409 BOT_CONFLICT} and nothing is written, also for the command that lost the race with the deletion.
+     */
     private Bot lock(Principal person, UUID botId) {
-        return locks.lockBot(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
+        Bot bot = locks.lockBot(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
+        if (deletionMarks != null && deletionMarks.isMarked(botId, person.tenantId())) {
+            throw new com.memetrade.bots.domain.BotRuleViolation(
+                    com.memetrade.bots.domain.BotRuleViolation.Code.CONFLICT, "The bot was deleted");
+        }
+        return bot;
+    }
+
+    private com.memetrade.bots.infra.JdbcBotDeletionRepository deletionMarks;
+
+    /** 261201-bot-delete-discovery U2 (BR4.3): the deletion mark read under the lock of every command. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void useDeletionMarks(com.memetrade.bots.infra.JdbcBotDeletionRepository deletionMarks) {
+        this.deletionMarks = deletionMarks;
     }
 
     private BotLimits currentLimits(Bot bot) {

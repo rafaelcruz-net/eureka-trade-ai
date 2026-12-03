@@ -172,6 +172,13 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     changeBotSelection: jest.fn(async () => {
       throw new Error('no bot configured');
     }),
+    // 261201-bot-delete-discovery U2 (C2): no deletion unless a test configures one.
+    deleteBot: jest.fn(async () => {
+      throw new Error('no deletion configured');
+    }),
+    undoBotDeletion: jest.fn(async () => {
+      throw new Error('no undo configured');
+    }),
     listBotDecisions: jest.fn(async () => ({ items: [], nextCursor: null })),
     // 261121-paper-real-unico U1 (C2, C3, C4): the REAL is off and the two blocks are empty unless a test says
     // otherwise.

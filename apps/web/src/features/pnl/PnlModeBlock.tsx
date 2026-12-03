@@ -26,6 +26,7 @@ import {
   type MoneySign,
 } from '@/features/pnl/money-format';
 import { ProratedLines } from '@/features/pnl/ProratedLines';
+import { PnlBotNameCell } from '@/features/pnl/PnlDeletedRow';
 
 /** The load of ONE block of C4: an UNAVAILABLE block or a failed route is an error with the code for the support. */
 export type BlockLoad<B> =
@@ -373,7 +374,12 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
           <tbody>
             {block.bots.map((bot) => (
               <tr key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
-                <th scope="row">{bot.name}</th>
+                <PnlBotNameCell
+                  name={bot.name}
+                  deletedAt={bot.deletedAt}
+                  timeZone={zone}
+                  testId={`${id}-bot-name-${bot.botId}`}
+                />
                 <td>{text.botStatus[bot.botStatus] ?? bot.botStatus}</td>
                 <td>
                   <UsdAmount amount={bot.total} testId={`${id}-bot-total-${bot.botId}`} />
@@ -499,7 +505,12 @@ function RealContent({
           <tbody>
             {block.bots.map((bot) => (
               <tr key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
-                <th scope="row">{bot.name}</th>
+                <PnlBotNameCell
+                  name={bot.name}
+                  deletedAt={bot.deletedAt}
+                  timeZone={zone}
+                  testId={`${id}-bot-name-${bot.botId}`}
+                />
                 <td>{text.botStatus[bot.botStatus] ?? bot.botStatus}</td>
                 <td>
                   <SolAmount amount={bot.totalLamports} testId={`${id}-bot-total-${bot.botId}`} />

@@ -47,7 +47,13 @@ public record BotSummaryView(
                 requiredMode = io.swagger.v3.oas.annotations.media.Schema.RequiredMode.REQUIRED,
                 allowableValues = {"PAPER", "REAL"},
                 description = "261113-trading-real-bot U4 (BR1.1): mercado do bot, fixo desde a criação")
-        String market) {
+        String market,
+
+        @io.swagger.v3.oas.annotations.media.Schema(
+                allowableValues = {"HARD_DELETE", "MARK", "REFUSED"},
+                description = "261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria agora; calculado na"
+                        + " leitura, a exclusão confere tudo de novo")
+        String deletionKind) {
 
     public static BotSummaryView of(Bot bot, Instant now) {
         return new BotSummaryView(
@@ -62,6 +68,11 @@ public record BotSummaryView(
                 bot.currentLimitsVersion().orElse(null),
                 bot.templateId().name(),
                 bot.updatedAt(),
-                bot.market().name());
+                bot.market().name(),
+                com.memetrade.bots.domain.BotDeletionPolicy.kindOf(
+                                bot.market(),
+                                bot.status().state(),
+                                bot.currentLimitsVersion().isPresent())
+                        .name());
     }
 }

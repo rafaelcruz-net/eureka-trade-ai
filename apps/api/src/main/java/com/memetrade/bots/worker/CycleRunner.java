@@ -155,6 +155,45 @@ public class CycleRunner {
         this.discoveryMetrics = metrics;
     }
 
+    /** 261201-bot-delete-discovery U2 (BR4.4): the skip reason of a cycle of a bot marked as deleted. */
+    static final String SKIPPED_DELETED = "DELETED";
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR4.4, RD-2, OD-1, OD-2): the deletion mark, read under the lock of the bot, and
+     * the counter of the cycles skipped for it. Without them (a context without the worker beans) no cycle is skipped.
+     */
+    private com.memetrade.bots.infra.JdbcBotDeletionRepository deletionMarks;
+
+    private com.memetrade.bots.infra.DeletedBotCycleMetrics deletedCycles;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useDeletionMarks(
+            com.memetrade.bots.infra.JdbcBotDeletionRepository marks,
+            com.memetrade.bots.infra.DeletedBotCycleMetrics metrics) {
+        this.deletionMarks = marks;
+        this.deletedCycles = metrics;
+    }
+
+    private static boolean isSkippedDeleted(CycleResult result) {
+        return result != null
+                && result.kind() == CycleResult.Kind.SKIPPED
+                && result.skipReason().filter(SKIPPED_DELETED::equals).isPresent();
+    }
+
+    /** OD-2: one INFO line with the bot only; the counter never changes the result of the cycle. */
+    private void skippedDeleted(BotRef bot) {
+        log.info("event=CYCLE_SKIPPED_DELETED botId={}", bot.botId());
+        if (deletedCycles != null) {
+            try {
+                deletedCycles.skipped();
+            } catch (RuntimeException failure) {
+                log.warn(
+                        "event=CYCLE_SKIPPED_DELETED_METRIC_FAILED exceptionClass={}",
+                        failure.getClass().getSimpleName());
+            }
+        }
+    }
+
     /** 261113-trading-real-bot U4: the test strategy of the recorded swap; exists only in the test profile. */
     private RecordedSwapStrategy recordedSwap;
 
@@ -235,7 +274,18 @@ public class CycleRunner {
                     selectionReader == null ? Optional.empty() : auth.as(bot.owner(), () -> selectionReader.read(bot));
             CycleResult result = auth.as(
                     bot.owner(),
-                    () -> transactions.execute(status -> cycle(bot, slotStart, cycleId, stage, snapshot, selection)));
+                    () -> transactions.execute(status -> {
+                        CycleResult done = cycle(bot, slotStart, cycleId, stage, snapshot, selection);
+                        // 261201-bot-delete-discovery U2 (BR4.4, RD-2): a bot marked as deleted leaves no row of
+                        // bot_cycle.
+                        if (isSkippedDeleted(done)) {
+                            status.setRollbackOnly();
+                        }
+                        return done;
+                    }));
+            if (isSkippedDeleted(result)) {
+                skippedDeleted(bot);
+            }
             Duration took = Duration.ofNanos(System.nanoTime() - started);
             // 261201-bot-delete-discovery U1 (PD-3): with the selection kind read before the cycle, when there is one.
             if (selection.isPresent()) {
@@ -290,6 +340,12 @@ public class CycleRunner {
         Optional<Bot> locked = locks.lockBot(ref.botId(), ref.scope());
         if (locked.isEmpty()) {
             return skip(cycleId, "NOT_ACTIVE", now);
+        }
+        // 261201-bot-delete-discovery U2 (BR4.4, RD-2): a cycle already dispatched that finds the deletion mark when it
+        // locks the bot is skipped: no decision, no order, and the whole transaction (its bot_cycle row) rolls back.
+        if (deletionMarks != null
+                && deletionMarks.isMarked(ref.botId(), ref.scope().tenantId())) {
+            return CycleResult.skipped(cycleId, SKIPPED_DELETED);
         }
         Bot bot = locked.get();
         if (bot.status().state() == BotState.PAUSED) {

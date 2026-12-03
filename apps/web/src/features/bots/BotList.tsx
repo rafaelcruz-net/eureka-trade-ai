@@ -10,10 +10,15 @@ import type {
   BotPage,
   BotState,
   BotSummary,
+  DeletionResult,
   LamportsAmount,
   PnlAmount,
   PnlByMode,
 } from '@/lib/api/guest-api';
+import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
+import { deletionMessages } from '@/features/bots/deletion-messages';
+import { forgetDeleted, takePendingUndo, type PendingUndo } from '@/features/bots/deletion-state';
+import { UndoToast } from '@/features/bots/UndoToast';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import {
@@ -84,6 +89,21 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
   const [totalCount, setTotalCount] = useState<number | null>(null);
   const [focusAll, setFocusAll] = useState(0);
   const slots = useRef<{ list?: AbortController; byMode?: AbortController }>({});
+  // 261201-bot-delete-discovery U2 (M5, M7; BR7.1, BR7.2): the dialog of the deletion, the notice "Desfazer" of the
+  // LAST deletion (a new one replaces it through its key) and the sentence of a deletion without undo.
+  const [deleting, setDeleting] = useState<{ bot: BotSummary; opener: HTMLElement | null } | null>(
+    null,
+  );
+  const [undo, setUndo] = useState<(PendingUndo & { serial: number; key: string }) | null>(null);
+  const [deletedNotice, setDeletedNotice] = useState<string | null>(null);
+
+  // BR7.2: a deletion made on the screen of the bot shows its notice here, once.
+  useEffect(() => {
+    const pending = takePendingUndo();
+    if (pending) {
+      setUndo({ ...pending, serial: 1, key: crypto.randomUUID() });
+    }
+  }, []);
 
   // BR1.7: an invalid `?mode` is "Todos" and leaves the address.
   useEffect(() => {
@@ -188,6 +208,30 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
     await fetchBots();
   }
 
+  /** BR7.2: MARKED shows the notice "Desfazer" (replacing any other); HARD_DELETED has none. */
+  function deleted(bot: BotSummary, result: DeletionResult, message?: string) {
+    setDeleting(null);
+    setNotice(null);
+    setDeletedNotice(message ?? null);
+    if (result.outcome === 'MARKED' && !message) {
+      setUndo((previous) => ({
+        botId: bot.botId,
+        name: bot.name,
+        serial: (previous?.serial ?? 0) + 1,
+        key: crypto.randomUUID(),
+      }));
+    }
+    void fetchBots();
+  }
+
+  async function undoDeletion(pending: PendingUndo & { key: string }) {
+    await api.undoBotDeletion(pending.botId, pending.key);
+    forgetDeleted(pending.botId);
+    await fetchBots();
+  }
+
+  const dismissUndo = useCallback(() => setUndo(null), []);
+
   const byMode = pnl.kind === 'ready' ? pnl.byMode : null;
   const simulatedVisible =
     mode !== 'REAL' &&
@@ -234,6 +278,32 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
         <p role="alert" className="notice notice-error" data-testid="bots-notice">
           {notice}
         </p>
+      )}
+      {deletedNotice && (
+        <p role="status" className="notice" data-testid="bots-deleted-notice">
+          {deletedNotice}
+        </p>
+      )}
+      {undo && (
+        <UndoToast
+          key={undo.serial}
+          name={undo.name}
+          onUndo={() => undoDeletion(undo)}
+          onDismiss={dismissUndo}
+        />
+      )}
+      {deleting && (
+        <DeleteBotDialog
+          bot={deleting.bot}
+          returnFocusTo={deleting.opener}
+          onClose={() => setDeleting(null)}
+          onDeleted={(result, message) => deleted(deleting.bot, result, message)}
+          onStop={() => {
+            const bot = deleting.bot;
+            setDeleting(null);
+            void run(bot, 'stop');
+          }}
+        />
       )}
       {load.kind === 'loading' && (
         <p role="status" data-testid="bots-loading">
@@ -300,6 +370,7 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
                   zone={zone}
                   pnl={pnlOf(bot, byMode)}
                   onCommand={(command) => void run(bot, command)}
+                  onDelete={(opener) => setDeleting({ bot, opener })}
                 />
               ))}
             </ul>
@@ -416,11 +487,13 @@ function BotRow({
   zone,
   pnl,
   onCommand,
+  onDelete,
 }: {
   bot: BotSummary;
   zone: string;
   pnl: LinePnl;
   onCommand: (command: BotCommand) => void;
+  onDelete: (opener: HTMLElement | null) => void;
 }) {
   const restart = resumesAtText(bot.resumesAt, zone);
   const wizard = isWizardState(bot.state);
@@ -463,7 +536,16 @@ function BotRow({
           >
             {command === 'pause' ? botMessages.detail.pause : botMessages.detail.resume}
           </button>
-        ))}
+        ))}{' '}
+      <button
+        type="button"
+        className="secondary"
+        aria-label={deletionMessages.actionLabel(bot.name)}
+        data-testid={`bots-delete-${bot.botId}`}
+        onClick={(event) => onDelete(event.currentTarget)}
+      >
+        {deletionMessages.action}
+      </button>
     </li>
   );
 }

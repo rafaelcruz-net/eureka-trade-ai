@@ -255,7 +255,10 @@ class PnlNoThirdNumberTest {
                 usdAmount(random),
                 usd(random),
                 usdAmount(random),
-                usd(random));
+                usd(random),
+                // 261201-bot-delete-discovery U2: the mark of a deleted bot is not a number of either mode.
+                null,
+                true);
     }
 
     private static ModePnlDtos.RealBotPnlLineDto realLine(Random random) {
@@ -267,7 +270,9 @@ class PnlNoThirdNumberTest {
                 lamports(random),
                 lamportsAmount(random),
                 lamports(random),
-                new ModePnlDtos.ProratedSharesDto(List.of(), 0, List.of()));
+                new ModePnlDtos.ProratedSharesDto(List.of(), 0, List.of()),
+                null,
+                true);
     }
 
     private static PnlAmountDto usdAmount(Random random) {

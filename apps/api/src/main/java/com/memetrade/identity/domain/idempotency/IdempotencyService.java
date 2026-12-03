@@ -44,6 +44,21 @@ public class IdempotencyService implements IdempotencyGuard {
         return storedResult(request, now).orElseGet(() -> runAndStore(request, action, now));
     }
 
+    /**
+     * 261201-bot-delete-discovery U2 (BR1.7): the stored response of a COMPLETED key, without claiming it; a key still
+     * IN_PROGRESS gives empty (the caller's {@link #execute} waits for it), a different content is the usual conflict.
+     */
+    @Override
+    public java.util.Optional<IdempotentResponse> stored(IdempotencyRequest request) {
+        if (request.operation().retention() == IdempotentOperation.Retention.NOT_STORED) {
+            return java.util.Optional.empty();
+        }
+        return store.findActive(request.scope().value(), request.key().value(), clock.instant())
+                .filter(record -> record.state() == IdempotencyRecord.State.COMPLETED
+                        || !record.requestDigest().equals(request.requestDigest()))
+                .map(record -> replay(record, request));
+    }
+
     /** The replayable stored result, or empty when this call claimed the key and must run the action. */
     private java.util.Optional<IdempotentResponse> storedResult(IdempotencyRequest request, Instant now) {
         String scope = request.scope().value();

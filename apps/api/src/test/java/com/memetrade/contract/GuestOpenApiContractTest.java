@@ -110,6 +110,34 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         assertThat(strings(schema("Attribution").get("required"))).containsExactlyInAnyOrder("text", "url");
     }
 
+    /** 261201-bot-delete-discovery U2 (C2; functional-spec.md section 5): the deletion, the undo and the additions. */
+    @Test
+    void theDeletionOfABotAndItsAdditionsAreInTheSpecification() {
+        Map<String, Object> delete = operation("/api/v1/bots/{botId}", "delete");
+        assertThat(delete.get("operationId")).isEqualTo("deleteBot");
+        assertThat(String.valueOf(delete.get("parameters")))
+                .contains("name=Idempotency-Key")
+                .contains("required=true")
+                .contains("name=If-Match");
+        assertThat(keys(delete.get("responses"))).contains("200", "404", "409", "503");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}", "delete").get("409")))
+                .contains("BotDeletionRefusedProblem");
+        assertThat(keys(responses("/api/v1/bots/{botId}/deletion/undo", "post")))
+                .contains("200", "404", "409");
+        assertThat(strings(schema("DeletionResult").get("required")))
+                .containsExactlyInAnyOrder("outcome", "undoDeadline");
+        assertThat(String.valueOf(schema("DeletionResult"))).contains("MARKED").contains("HARD_DELETED");
+        assertThat(keys(schema("BotDeletionRefusedProblem").get("properties")))
+                .contains("reason", "state", "openPositions", "code", "correlationId");
+        assertThat(keys(schema("BotSummary").get("properties"))).contains("deletionKind");
+        assertThat(keys(schema("BotDetail").get("properties"))).contains("deletionKind");
+        assertThat(keys(schema("PaperBotPnlLine").get("properties"))).contains("deletedAt", "linkable");
+        assertThat(strings(schema("PaperBotPnlLine").get("required")))
+                .contains("linkable")
+                .doesNotContain("deletedAt");
+        assertThat(keys(schema("RealBotPnlLine").get("properties"))).contains("deletedAt", "linkable");
+    }
+
     /** U4 additions to C2 (functional-spec.md, "Acréscimos a contratos"). */
     @Test
     @org.junit.jupiter.api.Tag("u4")
@@ -299,7 +327,9 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 "/api/v1/pnl/by-mode",
                 // 261121-paper-real-unico U3 (C5, C6): the lines of a REAL bot and the comparison.
                 "/api/v1/bots/{botId}/pnl/lines",
-                "/api/v1/pnl/compare");
+                "/api/v1/pnl/compare",
+                // 261201-bot-delete-discovery U2 (C2): the deletion names its refusal REAL_DELETE_NOT_AVAILABLE.
+                "/api/v1/bots/{botId}");
         paths().forEach((path, item) -> {
             if (!path.startsWith("/api/v1/real/") && !unified.contains(path)) {
                 assertThat(String.valueOf(item)).as(path).doesNotContain("REAL");
@@ -400,8 +430,9 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         Map<String, Object> lines = operation("/api/v1/bots/{botId}/pnl/lines", "get");
         assertThat(lines.get("operationId")).isEqualTo("listBotPnlLines");
         assertThat(keys(lines.get("responses"))).contains("200", "400", "404", "503");
+        // 261201-bot-delete-discovery U2 (C2, BR6.1): the page of a deleted bot says so and has no link.
         assertThat(keys(schema("RealBotPnlLinePage").get("properties")))
-                .containsExactlyInAnyOrder("currency", "items", "nextCursor");
+                .containsExactlyInAnyOrder("currency", "items", "nextCursor", "deletedAt", "linkable");
         assertThat(strings(
                         map(map(schema("RealBotPnlLineItem").get("properties")).get("origin"))
                                 .get("enum")))

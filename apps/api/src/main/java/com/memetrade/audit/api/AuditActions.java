@@ -113,6 +113,38 @@ public final class AuditActions {
     /** 261201-bot-delete-discovery U1 (SD-4): the selection of a bot changed (kind, rules or mints). */
     public static final String BOT_SELECTION_CHANGED = "BOT_SELECTION_CHANGED";
 
+    /**
+     * 261201-bot-delete-discovery U2 (BR2.7, NFR3.6): a bot was marked as deleted; target {@code bot:<botId>}, details
+     * {@code market}, {@code stateBeforeDeletion}, {@code deletedAt} and {@code undoDeadline}; in the transaction of
+     * the mark, never limited.
+     */
+    public static final String BOT_DELETED = "BOT_DELETED";
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR1.3, BR2.7): a draft that never operated was really deleted; details
+     * {@code market} and {@code stateBeforeDeletion}.
+     */
+    public static final String BOT_HARD_DELETED = "BOT_HARD_DELETED";
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR3.3): the deletion of a bot was undone within the window; details
+     * {@code market} and {@code deletedAt}.
+     */
+    public static final String BOT_DELETION_UNDONE = "BOT_DELETION_UNDONE";
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR1.6, NFR3.8): a deletion refused (409); written after the rollback, at most once
+     * per hour per person, bot and reason; details {@code market}, {@code state}, {@code reason} and
+     * {@code fingerprint}.
+     */
+    public static final String BOT_DELETE_REFUSED = "BOT_DELETE_REFUSED";
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR3.1, BR1.6): an undo after the window (409 UNDO_WINDOW_EXPIRED); same rules as
+     * {@link #BOT_DELETE_REFUSED}.
+     */
+    public static final String BOT_UNDO_REFUSED = "BOT_UNDO_REFUSED";
+
     /** U5 (BR2.7, BR2.8): the bot is STOPPED (by its owner, or by the closing check with actor system). */
     public static final String BOT_STOPPED = "BOT_STOPPED";
 

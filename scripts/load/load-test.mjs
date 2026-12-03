@@ -50,6 +50,7 @@ import {
   targetsOf,
 } from './pnl-by-mode.mjs';
 import { PNL_SAMPLE_SQL, checkPnlPlan, parsePnlSample, pnlPlanQuery } from './pnl-plans.mjs';
+import { DELETED_SHARE, deletionIo, deletionPlan, markedShare, seedDeletions } from './bot-deletion-seed.mjs';
 import { createRequire } from 'node:module';
 
 const run = promisify(execFile);
@@ -1515,10 +1516,49 @@ ${routes}
 ${discoveryMarkdown(report.selection.groups, report.selection.cyclesWithToken, report.selection.baselineCustomP95Ms)}`;
 }
 
+/**
+ * 261201-bot-delete-discovery U2 (PD-2; NFR4.1, NFR4.2): marks DELETED_SHARE of the bots of each person through the
+ * route DELETE /api/v1/bots/{botId} (scripts/load/bot-deletion-seed.mjs). With `fromExisting`, the PAPER bots of the
+ * seed with history are stopped and deleted first; the rest are new bots without orders. Stops the run when a person
+ * ends below the share. Returns what the report records.
+ */
+async function markDeletedShare(people, { fromExisting, botsToCome = 0 }) {
+  const io = deletionIo(API, signIn);
+  const result = { share: DELETED_SHARE, marked: 0, refused: 0, withHistory: 0, people: people.length };
+  for (const person of people) {
+    const listed = await io.request(person, 'GET', '/api/v1/bots?limit=100');
+    if (listed.status !== 200) throw new Error(`listBots before the deletions failed with ${listed.status}`);
+    // u5 marks its bots BEFORE the 3 ACTIVE ones exist (so a new bot can be started and stopped for its history),
+    // counting them in the total of the person.
+    const items = [...(listed.body.items ?? []), ...Array.from({ length: botsToCome }, () => ({}))];
+    const paperWithHistory = items
+      .filter((bot) => bot.market === 'PAPER' && bot.state === 'ACTIVE')
+      .map((bot) => bot.botId);
+    const plan = deletionPlan({
+      total: items.length,
+      fromExisting,
+      // Keep at least one PAPER bot of the seed for the reads of C5 and C6 (targetsOf).
+      existingAvailable: Math.max(0, paperWithHistory.length - 1),
+    });
+    const done = await seedDeletions({ person, plan, existingIds: paperWithHistory, io });
+    if (done.marked / plan.total < DELETED_SHARE || markedShare(plan) < DELETED_SHARE) {
+      throw new Error(`a person ended with ${done.marked} of ${plan.total} bots marked, below ${DELETED_SHARE}`);
+    }
+    result.marked += done.marked;
+    result.refused += done.refused;
+    result.withHistory += done.withHistory;
+  }
+  return result;
+}
+
 async function runU5() {
   const baselineCustomP95Ms = u5BaselineCustomP95Ms();
   const preparationStarted = Date.now();
   const people = await u7People();
+  // 261201-bot-delete-discovery U2 (PD-2, NFR4.2): 30% of the bots of each person marked as deleted, all of them new
+  // bots, half with history (started and stopped before the 3 ACTIVE bots of the measure exist, so the limit of 3 ACTIVE
+  // bots never refuses the start); the 3 ACTIVE bots keep the cycles of the measure.
+  const deletions = await markDeletedShare(people, { fromExisting: false, botsToCome: 3 });
   for (const person of people) await u5Bots(person);
   const seed = await waitForBots();
   const preparationSeconds = Math.round((Date.now() - preparationStarted) / 1_000);
@@ -1552,6 +1592,7 @@ async function runU5() {
     scenario: 'u5',
     date: new Date().toISOString().slice(0, 10),
     people: people.length,
+    deletions,
     durationSeconds: DURATION_S,
     preparationSeconds,
     seed,
@@ -1892,6 +1933,9 @@ async function runPnlByModeScenario() {
   }
   await waitForPnlSeed();
   for (const person of people) await signIn(person);
+  // 261201-bot-delete-discovery U2 (PD-2, NFR4.1): 30% of the bots of each person marked as deleted before the reads,
+  // half of them PAPER bots of the seed with history, half new bots without orders.
+  const deletions = await markDeletedShare(people, { fromExisting: true });
   // U3: the bot of C5 and the pair of C6 of each person, read through the API like the screens (never from the seed).
   for (const person of people) {
     const bots = async (market) => {
@@ -1947,6 +1991,7 @@ async function runPnlByModeScenario() {
     scenario: SCENARIO,
     date: new Date().toISOString().slice(0, 10),
     users: people.length,
+    deletions,
     warmupSeconds: warmupS,
     durationSeconds: DURATION_S,
     byModeP95Seconds: p95(metrics, '/api/v1/pnl/by-mode'),

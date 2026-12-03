@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memetrade.bots.api.BotState;
 import com.memetrade.bots.application.BotCommandService;
+import com.memetrade.bots.application.BotNotFoundException;
 import com.memetrade.bots.application.BotQueries;
 import com.memetrade.bots.application.BotSummaryView;
 import com.memetrade.bots.application.DraftInput;
@@ -35,6 +36,7 @@ import java.util.UUID;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -65,6 +67,15 @@ public class BotController {
     private final Clock clock;
     private final RealEligibilityReader eligibility;
     private final com.memetrade.bots.api.OwnQuantitySell ownQuantity;
+    private com.memetrade.bots.application.BotDeletionService deletions;
+    private DeletionNotFound notFound;
+
+    /** 261201-bot-delete-discovery U2 (C2, SD-2): the deletion, its undo and the path of their 404. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void useDeletion(com.memetrade.bots.application.BotDeletionService deletions, DeletionNotFound notFound) {
+        this.deletions = deletions;
+        this.notFound = notFound;
+    }
 
     public BotController(
             BotCommandService commands,
@@ -436,6 +447,125 @@ public class BotController {
         UUID bot = QueryParameters.requireUuid("botId", botId);
         Optional<Long> expected = expectedVersion(request.getHeader("If-Match"));
         return answer(commands.changeSelection(person, bot, body.raw(), expected, key(request)));
+    }
+
+    @Operation(
+            operationId = "deleteBot",
+            summary = "Exclui o bot: marca (com desfazer) ou apaga de verdade só o rascunho sem limites e sem ordem"
+                    + " (261201-bot-delete-discovery U2, FR6, BR1 a BR2)",
+            security = @SecurityRequirement(name = "accessToken"),
+            parameters = {
+                @Parameter(
+                        name = IdempotencyKey.HEADER,
+                        in = ParameterIn.HEADER,
+                        required = true,
+                        schema = @Schema(type = "string", format = "uuid")),
+                @Parameter(
+                        name = "If-Match",
+                        in = ParameterIn.HEADER,
+                        required = false,
+                        description = "Versão do bot vista pela tela (BotDetail.version); ausente, vale a versão atual",
+                        schema = @Schema(type = "string", pattern = "^\"?\\d{1,18}\"?$"))
+            },
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "MARKED com o prazo do desfazer, ou HARD_DELETED sem prazo",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema =
+                                                @Schema(
+                                                        implementation =
+                                                                com.memetrade.bots.application.DeletionResultView
+                                                                        .class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: bot de outra pessoa, de outra conta ou inexistente (o mesmo corpo)",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "BOT_DELETE_NOT_ALLOWED (estado ou posição aberta) ou REAL_DELETE_NOT_AVAILABLE,"
+                                + " com reason, state e openPositions; BOT_CONFLICT (o bot está ocupado ou mudou) e"
+                                + " IDEMPOTENCY_CONFLICT, como Problem",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = BotDtos.DeletionRefusedProblemDto.class))),
+                @ApiResponse(
+                        responseCode = "503",
+                        description = "SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas; tentar de novo",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @DeleteMapping("/api/v1/bots/{botId}")
+    public ResponseEntity<com.memetrade.bots.application.DeletionResultView> delete(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId,
+            @Parameter(hidden = true) HttpServletRequest request) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        Optional<Long> expected = expectedVersion(request.getHeader("If-Match"));
+        IdempotentResponse response;
+        try {
+            response = deletions.delete(person, bot, expected, key(request));
+        } catch (BotNotFoundException missing) {
+            throw notFound.refuse(person, bot, com.memetrade.bots.infra.DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+        }
+        try {
+            return ResponseEntity.status(response.status())
+                    .cacheControl(CacheControl.noStore())
+                    .body(json.readValue(response.body(), com.memetrade.bots.application.DeletionResultView.class));
+        } catch (JsonProcessingException failure) {
+            throw new IllegalStateException("A stored deletion answer could not be read", failure);
+        }
+    }
+
+    @Operation(
+            operationId = "undoBotDeletion",
+            summary = "Desfaz a exclusão dentro da janela de 15 s do servidor (261201-bot-delete-discovery U2, FR7)",
+            security = @SecurityRequirement(name = "accessToken"),
+            parameters =
+                    @Parameter(
+                            name = IdempotencyKey.HEADER,
+                            in = ParameterIn.HEADER,
+                            required = true,
+                            schema = @Schema(type = "string", format = "uuid")),
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "O bot como estava; sem efeito quando o bot não está excluído"),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: bot de outra pessoa, de outra conta ou inexistente (o mesmo corpo)",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "UNDO_WINDOW_EXPIRED: o prazo passou e o bot fica excluído; BOT_CONFLICT;"
+                                + " IDEMPOTENCY_CONFLICT",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @PostMapping("/api/v1/bots/{botId}/deletion/undo")
+    public ResponseEntity<BotSummaryView> undoDeletion(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId,
+            @Parameter(hidden = true) HttpServletRequest request) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        try {
+            return answer(deletions.undo(person, bot, key(request)));
+        } catch (BotNotFoundException missing) {
+            throw notFound.refuse(person, bot, com.memetrade.bots.infra.DeletionAuditExecutor.NotFoundPath.BOT_UNDO);
+        }
     }
 
     @Operation(

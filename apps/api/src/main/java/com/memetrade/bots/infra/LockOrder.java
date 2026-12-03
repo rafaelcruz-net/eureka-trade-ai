@@ -34,6 +34,7 @@ public class LockOrder {
     enum Step {
         SYSTEM_PAUSE,
         OWNER,
+        /** The {@code bot} row: {@link #lockBot}, {@link #lockOwnerBots} and {@link #lockBotNoWait}. */
         BOT
     }
 
@@ -113,6 +114,29 @@ public class LockOrder {
                 .param("owner", scope.ownerUserId())
                 .query(JdbcBotRepository::mapBot)
                 .optional());
+    }
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR2.2, PD-3, NFR4.4): step 3 WITHOUT waiting, for the deletion and its undo. The
+     * row of the bot, only within the scope of its owner, locked with NOWAIT: a bot locked by a cycle or by another
+     * command (SQLSTATE 55P03) answers {@code BotRuleViolation(CONFLICT)} at once, never after {@code lock_timeout};
+     * empty for anyone else.
+     */
+    public Optional<Bot> lockBotNoWait(UUID botId, TenantScope scope) {
+        advance(Step.BOT);
+        try {
+            return locking(() -> jdbc.sql(JdbcBotRepository.SELECT_BOT
+                            + " where b.bot_id = :bot and b.tenant_id = :tenant and b.owner_user_id = :owner"
+                            + " for update nowait")
+                    .param("bot", botId)
+                    .param("tenant", scope.tenantId())
+                    .param("owner", scope.ownerUserId())
+                    .query(JdbcBotRepository::mapBot)
+                    .optional());
+        } catch (org.springframework.dao.PessimisticLockingFailureException busy) {
+            throw new com.memetrade.bots.domain.BotRuleViolation(
+                    com.memetrade.bots.domain.BotRuleViolation.Code.CONFLICT, "The bot is busy");
+        }
     }
 
     /**

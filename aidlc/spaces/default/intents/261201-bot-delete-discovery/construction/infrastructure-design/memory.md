@@ -12,3 +12,4 @@
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+- 2026-12-03T17:47:00Z — [unit u2-bot-deletion] três Minor da revisão ficaram para depois: o portão de implantação pede duas execuções do load-test (pnl-by-mode e u5) do mesmo SHA; as métricas da exclusão só chegam ao CloudWatch pelo Observability Setup; a consulta do runbook (bot marcado fora de DRAFT/VALIDATED/STOPPED ou com posição) entra no smoke pós-rollforward.

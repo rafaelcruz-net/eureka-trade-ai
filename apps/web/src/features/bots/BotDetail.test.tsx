@@ -14,6 +14,7 @@ import {
   OTHER_MINT,
   summary,
 } from '@/features/bots/fixtures';
+import { resetDeletionState, takePendingUndo } from '@/features/bots/deletion-state';
 import { botMessages } from '@/features/bots/messages';
 import { LINES_PAGE_2, PAPER_BLOCK, REAL_BLOCK } from '@/features/pnl/fixtures';
 import BotPage from '@/app/bots/[botId]/page';
@@ -584,7 +585,8 @@ describe('S5 bot screen with the P&L of its mode', () => {
     const notFound = await screen.findByTestId('bot-not-found');
     expect(notFound).toHaveAttribute('role', 'alert');
     expect(notFound).toHaveTextContent('Bot não encontrado.');
-    expect(screen.getByTestId('bot-not-found-back')).toHaveTextContent('Voltar para Meus bots');
+    // 261201-bot-delete-discovery U2 (M11): the same screen for a deleted bot, with "Ver meus bots".
+    expect(screen.getByTestId('bot-not-found-back')).toHaveTextContent('Ver meus bots');
     expect(screen.getByTestId('bot-not-found-back')).toHaveAttribute('href', '/bots');
     const main = screen.getByRole('main');
     expect(main).not.toHaveTextContent('Real B');
@@ -611,5 +613,68 @@ describe('S5 bot screen with the P&L of its mode', () => {
     );
 
     expect(await screen.findByTestId('bot-pnl-code')).toHaveTextContent('corr-11');
+  });
+});
+
+/**
+ * 261201-bot-delete-discovery U2, Step 21 (M5, M7, M11; BR7.2, BR7.4; US2.1, US3.2): "Excluir" on the screen of the
+ * bot hands the notice "Desfazer" to the list and goes there; a REFUSED bot offers "Parar o bot", which opens the
+ * confirmation of the stop; a deleted bot opened by a link shows "Bot não encontrado".
+ */
+describe('S5 bot screen with the deletion', () => {
+  beforeEach(() => resetDeletionState());
+
+  it('a MARKED deletion goes to the list with the notice of the bot', async () => {
+    const user = userEvent.setup();
+    const stopped = detail({
+      state: 'STOPPED',
+      deletionKind: 'MARK',
+      limits: LIMITS,
+      limitsVersion: 2,
+    });
+    const api = renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => stopped),
+        deleteBot: jest.fn(async () => ({
+          outcome: 'MARKED' as const,
+          undoDeadline: '2026-10-28T15:00:15Z',
+        })),
+      }),
+    );
+
+    await user.click(await screen.findByTestId('bot-delete'));
+    await user.click(screen.getByTestId('bot-delete-confirm'));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/bots'));
+    expect(api.deleteBot).toHaveBeenCalledWith(stopped.botId, expect.any(String));
+    expect(takePendingUndo()).toEqual({ botId: stopped.botId, name: stopped.name });
+  });
+
+  it('an ACTIVE bot offers "Parar o bot", which opens the confirmation of the stop', async () => {
+    const user = userEvent.setup();
+    renderBot(
+      fakeApi({ getBot: jest.fn(async () => ({ ...ACTIVE, deletionKind: 'REFUSED' as const })) }),
+    );
+
+    await user.click(await screen.findByTestId('bot-delete'));
+    await user.click(screen.getByTestId('bot-delete-stop'));
+
+    expect(screen.queryByTestId('bot-delete-dialog')).toBeNull();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('a deleted bot opened by a link is "Bot não encontrado", with no data of the bot', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => {
+          throw new ApiError(404, 'NOT_FOUND');
+        }),
+      }),
+    );
+
+    const notFound = await screen.findByTestId('bot-not-found');
+    expect(notFound).toHaveTextContent('Bot não encontrado.');
+    expect(notFound).toHaveTextContent('Ele pode ter sido excluído.');
+    expect(screen.queryByTestId('bot-delete')).toBeNull();
   });
 });

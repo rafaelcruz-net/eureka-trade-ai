@@ -56,10 +56,18 @@ public final class GuestCorsPolicy {
         CorsConfiguration conditionals = configuration(origin, false);
         conditionals.setAllowedMethods(List.of("GET", "POST", "DELETE", "OPTIONS"));
         source.registerCorsConfiguration(CONDITIONAL_ROUTES, conditionals);
+        // 261201-bot-delete-discovery U2 (C2): the person deletes a bot with a DELETE on the bot itself; only that
+        // route takes it besides the conditionals, every other route with token still refuses DELETE.
+        CorsConfiguration botDeletion = configuration(origin, false);
+        botDeletion.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        source.registerCorsConfiguration(BOT_ROUTE, botDeletion);
         source.registerCorsConfiguration("/api/v1/**", configuration(origin, false));
     }
 
     static final String CONDITIONAL_ROUTES = "/api/v1/real/conditional-orders/**";
+
+    /** 261201-bot-delete-discovery U2: {@code /api/v1/bots/{botId}}, the one bot route that takes a DELETE. */
+    static final String BOT_ROUTE = "/api/v1/bots/*";
 
     private static CorsConfiguration configuration(String origin, boolean credentials) {
         CorsConfiguration config = new CorsConfiguration();

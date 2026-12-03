@@ -29,6 +29,10 @@ export const PNL_LIMITS = {
   readP95Seconds: 1.0,
 };
 
+// 261201-bot-delete-discovery U2 (PD-2, NFR4.1): 30% of the bots of each person are marked as deleted before the
+// warm-up, half with history and half without (scripts/load/bot-deletion-seed.mjs); the limits above do not change.
+export { DELETED_SHARE } from './bot-deletion-seed.mjs';
+
 export const CAUSES = ['TIMEOUT', 'REJECTED', 'ERROR', 'RECONCILIATION_MISMATCH', 'TOO_MANY_ORDERS'];
 
 /** Loop-back 2: the outcomes of pnl_real_pass_reuse_total. */

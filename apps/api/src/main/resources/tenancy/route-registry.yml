@@ -104,6 +104,9 @@ routes:
   # bot of another tenant answers 404 like an unknown id. The default filter is not data of a client (GLOBAL).
   - { method: PUT, path: '/api/v1/bots/{botId}/selection', scope: CLIENT, negativeTest: com.memetrade.bots.web.SelectionControllerIT#aBotOfAnotherTenantIsNotFoundLikeAnUnknownId }
   - { method: GET, path: '/api/v1/bots/{botId}/selection/last-cycle', scope: CLIENT, negativeTest: com.memetrade.bots.web.LastCycleControllerIT#anotherTenantAndNoSessionNeverSeeTheRecord }
+  # 261201-bot-delete-discovery U2 (C2): the deletion of a bot and its undo.
+  - { method: DELETE, path: '/api/v1/bots/{botId}', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotDeletionControllerIT#theBotOfAnotherAccountIsA404WithTheBodyOfARandomIdAndDoesNotChange }
+  - { method: POST, path: '/api/v1/bots/{botId}/deletion/undo', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotDeletionControllerIT#theBotOfAnotherAccountIsA404WithTheBodyOfARandomIdAndDoesNotChange }
   - { method: GET, path: /api/v1/discovery/default-filter, scope: GLOBAL }
   # U5 (C7, BR8.2): the live channel of the caller; every event is read with the scope of the channel's own person.
   - { method: GET, path: /api/v1/stream/dashboard, scope: CLIENT, negativeTest: com.memetrade.bots.web.DashboardStreamIT#aChannelNeverReceivesAnEventOfAnotherPerson }

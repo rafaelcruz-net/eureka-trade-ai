@@ -371,7 +371,13 @@ final class BotDtos {
                     minimum = "0",
                     description = "261201-bot-delete-discovery U1: versão do bot vista pela tela; enviada de volta no"
                             + " If-Match de PUT /bots/{botId}/selection")
-            long version) {
+            long version,
+
+            @Schema(
+                    allowableValues = {"HARD_DELETE", "MARK", "REFUSED"},
+                    description = "261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria agora; calculado na"
+                            + " leitura, a exclusão confere tudo de novo")
+            String deletionKind) {
 
         static BotDetailDto of(BotQueries.BotDetail detail, Instant now) {
             Bot bot = detail.bot();
@@ -398,9 +404,58 @@ final class BotDtos {
                     bot.activatedAt().orElse(null),
                     bot.stoppedAt().orElse(null),
                     bot.updatedAt(),
-                    bot.version());
+                    bot.version(),
+                    summary.deletionKind());
         }
     }
+
+    /**
+     * 261201-bot-delete-discovery U2 (C2, functional-spec.md section 5): the RFC 7807 problem of a refused deletion,
+     * {@code 409 BOT_DELETE_NOT_ALLOWED} or {@code 409 REAL_DELETE_NOT_AVAILABLE}, with the extensions {@code reason},
+     * {@code state} and {@code openPositions}; never a name nor a key.
+     */
+    @Schema(name = "BotDeletionRefusedProblem")
+    record DeletionRefusedProblemDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            java.net.URI type,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String title,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            int status,
+
+            String detail,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"BOT_DELETE_NOT_ALLOWED", "REAL_DELETE_NOT_AVAILABLE"})
+            String code,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String correlationId,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {
+                        "STATE_ACTIVE",
+                        "STATE_PAUSED",
+                        "STATE_CLOSING_PENDING",
+                        "OPEN_POSITION",
+                        "REAL_NOT_AVAILABLE"
+                    })
+            String reason,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"DRAFT", "VALIDATED", "ACTIVE", "PAUSED", "CLOSING_PENDING", "STOPPED"})
+            String state,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    minimum = "0",
+                    description = "Posições PAPER abertas ou com fechamento pendente; 0 quando não se aplica")
+            int openPositions) {}
 
     /**
      * 261201-bot-delete-discovery U1 (C1, BR1.5, BR2.8, BR5.1, BR5.3): one of the five fields of a token of the last

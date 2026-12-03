@@ -135,7 +135,8 @@ export interface paths {
     get: operations['getBot'];
     put?: never;
     post?: never;
-    delete?: never;
+    /** Exclui o bot: marca (com desfazer) ou apaga de verdade só o rascunho sem limites e sem ordem (261201-bot-delete-discovery U2, FR6, BR1 a BR2) */
+    delete: operations['deleteBot'];
     options?: never;
     head?: never;
     patch?: never;
@@ -186,6 +187,23 @@ export interface paths {
     get: operations['listBotDecisions'];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bots/{botId}/deletion/undo': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Desfaz a exclusão dentro da janela de 15 s do servidor (261201-bot-delete-discovery U2, FR7) */
+    post: operations['undoBotDeletion'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1118,11 +1136,41 @@ export interface components {
        */
       status: 'AVAILABLE';
     };
+    BotDeletionRefusedProblem: {
+      /** @enum {string} */
+      code: 'BOT_DELETE_NOT_ALLOWED' | 'REAL_DELETE_NOT_AVAILABLE';
+      correlationId: string;
+      detail?: string;
+      /**
+       * Format: int32
+       * @description Posições PAPER abertas ou com fechamento pendente; 0 quando não se aplica
+       */
+      openPositions: number;
+      /** @enum {string} */
+      reason:
+        | 'STATE_ACTIVE'
+        | 'STATE_PAUSED'
+        | 'STATE_CLOSING_PENDING'
+        | 'OPEN_POSITION'
+        | 'REAL_NOT_AVAILABLE';
+      /** @enum {string} */
+      state: 'DRAFT' | 'VALIDATED' | 'ACTIVE' | 'PAUSED' | 'CLOSING_PENDING' | 'STOPPED';
+      /** Format: int32 */
+      status: number;
+      title: string;
+      /** Format: uri */
+      type: string;
+    };
     BotDetail: {
       /** Format: date-time */
       activatedAt?: string;
       /** Format: uuid */
       botId: string;
+      /**
+       * @description 261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria agora; calculado na leitura, a exclusão confere tudo de novo
+       * @enum {string}
+       */
+      deletionKind?: 'HARD_DELETE' | 'MARK' | 'REFUSED';
       /** Format: int32 */
       draftStep: number;
       limits?: components['schemas']['BotLimits'];
@@ -1197,6 +1245,11 @@ export interface components {
     BotSummary: {
       /** Format: uuid */
       botId: string;
+      /**
+       * @description 261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria agora; calculado na leitura, a exclusão confere tudo de novo
+       * @enum {string}
+       */
+      deletionKind?: 'HARD_DELETE' | 'MARK' | 'REFUSED';
       /** Format: int32 */
       draftStep?: number;
       /** Format: int32 */
@@ -1548,6 +1601,15 @@ export interface components {
       operator: 'GTE' | 'LTE';
       value: string;
     };
+    DeletionResult: {
+      /** @enum {string} */
+      outcome: 'MARKED' | 'HARD_DELETED';
+      /**
+       * Format: date-time
+       * @description Prazo do desfazer no servidor (15 s depois da exclusão); null quando HARD_DELETED
+       */
+      undoDeadline: string | null;
+    };
     Divergence: {
       /** Format: date-time */
       observedAt: string;
@@ -1872,7 +1934,14 @@ export interface components {
       botId: string;
       /** @enum {string} */
       botStatus: 'ACTIVE' | 'PAUSED' | 'REMOVED';
+      /**
+       * Format: date-time
+       * @description 261201-bot-delete-discovery U2 (BR6.1): presente só no bot excluído, com o horário da exclusão em UTC
+       */
+      deletedAt?: string;
       fees: string;
+      /** @description 261201-bot-delete-discovery U2 (BR6.1): false no bot excluído, que não tem tela */
+      linkable: boolean;
       name: string;
       realized: string;
       total: components['schemas']['PnlAmount'];
@@ -2129,7 +2198,14 @@ export interface components {
       botId: string;
       /** @enum {string} */
       botStatus: 'ACTIVE' | 'PAUSED' | 'REMOVED';
+      /**
+       * Format: date-time
+       * @description 261201-bot-delete-discovery U2 (BR6.1): presente só no bot excluído, com o horário da exclusão em UTC
+       */
+      deletedAt?: string;
       feesLamports: string;
+      /** @description 261201-bot-delete-discovery U2 (BR6.1): false no bot excluído, que não tem tela */
+      linkable: boolean;
       name: string;
       prorated: components['schemas']['ProratedShares'];
       realizedLamports: string;
@@ -2155,7 +2231,14 @@ export interface components {
     RealBotPnlLinePage: {
       /** @enum {string} */
       currency: 'SOL';
+      /**
+       * Format: date-time
+       * @description 261201-bot-delete-discovery U2 (BR6.1): presente só quando o bot foi excluído
+       */
+      deletedAt?: string;
       items: components['schemas']['RealBotPnlLineItem'][];
+      /** @description 261201-bot-delete-discovery U2 (BR6.1): false quando o bot foi excluído */
+      linkable: boolean;
       /** @description Cursor opaco da página seguinte; null quando não há mais linhas */
       nextCursor: string | null;
     };
@@ -3010,6 +3093,59 @@ export interface operations {
       };
     };
   };
+  deleteBot: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+        /** @description Versão do bot vista pela tela (BotDetail.version); ausente, vale a versão atual */
+        'If-Match'?: string;
+      };
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description MARKED com o prazo do desfazer, ou HARD_DELETED sem prazo */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DeletionResult'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra pessoa, de outra conta ou inexistente (o mesmo corpo) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description BOT_DELETE_NOT_ALLOWED (estado ou posição aberta) ou REAL_DELETE_NOT_AVAILABLE, com reason, state e openPositions; BOT_CONFLICT (o bot está ocupado ou mudou) e IDEMPOTENCY_CONFLICT, como Problem */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['BotDeletionRefusedProblem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas; tentar de novo */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   runBotCommand: {
     parameters: {
       query?: never;
@@ -3109,6 +3245,48 @@ export interface operations {
       };
       /** @description NOT_FOUND: bot de outra pessoa */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  undoBotDeletion: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description O bot como estava; sem efeito quando o bot não está excluído */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BotSummary'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra pessoa, de outra conta ou inexistente (o mesmo corpo) */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNDO_WINDOW_EXPIRED: o prazo passou e o bot fica excluído; BOT_CONFLICT; IDEMPOTENCY_CONFLICT */
+      409: {
         headers: {
           [name: string]: unknown;
         };

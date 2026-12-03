@@ -27,12 +27,14 @@ public record BotProperties(
         int decisionPurgeBatchSize,
         int systemPauseBatchSize,
         Stream stream,
-        Duration realEligibilityTimeout) {
+        Duration realEligibilityTimeout,
+        Deletion deletion) {
 
     /** 261121-paper-real-unico U1 (NFR1.2, BR2.5): the default deadline of every read of the REAL eligibility. */
     public static final Duration DEFAULT_REAL_ELIGIBILITY_TIMEOUT = Duration.ofMillis(500);
 
     public BotProperties {
+        deletion = deletion == null ? new Deletion(null) : deletion;
         realEligibilityTimeout =
                 realEligibilityTimeout == null ? DEFAULT_REAL_ELIGIBILITY_TIMEOUT : realEligibilityTimeout;
         require(
@@ -55,6 +57,24 @@ public record BotProperties(
     }
 
     public record Scheduler(boolean enabled) {}
+
+    /**
+     * 261201-bot-delete-discovery U2 (BR3.1, NFR10.4, RD-3): the window of the undo of a deletion, counted on the
+     * server from the mark: the 10 s of the screen plus 5 s of slack; between 10 s and 30 s (also checked at start-up by
+     * {@code RuntimeSettingsGuard}).
+     */
+    public record Deletion(Duration undoWindow) {
+        public static final Duration DEFAULT_UNDO_WINDOW = Duration.ofSeconds(15);
+        public static final Duration MIN_UNDO_WINDOW = Duration.ofSeconds(10);
+        public static final Duration MAX_UNDO_WINDOW = Duration.ofSeconds(30);
+
+        public Deletion {
+            undoWindow = undoWindow == null ? DEFAULT_UNDO_WINDOW : undoWindow;
+            require(
+                    undoWindow.compareTo(MIN_UNDO_WINDOW) >= 0 && undoWindow.compareTo(MAX_UNDO_WINDOW) <= 0,
+                    "memetrade.bots.deletion.undo-window");
+        }
+    }
 
     /** BR1.4 (A4): floor, cap and default of the virtual balance, USDC with 6 places. */
     public record VirtualBalance(BigDecimal min, BigDecimal cap, BigDecimal defaultValue) {

@@ -152,7 +152,8 @@ public class ReadRefusalAudit implements DisposableBean {
             if (!clock.instant().isBefore(deadline)) {
                 throw new RateLimitedAuditPublisher.DeadlinePassed();
             }
-            publisher.publishOncePerHour(command, fingerprint, deadline);
+            // 261201-bot-delete-discovery U2 (NFR4.8): the refusals use the lane REFUSAL, one connection at most.
+            publisher.publishOncePerHour(command, fingerprint, deadline, RateLimitedAuditPublisher.Lane.REFUSAL);
         } catch (RuntimeException failure) {
             unmark(key);
             failed(UUID.fromString(command.actor()), action, category(failure), failure);

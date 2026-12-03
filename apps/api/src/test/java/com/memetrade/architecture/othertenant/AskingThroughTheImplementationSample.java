@@ -6,7 +6,7 @@ import java.util.UUID;
 /**
  * 261121-paper-real-unico U3 (test sources only; review finding 1): a class outside the path of the 404 that asks
  * whether a bot belongs to another tenant through the CONCRETE adapter, not the port. {@code PnlViewsArchitectureTest}
- * must fail on it too.
+ * must fail on it too. Since 261201-bot-delete-discovery U2 the adapter implements {@code bots.api.BotOwnership}.
  */
 public final class AskingThroughTheImplementationSample {
 

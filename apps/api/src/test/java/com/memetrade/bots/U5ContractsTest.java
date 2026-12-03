@@ -25,10 +25,13 @@ class U5ContractsTest {
         assertThat(IdempotentOperation.BOT_LIMITS.operationName()).isEqualTo("bots.limits");
         // 261201-bot-delete-discovery U1 (SD-4): PUT /bots/{botId}/selection has its own operation.
         assertThat(IdempotentOperation.BOT_SELECTION_CHANGE.operationName()).isEqualTo("bots.selection-change");
+        // 261201-bot-delete-discovery U2 (BR1.7): the deletion and its undo have their own operations.
+        assertThat(IdempotentOperation.BOT_DELETE.operationName()).isEqualTo("bots.delete");
+        assertThat(IdempotentOperation.BOT_DELETION_UNDO.operationName()).isEqualTo("bots.deletion-undo");
         assertThat(Arrays.stream(IdempotentOperation.values())
                         .filter(op -> op.name().startsWith("BOT_")))
                 .allMatch(op -> op.retention() == IdempotentOperation.Retention.DEFAULT)
-                .hasSize(8);
+                .hasSize(10);
     }
 
     @Test

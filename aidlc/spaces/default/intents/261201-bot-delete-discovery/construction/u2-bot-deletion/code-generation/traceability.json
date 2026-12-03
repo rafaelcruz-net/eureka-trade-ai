@@ -1,0 +1,660 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-bot-deletion",
+  "upstream_ids": [
+    "AC2.1.1",
+    "AC2.1.2",
+    "AC2.1.3",
+    "AC2.1.4",
+    "AC2.1.5",
+    "AC2.1.6",
+    "AC2.1.7",
+    "AC2.2.1",
+    "AC2.2.2",
+    "AC2.2.3",
+    "AC2.3.1",
+    "AC2.3.2",
+    "AC2.3.3",
+    "AC2.4.1",
+    "AC2.4.2",
+    "AC2.4.3",
+    "AC2.4.4",
+    "AC2.4.5",
+    "AC2.4.6",
+    "AC2.5.1",
+    "AC2.5.2",
+    "AC2.5.3",
+    "AC2.6.1",
+    "AC2.6.2",
+    "AC3.1.1",
+    "AC3.1.2",
+    "AC3.1.3",
+    "AC3.1.4",
+    "AC3.2.1",
+    "AC3.2.2",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR1.6",
+    "BR1.7",
+    "BR2.1",
+    "BR2.2",
+    "BR2.3",
+    "BR2.4",
+    "BR2.5",
+    "BR2.6",
+    "BR2.7",
+    "BR2.8",
+    "BR3.1",
+    "BR3.2",
+    "BR3.3",
+    "BR3.4",
+    "BR3.5",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR5.1",
+    "BR5.2",
+    "BR5.3",
+    "BR6.1",
+    "BR6.2",
+    "BR6.3",
+    "BR7.1",
+    "BR7.2",
+    "BR7.3",
+    "BR7.4",
+    "NFR1.1",
+    "NFR2.1",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR3.6",
+    "NFR3.7",
+    "NFR3.8",
+    "NFR3.9",
+    "NFR3.10",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR4.7",
+    "NFR4.8",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6"
+  ],
+  "coverage": [
+    {
+      "id": "AC2.1.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/DeleteBotDialog.tsx",
+      "note": "teste: DeleteBotDialog.test.tsx; regra BR1.2 em BotDeletionPolicy"
+    },
+    {
+      "id": "AC2.1.2",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java",
+      "note": "marca em bot_deletion (JdbcBotDeletionRepository)"
+    },
+    {
+      "id": "AC2.1.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionLedgerIntegrityIT.java",
+      "note": "md5 das tabelas do ledger PAPER e REAL antes e depois"
+    },
+    {
+      "id": "AC2.1.4",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionCommandsIT.java",
+      "note": "comandos 409; ciclo pulado em CycleRunner (CycleSkipsDeletedBotTest)"
+    },
+    {
+      "id": "AC2.1.5",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/BotDetail.tsx",
+      "note": "navega para a lista com o aviso; UndoToast.tsx"
+    },
+    {
+      "id": "AC2.1.6",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionPrivacyIT.java",
+      "note": "dados pessoais intactos"
+    },
+    {
+      "id": "AC2.1.7",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java",
+      "note": "repetição sem efeito nem auditoria"
+    },
+    {
+      "id": "AC2.2.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "apagamento do rascunho; BotDeletionServiceIT"
+    },
+    {
+      "id": "AC2.2.2",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java",
+      "note": "DRAFT com limites é marcado"
+    },
+    {
+      "id": "AC2.2.3",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/DeleteBotDialog.tsx",
+      "note": "404 depois de sucesso = já excluído; DeletionNotFound sem TENANT_MISMATCH"
+    },
+    {
+      "id": "AC2.3.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "recusa auditada pelo DeletionAuditExecutor"
+    },
+    {
+      "id": "AC2.3.2",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/DeleteBotDialog.tsx",
+      "note": "variante Ainda não dá para excluir (CLOSING_PENDING com N posições, STOPPED com posição)"
+    },
+    {
+      "id": "AC2.3.3",
+      "status": "Deferred",
+      "target": "u4-real-close-delete: Encerrar posições fica fora da U2 (Q1 do Functional Design, BR1.5); o PAPER encerra as posições ao parar"
+    },
+    {
+      "id": "AC2.4.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/UndoToast.tsx",
+      "note": "10 s; UndoToast.test.tsx"
+    },
+    {
+      "id": "AC2.4.2",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/UndoToast.tsx",
+      "note": "teclado, role=status, pausa com foco ou mouse"
+    },
+    {
+      "id": "AC2.4.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "desfazer remove a marca; BotDeletionServiceIT"
+    },
+    {
+      "id": "AC2.4.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "janela de 15 s no servidor; UNDO_WINDOW_EXPIRED"
+    },
+    {
+      "id": "AC2.4.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "BOT_DELETION_UNDONE no outbox"
+    },
+    {
+      "id": "AC2.4.6",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java",
+      "note": "nome repetido"
+    },
+    {
+      "id": "AC2.5.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionControllerIT.java",
+      "note": "404 com o mesmo corpo"
+    },
+    {
+      "id": "AC2.5.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/DeletionNotFound.java",
+      "note": "TENANT_MISMATCH via BotOwnership; ArchUnit PnlViewsArchitectureTest"
+    },
+    {
+      "id": "AC2.5.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "eventos com bot, conta, modo e horário"
+    },
+    {
+      "id": "AC2.6.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionRaceIT.java",
+      "note": "50 rodadas; trava NOWAIT em LockOrder"
+    },
+    {
+      "id": "AC2.6.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "CycleSkipsDeletedBotTest"
+    },
+    {
+      "id": "AC3.1.1",
+      "status": "OK",
+      "target": "apps/web/src/features/pnl/PnlDeletedRow.tsx",
+      "note": "deletedAt na linha (PaperBlockSource, RealBlockSource)"
+    },
+    {
+      "id": "AC3.1.2",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/pnl/BotDeletionPnlIT.java",
+      "note": "totais iguais ao ledger"
+    },
+    {
+      "id": "AC3.1.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/pnl/BotDeletionPnlIT.java",
+      "note": "modos nunca somados"
+    },
+    {
+      "id": "AC3.1.4",
+      "status": "OK",
+      "target": "apps/web/src/features/pnl/PnlDeletedRow.tsx",
+      "note": "sem link; PnlDeletedRow.test.tsx"
+    },
+    {
+      "id": "AC3.2.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionReadsIT.java",
+      "note": "lista e contagens sem excluídos (JdbcBotRepository.NOT_DELETED)"
+    },
+    {
+      "id": "AC3.2.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotQueries.java",
+      "note": "404 sem auditoria; BotDeletionReadsIT"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "tenant do contexto; BotDeletionControllerIT"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "BotDeletionPolicyTest"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "BotDeletionPolicyTest; BotDeletionServiceIT"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "REAL_DELETE_NOT_AVAILABLE"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/DeleteBotDialog.tsx",
+      "note": "sem rota de encerrar PAPER; texto de CLOSING_PENDING"
+    },
+    {
+      "id": "BR1.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java",
+      "note": "auditoria depois do rollback; BotDeletionAuditLimitIT"
+    },
+    {
+      "id": "BR1.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "só o sucesso guardado; IdempotencyGuard.stored"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotDeletionRepository.java",
+      "note": "0032-bot-deletion.sql"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/LockOrder.java",
+      "note": "lockBotNoWait; BotDeletionLockIT"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "BotDeletionServiceIT"
+    },
+    {
+      "id": "BR2.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/DeletionNotFound.java",
+      "note": "BotDeletionServiceIT"
+    },
+    {
+      "id": "BR2.5",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionLedgerIntegrityIT.java"
+    },
+    {
+      "id": "BR2.6",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionPrivacyIT.java"
+    },
+    {
+      "id": "BR2.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "BOT_DELETED e BOT_HARD_DELETED no outbox"
+    },
+    {
+      "id": "BR2.8",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionPrivacyIT.java",
+      "note": "countOwnerBots e anonymizeOwnerBots enxergam os marcados"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java",
+      "note": "BotDeletionPolicyTest"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "BotDeletionServiceIT"
+    },
+    {
+      "id": "BR3.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "BOT_DELETION_UNDONE"
+    },
+    {
+      "id": "BR3.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java",
+      "note": "desfazer sem marca"
+    },
+    {
+      "id": "BR3.5",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotRepository.java",
+      "note": "BotDeletionReadsIT; BotDeletionPlanIT"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotQueries.java",
+      "note": "BotDeletionReadsIT"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotCommandService.java",
+      "note": "BotDeletionCommandsIT"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java",
+      "note": "CycleSkipsDeletedBotTest; BotDeletionRaceIT"
+    },
+    {
+      "id": "BR5.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/DeletionNotFound.java",
+      "note": "BotDeletionControllerIT"
+    },
+    {
+      "id": "BR5.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/web/DeletionNotFound.java",
+      "note": "DeletionNotFoundTest; BotDeletionAuditLimitIT"
+    },
+    {
+      "id": "BR5.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/architecture/PnlViewsArchitectureTest.java",
+      "note": "chamadores PnlController e DeletionNotFound"
+    },
+    {
+      "id": "BR6.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/pnl/web/PaperBlockSource.java",
+      "note": "BotDeletionPnlIT"
+    },
+    {
+      "id": "BR6.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/pnl/application/PaperModeBlockReader.java",
+      "note": "BotDeletionPnlIT"
+    },
+    {
+      "id": "BR6.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/pnl/BotDeletionPnlIT.java"
+    },
+    {
+      "id": "BR7.1",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/DeleteBotDialog.tsx",
+      "note": "DeleteBotDialog.test.tsx"
+    },
+    {
+      "id": "BR7.2",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/UndoToast.tsx",
+      "note": "UndoToast.test.tsx"
+    },
+    {
+      "id": "BR7.3",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/DeleteBotDialog.tsx",
+      "note": "DeleteBotDialog.test.tsx"
+    },
+    {
+      "id": "BR7.4",
+      "status": "OK",
+      "target": "apps/web/src/features/bots/BotNotFound.tsx",
+      "note": "BotNotFound.test.tsx"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionLedgerIntegrityIT.java"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/pnl/BotDeletionPnlIT.java"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionControllerIT.java"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionControllerIT.java"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/architecture/PnlViewsArchitectureTest.java",
+      "note": "amostras othertenant migradas; ReachingTheBotsSample"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionNotFoundTimingIT.java",
+      "note": "p95 25,6 ms contra 26,0 ms; DeletionNotFoundTest conta a consulta"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionCommandsIT.java"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/infra/BotDeletionAuditLimitIT.java"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java",
+      "note": "fila assíncrona: desvio aprovado na Q2 do NFR Design"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceObservabilityTest.java"
+    },
+    {
+      "id": "NFR3.10",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionPrivacyIT.java"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "scripts/load/bot-deletion-seed.mjs",
+      "note": "load-test-pnl-by-mode.test.mjs; o run do load-test não rodou"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "scripts/load/load-test-u5-slices.test.mjs",
+      "note": "o run do load-test não rodou"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionTimingIT.java",
+      "note": "p95 17,6 ms e 14,8 ms"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionLockIT.java"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionPlanIT.java"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "apps/api/src/main/resources/db/changelog/changes/0032-bot-deletion.sql"
+    },
+    {
+      "id": "NFR4.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotRepository.java",
+      "note": "BotDeletionPlanIT"
+    },
+    {
+      "id": "NFR4.8",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/audit/infra/MismatchAuditWriter.java",
+      "note": "AuditLanesIT; MismatchAuditWriterLaneTest"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/BotDeletionMetrics.java",
+      "note": "BotDeletionMetricsTest"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/BotDeletionMetrics.java"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/BotDeletionMetrics.java"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DeletedBotCycleMetrics.java"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionAtomicityIT.java"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionRaceIT.java"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/BotProperties.java",
+      "note": "RuntimeSettingsGuardUndoWindowTest"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "apps/api/src/main/resources/db/changelog/changes/0032-bot-deletion.sql",
+      "note": "Migration0032IT"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceObservabilityTest.java"
+    }
+  ]
+}

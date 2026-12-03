@@ -1,0 +1,361 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-bot-deletion",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/api/AuditActions.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/api/RateLimitedAuditPublisher.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/infra/MismatchAuditWriter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/api/BotOwnership.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotCommandService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionRefused.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotDeletionService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotDirectoryImpl.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotQueries.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/BotSummaryView.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/DeletionResultView.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/UndoWindowExpired.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/BotDeletionPolicy.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/BotRuleViolation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/DeletionFacts.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/DeletionKind.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/DeletionOutcome.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/DeletionRefusal.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/BotDeletionMetrics.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/BotProperties.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/DeletedBotCycleMetrics.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotDeletionRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/JdbcBotRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/LockOrder.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/BotController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/BotDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/BotWebErrors.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/web/DeletionNotFound.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/worker/CycleRunner.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/IdempotencyGuard.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/IdempotentOperation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/idempotency/IdempotencyService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/GuestCorsPolicy.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/api/BotDirectory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/api/BotEntry.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/application/PaperBotPnlLine.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/application/PaperModeBlockReader.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/application/ReadRefusalAudit.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/ModePnlDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PaperBlockSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PnlController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PnlViewsParts.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/RealBlockSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/config/RuntimeSettingsGuard.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/error/ErrorCode.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/application.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0032-bot-deletion.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/db.changelog-master.yaml"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/othertenant/AskingOtherTenantsSample.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/othertenant/AskingThroughTheImplementationSample.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/PnlViewsArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/audit/infra/AuditLanesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/audit/infra/MismatchAuditWriterLaneTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionAtomicityIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionLedgerIntegrityIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionLockIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionPrivacyIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionRaceIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionServiceObservabilityTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDeletionTimingIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/application/BotDirectoryOwnedByAnotherTenantIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/domain/BotDeletionPolicyTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/infra/BotDeletionAuditLimitIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/infra/BotDeletionMetricsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/infra/DeletionAuditExecutorTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/U5ContractsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionCommandsIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionControllerIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionNotFoundTimingIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionPlanIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/BotDeletionReadsIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/DeletionNotFoundTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/CycleSkipsDeletedBotTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/AnonymizationMigrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0026IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0032IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/GuestCorsPolicyTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/BotDeletionPnlIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/ReachingTheBotsSample.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/web/PnlNoThirdNumberTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/riskcontrol/real/AttributionFailureGateIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardUndoWindowTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/tenancy/RouteRegistryTest.java"
+    },
+    {
+      "path": "apps/web/e2e/zz-bot-deletion/bot-deletion.spec.ts"
+    },
+    {
+      "path": "apps/web/src/features/auth/test-support.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotList.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotList.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotNotFound.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotNotFound.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/DeleteBotDialog.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/DeleteBotDialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/deletion-messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/deletion-state.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/UndoToast.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/UndoToast.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/BotPnlLines.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/fixtures.ts"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PnlDeletedRow.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PnlDeletedRow.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PnlModeBlock.tsx"
+    },
+    {
+      "path": "apps/web/src/lib/api/bot-deletion-routes.test.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/client.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/guest-api.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "docs/runbooks/bot-deletion.md"
+    },
+    {
+      "path": "scripts/load/bot-deletion-seed.mjs"
+    },
+    {
+      "path": "scripts/load/load-test.mjs"
+    },
+    {
+      "path": "scripts/load/load-test-pnl-by-mode.test.mjs"
+    },
+    {
+      "path": "scripts/load/load-test-u5-slices.test.mjs"
+    },
+    {
+      "path": "scripts/load/pnl-by-mode.mjs"
+    }
+  ]
+}

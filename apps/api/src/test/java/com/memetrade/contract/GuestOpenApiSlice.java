@@ -203,6 +203,13 @@ public abstract class GuestOpenApiSlice {
     @MockitoBean
     com.memetrade.bots.application.BotQueries botQueries;
 
+    /** 261201-bot-delete-discovery U2 (C2): the deletion, its undo and the path of their 404. */
+    @MockitoBean
+    com.memetrade.bots.application.BotDeletionService botDeletionService;
+
+    @MockitoBean
+    com.memetrade.bots.web.DeletionNotFound deletionNotFound;
+
     /** 261121-paper-real-unico U1 (C2, C3, C4): the eligibility, the limits of the account and the P&L by mode. */
     @MockitoBean
     com.memetrade.bots.application.RealEligibilityReader realEligibilityReader;

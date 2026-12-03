@@ -60,8 +60,12 @@ public class BotQueries {
                 bots.count(scope, Optional.empty(), Optional.empty()));
     }
 
+    /**
+     * One bot of the person. 261201-bot-delete-discovery U2 (BR4.2, SD-1): a bot marked as deleted is not found, like
+     * any unknown id, and nothing is audited (the reads of the bot below follow the same rule).
+     */
     public BotDetail get(Principal person, UUID botId) {
-        Bot bot = bots.find(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
+        Bot bot = bots.findNotDeleted(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
         Optional<BotLimits> limits = bot.currentLimitsVersion()
                 .flatMap(version -> bots.limits(botId, version))
                 .or(bot::draftLimits);
@@ -81,13 +85,13 @@ public class BotQueries {
      */
     @Transactional(readOnly = true)
     public LastCycleView lastCycle(Principal person, UUID botId) {
-        Bot bot = bots.find(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
+        Bot bot = bots.findNotDeleted(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
         return new LastCycleView(bot, history.lastCycle(botId, person.tenantId()));
     }
 
     public JdbcDecisionRepository.DecisionPage decisions(
             Principal person, UUID botId, Optional<String> cursor, int limit) {
-        bots.find(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
+        bots.findNotDeleted(botId, TenantScope.of(person)).orElseThrow(BotNotFoundException::new);
         return decisions.page(botId, person.tenantId(), person.userId(), cursor, limit);
     }
 }

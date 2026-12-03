@@ -5,9 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.memetrade.architecture.othertenant.AskingOtherTenantsSample;
 import com.memetrade.architecture.othertenant.AskingThroughTheImplementationSample;
+import com.memetrade.bots.api.BotOwnership;
 import com.memetrade.bots.application.BotDirectoryImpl;
 import com.memetrade.bots.infra.JdbcBotRepository;
-import com.memetrade.pnl.api.BotDirectory;
+import com.memetrade.bots.web.DeletionNotFound;
 import com.memetrade.pnl.web.PnlController;
 import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClasses;
@@ -36,21 +37,45 @@ class PnlViewsArchitectureTest {
             new ClassFileImporter().importClasses(AskingThroughTheImplementationSample.class);
 
     /**
-     * A call of {@code ownedByAnotherTenant} on the port OR on any type that implements it (the concrete adapter
-     * {@code BotDirectoryImpl} included): the owner of the target only has to be assignable to {@link BotDirectory}.
+     * A call of {@code ownedByAnotherTenant} on the interface OR on any type that implements it (the concrete adapter
+     * {@code BotDirectoryImpl} included): the owner of the target only has to be assignable to {@link BotOwnership}
+     * (since 261201-bot-delete-discovery U2, ADR-006; before, {@code pnl.api.BotDirectory}).
      */
     private static final DescribedPredicate<JavaMethodCall> ASKS_OTHER_TENANTS = DescribedPredicate.describe(
-            "ownedByAnotherTenant(UUID, UUID) on BotDirectory or one of its implementations",
+            "ownedByAnotherTenant(UUID, UUID) on BotOwnership or one of its implementations",
             call -> call.getName().equals("ownedByAnotherTenant")
-                    && call.getTargetOwner().isAssignableTo(BotDirectory.class));
+                    && call.getTargetOwner().isAssignableTo(BotOwnership.class));
 
-    /** Only the path of the 404 of the P&L asks whether a bot belongs to another tenant. */
+    /**
+     * Only the paths of the 404 ask whether a bot belongs to another tenant: the reads of the P&L
+     * ({@code PnlController}) and, since 261201-bot-delete-discovery U2 (BR5.3, NFR3.3), the deletion and its undo
+     * ({@code DeletionNotFound}, the one class of {@code bots.web} that concentrates both).
+     */
     static final ArchRule ONLY_THE_404_PATH_ASKS_OTHER_TENANTS = noClasses()
             .that()
             .doNotHaveFullyQualifiedName(PnlController.class.getName())
+            .and()
+            .doNotHaveFullyQualifiedName(DeletionNotFound.class.getName())
             .should()
             .callMethodWhere(ASKS_OTHER_TENANTS)
-            .because("the only read outside the tenant answers only the 404 of the P&L (F-2, NFR3.17)");
+            .because("the only read outside the tenant answers only the 404 of the P&L, of the deletion and of the"
+                    + " undo (F-2, NFR3.17; ADR-006, NFR3.3)");
+
+    /**
+     * 261201-bot-delete-discovery U2 (SD-2, ADR-006): the {@code pnl} depends on the {@code bots} only through
+     * {@code bots.api.BotOwnership}; the dependency in both directions stays limited to that interface and to
+     * {@code pnl.api.BotDirectory}.
+     */
+    static final ArchRule PNL_SEES_ONLY_BOT_OWNERSHIP = noClasses()
+            .that()
+            .resideInAPackage("com.memetrade.pnl..")
+            .should()
+            .dependOnClassesThat(DescribedPredicate.describe(
+                    "a class of the bots other than bots.api.BotOwnership",
+                    (com.tngtech.archunit.core.domain.JavaClass target) ->
+                            target.getPackageName().startsWith("com.memetrade.bots")
+                                    && !target.getName().equals(BotOwnership.class.getName())))
+            .because("the pnl asks the bots only whether a bot is of another tenant (ADR-006)");
 
     /** The query of the repository is reached only by the adapter of the directory. */
     static final ArchRule ONLY_THE_DIRECTORY_RUNS_THE_QUERY = noClasses()
@@ -91,6 +116,21 @@ class PnlViewsArchitectureTest {
         ONLY_THE_404_PATH_ASKS_OTHER_TENANTS.check(PRODUCTION);
         ONLY_THE_DIRECTORY_RUNS_THE_QUERY.check(PRODUCTION);
         THE_SELECTION_NEVER_ASKS_OTHER_TENANTS.check(PRODUCTION);
+    }
+
+    /** 261201-bot-delete-discovery U2 (SD-2): the pnl sees only BotOwnership of the bots. */
+    @Test
+    void thePnlSeesOnlyTheOwnerQueryOfTheBots() {
+        PNL_SEES_ONLY_BOT_OWNERSHIP.check(PRODUCTION);
+    }
+
+    /** The new rule fails on a class of the pnl that reaches any other class of the bots. */
+    @Test
+    void theRuleOfThePnlFailsOnAnyOtherClassOfTheBots() {
+        assertThatThrownBy(() -> PNL_SEES_ONLY_BOT_OWNERSHIP.check(
+                        new ClassFileImporter().importClasses(com.memetrade.pnl.ReachingTheBotsSample.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("ReachingTheBotsSample");
     }
 
     @Test

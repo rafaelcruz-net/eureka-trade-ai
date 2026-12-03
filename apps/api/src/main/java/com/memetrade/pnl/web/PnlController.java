@@ -11,7 +11,6 @@ import com.memetrade.identity.api.IdempotentOperation;
 import com.memetrade.identity.api.IdempotentOutcome;
 import com.memetrade.identity.api.IdempotentResponse;
 import com.memetrade.identity.api.Principal;
-import com.memetrade.pnl.api.BotDirectory;
 import com.memetrade.pnl.api.BotEntry;
 import com.memetrade.pnl.api.PnlMarket;
 import com.memetrade.pnl.api.PnlWindow;
@@ -454,14 +453,15 @@ public class PnlController {
 
     /**
      * 261121-paper-real-unico U3 (BR8.2, BR5.3; decision F-1 of the NFR Design; NFR3.2, NFR3.13, NFR3.17): the ONLY
-     * caller of {@link BotDirectory#ownedByAnotherTenant}. It runs the query on the request thread in BOTH cases of 404
+     * caller in the pnl of {@code bots.api.BotOwnership#ownedByAnotherTenant} (since 261201-bot-delete-discovery U2; before,
+     * {@code BotDirectory}). It runs the query on the request thread in BOTH cases of 404
      * (an id that does not exist and a bot of another tenant), so the time of the answer does not tell one from the
      * other; only a {@code true} is handed to the audit, which never waits. The body is the same in every case.
      *
      * @return the 404 to throw
      */
     private ApiException refuseNotFound(Principal person, ReadRoute route, ReadSide side, UUID botId) {
-        Boolean other = readOnly.execute(status -> views.directory.ownedByAnotherTenant(person.tenantId(), botId));
+        Boolean other = readOnly.execute(status -> views.ownership.ownedByAnotherTenant(person.tenantId(), botId));
         boolean anotherTenant = Boolean.TRUE.equals(other);
         log.info(
                 "event=PNL_READ_NOT_FOUND route={} side={} reason={}",
