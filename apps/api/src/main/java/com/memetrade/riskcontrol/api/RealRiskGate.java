@@ -64,4 +64,14 @@ public interface RealRiskGate {
 
     /** 261113-trading-real-bot U5 (R4, BR4.2): the block list, newest block first (for the administrator). */
     java.util.List<BlockedToken> blockedTokens();
+
+    /**
+     * 261201-bot-delete-discovery U3 (BR2.1; security-design.md SD-3; NFR3.8, NFR4.5): only the mints of the block list
+     * on {@code chain = 'solana'}, never the reason nor the author, read in the transaction of the caller
+     * ({@code MANDATORY}, read only): the read before the cycle of a REAL bot in discovery, with its own deadline.
+     * ArchUnit {@code ONLY_SELECTION_READER_READS_BLOCKED_MINTS} allows one caller, the {@code DiscoverySelectionReader}.
+     *
+     * @throws org.springframework.transaction.IllegalTransactionStateException without an active transaction
+     */
+    java.util.Set<String> blockedSolanaMints();
 }

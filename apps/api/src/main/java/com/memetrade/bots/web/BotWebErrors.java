@@ -155,6 +155,21 @@ public class BotWebErrors {
                         refusal.openPositions()));
     }
 
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.1, BR1.2, BR1.9; Q1 of the NFR Design): always
+     * {@code 422 REAL_DISCOVERY_ACCEPTANCE_REQUIRED}; nothing was written, and the service already handed the refusal to
+     * the limited audit after its rollback (a lost audit never changes this answer).
+     */
+    @ExceptionHandler(com.memetrade.bots.application.RealDiscoveryAcceptanceRequired.class)
+    public ResponseEntity<ProblemResponse> acceptanceRequired(
+            com.memetrade.bots.application.RealDiscoveryAcceptanceRequired failure, HttpServletRequest request) {
+        return problems.handleApi(
+                new ApiException(
+                        ErrorCode.REAL_DISCOVERY_ACCEPTANCE_REQUIRED,
+                        "Confirm that the bot chooses alone the tokens it buys with your SOL."),
+                request);
+    }
+
     /** 261201-bot-delete-discovery U2 (BR3.1): {@code 409 UNDO_WINDOW_EXPIRED}; the bot stays deleted. */
     @ExceptionHandler(com.memetrade.bots.application.UndoWindowExpired.class)
     public ResponseEntity<ProblemResponse> undoExpired(

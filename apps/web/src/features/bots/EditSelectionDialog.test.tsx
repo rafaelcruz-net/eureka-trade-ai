@@ -167,22 +167,107 @@ describe('EditSelectionDialog (261201-bot-delete-discovery U1, US1.4)', () => {
     expect(api.changeBotSelection).not.toHaveBeenCalled();
   });
 
-  it('keeps the discovery disabled for a bot of the real mode and cancels without sending', async () => {
+  it('cancels a bot of the real mode without sending', async () => {
     const user = userEvent.setup();
     const api = fakeApi();
-    const { onCancel } = renderDialog(
-      api,
-      detail({
-        state: 'PAUSED',
-        market: 'REAL',
-        mode: 'REAL',
-        tokenSelection: { kind: 'TOKENS', tokens: [{ chain: 'solana', mint: MINT }], rules: [] },
-      }),
-    );
+    const { onCancel } = renderDialog(api, realBot('TOKENS'));
 
-    expect(screen.getByRole('radio', { name: text.kinds.DISCOVERY })).toBeDisabled();
     await user.click(screen.getByTestId('bot-selection-cancel'));
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(api.changeBotSelection).not.toHaveBeenCalled();
+  });
+});
+
+function realBot(kind: 'TOKENS' | 'DISCOVERY' | 'CUSTOM_RULES'): BotDetail {
+  return detail({
+    state: 'PAUSED',
+    market: 'REAL',
+    mode: 'REAL',
+    version: 3,
+    tokenSelection:
+      kind === 'TOKENS'
+        ? { kind, tokens: [{ chain: 'solana', mint: MINT }], rules: [] }
+        : kind === 'DISCOVERY'
+          ? { kind, tokens: [], rules: [] }
+          : { kind, tokens: [], rules: [{ field: 'HOLDERS', operator: 'GTE', value: '1' }] },
+  });
+}
+
+describe('M10, the edit of the selection of a REAL bot (261201-bot-delete-discovery U3, US4.1)', () => {
+  it('shows the warning and the box unchecked when "Filtro padrão" is chosen, and only in the REAL (BR3.2, BR3.4)', async () => {
+    const user = userEvent.setup();
+    renderDialog(fakeApi(), realBot('TOKENS'));
+
+    expect(screen.queryByTestId('bot-selection-real-warning')).toBeNull();
+    await user.click(screen.getByRole('radio', { name: text.kinds.DISCOVERY }));
+
+    expect(await screen.findByTestId('bot-selection-real-warning')).toHaveTextContent(
+      text.realWarning,
+    );
+    expect(screen.getByRole('checkbox', { name: text.realAccept })).not.toBeChecked();
+  });
+
+  it('keeps "Salvar" disabled with its reason until the box is checked, then sends the acceptance (BR3.2)', async () => {
+    const user = userEvent.setup();
+    const api = fakeApi({ changeBotSelection: jest.fn(async () => summary({ state: 'PAUSED' })) });
+    const { onSaved } = renderDialog(api, realBot('DISCOVERY'));
+
+    await screen.findByTestId('bot-selection-filter-version');
+    const save = screen.getByTestId('bot-selection-save');
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(text.realAcceptNeeded);
+    await user.click(screen.getByRole('checkbox', { name: text.realAccept }));
+    expect(save).toBeEnabled();
+    await user.click(save);
+
+    await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));
+    expect(api.changeBotSelection).toHaveBeenCalledWith(
+      BOT_ID,
+      { kind: 'DISCOVERY', tokens: [], rules: [], realDiscoveryAccepted: true },
+      3,
+      expect.any(String),
+    );
+  });
+
+  it('comes unchecked at every opening and when the kind changes (BR3.3)', async () => {
+    const user = userEvent.setup();
+    renderDialog(fakeApi(), realBot('DISCOVERY'));
+
+    await user.click(await screen.findByRole('checkbox', { name: text.realAccept }));
+    await user.click(screen.getByRole('radio', { name: text.kinds.TOKENS }));
+    await user.click(screen.getByRole('radio', { name: text.kinds.DISCOVERY }));
+
+    expect(await screen.findByRole('checkbox', { name: text.realAccept })).not.toBeChecked();
+  });
+
+  it('shows the sentence of the 422 when the API asks the acceptance again (BR3.2)', async () => {
+    const user = userEvent.setup();
+    const changeBotSelection = jest.fn(async () => {
+      throw new ApiError(422, 'REAL_DISCOVERY_ACCEPTANCE_REQUIRED');
+    });
+    renderDialog(fakeApi({ changeBotSelection }), realBot('DISCOVERY'));
+
+    await screen.findByTestId('bot-selection-filter-version');
+    await user.click(screen.getByRole('checkbox', { name: text.realAccept }));
+    await user.click(screen.getByTestId('bot-selection-save'));
+
+    expect(await screen.findByTestId('bot-selection-notice')).toHaveTextContent(
+      'Confirme que entende que o bot escolhe sozinho os tokens antes de salvar.',
+    );
+    expect(screen.getByRole('checkbox', { name: text.realAccept })).not.toBeChecked();
+  });
+
+  it('never asks the acceptance for the own filters of a REAL bot nor for a PAPER bot (BR3.4)', async () => {
+    renderDialog(fakeApi(), realBot('CUSTOM_RULES'));
+    expect(screen.queryByTestId('bot-selection-real-warning')).toBeNull();
+    expect(screen.getByTestId('bot-selection-save')).toBeEnabled();
+  });
+
+  it('never shows the warning for a PAPER bot in the discovery (BR3.4)', async () => {
+    renderDialog(fakeApi());
+
+    await screen.findByTestId('bot-selection-filter-version');
+    expect(screen.queryByTestId('bot-selection-real-warning')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: text.realAccept })).toBeNull();
   });
 });

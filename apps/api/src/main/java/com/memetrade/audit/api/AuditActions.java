@@ -145,6 +145,20 @@ public final class AuditActions {
      */
     public static final String BOT_UNDO_REFUSED = "BOT_UNDO_REFUSED";
 
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.3, BR1.8, NFR3.6): a REAL bot in discovery was accepted by its owner; target
+     * {@code bot:<botId>}, details {@code origin} (WIZARD_VALIDATE or EDIT_SELECTION) only; in the transaction of the
+     * command, never limited.
+     */
+    public static final String REAL_DISCOVERY_ACCEPTED = "REAL_DISCOVERY_ACCEPTED";
+
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.8, NFR3.7, NFR3.8): a validation, edit or activation of a REAL bot in
+     * discovery refused without the acceptance (422); written after the rollback, at most once per hour per person, bot
+     * and route; details {@code route} and {@code fingerprint}.
+     */
+    public static final String REAL_DISCOVERY_ACCEPTANCE_MISSING = "REAL_DISCOVERY_ACCEPTANCE_MISSING";
+
     /** U5 (BR2.7, BR2.8): the bot is STOPPED (by its owner, or by the closing check with actor system). */
     public static final String BOT_STOPPED = "BOT_STOPPED";
 

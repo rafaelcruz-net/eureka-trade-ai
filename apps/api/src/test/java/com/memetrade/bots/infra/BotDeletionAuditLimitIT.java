@@ -28,7 +28,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 class BotDeletionAuditLimitIT extends AbstractU5IT {
 
     @Autowired
-    private DeletionAuditExecutor executor;
+    private BotRefusalAuditExecutor executor;
 
     @Autowired
     private ReadRefusalAudit pnlRefusals;
@@ -51,13 +51,13 @@ class BotDeletionAuditLimitIT extends AbstractU5IT {
         UUID bot = UUID.randomUUID();
 
         for (int i = 0; i < 10; i++) {
-            executor.tenantMismatch(person, bot, DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+            executor.tenantMismatch(person, bot, BotRefusalAuditExecutor.NotFoundPath.BOT_DELETE);
             idle();
         }
         assertThat(mismatches(person, bot)).isEqualTo(1);
 
         clock.advance(Duration.ofHours(1).plusSeconds(1));
-        executor.tenantMismatch(person, bot, DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+        executor.tenantMismatch(person, bot, BotRefusalAuditExecutor.NotFoundPath.BOT_DELETE);
         idle();
         assertThat(mismatches(person, bot)).isEqualTo(2);
     }
@@ -68,9 +68,9 @@ class BotDeletionAuditLimitIT extends AbstractU5IT {
         UUID first = UUID.randomUUID();
         UUID second = UUID.randomUUID();
 
-        executor.tenantMismatch(person, first, DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+        executor.tenantMismatch(person, first, BotRefusalAuditExecutor.NotFoundPath.BOT_DELETE);
         idle();
-        executor.tenantMismatch(person, second, DeletionAuditExecutor.NotFoundPath.BOT_UNDO);
+        executor.tenantMismatch(person, second, BotRefusalAuditExecutor.NotFoundPath.BOT_UNDO);
         idle();
 
         assertThat(mismatches(person, first)).isEqualTo(1);
@@ -84,7 +84,7 @@ class BotDeletionAuditLimitIT extends AbstractU5IT {
 
         pnlRefusals.tenantMismatch(person, "LINES", "NONE", List.of(bot));
         eventually(() -> count(person, "TENANT_MISMATCH") >= 1);
-        executor.tenantMismatch(person, bot, DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+        executor.tenantMismatch(person, bot, BotRefusalAuditExecutor.NotFoundPath.BOT_DELETE);
         idle();
 
         assertThat(mismatches(person, bot)).isEqualTo(1);

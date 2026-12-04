@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.memetrade.audit.api.AuditEventCommand;
 import com.memetrade.audit.api.RateLimitedAuditPublisher;
-import com.memetrade.bots.infra.DeletionAuditExecutor;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.pnl.application.ReadRefusalAudit;
 import com.memetrade.testsupport.AbstractU5IT;
@@ -30,7 +30,7 @@ class AuditLanesIT extends AbstractU5IT {
     private ReadRefusalAudit pnlRefusals;
 
     @Autowired
-    private DeletionAuditExecutor deletionRefusals;
+    private BotRefusalAuditExecutor deletionRefusals;
 
     @Test
     void theReconciliationIsWrittenWhileBothRefusalQueuesAreFull() {
@@ -39,7 +39,7 @@ class AuditLanesIT extends AbstractU5IT {
             pnlRefusals.tenantMismatch(newPerson(), "LINES", "NONE", List.of(UUID.randomUUID()));
         }
         for (int i = 0; i < 64; i++) {
-            deletionRefusals.tenantMismatch(person, UUID.randomUUID(), DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+            deletionRefusals.tenantMismatch(person, UUID.randomUUID(), BotRefusalAuditExecutor.NotFoundPath.BOT_DELETE);
         }
 
         for (int i = 0; i < 5; i++) {

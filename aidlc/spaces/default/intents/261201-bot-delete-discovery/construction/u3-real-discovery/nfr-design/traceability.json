@@ -1,0 +1,42 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-real-discovery",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR3.1", "NFR3.2", "NFR3.3", "NFR3.4", "NFR3.5", "NFR3.6", "NFR3.7", "NFR3.8", "NFR3.9", "NFR3.10",
+    "NFR4.1", "NFR4.2", "NFR4.3", "NFR4.4", "NFR4.5", "NFR4.6", "NFR4.7", "NFR4.8", "NFR4.9", "NFR4.10", "NFR4.11", "NFR4.12", "NFR4.13",
+    "NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4",
+    "NFR10.1"
+  ],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "security-design SD-3: só REAL em DISCOVERY chama blockedSolanaMints; teste do ciclo PAPER com zero chamadas" },
+    { "id": "NFR3.1", "status": "OK", "target": "security-design SD-1: tenant e pessoa do Principal" },
+    { "id": "NFR3.2", "status": "OK", "target": "security-design SD-1: 404 da U2 antes da conferência do aceite, sem gravar" },
+    { "id": "NFR3.3", "status": "OK", "target": "security-design SD-4: repositório com TenantScope e regra ArchUnit de tenant" },
+    { "id": "NFR3.4", "status": "OK", "target": "security-design SD-1: RealDiscoveryAcceptancePolicy com testes antes do código; aceite na transação do comando" },
+    { "id": "NFR3.5", "status": "OK", "target": "security-design SD-4: gatilhos de UPDATE e TRUNCATE, só SELECT e INSERT, cascata pelo dono" },
+    { "id": "NFR3.6", "status": "OK", "target": "security-design SD-2: REAL_DISCOVERY_ACCEPTED no outbox, sem limite" },
+    { "id": "NFR3.7", "status": "OK", "target": "security-design SD-2: BotRefusalAuditExecutor e publishOncePerHour por pessoa, bot e rota (Q1)" },
+    { "id": "NFR3.8", "status": "OK", "target": "security-design SD-2 e SD-3, observability-design OD-2: só ids e enums; método só de mints" },
+    { "id": "NFR3.9", "status": "OK", "target": "security-design SD-3: BLOCKLIST_UNAVAILABLE sem candidatos e barreira como segunda defesa" },
+    { "id": "NFR3.10", "status": "OK", "target": "security-design SD-3: teste REAL desligado com bot em descoberta" },
+    { "id": "NFR4.1", "status": "OK", "target": "performance-design PD-3: real.mjs com bot em descoberta e 50 mints; real-stats.mjs com grupos e razão 1,2" },
+    { "id": "NFR4.2", "status": "OK", "target": "performance-design PD-3: limites atuais do real-stats.mjs" },
+    { "id": "NFR4.3", "status": "OK", "target": "performance-design PD-1 e PD-3: consulta sem exclusão igual à de hoje; cenário u5 sem mudança" },
+    { "id": "NFR4.4", "status": "OK", "target": "performance-design PD-2: RealDiscoveryAcceptanceTimingIT" },
+    { "id": "NFR4.5", "status": "OK", "target": "performance-design PD-1 e security-design SD-3: leitura na transação da U1, fora da trava" },
+    { "id": "NFR4.6", "status": "OK", "target": "performance-design PD-1: text[] com <> ALL e contagem por janela numa instrução" },
+    { "id": "NFR4.7", "status": "OK", "target": "performance-design PD-1: RealDiscoveryCandidatesPlanIT com 1.000 mints" },
+    { "id": "NFR4.8", "status": "OK", "target": "scalability-design: 1.000 e 1.001 mints no RealDiscoveryCandidatesPlanIT" },
+    { "id": "NFR4.9", "status": "OK", "target": "scalability-design e performance-design PD-2: índice (bot_id) e RealDiscoveryAcceptancePlanIT" },
+    { "id": "NFR4.10", "status": "OK", "target": "performance-design PD-3: 21 carteiras, bot 2 em descoberta, relatório com contagens" },
+    { "id": "NFR4.11", "status": "OK", "target": "reliability-design RD-1: leitura em passos e RealDiscoverySelectionFailuresIT" },
+    { "id": "NFR4.12", "status": "OK", "target": "reliability-design RD-2: RealDiscoveryBlockedExitIT" },
+    { "id": "NFR4.13", "status": "OK", "target": "reliability-design RD-3: RealDiscoveryAcceptanceRaceIT" },
+    { "id": "NFR5.1", "status": "OK", "target": "observability-design OD-1: DiscoveryMetrics com mode=REAL" },
+    { "id": "NFR5.2", "status": "OK", "target": "observability-design OD-1: discovery_cycle_unavailable com reason BLOCKLIST_UNAVAILABLE" },
+    { "id": "NFR5.3", "status": "OK", "target": "observability-design OD-1: RealDiscoveryAcceptanceMetrics" },
+    { "id": "NFR5.4", "status": "OK", "target": "observability-design OD-1: discovery_blocked_removed" },
+    { "id": "NFR10.1", "status": "OK", "target": "reliability-design RD-4: migração 0033 só de expansão e Migration0033IT" }
+  ]
+}

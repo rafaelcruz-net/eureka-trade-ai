@@ -274,8 +274,10 @@ public class BotController {
                 @ApiResponse(
                         responseCode = "422",
                         description =
-                                "LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED ou"
-                                        + " BOT_SELECTION_INVALID (seleção mal formada ou descoberta automática num bot do modo real)",
+                                "LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED, BOT_SELECTION_INVALID"
+                                        + " (seleção mal formada) ou REAL_DISCOVERY_ACCEPTANCE_REQUIRED (etapa 3 de um"
+                                        + " rascunho do modo real com descoberta automática sem realDiscoveryAccepted"
+                                        + " true; 261201-bot-delete-discovery U3)",
                         content =
                                 @Content(
                                         mediaType = ProblemWriter.PROBLEM_JSON,
@@ -296,7 +298,8 @@ public class BotController {
                 body.parameters(),
                 body.tokenSelection() == null ? null : body.tokenSelection().raw(),
                 body.limits() == null ? null : body.limits().raw(),
-                body.virtualBalance());
+                body.virtualBalance(),
+                body.realDiscoveryAccepted());
         return answer(commands.saveDraft(person, bot, input, key(request)));
     }
 
@@ -316,6 +319,14 @@ public class BotController {
                         responseCode = "409",
                         description = "INVALID_TRANSITION, ACTIVE_BOT_LIMIT, PAUSED_BY_SYSTEM ou"
                                 + " DAILY_LOSS_LIMIT_REACHED",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "422",
+                        description = "REAL_DISCOVERY_ACCEPTANCE_REQUIRED: start ou resume de um bot do modo real com"
+                                + " descoberta automática sem nenhum aceite gravado (261201-bot-delete-discovery U3)",
                         content =
                                 @Content(
                                         mediaType = ProblemWriter.PROBLEM_JSON,
@@ -431,8 +442,9 @@ public class BotController {
                                         schema = @Schema(implementation = ProblemResponse.class))),
                 @ApiResponse(
                         responseCode = "422",
-                        description = "BOT_SELECTION_INVALID: seleção mal formada, campo não aceito (inclusive"
-                                + " tenantId) ou descoberta automática num bot do modo real; os campos dizem qual",
+                        description = "BOT_SELECTION_INVALID: seleção mal formada ou campo não aceito (inclusive"
+                                + " tenantId), os campos dizem qual; REAL_DISCOVERY_ACCEPTANCE_REQUIRED: bot do modo real"
+                                + " com DISCOVERY sem realDiscoveryAccepted true (261201-bot-delete-discovery U3)",
                         content =
                                 @Content(
                                         mediaType = ProblemWriter.PROBLEM_JSON,
@@ -514,7 +526,8 @@ public class BotController {
         try {
             response = deletions.delete(person, bot, expected, key(request));
         } catch (BotNotFoundException missing) {
-            throw notFound.refuse(person, bot, com.memetrade.bots.infra.DeletionAuditExecutor.NotFoundPath.BOT_DELETE);
+            throw notFound.refuse(
+                    person, bot, com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath.BOT_DELETE);
         }
         try {
             return ResponseEntity.status(response.status())
@@ -564,7 +577,7 @@ public class BotController {
         try {
             return answer(deletions.undo(person, bot, key(request)));
         } catch (BotNotFoundException missing) {
-            throw notFound.refuse(person, bot, com.memetrade.bots.infra.DeletionAuditExecutor.NotFoundPath.BOT_UNDO);
+            throw notFound.refuse(person, bot, com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath.BOT_UNDO);
         }
     }
 

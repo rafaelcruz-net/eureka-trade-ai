@@ -13,8 +13,8 @@ import com.memetrade.bots.domain.TenantScope;
 import com.memetrade.bots.infra.BotAudit;
 import com.memetrade.bots.infra.BotDeletionMetrics;
 import com.memetrade.bots.infra.BotProperties;
-import com.memetrade.bots.infra.DeletionAuditExecutor;
-import com.memetrade.bots.infra.DeletionAuditExecutor.RefusedOperation;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor.RefusedOperation;
 import com.memetrade.bots.infra.JdbcBotDeletionRepository;
 import com.memetrade.bots.infra.JdbcBotDeletionRepository.StoredMark;
 import com.memetrade.bots.infra.JdbcBotRepository;
@@ -78,7 +78,7 @@ public class BotDeletionService {
     private final BotAudit audit;
     private final IdempotencyGuard idempotency;
     private final LedgerReadModel ledger;
-    private final DeletionAuditExecutor refusals;
+    private final BotRefusalAuditExecutor refusals;
     private final BotDeletionMetrics metrics;
     private final BotProperties properties;
     private final java.time.Clock clock;
@@ -92,7 +92,7 @@ public class BotDeletionService {
             BotAudit audit,
             IdempotencyGuard idempotency,
             LedgerReadModel ledger,
-            DeletionAuditExecutor refusals,
+            BotRefusalAuditExecutor refusals,
             BotDeletionMetrics metrics,
             BotProperties properties,
             java.time.Clock clock,

@@ -18,8 +18,10 @@ import org.springframework.stereotype.Component;
  *   <li>{@code bot_deletion_undos{outcome}}: UNDONE (after the commit) or EXPIRED (the refusal of a late undo);
  *   <li>{@code bot_deletion_refusals{reason,operation}}: every refusal of DELETE or UNDO, the 404 of a bot of another
  *       tenant included (TENANT_MISMATCH), counted whether its audit was written or not;
- *   <li>{@code bot_deletion_audit_failures{cause}}: a refusal whose limited audit was lost (QUEUE_FULL, DEADLINE,
- *       CONNECTION_TIMEOUT or ERROR).
+ *   <li>{@code bot_deletion_audit_failures{cause,operation}}: a refusal whose limited audit was lost (QUEUE_FULL,
+ *       DEADLINE, CONNECTION_TIMEOUT or ERROR); since 261201-bot-delete-discovery U3 (SD-2, OD-1) with the operation of
+ *       the refusal (DELETE, UNDO or REAL_DISCOVERY_ACCEPTANCE), every pair registered, because Prometheus asks the same
+ *       set of labels on one name. The name stays, so the panel does not break.
  * </ul>
  *
  * Labels are closed values only: never a bot, a person nor a tenant. The cycle skipped of a marked bot is counted by
@@ -47,6 +49,8 @@ public class BotDeletionMetrics {
             "TENANT_MISMATCH");
     public static final List<String> OPERATIONS = List.of("DELETE", "UNDO");
     public static final List<String> CAUSES = List.of("QUEUE_FULL", "DEADLINE", "CONNECTION_TIMEOUT", "ERROR");
+    /** 261201-bot-delete-discovery U3 (SD-2): the operations of {@code bot_deletion_audit_failures}. */
+    public static final List<String> AUDIT_OPERATIONS = List.of("DELETE", "UNDO", "REAL_DISCOVERY_ACCEPTANCE");
 
     private final Map<String, Counter> deletions = new HashMap<>();
     private final Map<String, Counter> undos = new HashMap<>();
@@ -85,12 +89,16 @@ public class BotDeletionMetrics {
             }
         }
         for (String cause : CAUSES) {
-            auditFailures.put(
-                    cause,
-                    Counter.builder(AUDIT_FAILURES)
-                            .description("Limited audit events of a deletion refusal that were lost (U2)")
-                            .tag("cause", cause)
-                            .register(meters));
+            for (String operation : AUDIT_OPERATIONS) {
+                auditFailures.put(
+                        cause + "|" + operation,
+                        Counter.builder(AUDIT_FAILURES)
+                                .description(
+                                        "Limited audit events of a refusal of a bot command that were lost (U2, U3)")
+                                .tag("cause", cause)
+                                .tag("operation", operation)
+                                .register(meters));
+            }
         }
     }
 
@@ -109,9 +117,9 @@ public class BotDeletionMetrics {
         require(refusals, reason + "|" + operation).increment();
     }
 
-    /** One limited audit event lost. */
-    public void auditFailed(String cause) {
-        require(auditFailures, cause).increment();
+    /** One limited audit event of {@code operation} lost by {@code cause}. */
+    public void auditFailed(String cause, String operation) {
+        require(auditFailures, cause + "|" + operation).increment();
     }
 
     private static Counter require(Map<String, Counter> counters, String key) {

@@ -113,7 +113,15 @@ final class BotDtos {
 
             List<TokenDto> tokens,
 
-            List<RuleDto> rules) {
+            List<RuleDto> rules,
+
+            @Schema(
+                    description =
+                            "261201-bot-delete-discovery U3: só no pedido de PUT /bots/{botId}/selection de um bot"
+                                    + " do modo real com DISCOVERY, o aceite de que o bot escolhe sozinho os tokens que compra;"
+                                    + " exigido true a cada gravação (senão 422 REAL_DISCOVERY_ACCEPTANCE_REQUIRED) e ignorado"
+                                    + " nos demais casos. Nunca vem na resposta")
+            Boolean realDiscoveryAccepted) {
 
         BotConfigValidator.RawSelection raw() {
             return new BotConfigValidator.RawSelection(
@@ -127,7 +135,8 @@ final class BotDtos {
                             ? List.of()
                             : rules.stream()
                                     .map(r -> new BotConfigValidator.RawRule(r.field(), r.operator(), r.value()))
-                                    .toList());
+                                    .toList(),
+                    realDiscoveryAccepted);
         }
 
         static SelectionDto of(TokenSelection selection) {
@@ -141,7 +150,8 @@ final class BotDtos {
                                     r.field().name(),
                                     r.operator().name(),
                                     r.value().toPlainString()))
-                            .toList());
+                            .toList(),
+                    null);
         }
     }
 
@@ -205,7 +215,14 @@ final class BotDtos {
             Map<String, String> parameters,
             SelectionDto tokenSelection,
             LimitsDto limits,
-            String virtualBalance) {}
+            String virtualBalance,
+
+            @Schema(
+                    description =
+                            "261201-bot-delete-discovery U3: lido só na etapa 3 (validação) de um rascunho do modo"
+                                    + " real com DISCOVERY, o aceite de que o bot escolhe sozinho os tokens que compra; exigido"
+                                    + " true (senão 422 REAL_DISCOVERY_ACCEPTANCE_REQUIRED) e ignorado nas demais etapas e casos")
+            Boolean realDiscoveryAccepted) {}
 
     @Schema(name = "StrategyParameter")
     record ParameterDto(
@@ -553,13 +570,24 @@ final class BotDtos {
                     cycle.filterKind().name(),
                     cycle.filterVersion().orElse(null),
                     cycle.cycleAt(),
-                    cycle.outcome() == com.memetrade.decision.api.SelectionStatus.READ
-                            ? "SELECTED"
-                            : cycle.outcome().name(),
+                    outcome(cycle.outcome()),
                     cycle.selected().stream()
                             .limit(TokenSelection.MAX_TOKENS)
                             .map(token -> token(token, cycle.cycleAt()))
                             .toList());
+        }
+
+        /**
+         * 261201-bot-delete-discovery U3 (BR2.6, Q4): the state reaches the record, not the screen. The contract of the
+         * route does not change: the block list not read is answered as {@code LISTING_UNAVAILABLE} (the cycle only
+         * evaluated exits), and the screen shows only the selected tokens.
+         */
+        static String outcome(com.memetrade.decision.api.SelectionStatus status) {
+            return switch (status) {
+                case READ -> "SELECTED";
+                case BLOCKLIST_UNAVAILABLE -> com.memetrade.decision.api.SelectionStatus.LISTING_UNAVAILABLE.name();
+                default -> status.name();
+            };
         }
 
         private static String filterKind(TokenSelection selection) {

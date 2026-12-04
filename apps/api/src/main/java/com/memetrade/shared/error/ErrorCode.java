@@ -73,6 +73,11 @@ public enum ErrorCode {
     REAL_DELETE_NOT_AVAILABLE(409, "conflict", "REAL bot deletion not available"),
     /** 261201-bot-delete-discovery U2 (BR3.1): the undo arrived after the deadline of the mark; the bot stays deleted. */
     UNDO_WINDOW_EXPIRED(409, "conflict", "Undo window expired"),
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.1, BR1.2, BR1.9): a REAL bot in discovery is validated, edited to the
+     * discovery or activated only with the acceptance that it chooses alone the tokens it buys; nothing was written.
+     */
+    REAL_DISCOVERY_ACCEPTANCE_REQUIRED(422, "validation", "Real discovery acceptance required"),
     /** 261201-bot-delete-discovery U1 (SD-3, NFR3.6): the body of a selection or draft is above the limit. */
     PAYLOAD_TOO_LARGE(413, "validation", "Payload too large"),
     /**

@@ -431,6 +431,76 @@ class BotsArchitectureTest {
         }
     }
 
+    // ----- 261201-bot-delete-discovery U3 (Step 13; NFR3.3; security-design.md SD-3, SD-4) -----
+
+    /**
+     * SD-3: the mints of the block list of the REAL are read by ONE caller, the read before the cycle of a REAL bot in
+     * discovery ({@code DiscoverySelectionReader}); any other class calling {@code blockedSolanaMints()} on the port or
+     * on an implementation breaks the rule.
+     */
+    static final com.tngtech.archunit.lang.ArchRule ONLY_SELECTION_READER_READS_BLOCKED_MINTS = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(com.memetrade.bots.worker.DiscoverySelectionReader.class.getName())
+            .should()
+            .callMethodWhere(DescribedPredicate.describe(
+                    "blockedSolanaMints of the REAL barrier",
+                    call -> call.getName().equals("blockedSolanaMints")
+                            && call.getTargetOwner().isAssignableTo(com.memetrade.riskcontrol.api.RealRiskGate.class)))
+            .because("only the read before the cycle of a REAL bot in discovery reads the blocked mints (SD-3)");
+
+    @Test
+    void onlyTheSelectionReaderReadsTheBlockedMints() {
+        ONLY_SELECTION_READER_READS_BLOCKED_MINTS.check(PRODUCTION);
+        classes()
+                .that()
+                .haveFullyQualifiedName(com.memetrade.bots.worker.DiscoverySelectionReader.class.getName())
+                .should(role(ProcessRole.Kind.WORKER))
+                .check(PRODUCTION);
+    }
+
+    /** The rule is proved to catch a second caller: a sample outside the reader breaks it. */
+    @Test
+    void aSecondCallerOfTheBlockedMintsBreaksTheRule() {
+        JavaClasses sample = new ClassFileImporter()
+                .importClasses(com.memetrade.architecture.blockedmints.ReadingBlockedMintsSample.class);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> ONLY_SELECTION_READER_READS_BLOCKED_MINTS.check(sample))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining(
+                        com.memetrade.architecture.blockedmints.ReadingBlockedMintsSample.class.getName());
+    }
+
+    /**
+     * SD-4, NFR3.3: every public method of the repository of the acceptances receives the {@code TenantScope} of the
+     * authentication context, and its statements filter by the tenant.
+     */
+    @Test
+    void theRepositoryOfTheAcceptancesAlwaysTakesTheTenant() throws Exception {
+        for (java.lang.reflect.Method method :
+                com.memetrade.bots.infra.JdbcRealDiscoveryAcceptanceRepository.class.getDeclaredMethods()) {
+            if (java.lang.reflect.Modifier.isPublic(method.getModifiers())) {
+                org.assertj.core.api.Assertions.assertThat(method.getParameterTypes())
+                        .as(method.getName())
+                        .contains(com.memetrade.bots.domain.TenantScope.class);
+            }
+        }
+        String code = code(MAIN.resolve("com/memetrade/bots/infra/JdbcRealDiscoveryAcceptanceRepository.java"));
+        org.assertj.core.api.Assertions.assertThat(code.split("jdbc\\.sql\\(", -1).length - 1)
+                .as("statements")
+                .isEqualTo(3);
+        org.assertj.core.api.Assertions.assertThat(code.split("tenant_id = :tenant", -1).length - 1)
+                .as("statements that filter by the tenant")
+                .isEqualTo(3);
+        noClasses()
+                .that()
+                .resideOutsideOfPackage("com.memetrade.bots..")
+                .should()
+                .dependOnClassesThat()
+                .haveFullyQualifiedName(com.memetrade.bots.infra.JdbcRealDiscoveryAcceptanceRepository.class.getName())
+                .check(PRODUCTION);
+    }
+
     private static final java.nio.file.Path MAIN = java.nio.file.Path.of("src", "main", "java");
 
     private static List<java.nio.file.Path> javaSources() throws java.io.IOException {

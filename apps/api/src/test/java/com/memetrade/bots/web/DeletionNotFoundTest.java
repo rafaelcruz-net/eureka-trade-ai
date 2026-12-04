@@ -7,8 +7,8 @@ import static org.mockito.Mockito.verify;
 
 import com.memetrade.bots.api.BotOwnership;
 import com.memetrade.bots.infra.BotDeletionMetrics;
-import com.memetrade.bots.infra.DeletionAuditExecutor;
-import com.memetrade.bots.infra.DeletionAuditExecutor.NotFoundPath;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.identity.api.Role;
 import com.memetrade.shared.error.ApiException;
@@ -34,7 +34,7 @@ class DeletionNotFoundTest {
         asked.incrementAndGet();
         return Set.of(strangersBot).contains(botId);
     };
-    private final DeletionAuditExecutor audit = mock(DeletionAuditExecutor.class);
+    private final BotRefusalAuditExecutor audit = mock(BotRefusalAuditExecutor.class);
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private final DeletionNotFound notFound = new DeletionNotFound(ownership, audit, new BotDeletionMetrics(meters));
 

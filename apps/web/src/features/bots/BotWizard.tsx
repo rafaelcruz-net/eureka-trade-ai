@@ -39,6 +39,12 @@ import {
   type KindedSelection,
 } from '@/features/bots/SelectionStep';
 import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
+import {
+  acceptanceReasonId,
+  isAcceptanceRequired,
+  RealDiscoveryAcceptance,
+  realDiscoveryAsked,
+} from '@/features/bots/RealDiscoveryAcceptance';
 
 const text = botMessages.wizard;
 const GLOSSARY: Record<string, string> = {
@@ -76,6 +82,12 @@ export function BotWizard() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [accountLimits, setAccountLimits] = useState<LimitsLoad>({ kind: 'loading' });
+  // 261201-bot-delete-discovery U3 (BR3.1, BR3.3): the acceptance of a REAL bot in discovery, never checked when the
+  // confirmation opens; going back, or changing the kind of the selection, unchecks it.
+  const [accepted, setAccepted] = useState(false);
+  useEffect(() => {
+    setAccepted(false);
+  }, [step, selection.kind]);
 
   /** 261121-paper-real-unico U1 (BR1.8, BR3.4): the REAL limits of the account, read when the step opens. */
   const fetchAccountLimits = useCallback(async () => {
@@ -107,9 +119,9 @@ export function BotWizard() {
       const scanned = scannerToken(new URLSearchParams(scanQuery));
       const tokens = bot.tokenSelection.tokens ?? [];
       // 261201-bot-delete-discovery U1 (BR1.1, BR1.3, BR4.4): a new draft starts in DISCOVERY; a token from the
-      // scanner, or a REAL bot (no discovery until the U3), starts with chosen tokens.
+      // scanner starts with chosen tokens. U3 (BR1.7): a REAL draft keeps the discovery too.
       const stored = kindOf(bot.tokenSelection);
-      const kind = scanned || (bot.market === 'REAL' && stored === 'DISCOVERY') ? 'TOKENS' : stored;
+      const kind = scanned ? 'TOKENS' : stored;
       setSelection({
         kind,
         tokens:
@@ -195,7 +207,11 @@ export function BotWizard() {
       }
       const fields = fieldErrorsOf(failure);
       setErrors(fields);
-      if (Object.keys(fields).length === 0) {
+      if (isAcceptanceRequired(failure)) {
+        // U3 (BR3.1, BR3.2): the API asks the acceptance again; the box is unchecked and the reason written.
+        setAccepted(false);
+        setNotice(botMessages.discovery.realAcceptRefused);
+      } else if (Object.keys(fields).length === 0) {
         setNotice(text.saveError);
       }
     } finally {
@@ -249,6 +265,7 @@ export function BotWizard() {
   const { template } = load;
   const ready = selectionReady(selection, filter.load);
   const reason = blockedReason(selection, filter.load);
+  const asksAcceptance = realDiscoveryAsked(load.bot.market, selection.kind);
   const steps = realBot
     ? text.steps.map((name, index) => (index === 1 ? realLimitsMessages.title : name))
     : text.steps;
@@ -303,7 +320,6 @@ export function BotWizard() {
               onRetryFilter={filter.retry}
               onChange={setSelection}
               idPrefix="wizard"
-              discoveryAvailable={!realBot}
             />
           </fieldset>
           {reason && (
@@ -426,6 +442,9 @@ export function BotWizard() {
             )}
           </dl>
           <p data-testid="wizard-hypotheses">{text.hypotheses}</p>
+          {asksAcceptance && (
+            <RealDiscoveryAcceptance idPrefix="wizard" accepted={accepted} onChange={setAccepted} />
+          )}
           <button
             type="button"
             className="secondary"
@@ -436,9 +455,18 @@ export function BotWizard() {
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || (asksAcceptance && !accepted)}
+            aria-describedby={
+              asksAcceptance && !accepted ? acceptanceReasonId('wizard') : undefined
+            }
             data-testid="wizard-next-3"
-            onClick={() => void save(4, { step: 3 }, {})}
+            onClick={() =>
+              void save(
+                4,
+                asksAcceptance ? { step: 3, realDiscoveryAccepted: true } : { step: 3 },
+                {},
+              )
+            }
           >
             {busy ? text.saving : text.next}
           </button>

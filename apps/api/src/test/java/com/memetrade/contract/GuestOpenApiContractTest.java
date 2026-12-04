@@ -329,13 +329,45 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 "/api/v1/bots/{botId}/pnl/lines",
                 "/api/v1/pnl/compare",
                 // 261201-bot-delete-discovery U2 (C2): the deletion names its refusal REAL_DELETE_NOT_AVAILABLE.
-                "/api/v1/bots/{botId}");
+                "/api/v1/bots/{botId}",
+                // 261201-bot-delete-discovery U3 (C3; functional-spec.md section 5): the validation of the draft, the
+                // edit of the selection and the activation name their refusal REAL_DISCOVERY_ACCEPTANCE_REQUIRED.
+                "/api/v1/bots/{botId}/draft",
+                "/api/v1/bots/{botId}/selection",
+                "/api/v1/bots/{botId}/commands/{command}");
         paths().forEach((path, item) -> {
             if (!path.startsWith("/api/v1/real/") && !unified.contains(path)) {
                 assertThat(String.valueOf(item)).as(path).doesNotContain("REAL");
             }
         });
         assertThat(generated).doesNotContain("name: mode");
+    }
+
+    /**
+     * 261201-bot-delete-discovery U3 (C3; BR1.1, BR1.2, BR1.9; NFR9): the acceptance travels in the body of the draft
+     * and of the selection as an optional boolean, and the three routes document the 422
+     * {@code REAL_DISCOVERY_ACCEPTANCE_REQUIRED}.
+     */
+    @Test
+    void c3TheAcceptanceOfTheRealDiscoveryIsInTheDraftAndTheSelection() {
+        assertThat(String.valueOf(properties("DraftStepRequest").get("realDiscoveryAccepted")))
+                .contains("type=boolean");
+        assertThat(String.valueOf(properties("TokenSelection").get("realDiscoveryAccepted")))
+                .contains("type=boolean");
+        assertThat(strings(schema("DraftStepRequest").get("required"))).doesNotContain("realDiscoveryAccepted");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/draft", "put").get("422")))
+                .contains("REAL_DISCOVERY_ACCEPTANCE_REQUIRED");
+        assertThat(String.valueOf(
+                        responses("/api/v1/bots/{botId}/selection", "put").get("422")))
+                .contains("REAL_DISCOVERY_ACCEPTANCE_REQUIRED");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/commands/{command}", "post")
+                        .get("422")))
+                .contains("REAL_DISCOVERY_ACCEPTANCE_REQUIRED");
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> properties(String schemaName) {
+        return (Map<String, Object>) schema(schemaName).get("properties");
     }
 
     /** 261121-paper-real-unico U1 (C1, BR1.1, BR1.3, BR2.4, BR1.9; regra de posse 5): the creation in a mode. */

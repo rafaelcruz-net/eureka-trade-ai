@@ -1,0 +1,18 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-real-discovery",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10", "NFR11"],
+  "coverage": [
+    { "id": "NFR1", "status": "N/A", "target": "a U3 não exclui bot nem toca lançamento do ledger; a compra REAL segue o caminho atual" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.1, NFR3.2, NFR3.3, NFR3.4, NFR3.5, NFR3.6, NFR3.7, NFR3.8, NFR3.9, NFR3.10" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.1, NFR4.2, NFR4.3, NFR4.4, NFR4.5, NFR4.6, NFR4.7, NFR4.8, NFR4.9, NFR4.10, NFR4.11, NFR4.12, NFR4.13" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.1, NFR5.2, NFR5.3, NFR5.4" },
+    { "id": "NFR6", "status": "Deferred", "target": "code-generation: confirmação do assistente e edição da seleção seguem o padrão básico do beta (rules.md BR3.1 a BR3.5); sem meta numérica nova" },
+    { "id": "NFR7", "status": "Deferred", "target": "code-generation: relógio injetável no aceite e fixtures gravadas do scanner com a lista de bloqueio semeada (tech-stack-decisions.md)" },
+    { "id": "NFR8", "status": "Deferred", "target": "code-generation: testes da seleção com a lista de bloqueio e das regras do aceite antes do código (tech-stack-decisions.md, NFR3.4, NFR3.9)" },
+    { "id": "NFR9", "status": "Deferred", "target": "code-generation: openapi-guest.yaml com realDiscoveryAccepted e REAL_DISCOVERY_ACCEPTANCE_REQUIRED (tech-stack-decisions.md)" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.1" },
+    { "id": "NFR11", "status": "N/A", "target": "o modo de seleção já é gravado na criação pela U1; as metas são da U5" }
+  ]
+}

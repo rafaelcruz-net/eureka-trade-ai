@@ -52,6 +52,31 @@ public final class U5Listing implements MarketListingQuery {
         return tokens.stream().limit(request.limit()).toList();
     }
 
+    /**
+     * 261201-bot-delete-discovery U3 (PD-1): the candidates without the excluded mints and the count of the excluded;
+     * the scripted listing filtered here like the database would, else the real resolved model.
+     */
+    @Override
+    public CandidateSelection selectCounted(SelectionRequest request) {
+        selects.incrementAndGet();
+        Runnable hook = beforeSelect.get();
+        if (hook != null) {
+            hook.run();
+        }
+        List<ListedToken> all = scripted.get();
+        if (all == null) {
+            return real.selectCounted(request);
+        }
+        List<ListedToken> kept = all.stream()
+                .filter(token -> !request.excludedMints().contains(token.token().mint()))
+                .limit(request.limit())
+                .toList();
+        int excluded = (int) all.stream()
+                .filter(token -> request.excludedMints().contains(token.token().mint()))
+                .count();
+        return new CandidateSelection(kept, excluded);
+    }
+
     /** How many times {@link #select} was called since the last {@link #clear}. */
     public int selects() {
         return selects.get();

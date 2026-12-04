@@ -112,6 +112,25 @@ public class BotCommandService {
         this.creationFacts = creationFacts;
     }
 
+    private com.memetrade.bots.infra.JdbcRealDiscoveryAcceptanceRepository acceptances;
+    private com.memetrade.bots.infra.RealDiscoveryAcceptanceMetrics acceptanceMetrics;
+    private com.memetrade.bots.infra.BotRefusalAuditExecutor refusalAudits;
+
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.3, BR1.8; SD-1, SD-2; NFR5.3): the acceptances of a REAL bot in discovery,
+     * their meters and the limited audit of a refusal. The limited audit exists only in the api (it answers the
+     * requests); in the worker, where no command of a person runs, it is absent.
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    void useRealDiscoveryAcceptance(
+            com.memetrade.bots.infra.JdbcRealDiscoveryAcceptanceRepository acceptances,
+            com.memetrade.bots.infra.RealDiscoveryAcceptanceMetrics metrics,
+            org.springframework.beans.factory.ObjectProvider<com.memetrade.bots.infra.BotRefusalAuditExecutor> audits) {
+        this.acceptances = acceptances;
+        this.acceptanceMetrics = metrics;
+        this.refusalAudits = audits.getIfAvailable();
+    }
+
     public BotCommandService(
             JdbcBotRepository bots,
             LockOrder locks,
@@ -248,23 +267,53 @@ public class BotCommandService {
         }
     }
 
-    /** BR1.1, BR1.7: one step of the wizard; editing a VALIDATED bot returns it to DRAFT. */
+    /**
+     * BR1.1, BR1.7: one step of the wizard; editing a VALIDATED bot returns it to DRAFT. 261201-bot-delete-discovery U3
+     * (BR1.1, BR1.10): step 3 of a REAL draft in discovery needs {@code realDiscoveryAccepted}; the content compared by
+     * the key carries the field as the policy reads it for the locked bot, so an ignored field never changes it.
+     */
     public IdempotentResponse saveDraft(Principal person, UUID botId, DraftInput input, IdempotencyKey key) {
-        String content = "draft:" + botId + ":" + write(input);
-        return command(
-                person, IdempotentOperation.BOT_DRAFT_SAVE, key, content, 200, () -> lock(person, botId), bot -> {
-                    return switch (input.step()) {
-                        case 1 -> saveStepOne(bot, input);
-                        case 2 -> saveStepTwo(bot, input);
-                        case 3 -> validate(bot, person);
-                        case 4 -> markStartStep(bot);
-                        default -> throw invalid("step", "A etapa vai de 1 a 4.");
-                    };
-                });
+        try {
+            return command(
+                    person,
+                    IdempotentOperation.BOT_DRAFT_SAVE,
+                    key,
+                    bot -> "draft:" + botId + ":"
+                            + write(input.normalized(
+                                    com.memetrade.bots.domain.RealDiscoveryAcceptancePolicy.forDraftStep(
+                                                    marketOf(bot),
+                                                    bot.selection().kind(),
+                                                    input.step(),
+                                                    input.realDiscoveryAccepted())
+                                            .normalizedField())),
+                    200,
+                    () -> lock(person, botId),
+                    bot -> {
+                        return switch (input.step()) {
+                            case 1 -> saveStepOne(bot, input);
+                            case 2 -> saveStepTwo(bot, input);
+                            case 3 -> validate(bot, person, input.realDiscoveryAccepted());
+                            case 4 -> markStartStep(bot);
+                            default -> throw invalid("step", "A etapa vai de 1 a 4.");
+                        };
+                    });
+        } catch (RealDiscoveryAcceptanceRequired refused) {
+            acceptanceRefused(person, botId, refused);
+            throw refused;
+        }
     }
 
     /** BR2.2: VALIDATED to ACTIVE, funding the PAPER account on the first activation, in the global lock order. */
     public IdempotentResponse start(Principal person, UUID botId, IdempotencyKey key) {
+        try {
+            return startCommand(person, botId, key);
+        } catch (RealDiscoveryAcceptanceRequired refused) {
+            acceptanceRefused(person, botId, refused);
+            throw refused;
+        }
+    }
+
+    private IdempotentResponse startCommand(Principal person, UUID botId, IdempotencyKey key) {
         TenantScope scope = TenantScope.of(person);
         return command(
                 person,
@@ -275,6 +324,7 @@ public class BotCommandService {
                 () -> lockCounting(person, botId),
                 locked -> {
                     Bot bot = locked.bot();
+                    requireRecordedAcceptance(bot, scope);
                     Change change = BotStateMachine.start(bot.status(), locked.systemPaused(), bots.countActive(scope));
                     Instant now = clock.instant();
                     Bot.Builder next = bot.toBuilder()
@@ -319,6 +369,15 @@ public class BotCommandService {
 
     /** BR2.4: PAUSED to ACTIVE when no reason remains, in the global lock order. */
     public IdempotentResponse resume(Principal person, UUID botId, IdempotencyKey key) {
+        try {
+            return resumeCommand(person, botId, key);
+        } catch (RealDiscoveryAcceptanceRequired refused) {
+            acceptanceRefused(person, botId, refused);
+            throw refused;
+        }
+    }
+
+    private IdempotentResponse resumeCommand(Principal person, UUID botId, IdempotencyKey key) {
         TenantScope scope = TenantScope.of(person);
         return command(
                 person,
@@ -329,6 +388,7 @@ public class BotCommandService {
                 () -> lockCounting(person, botId),
                 locked -> {
                     Bot bot = locked.bot();
+                    requireRecordedAcceptance(bot, scope);
                     boolean systemPaused = locked.systemPaused();
                     Change change = BotStateMachine.resume(bot.status(), resumeCheck(bot, systemPaused, scope));
                     Bot resumed = bot.withStatus(change.after(), clock.instant());
@@ -425,31 +485,144 @@ public class BotCommandService {
             BotConfigValidator.RawSelection selection,
             Optional<Long> expectedVersion,
             IdempotencyKey key) {
-        String content = "selection:" + botId + ":" + write(selection) + ":" + expectedVersion.orElse(-1L);
-        return command(
-                person, IdempotentOperation.BOT_SELECTION_CHANGE, key, content, 200, () -> lock(person, botId), bot -> {
-                    requireSelectionEditable(bot);
-                    List<Violation> violations = validator.selection(selection, marketOf(bot));
-                    if (!violations.isEmpty()) {
-                        throw new BotValidationException(violations);
+        try {
+            return command(
+                    person,
+                    IdempotentOperation.BOT_SELECTION_CHANGE,
+                    key,
+                    bot -> "selection:" + botId + ":"
+                            + write(selection.withAccepted(
+                                    selectionAcceptance(bot, selection).normalizedField()))
+                            + ":" + expectedVersion.orElse(-1L),
+                    200,
+                    () -> lock(person, botId),
+                    bot -> writeSelection(person, bot, selection, expectedVersion));
+        } catch (RealDiscoveryAcceptanceRequired refused) {
+            acceptanceRefused(person, botId, refused);
+            throw refused;
+        }
+    }
+
+    /**
+     * The write of {@link #changeSelection} under the lock: the state, the selection, the version, then (U3, BR1.2,
+     * BR1.4) the acceptance of a REAL bot left in discovery, also when the selection does not change: then only the
+     * acceptance is recorded and the version of the bot stays.
+     */
+    private Bot writeSelection(
+            Principal person, Bot bot, BotConfigValidator.RawSelection selection, Optional<Long> expectedVersion) {
+        requireSelectionEditable(bot);
+        List<Violation> violations = validator.selection(selection, marketOf(bot));
+        if (!violations.isEmpty()) {
+            throw new BotValidationException(violations);
+        }
+        long expected = expectedVersion.orElse(bot.version());
+        if (expected != bot.version()) {
+            throw conflict();
+        }
+        TokenSelection after = BotConfigValidator.toSelection(selection);
+        com.memetrade.bots.domain.AcceptanceDecision decision =
+                com.memetrade.bots.domain.RealDiscoveryAcceptancePolicy.forSelection(
+                        marketOf(bot), after.kind(), selection.realDiscoveryAccepted());
+        if (decision.refused()) {
+            throw new RealDiscoveryAcceptanceRequired(RealDiscoveryAcceptanceRequired.Route.SELECTION);
+        }
+        boolean accepted = decision == com.memetrade.bots.domain.AcceptanceDecision.ACCEPTED;
+        if (sameSelection(after, bot.selection())) {
+            if (accepted) {
+                recordAcceptance(bot, person, com.memetrade.bots.domain.AcceptanceOrigin.EDIT_SELECTION);
+            }
+            return bot;
+        }
+        Instant now = clock.instant();
+        Bot changed = bot.toBuilder().selection(after).updatedAt(now).build();
+        if (bots.saveSelection(changed, expected, now) != 1) {
+            throw conflict();
+        }
+        audit.byPerson(changed.ref(), AuditActions.BOT_SELECTION_CHANGED, selectionChange(bot, changed));
+        log.info("Bot selection changed: botId={}, kind={}", bot.botId(), after.kind());
+        if (accepted) {
+            recordAcceptance(changed, person, com.memetrade.bots.domain.AcceptanceOrigin.EDIT_SELECTION);
+        }
+        return changed.toBuilder().version(bot.version() + 1).build();
+    }
+
+    /** BR1.10: the decision of the policy for the content of the key; an invalid selection normalises to false. */
+    private com.memetrade.bots.domain.AcceptanceDecision selectionAcceptance(
+            Bot bot, BotConfigValidator.RawSelection selection) {
+        if (!validator.selection(selection, marketOf(bot)).isEmpty()) {
+            return com.memetrade.bots.domain.AcceptanceDecision.NOT_REQUIRED;
+        }
+        return com.memetrade.bots.domain.RealDiscoveryAcceptancePolicy.forSelection(
+                marketOf(bot), BotConfigValidator.toSelection(selection).kind(), selection.realDiscoveryAccepted());
+    }
+
+    /**
+     * U3 (BR1.3, BR1.8; SD-1, RD-3): one acceptance row and its {@code REAL_DISCOVERY_ACCEPTED} event, in the
+     * transaction of the command (a rollback leaves neither); the meter and the log line only after the commit.
+     */
+    private void recordAcceptance(Bot bot, Principal person, com.memetrade.bots.domain.AcceptanceOrigin origin) {
+        if (!acceptances.record(bot.scope(), bot.botId(), person.userId(), origin, clock.instant())) {
+            throw new BotNotFoundException();
+        }
+        audit.byPerson(bot.ref(), AuditActions.REAL_DISCOVERY_ACCEPTED, Map.of("origin", origin.name()));
+        UUID botId = bot.botId();
+        afterCommit(() -> {
+            acceptanceMetrics.accepted(origin);
+            log.info("Real discovery acceptance recorded: botId={}, origin={}", botId, origin);
+        });
+    }
+
+    /** U3 (BR1.9): a REAL bot in discovery is activated only with one acceptance recorded. */
+    private void requireRecordedAcceptance(Bot bot, TenantScope scope) {
+        com.memetrade.bots.domain.BotMarket market = marketOf(bot);
+        boolean asks = market == com.memetrade.bots.domain.BotMarket.REAL
+                && bot.selection().isDiscovery();
+        boolean recorded = asks && acceptances.exists(scope, bot.botId());
+        if (com.memetrade.bots.domain.RealDiscoveryAcceptancePolicy.forActivation(
+                        market, bot.selection().kind(), recorded)
+                .refused()) {
+            throw new RealDiscoveryAcceptanceRequired(RealDiscoveryAcceptanceRequired.Route.START);
+        }
+    }
+
+    /**
+     * U3 (BR1.8, SD-2, Q1): after the rollback, the refusal is handed to the limited audit (never waited for, never
+     * changing the 422), counted, and logged with the bot and the route only.
+     */
+    private void acceptanceRefused(Principal person, UUID botId, RealDiscoveryAcceptanceRequired refused) {
+        String route = refused.route().name();
+        if (refusalAudits != null) {
+            refusalAudits.acceptanceMissing(person, botId, route);
+        }
+        try {
+            acceptanceMetrics.refused(route);
+        } catch (RuntimeException failure) {
+            log.warn(
+                    "Real discovery refusal metric failed: exceptionClass={}",
+                    failure.getClass().getSimpleName());
+        }
+        log.info("Real discovery acceptance missing: botId={}, route={}", botId, route);
+    }
+
+    /** Runs {@code action} after the commit of the current transaction; a failure is logged, never thrown. */
+    private static void afterCommit(Runnable action) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            // Outside a managed transaction (a test of the command on doubles) there is no commit to wait for.
+            action.run();
+            return;
+        }
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        try {
+                            action.run();
+                        } catch (RuntimeException failure) {
+                            log.warn(
+                                    "Real discovery acceptance meter failed: exceptionClass={}",
+                                    failure.getClass().getSimpleName());
+                        }
                     }
-                    long expected = expectedVersion.orElse(bot.version());
-                    if (expected != bot.version()) {
-                        throw conflict();
-                    }
-                    TokenSelection after = BotConfigValidator.toSelection(selection);
-                    if (sameSelection(after, bot.selection())) {
-                        return bot;
-                    }
-                    Instant now = clock.instant();
-                    Bot changed =
-                            bot.toBuilder().selection(after).updatedAt(now).build();
-                    if (bots.saveSelection(changed, expected, now) != 1) {
-                        throw conflict();
-                    }
-                    audit.byPerson(changed.ref(), AuditActions.BOT_SELECTION_CHANGED, selectionChange(bot, changed));
-                    log.info("Bot selection changed: botId={}, kind={}", botId, after.kind());
-                    return changed.toBuilder().version(bot.version() + 1).build();
                 });
     }
 
@@ -613,7 +786,7 @@ public class BotCommandService {
      * (BR1.9): a REAL draft is validated on its parameters and selection only, without a virtual balance nor limits,
      * and no limits version of the bot is written.
      */
-    private Bot validate(Bot bot, Principal person) {
+    private Bot validate(Bot bot, Principal person, Boolean realDiscoveryAccepted) {
         if (bot.status().state() == com.memetrade.bots.api.BotState.VALIDATED) {
             return bot;
         }
@@ -622,25 +795,33 @@ public class BotCommandService {
         Map<String, String> parameters = new LinkedHashMap<>();
         bot.parameters().forEach((k, v) -> parameters.put(k, v.toPlainString()));
         pending.addAll(validator.parameters(template, parameters));
-        // 261201-bot-delete-discovery U1 (BR1.2, BR1.3): an empty selection is the discovery, valid in the PAPER; a
-        // REAL bot in discovery stays refused until the U3, with the code of a malformed selection.
-        if (bot.selection().isDiscovery() && bot.real()) {
-            pending.add(new Violation(
-                    "tokenSelection.kind",
-                    Violation.Code.SELECTION_INVALID,
-                    "A descoberta automática ainda não está disponível no modo real."));
-        }
+        // 261201-bot-delete-discovery U1 (BR1.2): an empty selection is the discovery. U3 (BR1.1, BR1.7): the refusal
+        // of
+        // the U1 for a REAL bot is gone; after the current violations, a REAL draft in discovery needs the acceptance.
         if (bot.real()) {
             if (!pending.isEmpty()) {
                 throw new BotValidationException(pending);
             }
+            com.memetrade.bots.domain.AcceptanceDecision decision =
+                    com.memetrade.bots.domain.RealDiscoveryAcceptancePolicy.forDraftStep(
+                            marketOf(bot),
+                            bot.selection().kind(),
+                            com.memetrade.bots.domain.RealDiscoveryAcceptancePolicy.VALIDATION_STEP,
+                            realDiscoveryAccepted);
+            if (decision.refused()) {
+                throw new RealDiscoveryAcceptanceRequired(RealDiscoveryAcceptanceRequired.Route.DRAFT_VALIDATE);
+            }
             Change change = BotStateMachine.validate(bot.status());
             recordCreationFact(bot);
-            return saved(bot.toBuilder()
+            Bot validated = saved(bot.toBuilder()
                     .status(change.after())
                     .draftStep(Math.max(bot.draftStep(), 3))
                     .updatedAt(clock.instant())
                     .build());
+            if (decision == com.memetrade.bots.domain.AcceptanceDecision.ACCEPTED) {
+                recordAcceptance(validated, person, com.memetrade.bots.domain.AcceptanceOrigin.WIZARD_VALIDATE);
+            }
+            return validated;
         }
         if (bot.virtualBalance().isEmpty()) {
             pending.add(new Violation("virtualBalance", Violation.Code.VALIDATION_FAILED, "Informe o saldo virtual."));
@@ -762,11 +943,26 @@ public class BotCommandService {
             int status,
             Supplier<T> prepare,
             java.util.function.Function<T, Bot> action) {
-        IdempotencyRequest request = new IdempotencyRequest(
-                operation, IdempotencyScope.authenticated(person, operation), key, sha256(content));
+        return command(person, operation, key, locked -> content, status, prepare, action);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.10): the content compared by the key computed from the rows locked, so the
+     * field of the acceptance enters it as the policy reads it for that bot (an ignored field is normalised).
+     */
+    private <T> IdempotentResponse command(
+            Principal person,
+            IdempotentOperation operation,
+            IdempotencyKey key,
+            java.util.function.Function<T, String> content,
+            int status,
+            Supplier<T> prepare,
+            java.util.function.Function<T, Bot> action) {
         return transactions.execute(transaction -> {
             locks.applyCommandTimeouts();
             T locked = prepare.get();
+            IdempotencyRequest request = new IdempotencyRequest(
+                    operation, IdempotencyScope.authenticated(person, operation), key, sha256(content.apply(locked)));
             return idempotency.execute(request, () -> {
                 Bot bot = action.apply(locked);
                 String body = write(BotSummaryView.of(bot, clock.instant()));

@@ -97,8 +97,39 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
      */
     @Override
     public List<ListedToken> select(SelectionRequest request) {
+        return selectCounted(request).tokens();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U3 (BR2.2; performance-design.md PD-1; NFR4.5, NFR4.7): without exclusion, the query
+     * of the U1 as it was and a count of 0 (PAPER and REAL outside the discovery). With exclusion, ONE statement in the
+     * transaction of the caller: the excluded mints, one {@code text[]} parameter, leave the passing rows
+     * ({@code mint <> all(...)}) before the order and the limit, and the same statement counts how many of the passing
+     * rows are excluded ({@code count(*) filter (where mint = any(...))}). Never reads the block list, a table of
+     * another module.
+     */
+    @Override
+    public CandidateSelection selectCounted(SelectionRequest request) {
         Instant now = request.snapshotAt();
         Map<String, Object> params = new java.util.HashMap<>();
+        String sql = candidatesSql(request, params);
+        List<Row> rows = new ArrayList<>();
+        int[] excluded = new int[1];
+        boolean counting = !request.excludedMints().isEmpty();
+        new Sql(sql, params).statement(jdbc).query(rs -> {
+            if (counting) {
+                excluded[0] = rs.getInt("excluded_count");
+            }
+            if (rs.getString("mint") != null) {
+                rows.add(row(rs));
+            }
+        });
+        return new CandidateSelection(tokens(rows, now), excluded[0]);
+    }
+
+    /** The statement of the candidates with its parameters (shared with {@link #explainSelect}). */
+    private static String candidatesSql(SelectionRequest request, Map<String, Object> params) {
+        Instant now = request.snapshotAt();
         params.put("freshMarket", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.LIQUIDITY))));
         params.put("freshDetail", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.HOLDERS))));
         params.put("limit", request.limit());
@@ -106,12 +137,14 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
         for (int i = 0; i < request.criteria().size(); i++) {
             where.append(criterion(request.criteria().get(i), "c" + i, now, params));
         }
-        List<Row> rows = new ArrayList<>();
-        new Sql(SELECT_CANDIDATES.replace("/*criteria*/", where.toString()), params)
-                .statement(jdbc)
-                .query(rs -> {
-                    rows.add(row(rs));
-                });
+        if (request.excludedMints().isEmpty()) {
+            return SELECT_CANDIDATES.replace("/*criteria*/", where.toString());
+        }
+        params.put("excluded", request.excludedMints().stream().sorted().toArray(String[]::new));
+        return SELECT_CANDIDATES_EXCLUDING.replace("/*criteria*/", where.toString());
+    }
+
+    private List<ListedToken> tokens(List<Row> rows, Instant now) {
         Map<TokenId, Map<MarketField, List<SourcedObservation>>> observations = observations(rows);
         List<ListedToken> tokens = new ArrayList<>();
         for (Row row : rows) {
@@ -126,29 +159,57 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
         return tokens;
     }
 
-    /** The plan of {@link #select} (NFR4.7 check of {@code DiscoveryListingMeasurementIT}). */
+    /**
+     * The plan of {@link #selectCounted} (NFR4.7 checks of {@code DiscoveryListingMeasurementIT} and, with exclusion,
+     * of {@code RealDiscoveryCandidatesPlanIT}).
+     */
     @Transactional(readOnly = true)
     public String explainSelect(SelectionRequest request, boolean analyze) {
-        Instant now = request.snapshotAt();
         Map<String, Object> params = new java.util.HashMap<>();
-        params.put("freshMarket", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.LIQUIDITY))));
-        params.put("freshDetail", java.sql.Timestamp.from(now.minus(Freshness.staleAfter(MarketField.HOLDERS))));
-        params.put("limit", request.limit());
-        StringBuilder where = new StringBuilder();
-        for (int i = 0; i < request.criteria().size(); i++) {
-            where.append(criterion(request.criteria().get(i), "c" + i, now, params));
-        }
+        String sql = candidatesSql(request, params);
         StringBuilder plan = new StringBuilder();
-        new Sql(
-                        (analyze ? "explain (analyze, buffers) " : "explain ")
-                                + SELECT_CANDIDATES.replace("/*criteria*/", where.toString()),
-                        params)
+        new Sql((analyze ? "explain (analyze, buffers) " : "explain ") + sql, params)
                 .statement(jdbc)
                 .query(rs -> {
                     plan.append(rs.getString(1)).append('\n');
                 });
         return plan.toString();
     }
+
+    /**
+     * 261201-bot-delete-discovery U3 (PD-1): the candidates without the excluded mints and, in the same statement, the
+     * count of the passing rows that are excluded. The count comes from an aggregate over every passing row, so it is
+     * answered even when no candidate is left (one row with a null mint).
+     */
+    private static final String SELECT_CANDIDATES_EXCLUDING = """
+            with passing as (
+                select r.chain, r.mint, t.symbol, t.name, ra.status as risk_status, ra.score as stored_score,
+                       ra.band as risk_band, ra.unavailable_reason as risk_reason,
+                       ra.weight_set_version as risk_version, r.liquidity as sort_value
+                from market_token_resolved r
+                join token t on t.chain = r.chain and t.mint = r.mint
+                join risk_assessment ra on ra.chain = r.chain and ra.mint = r.mint and ra.status = 'AVAILABLE'
+                where r.liquidity is not null and r.liquidity_at >= :freshMarket
+                  and r.volume_24h is not null and r.volume_24h_at >= :freshMarket
+                  and r.holders is not null and r.holders_at >= :freshDetail
+                  and r.token_created_at is not null and r.token_created_at_at >= :freshDetail
+                  and ra.score is not null
+                  /*criteria*/
+            ),
+            kept as (
+                select * from passing
+                where mint <> all(cast(:excluded as text[]))
+                order by sort_value desc, mint collate "C", chain collate "C"
+                limit :limit
+            ),
+            excluded as (
+                select count(*) filter (where mint = any(cast(:excluded as text[]))) as excluded_count from passing
+            )
+            select k.chain, k.mint, k.symbol, k.name, k.risk_status, k.stored_score, k.risk_band, k.risk_reason,
+                   k.risk_version, k.sort_value, e.excluded_count
+            from excluded e
+            left join kept k on true
+            order by k.sort_value desc nulls last, k.mint collate "C", k.chain collate "C\"""";
 
     private static final String SELECT_CANDIDATES = """
             select r.chain, r.mint, t.symbol, t.name, ra.status as risk_status, ra.score as stored_score,

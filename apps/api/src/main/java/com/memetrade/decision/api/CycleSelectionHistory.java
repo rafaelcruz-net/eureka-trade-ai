@@ -38,6 +38,9 @@ public interface CycleSelectionHistory {
     /**
      * @param mode {@code PAPER} or {@code REAL}, the mode of the bot (separate metrics and reads)
      * @param result the selection of the cycle
+     * @param blockedRemoved 261201-bot-delete-discovery U3 (BR2.6): how many tokens that passed the rules were left out
+     *     because they are blocked, carried by the cycle from its read, never through the decision; 0 outside a REAL bot
+     *     in discovery. Kept for the log and the support, never shown on the screen of the bot (Q4)
      */
     record NewRecord(
             UUID botId,
@@ -47,7 +50,28 @@ public interface CycleSelectionHistory {
             SelectionKind kind,
             Optional<Integer> filterVersion,
             Optional<Integer> riskScoreMax,
-            SelectionResult result) {}
+            SelectionResult result,
+            int blockedRemoved) {
+
+        public NewRecord {
+            if (blockedRemoved < 0) {
+                throw new IllegalArgumentException("The blocked count is never negative");
+            }
+        }
+
+        /** The record of the U1, without block list. */
+        public NewRecord(
+                UUID botId,
+                UUID tenantId,
+                String mode,
+                Instant cycleAt,
+                SelectionKind kind,
+                Optional<Integer> filterVersion,
+                Optional<Integer> riskScoreMax,
+                SelectionResult result) {
+            this(botId, tenantId, mode, cycleAt, kind, filterVersion, riskScoreMax, result, 0);
+        }
+    }
 
     /** One field of a selected token as observed in the cycle: KNOWN with its value, source and time, or UNKNOWN. */
     record ObservedField(Optional<BigDecimal> value, Optional<Instant> observedAt, Optional<String> source) {

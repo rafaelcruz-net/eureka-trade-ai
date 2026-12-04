@@ -4,6 +4,55 @@
 // pass/fail evaluation and the pt-BR report. No I/O here: scripts/load/real.mjs measures, this module judges, and
 // scripts/load/load-test-real.test.mjs tests it without a network. Times are numbers (ms or s); money never appears
 // here as a number: lamports stay strings or BigInt in scripts/load/real.mjs.
+import { DISCOVERY_LIMITS, selectionGroups } from './u5-discovery.mjs';
+
+/**
+ * 261201-bot-delete-discovery U3 (performance-design.md PD-3; NFR4.1, NFR4.2): the REAL cycles of the worker log by
+ * selection, with the grouping and the p95 of scripts/load/u5-discovery.mjs (imported, never copied). The lines are the
+ * ones the stopwatch already writes (`Loadtest cycle timing ... selection=<kind>`).
+ */
+export function realSelectionGroups(lines) {
+  return selectionGroups(lines);
+}
+
+/**
+ * The gate of the discovery in the REAL (NFR4.1), the rule of DISCOVERY_LIMITS: at least 500 cycles in each group and
+ * the p95 of DISCOVERY at most 1.2 times the p95 of CUSTOM_RULES of the same run. An empty list means it passed.
+ */
+export function realDiscoveryFailures(groups, limits = DISCOVERY_LIMITS) {
+  const failures = [];
+  if (groups.DISCOVERY.cycles < limits.minCycles) failures.push(`ciclos da descoberta REAL abaixo de ${limits.minCycles}`);
+  if (groups.CUSTOM_RULES.cycles < limits.minCycles) {
+    failures.push(`ciclos de filtros próprios REAL abaixo de ${limits.minCycles}`);
+  }
+  if (groups.DISCOVERY.p95Ms === null || groups.CUSTOM_RULES.p95Ms === null) {
+    failures.push('p95 por seleção do REAL não medido');
+  } else if (groups.DISCOVERY.p95Ms > limits.ratio * groups.CUSTOM_RULES.p95Ms) {
+    failures.push(`p95 da descoberta REAL acima de ${limits.ratio} x o dos filtros próprios`);
+  }
+  return failures;
+}
+
+/** The section of the report (pt-BR) of the discovery in the REAL: the bots, the block list and the two groups. */
+export function realDiscoveryMarkdown(discovery, selection) {
+  const ms = (value) => (value === null || value === undefined ? 'n/d' : `${value} ms`);
+  const groups = selection?.groups;
+  const rows = groups
+    ? `| Descoberta (\`DISCOVERY\`) | ${groups.DISCOVERY.cycles} | ${ms(groups.DISCOVERY.p95Ms)} |
+| Filtros próprios (\`CUSTOM_RULES\`) | ${groups.CUSTOM_RULES.cycles} | ${ms(groups.CUSTOM_RULES.p95Ms)} |`
+    : '| (linhas do cronômetro não lidas) | - | - |';
+  return `## Descoberta automática no REAL (261201-bot-delete-discovery U3, NFR4.1)
+
+- Bots REAL em descoberta: ${discovery?.botsInDiscovery ?? 'n/d'}
+- Lista de bloqueio: ${discovery?.blockListSize ?? 'n/d'} mints, ${discovery?.blockedAmongCandidates ?? 'n/d'} deles entre os candidatos do filtro padrão
+
+| Grupo | Ciclos medidos | p95 do ciclo |
+|---|---|---|
+${rows}
+
+- Portão: p95 da descoberta até ${DISCOVERY_LIMITS.ratio} × o dos filtros próprios, com pelo menos ${DISCOVERY_LIMITS.minCycles} ciclos em cada grupo
+`;
+}
 
 /** Targets of the U1 to U7 requirements measured by the scenario, exactly as written there (Q3: none is relaxed). */
 export const REAL_TARGETS = [
@@ -400,6 +449,7 @@ export function evaluateReal(report) {
     if (!plan.indexPath) failures.push(`plano sem índice: ${plan.name}`);
   }
   for (const missing of report.setupFailures ?? []) failures.push(missing);
+  if (report.selection) failures.push(...realDiscoveryFailures(report.selection.groups));
   return { targets, failures, passed: failures.length === 0 };
 }
 
@@ -513,5 +563,6 @@ ${errors}
 | Verificação | Quantidade |
 |---|---|
 ${duplicates}
-`;
+
+${realDiscoveryMarkdown(report.discovery, report.selection)}`;
 }

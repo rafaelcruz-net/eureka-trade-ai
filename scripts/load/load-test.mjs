@@ -1840,6 +1840,8 @@ async function runRealScenario() {
           )
         ).stdout,
       warn: (line) => console.warn(line),
+      // 261201-bot-delete-discovery U3 (PD-3): the cycle lines of the worker, grouped by selection.
+      stopwatchLines,
     },
   });
   writeFileSync('load-test-report.json', JSON.stringify(report, null, 2));

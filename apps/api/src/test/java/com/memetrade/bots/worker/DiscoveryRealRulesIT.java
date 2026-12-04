@@ -53,6 +53,42 @@ class DiscoveryRealRulesIT extends AbstractU5WorkerIT {
         assertThat(faults.executionCalls()).isZero();
     }
 
+    /**
+     * 261201-bot-delete-discovery U3, Step 11 (written before the code; AC4.2.4, BR2.9, NFR3.10; team.md "REAL
+     * desligado por padrão"): a REAL bot in DISCOVERY with the default configuration reads its selection (the block list
+     * included) and then skips with REAL_UNAVAILABLE: no bot wallet is created, nothing is decided, signed nor sent, and
+     * no signature is asked.
+     */
+    @Test
+    void aRealDiscoveryBotRunsNothingOfTheRealWithTheDefaultConfiguration() {
+        Principal person = newPerson();
+        UUID botId = RealDiscoveryRows.activeRealDiscoveryBot(jdbc, person);
+        TokenId token = newToken();
+        clock.set(SLOT.plusSeconds(60));
+        U5Cycles.buySignal(market, assessments, token, SLOT);
+        listing.tokens(List.of(DiscoveryFixtures.passing(token, "900000", clock.instant())));
+
+        CycleResult result = cycles.run(new BotRef(botId, TenantScope.of(person)), SLOT);
+
+        assertThat(listing.selects()).isEqualTo(1);
+        assertThat(result.kind()).isEqualTo(CycleResult.Kind.SKIPPED);
+        assertThat(result.skipReason()).contains("REAL_UNAVAILABLE");
+        assertThat(count("select count(*) from real_decision_request where bot_id = :b", botId))
+                .isZero();
+        assertThat(count("select count(*) from real_order where bot_id = :b", botId))
+                .isZero();
+        assertThat(count("select count(*) from paper_order where bot_id = :b", botId))
+                .isZero();
+        assertThat(jdbc.sql("select count(*) from bot_wallet_account where tenant_id = :t")
+                        .param("t", person.tenantId())
+                        .query(Long.class)
+                        .single())
+                .as("no bot wallet is created")
+                .isZero();
+        assertThat(faults.gateCalls()).isZero();
+        assertThat(faults.executionCalls()).isZero();
+    }
+
     @Test
     void theOpenPositionsOfARealBotOutsideItsSelectionAreExitOnly() {
         Principal person = newPerson();

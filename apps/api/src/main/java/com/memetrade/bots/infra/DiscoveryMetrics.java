@@ -24,7 +24,9 @@ import org.springframework.stereotype.Component;
  *   <li>{@code discovery_candidates{mode}}: candidates the database returned (base of the divergence ratio);
  *   <li>{@code discovery_empty_cycles{mode,kind}}: cycles that selected no token;
  *   <li>{@code discovery_bots_without_selection_24h{mode}}: ACTIVE discovery bots without a selected token in 24 h;
- *   <li>{@code discovery_cycle_unavailable{mode,reason}}: FILTER_UNAVAILABLE and LISTING_UNAVAILABLE;
+ *   <li>{@code discovery_cycle_unavailable{mode,reason}}: FILTER_UNAVAILABLE, BLOCKLIST_UNAVAILABLE (U3) and
+ *       LISTING_UNAVAILABLE;
+ *   <li>{@code discovery_blocked_removed{mode}}: per cycle in discovery, the blocked tokens left out (U3, OD-1);
  *   <li>{@code discovery_selection_changed{mode}}: cycles whose selection changed under them (no alert);
  *   <li>{@code discovery_filter_mismatch{mode}} and {@code discovery_exit_only_buy_discarded{mode}};
  *   <li>{@code discovery_starvation_query_failures} and {@code discovery_starvation_last_success_timestamp_seconds}.
@@ -46,6 +48,7 @@ public class DiscoveryMetrics {
     private final Map<String, Counter> empty = new HashMap<>();
     private final Map<String, Counter> unavailable = new HashMap<>();
     private final Map<Mode, Counter> candidates = new EnumMap<>(Mode.class);
+    private final Map<Mode, DistributionSummary> blockedRemoved = new EnumMap<>(Mode.class);
     private final Map<Mode, Counter> changed = new EnumMap<>(Mode.class);
     private final Map<Mode, Counter> mismatch = new EnumMap<>(Mode.class);
     private final Map<Mode, Counter> exitOnlyBuys = new EnumMap<>(Mode.class);
@@ -72,8 +75,14 @@ public class DiscoveryMetrics {
                                 .tag("kind", kind.name())
                                 .register(meters));
             }
-            for (SelectionStatus reason :
-                    new SelectionStatus[] {SelectionStatus.FILTER_UNAVAILABLE, SelectionStatus.LISTING_UNAVAILABLE}) {
+            // 261201-bot-delete-discovery U3 (OD-1, NFR5.2): BLOCKLIST_UNAVAILABLE, the block list not read (only a
+            // REAL
+            // bot in discovery reaches it; the PAPER series stays at 0).
+            for (SelectionStatus reason : new SelectionStatus[] {
+                SelectionStatus.FILTER_UNAVAILABLE,
+                SelectionStatus.BLOCKLIST_UNAVAILABLE,
+                SelectionStatus.LISTING_UNAVAILABLE
+            }) {
                 unavailable.put(
                         key(mode, reason.name()),
                         counter(meters, "discovery_cycle_unavailable", "Cycles without the selection read (U1)", mode)
@@ -83,6 +92,12 @@ public class DiscoveryMetrics {
             candidates.put(
                     mode,
                     counter(meters, "discovery_candidates", "Candidates returned by the database (U1)", mode)
+                            .register(meters));
+            blockedRemoved.put(
+                    mode,
+                    DistributionSummary.builder("discovery_blocked_removed")
+                            .description("Blocked tokens left out of the candidates of one discovery cycle (U3)")
+                            .tag("mode", mode.name())
                             .register(meters));
             changed.put(
                     mode,
@@ -131,6 +146,11 @@ public class DiscoveryMetrics {
         if (counter != null) {
             counter.increment();
         }
+    }
+
+    /** U3 (OD-1, NFR5.4): one cycle of a bot in discovery and how many blocked tokens left its candidates. */
+    public void blockedRemoved(Mode mode, int count) {
+        blockedRemoved.get(mode).record(count);
     }
 
     public void exitOnlyBuyDiscarded(Mode mode) {

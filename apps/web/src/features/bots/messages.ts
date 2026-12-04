@@ -148,6 +148,11 @@ export const botMessages = {
     filterError: 'Não foi possível carregar o filtro padrão.',
     filterBlocks: 'Carregue o filtro padrão para continuar.',
     realUnavailable: 'A descoberta automática ainda não está disponível no modo real.',
+    realWarning:
+      'Este bot escolhe sozinho os tokens que compra, com o seu SOL, dentro do filtro, dos limites e da lista de bloqueio.',
+    realAccept: 'Entendo que o bot escolhe sozinho os tokens que compra com o meu SOL',
+    realAcceptNeeded: 'Marque a caixa acima para continuar.',
+    realAcceptRefused: 'Confirme que entende que o bot escolhe sozinho os tokens antes de salvar.',
     addRule: 'Adicionar regra',
     rulesHelp: 'De 1 a 5 regras, uma por campo.',
     rulesNeeded: 'Adicione pelo menos uma regra para continuar.',

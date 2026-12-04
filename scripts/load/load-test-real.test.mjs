@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { createPublicKey, generateKeyPairSync, sign, verify } from 'node:crypto';
 import { test } from 'node:test';
 import { base58, newWallet } from './data-requests.mjs';
+import { parseStopwatch } from './u5-discovery.mjs';
 import {
   activate,
   administrator,
@@ -24,7 +25,10 @@ import {
   QUEUE_NAMES,
   rawPublicKey,
   realAccessSql,
+  BLOCK_LIST,
+  realSelection,
   runReal,
+  seedBlockList,
   sampler,
   screenUser,
   SCREEN_ACTIONS,
@@ -46,7 +50,10 @@ import {
   poolSummary,
   queueGrowing,
   REAL_TARGETS,
+  realDiscoveryFailures,
+  realDiscoveryMarkdown,
   realMarkdown,
+  realSelectionGroups,
   samplesOf,
   seededRandom,
   seqScanOn,
@@ -573,6 +580,123 @@ test('the REAL bots follow the wizard; only the first bot of the founder selects
   await assert.rejects(createBots(badStart, person(), 1, null), /start failed with 422/);
 });
 
+// ----- 261201-bot-delete-discovery U3 (performance-design.md PD-3; NFR4.1, NFR4.2, NFR4.10) -----
+
+test('bot 2 of every wallet is in the discovery and gives the acceptance at step 3; the others never send it', async () => {
+  const someone = person();
+  const drafts = [];
+  const io = fakeIo((method, path, body) => {
+    if (path === '/api/v1/strategy-templates') {
+      return { status: 200, body: [{ templateId: 'MOMENTUM_VOLUME', parameters: [{ key: 'window', default: '5' }] }] };
+    }
+    if (path === '/api/v1/bots') return { status: 201, body: { botId: `bot-${drafts.length}` } };
+    if (path.endsWith('/draft')) {
+      drafts.push(body);
+      return { status: 200 };
+    }
+    return { status: 200 };
+  });
+
+  await createBots(io, someone, 3, null);
+
+  const stepOnes = drafts.filter((d) => d.step === 1);
+  const stepThrees = drafts.filter((d) => d.step === 3);
+  assert.deepEqual(stepOnes[1].tokenSelection, { kind: 'DISCOVERY', tokens: [], rules: [] });
+  assert.deepEqual(stepThrees[1], { step: 3, realDiscoveryAccepted: true });
+  assert.deepEqual(stepThrees[0], { step: 3 });
+  assert.deepEqual(stepThrees[2], { step: 3 });
+  assert.equal(someone.discoveryBots, 1);
+  assert.deepEqual(realSelection(1, 'Mint1'), { tokens: [{ chain: 'solana', mint: 'Mint1' }], rules: [] });
+  assert.equal(realSelection(3, null).rules[0].field, 'LIQUIDITY');
+});
+
+test('the administrator blocks 50 mints before the traffic, the 20 most liquid candidates first', async () => {
+  const blocked = [];
+  let scannerQuery = '';
+  const io = fakeIo((method, path, body) => {
+    if (path === '/api/v1/discovery/default-filter') {
+      return {
+        status: 200,
+        body: {
+          rules: [
+            { field: 'LIQUIDITY', operator: 'GTE', value: '50000' },
+            { field: 'VOLUME_24H', operator: 'GTE', value: '100000' },
+            { field: 'HOLDERS', operator: 'GTE', value: '200' },
+            { field: 'RISK_SCORE', operator: 'LTE', value: '69' },
+          ],
+        },
+      };
+    }
+    if (path.startsWith('/api/v1/scanner/tokens?')) {
+      scannerQuery = path;
+      return { status: 200, body: { items: Array.from({ length: 20 }, (_, i) => ({ mint: `Candidate${i}` })) } };
+    }
+    if (path === '/api/v1/admin/real/token-blocks') {
+      blocked.push(body);
+      return { status: 200 };
+    }
+    return { status: 500 };
+  });
+  const admin = { token: 'admin' };
+
+  const list = await seedBlockList(io, admin, person(), newWallet);
+
+  assert.deepEqual(list, { size: 50, amongCandidates: 20 });
+  assert.deepEqual(BLOCK_LIST, { size: 50, amongCandidates: 20 });
+  assert.equal(blocked.length, 50);
+  assert.deepEqual(
+    blocked.slice(0, 20).map((b) => b.mint),
+    Array.from({ length: 20 }, (_, i) => `Candidate${i}`),
+  );
+  assert.ok(blocked.slice(20).every((b) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(b.mint)));
+  assert.ok(blocked.every((b) => b.reason.length > 0 && b.reason.length <= 500));
+  assert.match(scannerQuery, /sort=LIQUIDITY&order=DESC&limit=20&minLiquidity=50000&minVolume24h=100000/);
+  assert.match(scannerQuery, /minHolders=200&maxRiskScore=69/);
+  const refused = fakeIo((m, path) =>
+    path === '/api/v1/admin/real/token-blocks' ? { status: 422 } : { status: 200, body: { rules: [], items: [] } },
+  );
+  await assert.rejects(seedBlockList(refused, admin, person(), newWallet), /block of a token failed with 422/);
+});
+
+test('the REAL cycles are grouped by selection and the discovery stays within 1.2 times the own filters', () => {
+  const line = (ms, selection, kind = 'COMPLETED') =>
+    `Loadtest cycle timing totalMs=${ms} decisionMs=1 gateMs=1 kind=${kind} selection=${selection}`;
+  const text = [
+    ...Array.from({ length: 500 }, () => line(110, 'DISCOVERY')),
+    ...Array.from({ length: 500 }, () => line(100, 'CUSTOM_RULES')),
+    line(9000, 'DISCOVERY', 'FAILED'),
+  ].join('\n');
+
+  const groups = realSelectionGroups(parseStopwatch(text));
+
+  assert.deepEqual(groups.DISCOVERY, { cycles: 500, p95Ms: 110 });
+  assert.deepEqual(groups.CUSTOM_RULES, { cycles: 500, p95Ms: 100 });
+  assert.deepEqual(realDiscoveryFailures(groups), []);
+  assert.deepEqual(realDiscoveryFailures({ DISCOVERY: { cycles: 500, p95Ms: 121 }, CUSTOM_RULES: groups.CUSTOM_RULES }), [
+    'p95 da descoberta REAL acima de 1.2 x o dos filtros próprios',
+  ]);
+});
+
+test('too few REAL cycles in a group, or none, fail the discovery gate and never pass silently', () => {
+  assert.deepEqual(
+    realDiscoveryFailures({ DISCOVERY: { cycles: 499, p95Ms: 100 }, CUSTOM_RULES: { cycles: 600, p95Ms: 100 } }),
+    ['ciclos da descoberta REAL abaixo de 500'],
+  );
+  assert.deepEqual(
+    realDiscoveryFailures({ DISCOVERY: { cycles: 0, p95Ms: null }, CUSTOM_RULES: { cycles: 0, p95Ms: null } }),
+    [
+      'ciclos da descoberta REAL abaixo de 500',
+      'ciclos de filtros próprios REAL abaixo de 500',
+      'p95 por seleção do REAL não medido',
+    ],
+  );
+  const report = evaluateReal({ measured: {}, selection: { groups: { DISCOVERY: { cycles: 0, p95Ms: null }, CUSTOM_RULES: { cycles: 0, p95Ms: null } } } });
+  assert.ok(report.failures.includes('p95 por seleção do REAL não medido'));
+  const markdown = realDiscoveryMarkdown({ botsInDiscovery: 21, blockListSize: 50, blockedAmongCandidates: 20 }, null);
+  assert.match(markdown, /Bots REAL em descoberta: 21/);
+  assert.match(markdown, /50 mints, 20 deles entre os candidatos/);
+});
+
 test('a person on the screen makes one action every 2 s through every route and counts unexpected answers', async () => {
   const someone = person();
   const samples = newSamples();
@@ -862,6 +986,14 @@ function simulatedStack({ slowWalletReadsMs = 20, refuseSignings = 0 } = {}) {
     }
     if (path.startsWith('/api/v1/admin/real/users?')) return { status: 200, body: { items: [{ userId: 'u-1' }] }, ms: 60 };
     if (path.startsWith('/api/v1/admin/real/users/')) return { status: 200, ms: 40 };
+    // 261201-bot-delete-discovery U3 (PD-3): the default filter, the candidates of the scanner and the block list.
+    if (path === '/api/v1/discovery/default-filter') {
+      return { status: 200, body: { rules: [{ field: 'LIQUIDITY', operator: 'GTE', value: '50000' }] } };
+    }
+    if (path.startsWith('/api/v1/scanner/tokens?')) {
+      return { status: 200, body: { items: Array.from({ length: 20 }, () => ({ mint: newWallet().address })) } };
+    }
+    if (path === '/api/v1/admin/real/token-blocks' && method === 'POST') return { status: 200, ms: 20 };
     if (path.startsWith('/api/v1/real/')) {
       return { status: 200, ms: path.includes('orders') || path.includes('pnl') ? 50 : slowWalletReadsMs };
     }

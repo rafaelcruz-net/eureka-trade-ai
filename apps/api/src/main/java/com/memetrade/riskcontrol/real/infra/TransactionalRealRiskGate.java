@@ -270,6 +270,13 @@ public class TransactionalRealRiskGate implements RealRiskGate {
         return store.blockedTokens();
     }
 
+    /** 261201-bot-delete-discovery U3 (SD-3): only the solana mints, in the transaction of the caller. */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY, readOnly = true)
+    public java.util.Set<String> blockedSolanaMints() {
+        return store.blockedSolanaMints();
+    }
+
     private static void requireToken(String chain, String mint) {
         if (chain == null
                 || chain.isBlank()

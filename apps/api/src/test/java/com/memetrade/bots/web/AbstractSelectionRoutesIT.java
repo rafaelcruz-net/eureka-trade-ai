@@ -147,6 +147,52 @@ abstract class AbstractSelectionRoutesIT extends AbstractU5IT {
                 .single();
     }
 
+    // ----- 261201-bot-delete-discovery U3: REAL bots in discovery -----
+
+    static final String ACCEPTED_DISCOVERY =
+            "{\"kind\":\"DISCOVERY\",\"tokens\":[],\"rules\":[],\"realDiscoveryAccepted\":true}";
+    static final String VALIDATE = "{\"step\":3}";
+    static final String VALIDATE_ACCEPTED = "{\"step\":3,\"realDiscoveryAccepted\":true}";
+
+    static String draftPath(String botId) {
+        return "/api/v1/bots/" + botId + "/draft";
+    }
+
+    /**
+     * A REAL draft of the person, written as the creation writes it (the default configuration refuses a REAL creation
+     * by HTTP), then step 1 with the discovery and step 2 of a REAL bot through the routes.
+     */
+    String realDiscoveryDraft(Guest guest) throws Exception {
+        UUID botId = UUID.randomUUID();
+        jdbc.sql("insert into bot_owner (tenant_id, owner_user_id, created_at) values (:t, :u, now())"
+                        + " on conflict do nothing")
+                .param("t", guest.principal().tenantId())
+                .param("u", guest.principal().userId())
+                .update();
+        jdbc.sql("""
+                        insert into bot (bot_id, tenant_id, owner_user_id, name, template_id, template_version, state,
+                          parameters, created_at, updated_at, market)
+                        values (:b, :t, :u, 'Bot real', 'MOMENTUM_VOLUME', 'v1', 'DRAFT', cast(:p as jsonb), now(), now(),
+                          'REAL')""")
+                .param("b", botId)
+                .param("t", guest.principal().tenantId())
+                .param("u", guest.principal().userId())
+                .param("p", PARAMETERS)
+                .update();
+        String id = botId.toString();
+        ok(call(guest, json(put(draftPath(id)), stepOne(DISCOVERY))));
+        ok(call(guest, json(put(draftPath(id)), "{\"step\":2}")));
+        return id;
+    }
+
+    /** A VALIDATED REAL bot of the person with {@code selection} (own rules or tokens: no acceptance needed). */
+    String realValidated(Guest guest, String selection) throws Exception {
+        String botId = realDiscoveryDraft(guest);
+        ok(call(guest, json(put(draftPath(botId)), stepOne(selection))));
+        ok(call(guest, json(put(draftPath(botId)), VALIDATE)));
+        return botId;
+    }
+
     String storedSelection(String botId) {
         return jdbc.sql("select token_selection::text from bot where bot_id = :b")
                 .param("b", UUID.fromString(botId))

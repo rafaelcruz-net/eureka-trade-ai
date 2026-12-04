@@ -13,6 +13,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 
 /**
@@ -62,8 +63,18 @@ public class CycleMarketReader {
 
     /** 261201-bot-delete-discovery U1 (BR2.9): {@link MarketListingQuery#select} with the rules as criteria. */
     public List<ListedToken> candidates(List<SelectionRule> rules, Instant now) {
+        return candidates(rules, now, Set.of()).tokens();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U3 (BR2.2; performance-design.md PD-1): the candidates of the rules without the
+     * {@code excluded} mints (the block list of a REAL bot in discovery), left out in the database before the cut, and
+     * how many of them passed the rules. Nothing, and a count of 0, when the selection has no rule.
+     */
+    public MarketListingQuery.CandidateSelection candidates(
+            List<SelectionRule> rules, Instant now, Set<String> excluded) {
         if (rules.isEmpty()) {
-            return List.of();
+            return new MarketListingQuery.CandidateSelection(List.of(), 0);
         }
         List<MarketListingQuery.SelectionCriterion> criteria = rules.stream()
                 .map(rule -> new MarketListingQuery.SelectionCriterion(
@@ -71,7 +82,7 @@ public class CycleMarketReader {
                         MarketListingQuery.Bound.valueOf(rule.operator().name()),
                         rule.value()))
                 .toList();
-        return listing.select(
-                new MarketListingQuery.SelectionRequest(now, criteria, MarketListingQuery.SELECTION_LIMIT));
+        return listing.selectCounted(
+                new MarketListingQuery.SelectionRequest(now, criteria, MarketListingQuery.SELECTION_LIMIT, excluded));
     }
 }

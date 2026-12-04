@@ -133,12 +133,15 @@ class AnonymizationMigrationIT extends AbstractPostgresIT {
         // changesets,
         // each with its rollback) and the 0027 (one), the last migrations of the master.
         // 261201-bot-delete-discovery U1: the 0028 (two), 0029 (two), 0030 (one) and 0031 (three) come after them.
-        // 261201-bot-delete-discovery U2: the 0032 (three: the table, its index and its privileges) comes last.
-        assertThat(changesetsFrom("0026-bot-cycle-own-quantity-outcomes.sql")).isEqualTo(3 + 8 + 3);
+        // 261201-bot-delete-discovery U2: the 0032 (three: the table, its index and its privileges).
+        // 261201-bot-delete-discovery U3: the 0033 (four: the table of the acceptances, the columns of the cycle
+        // selection record, the triggers and the privileges) comes last.
+        assertThat(changesetsFrom("0026-bot-cycle-own-quantity-outcomes.sql")).isEqualTo(3 + 8 + 3 + 4);
         assertThat(changesetsFrom("0027-real-decision-request-bot-pending-sell-idx.sql"))
-                .isEqualTo(1 + 8 + 3);
-        assertThat(changesetsFrom("0028-discovery-default-filter.sql")).isEqualTo(8 + 3);
-        assertThat(changesetsFrom("0032-bot-deletion.sql")).isEqualTo(3);
+                .isEqualTo(1 + 8 + 3 + 4);
+        assertThat(changesetsFrom("0028-discovery-default-filter.sql")).isEqualTo(8 + 3 + 4);
+        assertThat(changesetsFrom("0032-bot-deletion.sql")).isEqualTo(3 + 4);
+        assertThat(changesetsFrom("0033-real-discovery-acceptance.sql")).isEqualTo(4);
     }
 
     @Test

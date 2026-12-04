@@ -834,6 +834,11 @@ public class CycleRunner {
         Optional<SelectionSnapshot.Read> read = chosen.snapshot
                 .filter(SelectionSnapshot.Read.class::isInstance)
                 .map(SelectionSnapshot.Read.class::cast);
+        // 261201-bot-delete-discovery U3 (BR2.6): the count of the blocked goes from the read to the record, never
+        // through the decision; 0 outside a REAL bot in discovery and when the selection changed under the cycle.
+        int blockedRemoved = result.status() == com.memetrade.decision.api.SelectionStatus.READ
+                ? read.map(SelectionSnapshot.Read::blockedRemoved).orElse(0)
+                : 0;
         selectionHistory.record(new com.memetrade.decision.api.CycleSelectionHistory.NewRecord(
                 bot.botId(),
                 bot.scope().tenantId(),
@@ -842,7 +847,9 @@ public class CycleRunner {
                 bot.selection().kind(),
                 read.flatMap(SelectionSnapshot.Read::filterVersion),
                 read.flatMap(SelectionSnapshot.Read::riskScoreMax),
-                result));
+                result,
+                blockedRemoved));
+        realDiscoveryLine(bot, mode, result, blockedRemoved);
         if (result.status() == com.memetrade.decision.api.SelectionStatus.READ) {
             discoveryMetrics.selected(
                     mode,
@@ -870,6 +877,30 @@ public class CycleRunner {
                         .map(String::valueOf)
                         .orElse("-"),
                 result.selected().size());
+    }
+
+    /**
+     * 261201-bot-delete-discovery U3 (observability-design.md OD-1, OD-2; NFR5.4, NFR3.8): for a bot in discovery, the
+     * summary of the blocked tokens left out per cycle, and for a REAL bot in discovery one INFO line with the state, the
+     * number selected and the count of the blocked: never a mint, the reason nor the author of a block.
+     */
+    private void realDiscoveryLine(
+            Bot bot,
+            com.memetrade.bots.infra.DiscoveryMetrics.Mode mode,
+            com.memetrade.decision.api.SelectionResult result,
+            int blockedRemoved) {
+        if (bot.selection().kind() != com.memetrade.decision.api.SelectionKind.DISCOVERY) {
+            return;
+        }
+        discoveryMetrics.blockedRemoved(mode, blockedRemoved);
+        if (bot.real()) {
+            log.info(
+                    "Discovery selection: botId={}, mode=REAL, status={}, selected={}, blockedRemoved={}",
+                    bot.botId(),
+                    result.status(),
+                    result.selected().size(),
+                    blockedRemoved);
+        }
     }
 
     /** The snapshot of the selection and, once computed in the transaction, its result. */

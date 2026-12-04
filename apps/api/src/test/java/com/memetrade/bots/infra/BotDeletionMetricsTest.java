@@ -24,7 +24,8 @@ class BotDeletionMetricsTest {
         assertThat(meters.find(BotDeletionMetrics.DELETIONS).counters()).hasSize(4);
         assertThat(meters.find(BotDeletionMetrics.UNDOS).counters()).hasSize(2);
         assertThat(meters.find(BotDeletionMetrics.REFUSALS).counters()).hasSize(7 * 2);
-        assertThat(meters.find(BotDeletionMetrics.AUDIT_FAILURES).counters()).hasSize(4);
+        // 261201-bot-delete-discovery U3 (SD-2): 4 causes by 3 operations (DELETE, UNDO, REAL_DISCOVERY_ACCEPTANCE).
+        assertThat(meters.find(BotDeletionMetrics.AUDIT_FAILURES).counters()).hasSize(4 * 3);
         assertThat(meters.getMeters())
                 .allSatisfy(meter -> assertThat(((io.micrometer.core.instrument.Counter) meter).count())
                         .isZero());
@@ -38,7 +39,8 @@ class BotDeletionMetricsTest {
         metrics.undo("EXPIRED");
         metrics.refused("STATE_ACTIVE", "DELETE");
         metrics.refused("TENANT_MISMATCH", "UNDO");
-        metrics.auditFailed("QUEUE_FULL");
+        metrics.auditFailed("QUEUE_FULL", "DELETE");
+        metrics.auditFailed("DEADLINE", "REAL_DISCOVERY_ACCEPTANCE");
 
         assertThat(count(BotDeletionMetrics.DELETIONS, "outcome", "MARKED", "market", "PAPER"))
                 .isEqualTo(1.0);
@@ -55,11 +57,24 @@ class BotDeletionMetricsTest {
                 .isEqualTo(1.0);
         assertThat(count(BotDeletionMetrics.REFUSALS, "reason", "TENANT_MISMATCH", "operation", "UNDO"))
                 .isEqualTo(1.0);
-        assertThat(meters.get(BotDeletionMetrics.AUDIT_FAILURES)
-                        .tag("cause", "QUEUE_FULL")
-                        .counter()
-                        .count())
+        assertThat(count(BotDeletionMetrics.AUDIT_FAILURES, "cause", "QUEUE_FULL", "operation", "DELETE"))
                 .isEqualTo(1.0);
+        assertThat(count(BotDeletionMetrics.AUDIT_FAILURES, "cause", "QUEUE_FULL", "operation", "UNDO"))
+                .isZero();
+        assertThat(count(
+                        BotDeletionMetrics.AUDIT_FAILURES,
+                        "cause",
+                        "DEADLINE",
+                        "operation",
+                        "REAL_DISCOVERY_ACCEPTANCE"))
+                .isEqualTo(1.0);
+    }
+
+    /** U3 (SD-2): an unknown operation of a lost audit is refused like an unknown cause. */
+    @Test
+    void anUnknownOperationOfALostAuditIsRefused() {
+        assertThatThrownBy(() -> metrics.auditFailed("QUEUE_FULL", "PAUSE"))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

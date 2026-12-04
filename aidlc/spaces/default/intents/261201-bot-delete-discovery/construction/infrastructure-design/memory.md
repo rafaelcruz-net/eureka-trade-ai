@@ -6,6 +6,7 @@
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
+- 2026-12-04T12:43:35Z — [unit u3-real-discovery] depois da revisão: BLOCKLIST_UNAVAILABLE é gravado como LISTING_UNAVAILABLE com a coluna unavailable_detail = BLOCKLIST, sem ampliar a restrição de estado, porque a imagem anterior lê o registro com SelectionStatus.valueOf e quebraria no rolling e no rollback.
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->

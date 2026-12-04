@@ -166,6 +166,8 @@ class DiscoverySelectionReaderTest {
                 mock(JdbcBotRepository.class),
                 filters,
                 new CycleMarketReader(null, listing, null),
+                // 261201-bot-delete-discovery U3: these bots are PAPER and never read the block list of the REAL.
+                null,
                 mock(JdbcClient.class, RETURNS_DEEP_STUBS),
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 mock(PlatformTransactionManager.class),

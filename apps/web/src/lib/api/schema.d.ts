@@ -1621,6 +1621,8 @@ export interface components {
       parameters?: {
         [key: string]: string;
       };
+      /** @description 261201-bot-delete-discovery U3: lido só na etapa 3 (validação) de um rascunho do modo real com DISCOVERY, o aceite de que o bot escolhe sozinho os tokens que compra; exigido true (senão 422 REAL_DISCOVERY_ACCEPTANCE_REQUIRED) e ignorado nas demais etapas e casos */
+      realDiscoveryAccepted?: boolean;
       /** Format: int32 */
       step: number;
       tokenSelection?: components['schemas']['TokenSelection'];
@@ -2719,6 +2721,8 @@ export interface components {
        * @enum {string}
        */
       kind?: 'DISCOVERY' | 'CUSTOM_RULES' | 'TOKENS';
+      /** @description 261201-bot-delete-discovery U3: só no pedido de PUT /bots/{botId}/selection de um bot do modo real com DISCOVERY, o aceite de que o bot escolhe sozinho os tokens que compra; exigido true a cada gravação (senão 422 REAL_DISCOVERY_ACCEPTANCE_REQUIRED) e ignorado nos demais casos. Nunca vem na resposta */
+      realDiscoveryAccepted?: boolean;
       rules?: components['schemas']['TokenRule'][];
       tokens?: components['schemas']['TokenRef'][];
     };
@@ -3178,6 +3182,15 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
+      /** @description REAL_DISCOVERY_ACCEPTANCE_REQUIRED: start ou resume de um bot do modo real com descoberta automática sem nenhum aceite gravado (261201-bot-delete-discovery U3) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
       /** @description SERVICE_UNAVAILABLE: tentar de novo */
       503: {
         headers: {
@@ -3331,7 +3344,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED ou BOT_SELECTION_INVALID (seleção mal formada ou descoberta automática num bot do modo real) */
+      /** @description LIMIT_INCOHERENT, VIRTUAL_BALANCE_ABOVE_CAP, VALIDATION_FAILED, BOT_SELECTION_INVALID (seleção mal formada) ou REAL_DISCOVERY_ACCEPTANCE_REQUIRED (etapa 3 de um rascunho do modo real com descoberta automática sem realDiscoveryAccepted true; 261201-bot-delete-discovery U3) */
       422: {
         headers: {
           [name: string]: unknown;
@@ -3529,7 +3542,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description BOT_SELECTION_INVALID: seleção mal formada, campo não aceito (inclusive tenantId) ou descoberta automática num bot do modo real; os campos dizem qual */
+      /** @description BOT_SELECTION_INVALID: seleção mal formada ou campo não aceito (inclusive tenantId), os campos dizem qual; REAL_DISCOVERY_ACCEPTANCE_REQUIRED: bot do modo real com DISCOVERY sem realDiscoveryAccepted true (261201-bot-delete-discovery U3) */
       422: {
         headers: {
           [name: string]: unknown;

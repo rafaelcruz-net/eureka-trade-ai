@@ -22,7 +22,7 @@ import com.memetrade.bots.domain.TokenSelection;
 import com.memetrade.bots.infra.BotAudit;
 import com.memetrade.bots.infra.BotDeletionMetrics;
 import com.memetrade.bots.infra.BotProperties;
-import com.memetrade.bots.infra.DeletionAuditExecutor;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor;
 import com.memetrade.bots.infra.JdbcBotDeletionRepository;
 import com.memetrade.bots.infra.JdbcBotRepository;
 import com.memetrade.bots.infra.LockOrder;
@@ -65,7 +65,7 @@ class BotDeletionServiceObservabilityTest {
     private final LockOrder locks = mock(LockOrder.class);
     private final IdempotencyGuard idempotency = mock(IdempotencyGuard.class);
     private final LedgerReadModel ledger = mock(LedgerReadModel.class);
-    private final DeletionAuditExecutor refusals = mock(DeletionAuditExecutor.class);
+    private final BotRefusalAuditExecutor refusals = mock(BotRefusalAuditExecutor.class);
     private final PlatformTransactionManager manager = mock(PlatformTransactionManager.class);
     private final BotProperties properties = mock(BotProperties.class);
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
@@ -147,7 +147,7 @@ class BotDeletionServiceObservabilityTest {
                 .refused(
                         PERSON,
                         bot.botId(),
-                        DeletionAuditExecutor.RefusedOperation.DELETE,
+                        BotRefusalAuditExecutor.RefusedOperation.DELETE,
                         "STATE_ACTIVE",
                         "PAPER",
                         "ACTIVE");

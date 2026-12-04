@@ -258,6 +258,13 @@ public class JdbcRealRiskStore {
                 .list();
     }
 
+    /** 261201-bot-delete-discovery U3 (SD-3): only the mint column of the blocked tokens of solana. */
+    public java.util.Set<String> blockedSolanaMints() {
+        return new java.util.HashSet<>(jdbc.sql("select mint from real_blocked_token where chain = 'solana'")
+                .query(String.class)
+                .list());
+    }
+
     public Optional<BlockedToken> blocked(String chain, String mint) {
         return jdbc.sql("select chain, mint, reason, blocked_by, blocked_at from real_blocked_token "
                         + "where chain = :chain and mint = :mint")

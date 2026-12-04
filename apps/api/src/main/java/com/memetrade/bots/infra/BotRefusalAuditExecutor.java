@@ -33,11 +33,13 @@ import org.springframework.jdbc.CannotGetJdbcConnectionException;
 import org.springframework.stereotype.Component;
 
 /**
- * 261201-bot-delete-discovery U2 (security-design.md SD-3; NFR3.7, NFR3.8, NFR4.8): the limited audit of the refusals
- * of the deletion of a bot, OUT of the request thread, which only hands the task over and never waits:
+ * 261201-bot-delete-discovery U2 (security-design.md SD-3; NFR3.7, NFR3.8, NFR4.8), renamed by the U3 (security-design
+ * SD-2; Q1 of the NFR Design): the limited audit of the refusals of the commands of a bot, OUT of the request thread,
+ * which only hands the task over and never waits. The refusals of the deletion and of the undo (U2) and, since the U3,
+ * the refusal of a REAL bot in discovery without the acceptance ({@code REAL_DISCOVERY_ACCEPTANCE_MISSING}):
  *
  * <ul>
- *   <li>one daemon thread {@code bot-deletion-audit-1} and a bounded queue of {@value #QUEUE}, refused at once when full
+ *   <li>one daemon thread {@code bot-refusal-audit-1} and a bounded queue of {@value #QUEUE}, refused at once when full
  *       ({@code QUEUE_FULL});
  *   <li>a task that waited more than {@link #MAX_WAIT} in the queue (by {@code System.nanoTime()} since it was handed
  *       over) is dropped ({@code DEADLINE}), so an event is never written more than 1 s after its refusal and the hour
@@ -48,15 +50,16 @@ import org.springframework.stereotype.Component;
  *   <li>the MDC of the request (the correlation id) travels to the task.
  * </ul>
  *
- * A lost event counts {@code bot_deletion_audit_failures{cause}} and logs {@code BOT_DELETION_AUDIT_FAILED} at ERROR
- * with the cause and the simple name of the class, never a message; the answer of the request never changes. The
- * details are ids, market, state, reason, path and fingerprint only: never a name, a key nor a header (NFR3.9).
+ * A lost event counts {@code bot_deletion_audit_failures{cause,operation}} (the name stays, so the panel does not break)
+ * and logs {@code BOT_REFUSAL_AUDIT_FAILED} at ERROR with the cause and the simple name of the class, never a message;
+ * the answer of the request never changes (Q1: the refusal of the acceptance is always 422). The details are ids,
+ * market, state, reason, route, path and fingerprint only: never a name, a key nor a header (NFR3.8, NFR3.9).
  */
 @Component
 @ProcessRole(ProcessRole.Kind.API)
-public class DeletionAuditExecutor implements DisposableBean {
+public class BotRefusalAuditExecutor implements DisposableBean {
 
-    private static final Logger log = LoggerFactory.getLogger(DeletionAuditExecutor.class);
+    private static final Logger log = LoggerFactory.getLogger(BotRefusalAuditExecutor.class);
 
     static final int QUEUE = 64;
     static final Duration MAX_WAIT = Duration.ofSeconds(1);
@@ -64,24 +67,39 @@ public class DeletionAuditExecutor implements DisposableBean {
 
     /** The path of a 404 of a bot of another tenant, in {@code details.path}. */
     public enum NotFoundPath {
-        BOT_DELETE,
-        BOT_UNDO
+        BOT_DELETE(Operation.DELETE),
+        BOT_UNDO(Operation.UNDO);
+
+        private final Operation operation;
+
+        NotFoundPath(Operation operation) {
+            this.operation = operation;
+        }
     }
 
     /** What was refused: the deletion or the undo. */
     public enum RefusedOperation {
-        DELETE(AuditActions.BOT_DELETE_REFUSED),
-        UNDO(AuditActions.BOT_UNDO_REFUSED);
+        DELETE(AuditActions.BOT_DELETE_REFUSED, Operation.DELETE),
+        UNDO(AuditActions.BOT_UNDO_REFUSED, Operation.UNDO);
 
         private final String action;
+        private final Operation operation;
 
-        RefusedOperation(String action) {
+        RefusedOperation(String action, Operation operation) {
             this.action = action;
+            this.operation = operation;
         }
 
         public String action() {
             return action;
         }
+    }
+
+    /** The label {@code operation} of {@code bot_deletion_audit_failures}: which refusal lost its event. */
+    public enum Operation {
+        DELETE,
+        UNDO,
+        REAL_DISCOVERY_ACCEPTANCE
     }
 
     private final RateLimitedAuditPublisher publisher;
@@ -91,12 +109,12 @@ public class DeletionAuditExecutor implements DisposableBean {
     private final ThreadPoolExecutor executor;
 
     @Autowired
-    public DeletionAuditExecutor(RateLimitedAuditPublisher publisher, Clock clock, BotDeletionMetrics metrics) {
+    public BotRefusalAuditExecutor(RateLimitedAuditPublisher publisher, Clock clock, BotDeletionMetrics metrics) {
         this(publisher, clock, metrics, System::nanoTime);
     }
 
     /** For the tests: the monotonic time of the wait in the queue. */
-    DeletionAuditExecutor(
+    BotRefusalAuditExecutor(
             RateLimitedAuditPublisher publisher, Clock clock, BotDeletionMetrics metrics, LongSupplier nanoTime) {
         this.publisher = publisher;
         this.clock = clock;
@@ -110,7 +128,7 @@ public class DeletionAuditExecutor implements DisposableBean {
                 TimeUnit.MILLISECONDS,
                 new ArrayBlockingQueue<>(QUEUE),
                 runnable -> {
-                    Thread thread = new Thread(runnable, "bot-deletion-audit-" + threads.incrementAndGet());
+                    Thread thread = new Thread(runnable, "bot-refusal-audit-" + threads.incrementAndGet());
                     thread.setDaemon(true);
                     return thread;
                 },
@@ -123,7 +141,7 @@ public class DeletionAuditExecutor implements DisposableBean {
         Map<String, String> details = new LinkedHashMap<>();
         details.put("path", path.name());
         details.put("fingerprint", fingerprint);
-        submit(person, AuditActions.TENANT_MISMATCH, botId, details, fingerprint);
+        submit(person, AuditActions.TENANT_MISMATCH, botId, details, fingerprint, path.operation);
     }
 
     /** BR1.6, NFR3.8: a refusal of the deletion or of the undo, after the rollback of its transaction. */
@@ -135,10 +153,36 @@ public class DeletionAuditExecutor implements DisposableBean {
         details.put("state", state);
         details.put("reason", reason);
         details.put("fingerprint", fingerprint);
-        submit(person, operation.action(), botId, details, fingerprint);
+        submit(person, operation.action(), botId, details, fingerprint, operation.operation);
     }
 
-    private void submit(Principal person, String action, UUID botId, Map<String, String> details, String fingerprint) {
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.8, SD-2; NFR3.7, NFR3.8): a REAL bot in discovery refused without the
+     * acceptance on {@code route} ({@code DRAFT_VALIDATE}, {@code SELECTION} or {@code START}), after the rollback. The
+     * fingerprint {@code SHA-256("REAL_DISCOVERY_ACCEPTANCE_MISSING|<route>|<botId>")} with the deduplication by action,
+     * tenant and person gives one event per hour for the same person, bot and route.
+     */
+    public void acceptanceMissing(Principal person, UUID botId, String route) {
+        String fingerprint = sha256(AuditActions.REAL_DISCOVERY_ACCEPTANCE_MISSING + "|" + route + "|" + botId);
+        Map<String, String> details = new LinkedHashMap<>();
+        details.put("route", route);
+        details.put("fingerprint", fingerprint);
+        submit(
+                person,
+                AuditActions.REAL_DISCOVERY_ACCEPTANCE_MISSING,
+                botId,
+                details,
+                fingerprint,
+                Operation.REAL_DISCOVERY_ACCEPTANCE);
+    }
+
+    private void submit(
+            Principal person,
+            String action,
+            UUID botId,
+            Map<String, String> details,
+            String fingerprint,
+            Operation operation) {
         AuditEventCommand command = AuditEventCommand.person(
                 person.tenantId(),
                 person.userId(),
@@ -153,21 +197,26 @@ public class DeletionAuditExecutor implements DisposableBean {
         try {
             executor.execute(() -> {
                 try {
-                    write(command, fingerprint, handedOver, mdc);
+                    write(command, fingerprint, handedOver, mdc, operation);
                 } finally {
                     pending.decrementAndGet();
                 }
             });
         } catch (RejectedExecutionException full) {
             pending.decrementAndGet();
-            failed("QUEUE_FULL", full);
+            failed("QUEUE_FULL", operation, full);
         }
     }
 
     /** The tasks handed over and not finished yet (for {@link #awaitIdle}). */
     private final java.util.concurrent.atomic.AtomicLong pending = new java.util.concurrent.atomic.AtomicLong();
 
-    private void write(AuditEventCommand command, String fingerprint, long handedOver, Map<String, String> mdc) {
+    private void write(
+            AuditEventCommand command,
+            String fingerprint,
+            long handedOver,
+            Map<String, String> mdc,
+            Operation operation) {
         if (mdc == null) {
             MDC.clear();
         } else {
@@ -180,17 +229,18 @@ public class DeletionAuditExecutor implements DisposableBean {
             Instant deadline = clock.instant().plus(BUDGET);
             publisher.publishOncePerHour(command, fingerprint, deadline, RateLimitedAuditPublisher.Lane.REFUSAL);
         } catch (RuntimeException failure) {
-            failed(category(failure), failure);
+            failed(category(failure), operation, failure);
         } finally {
             MDC.clear();
         }
     }
 
-    private void failed(String cause, Throwable failure) {
-        metrics.auditFailed(cause);
+    private void failed(String cause, Operation operation, Throwable failure) {
+        metrics.auditFailed(cause, operation.name());
         log.error(
-                "event=BOT_DELETION_AUDIT_FAILED cause={} exceptionClass={}",
+                "event=BOT_REFUSAL_AUDIT_FAILED cause={} operation={} exceptionClass={}",
                 cause,
+                operation,
                 failure.getClass().getSimpleName());
     }
 

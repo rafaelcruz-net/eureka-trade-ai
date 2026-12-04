@@ -156,11 +156,22 @@ public final class BotConfigValidator {
     /**
      * The selection as received, decimals still as text. 261201-bot-delete-discovery U1: {@code kind} is
      * {@code DISCOVERY}, {@code CUSTOM_RULES} or {@code TOKENS}; {@code null} (the clients of before the U1) derives it.
+     * 261201-bot-delete-discovery U3 (BR1.2, BR1.6, BR1.10): {@code realDiscoveryAccepted} is read only by
+     * {@code PUT /bots/{botId}/selection} of a REAL bot in discovery; absent or {@code false} is not accepted.
      */
-    public record RawSelection(String kind, List<RawToken> tokens, List<RawRule> rules) {
+    public record RawSelection(String kind, List<RawToken> tokens, List<RawRule> rules, Boolean realDiscoveryAccepted) {
+
+        public RawSelection(String kind, List<RawToken> tokens, List<RawRule> rules) {
+            this(kind, tokens, rules, null);
+        }
 
         public RawSelection(List<RawToken> tokens, List<RawRule> rules) {
-            this(null, tokens, rules);
+            this(null, tokens, rules, null);
+        }
+
+        /** BR1.10: the same selection with the field as the policy reads it (the content compared by the key). */
+        public RawSelection withAccepted(Boolean accepted) {
+            return new RawSelection(kind, tokens, rules, accepted);
         }
     }
 

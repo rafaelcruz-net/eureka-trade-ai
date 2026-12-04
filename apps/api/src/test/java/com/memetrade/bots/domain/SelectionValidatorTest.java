@@ -32,15 +32,17 @@ class SelectionValidatorTest {
                 .isEmpty();
     }
 
-    /** BR1.3: until the U3 a REAL bot in discovery is refused, with the field of the kind. */
+    /**
+     * 261201-bot-delete-discovery U3 (BR1.7): the refusal of the U1 is gone; an empty DISCOVERY is valid in the REAL
+     * too (the acceptance is asked at the validation, the edit and the activation), and keeps its malformed refusals.
+     */
     @Test
-    void aDiscoveryIsRefusedInTheRealUntilTheU3() {
-        List<Violation> violations = validator.validate(discovery(List.of(), List.of()), BotMarket.REAL);
-
-        assertThat(violations).singleElement().satisfies(v -> {
-            assertThat(v.field()).isEqualTo("tokenSelection.kind");
-            assertThat(v.code()).isEqualTo(Violation.Code.SELECTION_INVALID);
-        });
+    void anEmptyDiscoveryIsAcceptedInTheRealSinceTheU3() {
+        assertThat(validator.validate(discovery(List.of(), List.of()), BotMarket.REAL))
+                .isEmpty();
+        assertThat(validator.validate(discovery(List.of(token(MINT_A)), List.of()), BotMarket.REAL))
+                .extracting(Violation::field)
+                .containsExactly("tokenSelection.tokens");
     }
 
     /** BR1.2: DISCOVERY never carries tokens nor rules. */
@@ -139,7 +141,7 @@ class SelectionValidatorTest {
     /** The refusal of a selection is 422 BOT_SELECTION_INVALID with the field in errors[]. */
     @Test
     void aSelectionRefusalIsBotSelectionInvalid() {
-        List<Violation> violations = validator.validate(discovery(List.of(), List.of()), BotMarket.REAL);
+        List<Violation> violations = validator.validate(discovery(List.of(token(MINT_A)), List.of()), BotMarket.REAL);
 
         assertThat(SelectionValidator.errorCode(violations)).contains(ErrorCode.BOT_SELECTION_INVALID);
         assertThat(ErrorCode.BOT_SELECTION_INVALID.status()).isEqualTo(422);

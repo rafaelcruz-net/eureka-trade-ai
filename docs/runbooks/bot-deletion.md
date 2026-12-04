@@ -20,7 +20,7 @@ Todas aparecem com zero desde a subida, em `/actuator/prometheus` e no CloudWatc
 | `bot_deletions` | `outcome` (`MARKED`, `HARD_DELETED`), `market` | api | exclusões gravadas, contadas depois do commit |
 | `bot_deletion_undos` | `outcome` (`UNDONE`, `EXPIRED`) | api | desfazer feitos e recusados pela janela |
 | `bot_deletion_refusals` | `reason` (`STATE_ACTIVE`, `STATE_PAUSED`, `STATE_CLOSING_PENDING`, `OPEN_POSITION`, `REAL_NOT_AVAILABLE`, `CONFLICT`, `TENANT_MISMATCH`), `operation` (`DELETE`, `UNDO`) | api | recusas; `TENANT_MISMATCH` conta toda tentativa contra bot de outra conta, gravada ou não na auditoria |
-| `bot_deletion_audit_failures` | `cause` (`QUEUE_FULL`, `DEADLINE`, `CONNECTION_TIMEOUT`, `ERROR`) | api | eventos de recusa perdidos pela auditoria limitada; a resposta ao pedido nunca muda |
+| `bot_deletion_audit_failures` | `cause` (`QUEUE_FULL`, `DEADLINE`, `CONNECTION_TIMEOUT`, `ERROR`), `operation` (`DELETE`, `UNDO`, `REAL_DISCOVERY_ACCEPTANCE`, desde a U3) | api | eventos de recusa perdidos pela auditoria limitada; a resposta ao pedido nunca muda |
 | `bot_cycles_skipped_deleted` | — | worker | ciclos já despachados que encontraram a marca e foram pulados |
 
 Leitura rápida:
@@ -37,7 +37,7 @@ Linhas `key=value`, com o `correlationId` no MDC, nunca com nome do bot, carteir
 - `event=BOT_DELETION_UNDONE botId=…` (INFO)
 - `event=BOT_DELETE_REFUSED botId=… reason=…` (INFO; `reason=CONFLICT` em WARN)
 - `event=BOT_DELETE_NOT_FOUND path=BOT_DELETE|BOT_UNDO reason=NOT_FOUND|TENANT_MISMATCH` (INFO)
-- `event=BOT_DELETION_AUDIT_FAILED cause=… exceptionClass=…` (ERROR)
+- `event=BOT_REFUSAL_AUDIT_FAILED cause=… operation=… exceptionClass=…` (ERROR; até a U3 era `BOT_DELETION_AUDIT_FAILED`, sem `operation`: o executor passou a se chamar `BotRefusalAuditExecutor` e a thread `bot-refusal-audit-1`)
 - `event=BOT_DELETION_POSITIONS_UNAVAILABLE botId=… exceptionClass=…` (WARN; a exclusão respondeu 503 e não gravou nada)
 - `event=CYCLE_SKIPPED_DELETED botId=…` (INFO, no worker)
 

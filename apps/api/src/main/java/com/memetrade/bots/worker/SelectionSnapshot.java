@@ -33,6 +33,9 @@ public sealed interface SelectionSnapshot permits SelectionSnapshot.Read, Select
      * @param filterVersion the version of the default filter used, only for DISCOVERY
      * @param riskScoreMax the risk bound of that version
      * @param rules the rules applied (the default filter, the bot's own, or the complement of a TOKENS bot)
+     * @param blockedRemoved 261201-bot-delete-discovery U3 (BR2.2, BR2.6): how many tokens that passed the rules were
+     *     left out because they are blocked; 0 outside a REAL bot in discovery. Carried to the record of the cycle, never
+     *     through the decision
      */
     record Read(
             Fingerprint fingerprint,
@@ -40,14 +43,32 @@ public sealed interface SelectionSnapshot permits SelectionSnapshot.Read, Select
             Optional<Integer> riskScoreMax,
             List<SelectionRule> rules,
             List<ListedToken> candidates,
-            Instant snapshotAt)
+            Instant snapshotAt,
+            int blockedRemoved)
             implements SelectionSnapshot {
         public Read {
             rules = List.copyOf(rules);
             candidates = List.copyOf(candidates);
+            if (blockedRemoved < 0) {
+                throw new IllegalArgumentException("The blocked count is never negative");
+            }
+        }
+
+        /** The read of the U1, without block list. */
+        public Read(
+                Fingerprint fingerprint,
+                Optional<Integer> filterVersion,
+                Optional<Integer> riskScoreMax,
+                List<SelectionRule> rules,
+                List<ListedToken> candidates,
+                Instant snapshotAt) {
+            this(fingerprint, filterVersion, riskScoreMax, rules, candidates, snapshotAt, 0);
         }
     }
 
-    /** The read failed or passed its deadline: {@code FILTER_UNAVAILABLE} or {@code LISTING_UNAVAILABLE}. */
+    /**
+     * The read failed or passed its deadline: {@code FILTER_UNAVAILABLE}, {@code BLOCKLIST_UNAVAILABLE} (U3, only a REAL
+     * bot in discovery) or {@code LISTING_UNAVAILABLE}.
+     */
     record Unavailable(Fingerprint fingerprint, SelectionStatus reason) implements SelectionSnapshot {}
 }

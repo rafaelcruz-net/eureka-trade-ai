@@ -56,9 +56,10 @@ public class CycleSelectionRecordRepository implements CycleSelectionHistory, Se
     public void record(NewRecord record) {
         jdbc.sql("""
                         insert into cycle_selection_record (record_id, bot_id, tenant_id, mode, cycle_at, filter_kind,
-                            filter_version, risk_score_max, outcome, selected_count, selected, open_position_mints)
+                            filter_version, risk_score_max, outcome, selected_count, selected, open_position_mints,
+                            blocked_removed, unavailable_detail)
                         values (:id, :bot, :tenant, :mode, :at, :kind, :version, :risk, :outcome, :count,
-                            cast(:selected as jsonb), cast(:positions as jsonb))""")
+                            cast(:selected as jsonb), cast(:positions as jsonb), :blocked, :detail)""")
                 .param("id", UUID.randomUUID())
                 .param("bot", record.botId())
                 .param("tenant", record.tenantId())
@@ -71,14 +72,16 @@ public class CycleSelectionRecordRepository implements CycleSelectionHistory, Se
                 .param("count", record.result().selected().size())
                 .param("selected", write(selected(record.result().selected())))
                 .param("positions", write(mints(record.result().exitOnly())))
+                .param("blocked", record.blockedRemoved())
+                .param("detail", detail(record.result().status()), java.sql.Types.VARCHAR)
                 .update();
     }
 
     @Override
     public Optional<LastCycle> lastCycle(UUID botId, UUID tenantId) {
         return jdbc.sql("""
-                        select cycle_at, filter_kind, filter_version, risk_score_max, outcome, selected::text as selected,
-                               open_position_mints::text as positions
+                        select cycle_at, filter_kind, filter_version, risk_score_max, outcome, unavailable_detail,
+                               selected::text as selected, open_position_mints::text as positions
                         from cycle_selection_record
                         where bot_id = :bot and tenant_id = :tenant
                         order by cycle_at desc
@@ -133,9 +136,35 @@ public class CycleSelectionRecordRepository implements CycleSelectionHistory, Se
         };
     }
 
-    private static String outcome(SelectionStatus status) {
-        return status == SelectionStatus.READ ? "SELECTED" : status.name();
+    /**
+     * 261201-bot-delete-discovery U3 (RD-4): the check of {@code outcome} does not change, so an image of before the U3
+     * still reads every row; {@code BLOCKLIST_UNAVAILABLE} is stored as {@code LISTING_UNAVAILABLE} with its detail.
+     */
+    static String outcome(SelectionStatus status) {
+        return switch (status) {
+            case READ -> "SELECTED";
+            case BLOCKLIST_UNAVAILABLE -> SelectionStatus.LISTING_UNAVAILABLE.name();
+            default -> status.name();
+        };
     }
+
+    /** RD-4: {@code BLOCKLIST} for the block list not read, else nothing. */
+    static String detail(SelectionStatus status) {
+        return status == SelectionStatus.BLOCKLIST_UNAVAILABLE ? BLOCKLIST : null;
+    }
+
+    /** RD-4: the pair of the row read back as the status of the image of the U3. */
+    static SelectionStatus status(String outcome, String detail) {
+        if ("SELECTED".equals(outcome)) {
+            return SelectionStatus.READ;
+        }
+        if (SelectionStatus.LISTING_UNAVAILABLE.name().equals(outcome) && BLOCKLIST.equals(detail)) {
+            return SelectionStatus.BLOCKLIST_UNAVAILABLE;
+        }
+        return SelectionStatus.valueOf(outcome);
+    }
+
+    private static final String BLOCKLIST = "BLOCKLIST";
 
     private static ArrayNode selected(List<SelectedToken> tokens) {
         ArrayNode array = MAPPER.createArrayNode();
@@ -176,7 +205,7 @@ public class CycleSelectionRecordRepository implements CycleSelectionHistory, Se
                 FilterKind.valueOf(rs.getString("filter_kind")),
                 Optional.ofNullable((Integer) rs.getObject("filter_version")),
                 Optional.ofNullable(rs.getObject("risk_score_max")).map(v -> ((Number) v).intValue()),
-                "SELECTED".equals(outcome) ? SelectionStatus.READ : SelectionStatus.valueOf(outcome),
+                status(outcome, rs.getString("unavailable_detail")),
                 tokens(read(rs.getString("selected"))),
                 positionMints(read(rs.getString("positions"))));
     }

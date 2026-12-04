@@ -1,6 +1,7 @@
 package com.memetrade.bots.worker;
 
 import com.memetrade.bots.domain.Bot;
+import com.memetrade.bots.domain.BotMarket;
 import com.memetrade.bots.domain.BotRef;
 import com.memetrade.bots.domain.TokenSelection;
 import com.memetrade.bots.infra.JdbcBotRepository;
@@ -8,13 +9,15 @@ import com.memetrade.decision.api.SelectionKind;
 import com.memetrade.decision.api.SelectionStatus;
 import com.memetrade.decision.domain.SelectionRule;
 import com.memetrade.discovery.api.DefaultFilterQuery;
-import com.memetrade.marketdata.api.MarketListingQuery.ListedToken;
+import com.memetrade.marketdata.api.MarketListingQuery;
+import com.memetrade.riskcontrol.api.RealRiskGate;
 import com.memetrade.shared.config.ProcessRole;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,12 +35,17 @@ import org.springframework.transaction.support.TransactionTemplate;
  * <ol>
  *   <li>the row of the bot without any row lock (its kind, rules and mints);
  *   <li>for DISCOVERY, the default filter in force ({@link DefaultFilterQuery#current()}, one read by key);
- *   <li>when there are rules (of the filter or of the bot), the candidates filtered in the database; a TOKENS bot
- *       without rules reads nothing.
+ *   <li>261201-bot-delete-discovery U3 (BR2.1, BR2.5; SD-3): ONLY for a REAL bot in discovery, the block list of the
+ *       REAL ({@link RealRiskGate#blockedSolanaMints()}, only the mints), in a step of its own between the filter and
+ *       the candidates;
+ *   <li>when there are rules (of the filter or of the bot), the candidates filtered in the database, without the
+ *       blocked mints and with how many of them passed (BR2.2); a TOKENS bot without rules reads nothing.
  * </ol>
  *
- * A failure or the deadline gives {@link SelectionSnapshot.Unavailable}; it never reaches the write transaction, so that
- * one is never aborted by it, and it is never thrown.
+ * The read stops at the first step that fails, and the state is the one of that step (BR2.4): {@code FILTER_UNAVAILABLE},
+ * {@code BLOCKLIST_UNAVAILABLE} or {@code LISTING_UNAVAILABLE}. A failure or the deadline gives
+ * {@link SelectionSnapshot.Unavailable}; it never reaches the write transaction, so that one is never aborted by it, and
+ * it is never thrown.
  */
 @Component
 @ProcessRole(ProcessRole.Kind.WORKER)
@@ -48,6 +56,7 @@ public class DiscoverySelectionReader {
     private final JdbcBotRepository bots;
     private final DefaultFilterQuery filters;
     private final CycleMarketReader market;
+    private final RealRiskGate realRisk;
     private final JdbcClient jdbc;
     private final Clock clock;
     private final TransactionTemplate transactions;
@@ -57,6 +66,7 @@ public class DiscoverySelectionReader {
             JdbcBotRepository bots,
             DefaultFilterQuery filters,
             CycleMarketReader market,
+            RealRiskGate realRisk,
             JdbcClient jdbc,
             Clock clock,
             PlatformTransactionManager manager,
@@ -64,6 +74,7 @@ public class DiscoverySelectionReader {
         this.bots = bots;
         this.filters = filters;
         this.market = market;
+        this.realRisk = realRisk;
         this.jdbc = jdbc;
         this.clock = clock;
         this.timeoutMillis = Math.max(1, timeout.toMillis());
@@ -108,13 +119,25 @@ public class DiscoverySelectionReader {
                 return unavailable(bot, print, SelectionStatus.FILTER_UNAVAILABLE, failure);
             }
         }
+        Set<String> blocked = Set.of();
+        if (readsBlockList(bot)) {
+            try {
+                blocked = transactions.execute(status -> {
+                    applyTimeout();
+                    return realRisk.blockedSolanaMints();
+                });
+            } catch (RuntimeException failure) {
+                return unavailable(bot, print, SelectionStatus.BLOCKLIST_UNAVAILABLE, failure);
+            }
+        }
         List<SelectionRule> rules = filter.map(DiscoverySelectionReader::rules).orElse(selection.rules());
-        List<ListedToken> candidates = List.of();
+        MarketListingQuery.CandidateSelection candidates = new MarketListingQuery.CandidateSelection(List.of(), 0);
         if (!rules.isEmpty()) {
+            Set<String> excluded = blocked;
             try {
                 candidates = transactions.execute(status -> {
                     applyTimeout();
-                    return market.candidates(rules, now);
+                    return market.candidates(rules, now, excluded);
                 });
             } catch (RuntimeException failure) {
                 return unavailable(bot, print, SelectionStatus.LISTING_UNAVAILABLE, failure);
@@ -125,8 +148,14 @@ public class DiscoverySelectionReader {
                 filter.map(DefaultFilterQuery.DefaultFilter::version),
                 filter.map(DiscoverySelectionReader::riskScoreMax),
                 rules,
-                candidates,
-                now);
+                candidates.tokens(),
+                now,
+                candidates.excludedCount());
+    }
+
+    /** BR2.5, NFR2.1: only a REAL bot in discovery reads the block list; the PAPER never reaches it. */
+    private static boolean readsBlockList(Bot bot) {
+        return bot.market() == BotMarket.REAL && bot.selection().kind() == SelectionKind.DISCOVERY;
     }
 
     /** The five rules of the default filter as selection rules of the decision. */

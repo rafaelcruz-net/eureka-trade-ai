@@ -29,6 +29,31 @@ public interface MarketListingQuery {
                 "select is not provided by " + getClass().getSimpleName());
     }
 
+    /**
+     * 261201-bot-delete-discovery U3 (BR2.2; performance-design.md PD-1): {@link #select} without the
+     * {@link SelectionRequest#excludedMints()}, left out IN THE DATABASE before the order by liquidity and the
+     * {@code limit} (a blocked mint never takes a place), with the count of the excluded mints that pass every criterion,
+     * counted by the same statement before the limit. Without exclusion, the rows of {@link #select} and a count of 0.
+     * The default serves the doubles that know only {@link #select}: nothing is excluded there.
+     */
+    default CandidateSelection selectCounted(SelectionRequest request) {
+        return new CandidateSelection(select(request), 0);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U3: the candidates of a cycle and how many excluded mints passed the criteria.
+     *
+     * @param excludedCount the excluded tokens that pass every criterion, 0 without exclusion; never negative
+     */
+    record CandidateSelection(List<ListedToken> tokens, int excludedCount) {
+        public CandidateSelection {
+            tokens = List.copyOf(tokens);
+            if (excludedCount < 0) {
+                throw new IllegalArgumentException("The excluded count is never negative");
+            }
+        }
+    }
+
     /** The field of a selection criterion; {@code AGE_MINUTES} compares whole minutes since the creation. */
     enum SelectionField {
         LIQUIDITY,
@@ -55,13 +80,24 @@ public interface MarketListingQuery {
     /** The maximum number of candidates read: 10 selected plus one to know a cut happened (BR2.2). */
     int SELECTION_LIMIT = 11;
 
-    record SelectionRequest(Instant snapshotAt, List<SelectionCriterion> criteria, int limit) {
+    /**
+     * @param excludedMints 261201-bot-delete-discovery U3 (BR2.2): the mints left out of the candidates (the block list
+     *     of the REAL for a REAL bot in discovery); empty by default, and then the request is the one of the U1
+     */
+    record SelectionRequest(
+            Instant snapshotAt, List<SelectionCriterion> criteria, int limit, java.util.Set<String> excludedMints) {
         public SelectionRequest {
             java.util.Objects.requireNonNull(snapshotAt, "snapshotAt");
             criteria = List.copyOf(criteria);
+            excludedMints = excludedMints == null ? java.util.Set.of() : java.util.Set.copyOf(excludedMints);
             if (limit < 1 || limit > SELECTION_LIMIT) {
                 throw new IllegalArgumentException("The selection reads 1 to " + SELECTION_LIMIT + " candidates");
             }
+        }
+
+        /** The request of the U1, without exclusion. */
+        public SelectionRequest(Instant snapshotAt, List<SelectionCriterion> criteria, int limit) {
+            this(snapshotAt, criteria, limit, java.util.Set.of());
         }
     }
 

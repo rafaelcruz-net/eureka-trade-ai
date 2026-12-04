@@ -11,8 +11,9 @@ import java.time.Instant;
  * <p>Used by the P&L: the P&L REAL (the reconciliation mismatch) and, since 261121-paper-real-unico U3 (D-NFR1,
  * alignment A10), the refused reads of the screens of the P&L ({@code ReadRefusalAudit}: the 404 of a bot of another
  * tenant and the 422 {@code TEMPLATE_MISMATCH}); and, since 261201-bot-delete-discovery U2 (NFR3.7, NFR3.8, NFR4.8), by
- * the {@code bots} module for the refusals of the deletion of a bot ({@code DeletionAuditExecutor}: the 404 of a bot of
- * another tenant, {@code BOT_DELETE_REFUSED} and {@code BOT_UNDO_REFUSED}). The caller never waits more than its own
+ * the {@code bots} module for the refusals of the deletion of a bot ({@code BotRefusalAuditExecutor}: the 404 of a bot
+ * of another tenant, {@code BOT_DELETE_REFUSED} and {@code BOT_UNDO_REFUSED}) and, since the U3, of a REAL bot in
+ * discovery without the acceptance ({@code REAL_DISCOVERY_ACCEPTANCE_MISSING}). The caller never waits more than its own
  * budget and never changes its answer because of this write.
  *
  * <p>261201-bot-delete-discovery U2 (scalability-design.md NFR4.8): every write goes in a {@link Lane}. The refusals

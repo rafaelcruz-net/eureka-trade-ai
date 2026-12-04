@@ -2,8 +2,8 @@ package com.memetrade.bots.web;
 
 import com.memetrade.bots.api.BotOwnership;
 import com.memetrade.bots.infra.BotDeletionMetrics;
-import com.memetrade.bots.infra.DeletionAuditExecutor;
-import com.memetrade.bots.infra.DeletionAuditExecutor.NotFoundPath;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor;
+import com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.shared.config.ProcessRole;
 import com.memetrade.shared.error.ApiException;
@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * <ol>
  *   <li>asks {@link BotOwnership#ownedByAnotherTenant} ALWAYS, on the request thread, so the time of the answer does
  *       not tell one case from the other;
- *   <li>when the answer is {@code true}, hands the {@code TENANT_MISMATCH} to the {@link DeletionAuditExecutor} without
+ *   <li>when the answer is {@code true}, hands the {@code TENANT_MISMATCH} to the {@link BotRefusalAuditExecutor} without
  *       waiting (microseconds) and counts {@code bot_deletion_refusals{reason="TENANT_MISMATCH"}};
  *   <li>answers the 404 of every unknown bot, with the same body.
  * </ol>
@@ -35,10 +35,10 @@ public class DeletionNotFound {
     private static final Logger log = LoggerFactory.getLogger(DeletionNotFound.class);
 
     private final BotOwnership ownership;
-    private final DeletionAuditExecutor audit;
+    private final BotRefusalAuditExecutor audit;
     private final BotDeletionMetrics metrics;
 
-    public DeletionNotFound(BotOwnership ownership, DeletionAuditExecutor audit, BotDeletionMetrics metrics) {
+    public DeletionNotFound(BotOwnership ownership, BotRefusalAuditExecutor audit, BotDeletionMetrics metrics) {
         this.ownership = ownership;
         this.audit = audit;
         this.metrics = metrics;

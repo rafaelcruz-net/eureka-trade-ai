@@ -265,9 +265,12 @@ class SelectionControllerIT extends AbstractSelectionRoutesIT {
                 .isEqualTo("tokenSelection.tokens");
     }
 
-    /** BR1.3: a REAL bot in discovery is refused with 422 BOT_SELECTION_INVALID; its own filters are accepted. */
+    /**
+     * BR1.3 of the U1, replaced by the U3 (BR1.2, BR1.7): a REAL bot in discovery without the acceptance is refused with
+     * 422 REAL_DISCOVERY_ACCEPTANCE_REQUIRED (no longer BOT_SELECTION_INVALID); its own filters never ask.
+     */
     @Test
-    void aRealBotCannotUseTheDiscoveryYet() throws Exception {
+    void aRealBotUsesTheDiscoveryOnlyWithTheAcceptance() throws Exception {
         Guest guest = signIn();
         UUID realBot = realBotRow(guest);
 
@@ -275,9 +278,7 @@ class SelectionControllerIT extends AbstractSelectionRoutesIT {
         MockHttpServletResponse own = selection(guest, realBot.toString(), customRules("60000"));
 
         assertThat(discovery.getStatus()).isEqualTo(422);
-        assertThat(problem(discovery).get("code").asText()).isEqualTo("BOT_SELECTION_INVALID");
-        assertThat(problem(discovery).get("fields").get(0).get("field").asText())
-                .isEqualTo("tokenSelection.kind");
+        assertThat(problem(discovery).get("code").asText()).isEqualTo("REAL_DISCOVERY_ACCEPTANCE_REQUIRED");
         assertThat(own.getStatus()).isEqualTo(200);
         assertThat(storedSelection(realBot.toString())).contains("\"CUSTOM_RULES\"");
     }

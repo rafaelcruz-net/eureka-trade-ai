@@ -10,6 +10,10 @@
 // real-stats.mjs and the bottlenecks of Q4 (pools, person lock, TxSigner, signatures per wallet and minute, queues,
 // EXPLAIN plans) and fails on any missed target, any error, any duplicate transaction or any growing queue.
 //
+// 261201-bot-delete-discovery U3 (PD-3): bot 2 of every wallet is in the automatic discovery (accepted at step 3), 50
+// mints are blocked by the administrator before the traffic (20 of them among the candidates), and the REAL cycles are
+// grouped by selection with the gate of scripts/load/u5-discovery.mjs.
+//
 // Every function takes its I/O as `io`, so scripts/load/load-test-real.test.mjs runs them with doubles. Lamports are
 // strings on the wire and BigInt here: never a floating-point number for money (project.md).
 import { createPublicKey, randomUUID, sign } from 'node:crypto';
@@ -25,6 +29,7 @@ import {
   poolSummary,
   queueGrowing,
   realMarkdown,
+  realSelectionGroups,
   seededRandom,
   seqScanOn,
   signingsPerWalletMinute,
@@ -276,7 +281,21 @@ export async function deposit(io, person, lamports, samples, phase, { fundMain =
   throw new Error('a deposit did not show in the balance in time');
 }
 
-/** The REAL bots of a person, made as the wizard makes them (e2e/real-swap): the first selects `mint` when given. */
+/**
+ * 261201-bot-delete-discovery U3 (performance-design.md PD-3; NFR4.1, NFR4.10): the selection of bot `n` of a person.
+ * The first bot selects `mint` when given; bot 2 is in the automatic discovery (accepted at step 3 of the wizard); the
+ * others keep their own rule.
+ */
+export function realSelection(n, mint) {
+  if (n === 1 && mint) return { tokens: [{ chain: 'solana', mint }], rules: [] };
+  if (n === 2) return { kind: 'DISCOVERY', tokens: [], rules: [] };
+  return { tokens: [], rules: [{ field: 'LIQUIDITY', operator: 'GTE', value: '1000000' }] };
+}
+
+/**
+ * The REAL bots of a person, made as the wizard makes them (e2e/real-swap): the first selects `mint` when given, the
+ * second is in the discovery and gives the acceptance at step 3 (261201-bot-delete-discovery U3, BR1.1).
+ */
 export async function createBots(io, person, count, mint) {
   person.bots = [];
   const templates = await call(io, person, 'GET', '/api/v1/strategy-templates');
@@ -289,10 +308,8 @@ export async function createBots(io, person, count, mint) {
     });
     if (created.status !== 201) throw new Error(`REAL bot creation failed with ${created.status}`);
     const botId = created.body.botId;
-    const selection =
-      n === 1 && mint
-        ? { tokens: [{ chain: 'solana', mint }], rules: [] }
-        : { tokens: [], rules: [{ field: 'LIQUIDITY', operator: 'GTE', value: '1000000' }] };
+    const selection = realSelection(n, mint);
+    const discovery = selection.kind === 'DISCOVERY';
     const steps = [
       { step: 1, parameters, tokenSelection: selection },
       {
@@ -309,7 +326,7 @@ export async function createBots(io, person, count, mint) {
           minIntervalSeconds: 240,
         },
       },
-      { step: 3 },
+      discovery ? { step: 3, realDiscoveryAccepted: true } : { step: 3 },
       { step: 4 },
     ];
     for (const step of steps) {
@@ -319,7 +336,43 @@ export async function createBots(io, person, count, mint) {
     const started = await call(io, person, 'POST', `/api/v1/bots/${botId}/commands/start`);
     if (started.status !== 200) throw new Error(`REAL bot start failed with ${started.status}`);
     person.bots.push(botId);
+    if (discovery) person.discoveryBots = (person.discoveryBots ?? 0) + 1;
   }
+}
+
+/** 261201-bot-delete-discovery U3 (PD-3): the block list of the run: 50 mints, 20 of them among the candidates. */
+export const BLOCK_LIST = Object.freeze({ size: 50, amongCandidates: 20 });
+
+/**
+ * 261201-bot-delete-discovery U3 (PD-3; NFR4.1): before the traffic, the administrator blocks `size` mints through his
+ * route: the `amongCandidates` most liquid tokens of the scanner that pass the default filter in force, then generated
+ * synthetic mints (never a real one). Returns the size of the list and how many of them are candidates.
+ */
+export async function seedBlockList(io, admin, person, wallets, { size, amongCandidates } = BLOCK_LIST) {
+  const filter = await call(io, person, 'GET', '/api/v1/discovery/default-filter');
+  if (filter.status !== 200) throw new Error(`the default filter could not be read (${filter.status})`);
+  const value = (field) => filter.body.rules?.find((rule) => rule.field === field)?.value ?? '0';
+  const query = new URLSearchParams({
+    sort: 'LIQUIDITY',
+    order: 'DESC',
+    limit: String(amongCandidates),
+    minLiquidity: value('LIQUIDITY'),
+    minVolume24h: value('VOLUME_24H'),
+    minHolders: String(Math.ceil(Number(value('HOLDERS')))),
+    maxRiskScore: String(Math.floor(Number(value('RISK_SCORE')))),
+  });
+  const page = await call(io, person, 'GET', `/api/v1/scanner/tokens?${query.toString()}`);
+  if (page.status !== 200) throw new Error(`the scanner could not be read (${page.status})`);
+  const candidates = (page.body.items ?? []).map((item) => item.mint).slice(0, amongCandidates);
+  const mints = [...candidates];
+  while (mints.length < size) mints.push(wallets().address);
+  for (const mint of mints) {
+    const blocked = await call(io, admin, 'POST', '/api/v1/admin/real/token-blocks', {
+      body: { mint, reason: 'Cenário de carga real (261201-bot-delete-discovery U3)' },
+    });
+    if (blocked.status !== 200) throw new Error(`the block of a token failed with ${blocked.status}`);
+  }
+  return { size: mints.length, amongCandidates: candidates.length };
 }
 
 /** The actions of a person on the screen, in turn (Q2: one every 2 s). */
@@ -707,6 +760,13 @@ export async function runReal({ config = REAL_DEFAULTS, io, founder, adminWallet
   admin.reauth = async () => {
     admin.token = await adminSignIn(io, adminWallet);
   };
+  // 261201-bot-delete-discovery U3 (PD-3): the block list of the REAL is seeded before the traffic.
+  const blockList = await seedBlockList(io, admin, people[0], wallets);
+  const discovery = {
+    botsInDiscovery: people.reduce((total, person) => total + (person.discoveryBots ?? 0), 0),
+    blockListSize: blockList.size,
+    blockedAmongCandidates: blockList.amongCandidates,
+  };
 
   // The load: 25 minutes from here (Q2).
   const phases = timeline(config);
@@ -748,6 +808,8 @@ export async function runReal({ config = REAL_DEFAULTS, io, founder, adminWallet
   const signerAfter = await io.txsignerMetrics();
   const checks = await databaseChecks(io, setupStartedAt);
   const hot = await plans(io);
+  // 261201-bot-delete-discovery U3 (PD-3): the REAL cycles of the worker log by selection, when the runner reads them.
+  const selection = io.stopwatchLines ? { groups: realSelectionGroups(await io.stopwatchLines()) } : null;
 
   const window = (base, filter) => serverWindow(before, after, base, filter);
   const counterDelta = (base, filter = {}) =>
@@ -838,6 +900,8 @@ export async function runReal({ config = REAL_DEFAULTS, io, founder, adminWallet
       repeticoesComOutroSaque: ledger.replayMismatch,
     },
     withdrawalsRequested: ledger.requested,
+    discovery,
+    selection,
     setupFailures,
   };
   return { ...report, ...evaluateReal(report) };

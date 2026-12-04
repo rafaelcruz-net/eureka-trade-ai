@@ -61,12 +61,11 @@ public final class SelectionValidator {
         return violations;
     }
 
-    /** BR1.2, BR1.3: no tokens nor rules; refused in the REAL until the U3. */
+    /**
+     * BR1.2, BR1.3: no tokens nor rules. 261201-bot-delete-discovery U3 (BR1.7): valid in the REAL too; the acceptance
+     * is asked by {@link RealDiscoveryAcceptancePolicy} at the validation, the edit and the activation, never here.
+     */
     private static void discovery(List<RawToken> tokens, List<RawRule> rules, BotMarket market, List<Violation> out) {
-        if (market == BotMarket.REAL) {
-            out.add(invalid("tokenSelection.kind", "A descoberta automática ainda não está disponível no modo real."));
-            return;
-        }
         if (!tokens.isEmpty()) {
             out.add(invalid("tokenSelection.tokens", "A descoberta automática não usa tokens escolhidos."));
         }

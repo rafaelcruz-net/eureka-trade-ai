@@ -1,0 +1,24 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-real-discovery",
+  "upstream_ids": [
+    "NFR3.5", "NFR3.7", "NFR3.10",
+    "NFR4.1", "NFR4.2", "NFR4.5", "NFR4.8",
+    "NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4",
+    "NFR10.1"
+  ],
+  "coverage": [
+    { "id": "NFR3.5", "status": "OK", "target": "RDS app: migração 0033 com gatilhos, GRANT SELECT, INSERT e REVOKE TRUNCATE" },
+    { "id": "NFR3.7", "status": "OK", "target": "pool pnl-mismatch-audit, raia REFUSAL compartilhada com a U2" },
+    { "id": "NFR3.10", "status": "OK", "target": "flags do REAL sem mudança no Terraform; teste REAL desligado no job backend" },
+    { "id": "NFR4.1", "status": "OK", "target": "workflow load-test, cenário real com grupos e razão 1,2; portão da implantação" },
+    { "id": "NFR4.2", "status": "OK", "target": "workflow load-test, limites atuais do real-stats.mjs" },
+    { "id": "NFR4.5", "status": "OK", "target": "pool do worker sem mudança; passo de leitura em transação curta própria" },
+    { "id": "NFR4.8", "status": "OK", "target": "RDS app sem mudança; RealDiscoveryCandidatesPlanIT no job backend" },
+    { "id": "NFR5.1", "status": "OK", "target": "worker /actuator/prometheus: discovery_selected_tokens e discovery_empty_cycles com mode=REAL" },
+    { "id": "NFR5.2", "status": "OK", "target": "worker /actuator/prometheus: discovery_cycle_unavailable reason=BLOCKLIST_UNAVAILABLE" },
+    { "id": "NFR5.3", "status": "OK", "target": "API /actuator/prometheus: bot_real_discovery_acceptances e bot_real_discovery_acceptance_refusals" },
+    { "id": "NFR5.4", "status": "OK", "target": "worker /actuator/prometheus: discovery_blocked_removed" },
+    { "id": "NFR10.1", "status": "OK", "target": "RDS app: migração 0033 só de expansão, antes das imagens no deploy.yml" }
+  ]
+}

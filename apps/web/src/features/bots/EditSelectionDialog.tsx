@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useState } from 'react';
+import { forwardRef, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { BotDetail, BotState, BotTokenSelection } from '@/lib/api/guest-api';
@@ -17,6 +17,12 @@ import {
 } from '@/features/bots/SelectionStep';
 import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
 import { validateSelection, type FieldErrors } from '@/features/bots/validation';
+import {
+  acceptanceReasonId,
+  isAcceptanceRequired,
+  RealDiscoveryAcceptance,
+  realDiscoveryAsked,
+} from '@/features/bots/RealDiscoveryAcceptance';
 
 const text = botMessages.discovery;
 
@@ -83,7 +89,6 @@ export function EditSelectionDialog({
 }) {
   const api = useApi();
   const { expire } = useSession();
-  const real = bot.market === 'REAL';
   const [selection, setSelection] = useState<KindedSelection>(() => ({
     kind: kindOf(bot.tokenSelection),
     tokens: bot.tokenSelection.tokens ?? [],
@@ -96,6 +101,13 @@ export function EditSelectionDialog({
   const filter = useDefaultFilter(selection.kind === 'DISCOVERY');
   const ready = selectionReady(selection, filter.load);
   const reason = blockedReason(selection, filter.load);
+  // 261201-bot-delete-discovery U3 (BR3.2 to BR3.4): a REAL bot with "Filtro padrão" asks the acceptance before
+  // "Salvar", unchecked at every opening (the state of this dialog) and whenever the kind changes.
+  const asksAcceptance = realDiscoveryAsked(bot.market, selection.kind);
+  const [accepted, setAccepted] = useState(false);
+  useEffect(() => {
+    setAccepted(false);
+  }, [selection.kind]);
 
   async function save() {
     const local = validateSelection(selection);
@@ -107,7 +119,10 @@ export function EditSelectionDialog({
     setErrors({});
     setNotice(null);
     try {
-      await api.changeBotSelection(bot.botId, selection as BotTokenSelection, bot.version, key);
+      const body: BotTokenSelection = asksAcceptance
+        ? { ...(selection as BotTokenSelection), realDiscoveryAccepted: true }
+        : (selection as BotTokenSelection);
+      await api.changeBotSelection(bot.botId, body, bot.version, key);
       onSaved();
     } catch (failure) {
       if (isUnauthenticated(failure)) {
@@ -116,7 +131,10 @@ export function EditSelectionDialog({
       }
       const fields = fieldErrorsOf(failure);
       setErrors(fields);
-      if (Object.keys(fields).length === 0) {
+      if (isAcceptanceRequired(failure)) {
+        setAccepted(false);
+        setNotice(text.realAcceptRefused);
+      } else if (Object.keys(fields).length === 0) {
         setNotice(
           failure instanceof ApiError &&
             (failure.code === 'BOT_CONFLICT' || failure.code === 'BOT_STATE_FORBIDS_EDIT')
@@ -150,12 +168,18 @@ export function EditSelectionDialog({
         onRetryFilter={filter.retry}
         onChange={setSelection}
         idPrefix="bot-selection"
-        discoveryAvailable={!real}
       />
       {reason && (
         <p className="muted" data-testid="bot-selection-reason">
           {reason}
         </p>
+      )}
+      {asksAcceptance && (
+        <RealDiscoveryAcceptance
+          idPrefix="bot-selection"
+          accepted={accepted}
+          onChange={setAccepted}
+        />
       )}
       <button
         type="button"
@@ -167,7 +191,10 @@ export function EditSelectionDialog({
       </button>
       <button
         type="button"
-        disabled={saving || !ready}
+        disabled={saving || !ready || (asksAcceptance && !accepted)}
+        aria-describedby={
+          asksAcceptance && !accepted ? acceptanceReasonId('bot-selection') : undefined
+        }
         data-testid="bot-selection-save"
         onClick={() => void save()}
       >
