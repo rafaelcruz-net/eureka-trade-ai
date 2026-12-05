@@ -50,6 +50,7 @@
     { "path": "apps/api/src/main/resources/tenancy/route-registry.yml" },
     { "path": "apps/api/src/test/java/com/memetrade/administration/AdminBetaGoalsControllerIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/administration/AdminDiscoveryControllerIT.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/administration/AdminDiscoveryLogsIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/administration/AdminDiscoveryPerformanceIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/administration/DefaultFilterCreationIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/administration/archsample/DecisionSample.java" },

@@ -26,7 +26,7 @@ cd apps/api && ./mvnw -q -Dsurefire.failIfNoSpecifiedTests=false -Dtest='Default
 Integração do backend:
 
 ```bash
-cd apps/api && ./mvnw -q -DskipTests=false -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='RiskBandLimitsIT,DiscoveryUsageIT,FirstLoginIT,PaperFirstOrderIT,DefaultFilterCreationIT,AdminDiscoveryControllerIT,AdminBetaGoalsControllerIT,AdminDiscoveryPerformanceIT' verify
+cd apps/api && ./mvnw -q -DskipTests=false -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Dit.test='RiskBandLimitsIT,DiscoveryUsageIT,FirstLoginIT,PaperFirstOrderIT,DefaultFilterCreationIT,AdminDiscoveryControllerIT,AdminBetaGoalsControllerIT,AdminDiscoveryPerformanceIT,AdminDiscoveryLogsIT' verify
 ```
 
 App admin:

@@ -165,6 +165,16 @@ Aplicação à U5: nenhuma regra da U5 está na lista de testes antes do código
   (NFR10.6; RD-5; monitoring-design.md)
 - [x] **Passo 19 — Formatação, verificação e rastreabilidade.** Rodar `./mvnw spotless:apply`, o lint e a verificação de tipos do admin e os comandos da Unit. Escrever `code-summary.md`, `traceability.json` (no formato do verificador: uma linha por AC, BR e NFR da Unit, com um único arquivo existente por alvo OK) e `source-manifest.json`. (todas)
 
+### Correção do Build and Test (loop-back 1)
+
+- [x] **Passo 20 — Teste de captura de log e de `correlationId`.** Criar `apps/api/src/test/java/com/memetrade/administration/AdminDiscoveryLogsIT.java`, com um `ListAppender` do Logback nos loggers do `administration` e do `discovery`. O teste tem 4 casos:
+  - uma versão criada gera uma linha INFO com versão, versão base, `loosened` e o id do administrador;
+  - uma recusa gera uma linha INFO com o código;
+  - nenhuma linha da U5 contém o endereço de carteira das contas semeadas, o token de sessão, o cabeçalho `Authorization` nem o nome da chave da CoinGecko;
+  - o `correlationId` do corpo de cada erro (422, 409 e 403) é o mesmo da requisição e o mesmo do log da recusa.
+
+  Só teste, sem mudança no código de produção. Se um caso mostrar que o código não faz o que a NFR pede, corrigir o código e registrar a correção no `code-summary.md`. Atualizar o `traceability.json` da U5 para apontar U5-NFR3.11, U5-NFR5.3 e U5-NFR5.5 ao teste novo, o `source-manifest.json` com o arquivo novo, e o `code-summary.md`. (NFR3.11, NFR5.3, NFR5.5; `build-and-test/test-results.md`, Loop-back 1)
+
 ## Mapa de histórias
 
 | História | Passos |

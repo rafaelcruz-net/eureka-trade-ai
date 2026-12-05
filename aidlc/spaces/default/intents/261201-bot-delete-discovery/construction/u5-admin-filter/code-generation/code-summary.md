@@ -97,3 +97,24 @@ Os ITs rodaram pelo `failsafe` com `-Djacoco.skip=true -Dspotless.check.skip=tru
 - O intervalo entre a recontagem dos afetados e o INSERT continua um risco aceito (Q3 das NFR).
 - Os testes de integração removem as versões maiores que 1 antes e depois de cada caso, porque `default_filter_version` é uma tabela única do banco compartilhado pelos testes; o código de produção só insere.
 - A cobertura do backend e a suíte completa ficam para o run `ci` do commit.
+
+## Loop-back 1
+
+Correção pedida pelo Build and Test (`build-and-test/test-results.md`, "Loop-Back Log", loop-back 1): U5-NFR3.11, U5-NFR5.3 e U5-NFR5.5 estavam `Unverified` por falta de teste. Passo 20 do plano.
+
+**Teste novo:** `apps/api/src/test/java/com/memetrade/administration/AdminDiscoveryLogsIT.java` (estende `AbstractU5AdminIT`). Um `ListAppender` do Logback fica preso aos loggers `com.memetrade.administration` e `com.memetrade.discovery` (nível INFO durante o teste, restaurado no fim). Quatro casos:
+
+1. **Versão criada (NFR5.3):** uma versão que aperta e outra que afrouxa (com a contagem confirmada) geram, cada uma, uma única linha INFO do `JdbcDefaultFilterRepository`, igual a `Default filter version created: version=…, baseVersion=…, loosened=false|true, actor=<id do administrador>`.
+2. **Recusa (NFR5.3):** `FILTER_BELOW_MINIMUM` (422) e `AFFECTED_COUNT_CHANGED` (409) geram, cada uma, uma única linha INFO do `DefaultFilterAdministration` com o código, a versão base e a vigente, sem nenhum valor do corpo; nenhuma versão é criada.
+3. **Nada sensível nos logs (NFR3.11):** depois de criação, recusas, 403 de convidado e das leituras de histórico, afetados e metas, nenhuma linha capturada (mensagem, valores do MDC e mensagens das exceções) contém o endereço de carteira do administrador, do convidado e da conta semeada pelo teste, os dois tokens de sessão, `Authorization`, `Bearer `, `COINGECKO_API_KEY` nem `x-cg-pro-api-key`/`x-cg-demo-api-key`. O caso exige que existam linhas de criação e de recusa, para não passar vazio.
+4. **`correlationId` (NFR5.5):** no 422 `FILTER_UNCHANGED`, nos 409 `FILTER_VERSION_CONFLICT` e `AFFECTED_COUNT_CHANGED` e no 403 `FORBIDDEN_ROLE`, o `correlationId` do corpo `application/problem+json` é o enviado em `X-Correlation-Id` e o do cabeçalho da resposta. Nos 422 e 409 é também o do MDC da única linha de recusa; o 403 é recusado antes do controlador, então a sua trilha é o evento `REQUEST_FORBIDDEN` com o mesmo id, e nenhuma linha de recusa de versão é escrita para ele.
+
+Independência de ordem: toda conferência filtra pelos ids de correlação das próprias requisições e pelas contas e carteiras que o próprio teste cria; nenhuma data fixa, nenhuma contagem de linhas de outras suítes. As versões criadas são removidas pela base antes e depois de cada caso.
+
+**Comandos:** `cd apps/api && ./mvnw -q spotless:apply`, depois `./mvnw -q -DskipTests=false -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true -Dspotless.check.skip=true -Denforcer.skip=true -Dit.test='AdminDiscoveryLogsIT,AdminDiscoveryControllerIT,DefaultFilterCreationIT' verify`.
+
+**Resultado** (`apps/api/target/failsafe-reports`): `AdminDiscoveryLogsIT` 4 testes, `AdminDiscoveryControllerIT` 6, `DefaultFilterCreationIT` 8; 0 falhas, 0 erros, 0 ignorados. A cobertura e a suíte completa ficam para o run `ci` do commit, como no passo 19.
+
+**Código de produção:** nenhuma mudança. O código já fazia o que as três NFRs pedem.
+
+**Rastreabilidade:** `traceability.json` aponta NFR3.11, NFR5.3 e NFR5.5 para o teste novo; `source-manifest.json` ganhou o arquivo do teste.

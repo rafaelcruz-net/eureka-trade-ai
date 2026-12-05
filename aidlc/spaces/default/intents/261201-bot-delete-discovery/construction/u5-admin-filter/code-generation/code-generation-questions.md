@@ -15,8 +15,8 @@ Approve the code plan for u5-admin-filter?
 Full plan: aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u5-admin-filter/code-generation/code-generation-plan.md
 Test instructions: aidlc/spaces/default/intents/261201-bot-delete-discovery/construction/u5-admin-filter/code-generation/unit-test-instructions.md
 
-[Approval Fingerprint]: sha256:v3:71f8353581f528e9b40e13221889b49fd096ace3f416173a22385c25aa7adc67
-[Planned Source]: 864b21c48a0155e2b42d9072fc955bc95ea12b822eaa5ff5b9e7972832bdb7fd
+[Approval Fingerprint]: sha256:v3:60d13ef7bf2d6fa680596696f7b65085888918158d501e4c39e942f5cbc9e54b
+[Planned Source]: f7d5416ea8a66ad57c0ba5e2a89bc8f42b69e67ba03aa0636d0b116ed3b2693b
 
 - A. Approve Plan
 - B. Request Changes
