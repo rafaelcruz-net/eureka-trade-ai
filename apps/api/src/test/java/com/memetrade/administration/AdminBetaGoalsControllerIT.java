@@ -21,22 +21,34 @@ import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 /**
  * Step 9 of 261201-bot-delete-discovery U5 (BR1.1, BR4.1, BR4.5; NFR3.9, NFR3.10, NFR4.6; security-design.md SD-5,
  * performance-design.md PD-2): the route of the goals of the beta. The read covers every guest of the database, so the
- * guests of this class log in first ({@link #EARLY}, before any guest of the other suites): the window starts with
- * them and the cases look for their own short identifiers. The {@link JdbcClient} is spied to count the statements of
- * one request.
+ * guests of this class log in first ({@link #early}, one day before the oldest guest any suite has written so far,
+ * never a fixed date that another suite may precede in the full run): the window starts with them and the cases look
+ * for their own short identifiers. The {@link JdbcClient} is spied to count the statements of one request.
  */
 class AdminBetaGoalsControllerIT extends AbstractU5AdminIT {
 
-    private static final Instant EARLY = Instant.parse("2025-06-01T00:00:00Z");
+    private static final Instant LATEST_EARLY = Instant.parse("2025-06-01T00:00:00Z");
 
     @MockitoSpyBean
     private JdbcClient statements;
 
     private AdminSession session;
 
+    private Instant early;
+
     @BeforeEach
     void administrator() {
         session = sessionOf(newAdministrator());
+        Instant oldestGuest = statements
+                .sql("select min(created_at) from app_user where role = 'BETA_USER'")
+                .query(java.sql.Timestamp.class)
+                .list()
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .map(java.sql.Timestamp::toInstant)
+                .findFirst()
+                .orElse(LATEST_EARLY);
+        early = (oldestGuest.isBefore(LATEST_EARLY) ? oldestGuest : LATEST_EARLY).minus(Duration.ofDays(1));
     }
 
     @Test
@@ -63,8 +75,8 @@ class AdminBetaGoalsControllerIT extends AbstractU5AdminIT {
         List<String> wallets = new ArrayList<>();
         List<String> refs = new ArrayList<>();
         for (int index = 0; index < 3; index++) {
-            var guest = rows.guest(EARLY.plusSeconds(index));
-            rows.createdBot(guest, "PAPER", "DISCOVERY", EARLY.plusSeconds(60 + index));
+            var guest = rows.guest(early.plusSeconds(index));
+            rows.createdBot(guest, "PAPER", "DISCOVERY", early.plusSeconds(60 + index));
             wallets.add(guest.wallet());
             refs.add(guest.tenantId().toString().substring(0, 8));
         }
@@ -95,8 +107,8 @@ class AdminBetaGoalsControllerIT extends AbstractU5AdminIT {
 
     @Test
     void anAnonymizedAccountIsLeftOut() throws Exception {
-        var active = rows.guest(EARLY.plusSeconds(500));
-        var anonymized = rows.account("BETA_USER", "ANONYMIZED", EARLY.plusSeconds(501));
+        var active = rows.guest(early.plusSeconds(500));
+        var anonymized = rows.account("BETA_USER", "ANONYMIZED", early.plusSeconds(501));
 
         JsonNode body = body(getRoute(GOALS, session.bearer()));
 
@@ -108,14 +120,14 @@ class AdminBetaGoalsControllerIT extends AbstractU5AdminIT {
 
     private void seed(int guests, int offset) {
         for (int index = 0; index < guests; index++) {
-            var guest = rows.guest(EARLY.plusSeconds(offset + index));
+            var guest = rows.guest(early.plusSeconds(offset + index));
             rows.createdBot(
                     guest,
                     "PAPER",
                     "DISCOVERY",
-                    EARLY.plus(Duration.ofMinutes(2)).plusSeconds(index));
+                    early.plus(Duration.ofMinutes(2)).plusSeconds(index));
             rows.createdBot(
-                    guest, "REAL", "TOKENS", EARLY.plus(Duration.ofMinutes(3)).plusSeconds(index));
+                    guest, "REAL", "TOKENS", early.plus(Duration.ofMinutes(3)).plusSeconds(index));
         }
     }
 

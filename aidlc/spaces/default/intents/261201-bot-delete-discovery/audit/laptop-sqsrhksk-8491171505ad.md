@@ -30013,3 +30013,80 @@
 **Unit**: u5-admin-filter
 
 ---
+
+## Change Accepted
+**Timestamp**: 2026-12-05T21:00:50Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Unit**: u5-admin-filter
+**Checkpoint**: review-receipt
+**Changed**: apps/api/src/test/java/com/memetrade/marketdata/infra/coingecko/CoinGeckoSample.java
+**Recorded**: sha256:f50ced20a6f87beee1cb581e11af1c0aee373c6af1ac8afa108ce82f352cdcba
+**Current**: sha256:c7f35b7ca4c970022bbbec4f21f2118a268c93a90e8e4b7c5a85cff0b26b4c1e
+**Details**: apps/api/src/test/java/com/memetrade/marketdata/infra/coingecko/CoinGeckoSample.java changed after the admin filter Unit was reviewed; carrying on.
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-05T21:00:53Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aaa695b443558b1e7
+**Message**: acrescente a linha do zz-admin-default-filter no verify.sh
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-05T21:01:05Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: af08ec7fd9b9f4732
+**Message**: acrescente a linha do verify.sh também
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-05T21:26:28Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u5-admin-filter
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: b64c0240-ff26-41c5-a281-539fe874fd7c
+**Fingerprint**: sha256:a26e40b1bbbaa95cfa812c4dcec3736d6fa44d10a8179a76941a56ae68a8a096
+**Command SHA-256**: 103f9fa5575ec81e4b72ba585c727b24698d884af170b5a66c3308d3780cbc5d
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: STAGE_JUMPED:2026-12-02T11:38:01Z#1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-05T21:30:41Z
+**Event**: HUMAN_TURN
+**Session**: 1347971a-3f63-47e7-a8eb-77f366beed55
+**Origin**: person
+**Source**: typed
+**Message Id**: 56a9f550
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-05T21:30:43Z
+**Event**: HOST_TURN
+**Session**: 1347971a-3f63-47e7-a8eb-77f366beed55
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-05T21:40:43Z
+**Event**: HUMAN_TURN
+**Session**: 1347971a-3f63-47e7-a8eb-77f366beed55
+**Origin**: person
+**Source**: typed
+**Message Id**: 736886d9
+
+---
