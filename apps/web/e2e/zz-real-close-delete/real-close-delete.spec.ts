@@ -12,15 +12,11 @@ import {
   postWithinLoginLimit,
   signInWithinLoginLimit,
 } from '../support/login-limit';
-import { LAMPORTS_PER_SOL, airdrop, encode, transfer } from '../real-bot-wallet/local-validator';
+import { encode } from '../real-bot-wallet/local-validator';
 
 const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
-/** The test-only first cycle of the worker runs a new test bot within about 10 s; the REAL order then settles. */
-const BUY_WITHIN_MS = 180_000;
 /** The job of the closing runs every 5 s; the sale is quoted, signed in AUTO_FULL, sent and confirmed. */
 const SOLD_WITHIN_MS = 180_000;
-/** A name of its own per run: the smoke account keeps its bots between runs. */
-const RUN = Date.now().toString(36);
 
 /** RECORDED_FIXTURES names the recorded.env written by infra/solana-fixtures/record.sh (scripts/verify.sh sets it). */
 const fixtures = process.env.RECORDED_FIXTURES;
@@ -56,14 +52,16 @@ async function sideScroll(page: Page): Promise<number> {
  * 261201-bot-delete-discovery U4, Step 21 (US2.3, US4.3; M5, M6 REAL; BR1.1 to BR1.9, BR4.1, BR4.5, BR5.1, BR5.2): on
  * the local validator, with the close requests on through the REAL overlay (MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED):
  *
- * 1. a REAL bot of the recorded mint buys once (the test strategy of the recorded swap) and is stopped;
+ * 1. a stopped REAL bot holds the recorded mint through its own confirmed buy: the bot zz-paper-real-unico leaves (see
+ *    holdersOfTheRecordedSale for why a buy of this spec could not be sold on the local validator);
  * 2. its deletion is refused with "Este bot ainda tem tokens" and "Encerrar posições" opens the closing (M6), which sells
  *    the token of the bot and shows "Vendida";
  * 3. "Excluir bot" deletes it (MARKED);
  * 4. the P&L REAL keeps its line with "Excluído", in SOL, never in the PAPER block;
  * 5. at 360 px the closing and the bot screen do not scroll sideways.
  *
- * Needs the bot wallet of real-bot-wallet in AUTO_FULL (real-v2-exits). The folder is named zz-* (project.md "Testing
+ * Needs the bot wallet of real-bot-wallet in AUTO_FULL (real-v2-exits) and the stopped REAL bot of zz-paper-real-unico,
+ * which runs before it (alphabetical order). The folder is named zz-* (project.md "Testing
  * Posture"): it operates on the smoke account; the project owner adds it to scripts/verify.sh after
  * e2e/zz-real-discovery. Wallets and keys are generated in test code; nothing here talks to devnet, mainnet or a KMS.
  */
@@ -78,8 +76,8 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
   let page: Page;
   let accessToken = '';
   let mint = '';
-  let botAddress = '';
   let botId = '';
+  let botName = '';
 
   async function call(request: APIRequestContext, method: 'GET' | 'POST', path: string) {
     return request.fetch(`${API}${path}`, {
@@ -107,13 +105,6 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
     accessToken = ((await verify.json()) as { accessToken: string }).accessToken;
   }
 
-  async function totalLamports(request: APIRequestContext): Promise<bigint> {
-    const wallet = (await (await call(request, 'GET', '/api/v1/real/bot-wallet')).json()) as {
-      balance: { totalLamports: string };
-    };
-    return BigInt(wallet.balance.totalLamports);
-  }
-
   test.beforeAll(async ({ browser, request }) => {
     test.setTimeout(LOGIN_WINDOW_MS * 3 + 60_000);
     mint = recorded().RECORDED_MINT ?? '';
@@ -124,10 +115,8 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
     await signInWithinLoginLimit(page);
     await signInApi(request);
     const wallet = (await (await call(request, 'GET', '/api/v1/real/bot-wallet')).json()) as {
-      address: string;
       mode: string;
     };
-    botAddress = wallet.address;
     expect(wallet.mode, 'real-v2-exits leaves the bot wallet in AUTO_FULL').toBe('AUTO_FULL');
   });
 
@@ -143,13 +132,18 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
   });
 
   /**
-   * The test strategy of the recorded swap holds (never buys) while the bot wallet has a position in the recorded mint,
-   * and zz-paper-real-unico leaves one: its REAL bot bought the mint and was only stopped. So, before this spec creates
-   * its bot, every stopped REAL bot of the smoke account that still holds the mint closes it through the close request
-   * (the route this Unit adds), and the request must end COMPLETED. Without this the new bot only HOLDs and never buys
-   * (red ci 47468060403).
+   * The stopped REAL bots of the smoke account whose preview lists the recorded mint with exactly the units of the
+   * recorded sale (RECORDED_SELL_UNITS), newest first in the order of the list.
+   *
+   * Why this spec adopts the bot zz-paper-real-unico leaves instead of buying with a bot of its own (red ci 47468060403
+   * and 47472856368): the jupiter-stub serves ONE recorded sale, of exactly RECORDED_SELL_UNITS, and the client refuses a
+   * quote for any other amount (UPSTREAM_UNAVAILABLE). Every buy on the local validator moves the cloned pool: the
+   * buy of real-swap and the buy of zz-paper-real-unico deliver exactly RECORDED_SELL_UNITS, but a third buy delivered
+   * one base unit less (35.728.671), so its sale could never be quoted. The position of zz-paper-real-unico is the last
+   * one that can be sold, and it is a stopped REAL bot holding the token: exactly what M5 and M6 need.
    */
-  async function emptyTheRecordedMint(request: APIRequestContext) {
+  async function holdersOfTheRecordedSale(request: APIRequestContext): Promise<string[]> {
+    const sellUnits = recorded().RECORDED_SELL_UNITS ?? '';
     const holders: string[] = [];
     let cursor: string | null = null;
     do {
@@ -170,73 +164,39 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
         const { positions } = (await preview.json()) as {
           positions: { mint: string; availableBaseUnits: string }[];
         };
-        if (positions.some((p) => p.mint === mint && p.availableBaseUnits !== '0')) {
+        if (positions.some((p) => p.mint === mint && p.availableBaseUnits === sellUnits)) {
           holders.push(bot.botId);
         }
       }
       cursor = listing.nextCursor;
     } while (cursor);
-
-    for (const holder of holders) {
-      const created = await call(request, 'POST', `/api/v1/bots/${holder}/position-close-requests`);
-      expect(created.status(), `the close request of the bot ${holder}`).toBe(202);
-      const { requestId } = (await created.json()) as { requestId: string };
-      await expect(async () => {
-        const read = await call(
-          request,
-          'GET',
-          `/api/v1/bots/${holder}/position-close-requests/${requestId}`,
-        );
-        expect(((await read.json()) as { status: string }).status).toBe('COMPLETED');
-      }).toPass({ timeout: SOLD_WITHIN_MS, intervals: [5_000] });
-    }
+    return holders;
   }
 
-  test('a REAL bot of the recorded mint buys once and is stopped', async ({ request }) => {
-    test.setTimeout(SOLD_WITHIN_MS + BUY_WITHIN_MS + 120_000);
-    await emptyTheRecordedMint(request);
-    const before = await totalLamports(request);
-    await airdrop(main.address, 2n * LAMPORTS_PER_SOL);
-    await transfer(main, botAddress, LAMPORTS_PER_SOL);
-    await expect(async () => {
-      expect(await totalLamports(request)).toBe(before + LAMPORTS_PER_SOL);
-    }).toPass({ timeout: 120_000, intervals: [5_000] });
+  test('a stopped REAL bot holds the recorded mint, bought by the bot itself (zz-paper-real-unico)', async ({
+    request,
+  }) => {
+    const holders = await holdersOfTheRecordedSale(request);
+    expect(
+      holders.length,
+      'zz-paper-real-unico leaves its stopped REAL bot holding exactly RECORDED_SELL_UNITS of the recorded mint',
+    ).toBeGreaterThan(0);
+    botId = holders[0] ?? '';
+    const bot = (await (await call(request, 'GET', `/api/v1/bots/${botId}`)).json()) as {
+      name: string;
+      market: string;
+      state: string;
+    };
+    expect(bot.market).toBe('REAL');
+    expect(bot.state).toBe('STOPPED');
+    botName = bot.name;
+    // The position is the bot's own: its confirmed BUY of the recorded mint.
+    const orders = (await (await call(request, 'GET', '/api/v1/real/orders')).json()) as Orders;
+    expect(
+      orders.items.filter((o) => o.botId === botId && o.side === 'BUY').map((o) => o.state),
+    ).toContain('CONFIRMED');
 
-    await page.goto('/bots/new');
-    await expect(page.getByTestId('mode-REAL')).toHaveAttribute('aria-disabled', 'false', {
-      timeout: 30_000,
-    });
-    await page.getByTestId('bot-create-MOMENTUM_VOLUME').check();
-    await page.getByTestId('bot-create-name').fill(`Encerrar real e2e ${RUN}`);
-    await page.getByTestId('mode-REAL').check();
-    await page.getByTestId('bot-create-submit').click();
-    await page.getByTestId('real-confirm-check').check();
-    await page.getByTestId('real-confirm-create').click();
-    await page.waitForURL((url) => /^\/bots\/new\/[0-9a-f-]{36}$/.test(url.pathname));
-    await page.getByTestId('wizard-kind-TOKENS').check();
-    await page.getByTestId('wizard-mint').fill(mint);
-    await page.getByTestId('wizard-add-token').click();
-    await page.getByTestId('wizard-next-1').click();
-    await expect(page.getByTestId('real-limits-values')).toBeVisible({ timeout: 30_000 });
-    await page.getByTestId('real-limits-continue').click();
-    await page.getByTestId('wizard-next-3').click();
-    await page.getByTestId('wizard-start').click();
-    await page.waitForURL((url) => /^\/bots\/[0-9a-f-]{36}$/.test(url.pathname), {
-      timeout: 30_000,
-    });
-    botId = new URL(page.url()).pathname.split('/').pop() ?? '';
-
-    await expect(async () => {
-      const response = await call(request, 'GET', '/api/v1/real/orders');
-      const buys = ((await response.json()) as Orders).items.filter(
-        (o) => o.botId === botId && o.side === 'BUY',
-      );
-      expect(buys.map((o) => o.state)).toContain('CONFIRMED');
-    }).toPass({ timeout: BUY_WITHIN_MS, intervals: [5_000] });
-
-    await page.reload();
-    await page.getByTestId('bot-stop').click();
-    await page.getByTestId('bot-stop-confirm').click();
+    await page.goto(`/bots/${botId}`);
     await expect(page.getByTestId('bot-state')).toHaveText('Encerrado', { timeout: 30_000 });
   });
 
@@ -253,8 +213,9 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
       'As vendas saem da carteira do bot e o SOL fica nela.',
     );
     // F6 item 1: each token of the bot with the quantity of the bot available now, before the request.
-    await expect(page.getByTestId('real-close-preview-quantity').first()).toContainText(
-      'unidades base',
+    const units = (recorded().RECORDED_SELL_UNITS ?? '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    await expect(page.getByTestId('real-close-preview-quantity').first()).toHaveText(
+      `${units} unidades base`,
     );
     await page.getByTestId('real-close-request').click();
     await expect(page.getByTestId('real-close-position-status')).toHaveText('Vendida', {
@@ -290,9 +251,10 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
     expect(body.paper.bots?.some((bot) => bot.botId === botId) ?? false).toBe(false);
 
     await page.goto('/pnl');
-    await expect(
-      page.locator('[data-deleted="true"]', { hasText: `Encerrar real e2e ${RUN}` }),
-    ).toContainText('Excluído', { timeout: 30_000 });
+    await expect(page.locator('[data-deleted="true"]', { hasText: botName })).toContainText(
+      'Excluído',
+      { timeout: 30_000 },
+    );
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await sideScroll(page), '/pnl scrolls sideways at 360 px').toBeLessThanOrEqual(0);
   });

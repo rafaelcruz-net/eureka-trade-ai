@@ -113,6 +113,26 @@ Duas falhas, corrigidas no commit seguinte:
   - `prettier --write`, `lint` e `typecheck` do `apps/web`: sem erros.
 - **Não rodado aqui:** o `bash scripts/verify.sh`. Nesta máquina a execução local costuma morrer por falta de memória, então a prova é o run `ci` verde do commit da correção (team.md "Verificação dos pontos de controle").
 
+### Segunda rodada (commit `0480767`, run `ci` 47472856368)
+
+O `backend` ficou verde e o teste 1 do `zz-real-close-delete` passou. O teste 2 (M5/M6) falhou: a célula da posição mostrou "Falhou" e nunca "Vendida".
+
+- **Causa da venda que falhou:** a ordem da venda foi de `PROPOSED` para `FAILED` com `UPSTREAM_UNAVAILABLE` na cotação, e a tela M6 mostrou a quantidade planejada de **35.728.671** unidades base.
+  - O `jupiter-stub` serve uma única venda gravada, de exatamente `RECORDED_SELL_UNITS` = 35.728.672, e o `JupiterClient` recusa uma cotação de outro valor ("quote for another amount").
+  - Cada compra no validador local move o pool clonado. A compra do `real-swap` e a do `zz-paper-real-unico` entregam exatamente 35.728.672 unidades, e por isso o encerramento do primeiro conserto vendeu essa posição (`COMPLETED`). A terceira compra, a do próprio spec, entregou uma unidade a menos.
+  - Uma posição comprada pelo spec no validador local, depois de duas idas e voltas no pool, não pode ser vendida com a gravação atual.
+- **Por que "element(s) not found":** é só a frase final do Playwright. O log mostra o localizador encontrado 5 vezes com "Vendendo" e 176 com "Falhou", e o retrato da página mostra o diálogo com a linha, a quantidade, "Falhou" e "Tentar de novo". A tela está correta, então não há defeito de UI nem teste Jest novo.
+- **Não é defeito do produto:** na mainnet a Jupiter cota o valor pedido. O limite é da gravação de uma única venda.
+- **Correção (no spec):** o spec não compra mais com um bot próprio. O teste 1 procura, pela prévia, o bot REAL parado da conta do smoke que tem o mint gravado com exatamente `RECORDED_SELL_UNITS` disponível. É o bot que o `zz-paper-real-unico` deixa (`holdersOfTheRecordedSale`).
+  - O teste 1 confere que esse bot é REAL, está `STOPPED` e tem a própria compra `CONFIRMED`, e abre a tela dele.
+  - Os testes 2 a 4 continuam iguais: a recusa da exclusão, a venda pela M6 até "Vendida" com `COMPLETED`, a exclusão (MARKED) e a linha "Excluído" no P&L REAL. A diferença é que o teste 4 usa o nome lido do bot.
+  - A prévia agora confere a quantidade exata (`35.728.672 unidades base`).
+  - O passo `emptyTheRecordedMint` do primeiro conserto saiu, porque não há mais compra a destravar.
+- **Comandos:**
+  - `prettier --write` no spec, `pnpm lint` e `pnpm typecheck` do `apps/web`: sem erros.
+  - Jest de `RealCloseDialog.test.tsx` e `DeleteBotDialog.test.tsx`: 27 testes, 0 falhas.
+- **Não rodado aqui:** o `bash scripts/verify.sh` (falta de memória nesta máquina). A prova é o run `ci` do commit desta correção.
+
 ## Testes não executados aqui
 
 - **`terraform fmt`, `terraform validate` e `terraform test`:** o Terraform não está instalado nesta máquina. O alinhamento do `fmt` foi mantido à mão. O responsável roda `terraform -chdir=infra/terraform test` antes do próximo `apply` (team.md "Testes da IaC"), incluindo os dois arquivos de teste novos.
