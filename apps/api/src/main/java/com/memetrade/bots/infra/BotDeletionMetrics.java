@@ -46,11 +46,20 @@ public class BotDeletionMetrics {
             "OPEN_POSITION",
             "REAL_NOT_AVAILABLE",
             "CONFLICT",
-            "TENANT_MISMATCH");
-    public static final List<String> OPERATIONS = List.of("DELETE", "UNDO");
+            "TENANT_MISMATCH",
+            // 261201-bot-delete-discovery U4 (OD-1, NFR5.4): the reasons of the REAL deletion and the codes of the
+            // refusals of the close request, pre-registered with the operation CLOSE_REQUEST.
+            "CLOSE_PENDING",
+            "ORDER_IN_PROGRESS",
+            "BOT_STATE_FORBIDS_CLOSE",
+            "REAL_DISABLED",
+            "CLOSE_REQUEST_ALREADY_OPEN",
+            "NO_OPEN_POSITIONS");
+    public static final List<String> OPERATIONS = List.of("DELETE", "UNDO", "CLOSE_REQUEST");
     public static final List<String> CAUSES = List.of("QUEUE_FULL", "DEADLINE", "CONNECTION_TIMEOUT", "ERROR");
     /** 261201-bot-delete-discovery U3 (SD-2): the operations of {@code bot_deletion_audit_failures}. */
-    public static final List<String> AUDIT_OPERATIONS = List.of("DELETE", "UNDO", "REAL_DISCOVERY_ACCEPTANCE");
+    public static final List<String> AUDIT_OPERATIONS =
+            List.of("DELETE", "UNDO", "REAL_DISCOVERY_ACCEPTANCE", "CLOSE_REQUEST");
 
     private final Map<String, Counter> deletions = new HashMap<>();
     private final Map<String, Counter> undos = new HashMap<>();

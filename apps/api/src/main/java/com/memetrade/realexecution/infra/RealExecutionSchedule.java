@@ -7,7 +7,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * The seven jobs of the REAL execution, only in the worker (logical-components.md, U4-NFR4.7). The jobs of orders take
+ * The seven jobs of the REAL execution (eight since 261201-bot-delete-discovery U4: the closing), only in the worker (logical-components.md, U4-NFR4.7). The jobs of orders take
  * a lease per order with {@code SKIP LOCKED} (queue, driver, confirmation), so several instances share the work; the
  * sweeps run once across instances (ShedLock: ambiguous, signing deadline, health, liquidation). With the REAL off the
  * consumer discards the decisions, and confirmation, ambiguous and liquidation keep finishing what was already sent
@@ -26,6 +26,7 @@ public class RealExecutionSchedule {
     private final SigningDeadlineJob deadlines;
     private final UpstreamHealthJob health;
     private final LiquidationJob liquidations;
+    private final CloseRequestJob closeRequests;
 
     public RealExecutionSchedule(
             DecisionConsumer consumer,
@@ -34,7 +35,9 @@ public class RealExecutionSchedule {
             AmbiguousJob ambiguous,
             SigningDeadlineJob deadlines,
             UpstreamHealthJob health,
-            LiquidationJob liquidations) {
+            LiquidationJob liquidations,
+            CloseRequestJob closeRequests) {
+        this.closeRequests = closeRequests;
         this.consumer = consumer;
         this.driver = driver;
         this.confirmation = confirmation;
@@ -83,5 +86,15 @@ public class RealExecutionSchedule {
     @SchedulerLock(name = "realLiquidation", lockAtMostFor = "1m", lockAtLeastFor = "500ms")
     public void liquidation() {
         liquidations.runOnce();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (RD-2, PD-3, SC-2): the job of the closing, every 5 s in its own thread of the
+     * scheduler (the 31st scheduled method of the worker). No ShedLock: every item is leased in its own row, so several
+     * instances share the requests and the key {@code requestId:mint} never makes a second sale.
+     */
+    @Scheduled(fixedDelayString = "${memetrade.real.close.job-interval:5s}", initialDelayString = "10s")
+    public void closeRequests() {
+        closeRequests.runOnce();
     }
 }

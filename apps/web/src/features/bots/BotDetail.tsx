@@ -44,6 +44,7 @@ import { kindOf } from '@/features/bots/SelectionStep';
 import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
 import { BotNotFound } from '@/features/bots/BotNotFound';
 import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
+import { RealCloseDialog } from '@/features/bots/RealCloseDialog';
 import { deletionMessages } from '@/features/bots/deletion-messages';
 import { handOverUndo } from '@/features/bots/deletion-state';
 
@@ -82,7 +83,9 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   const [positions, setPositions] = useState<PnlTokenLine[]>([]);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [dialog, setDialog] = useState<'stop' | 'limits' | 'selection' | 'delete' | null>(null);
+  const [dialog, setDialog] = useState<'stop' | 'limits' | 'selection' | 'delete' | 'close' | null>(
+    null,
+  );
   const [revision, setRevision] = useState(0);
   const router = useRouter();
   const deleteButton = useRef<HTMLButtonElement>(null);
@@ -391,6 +394,19 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
             router.push('/bots');
           }}
           onStop={() => setDialog('stop')}
+          onClosePositions={real ? () => setDialog('close') : undefined}
+        />
+      )}
+      {dialog === 'close' && (
+        <RealCloseDialog
+          botId={bot.botId}
+          openRequestId={bot.openCloseRequestId ?? null}
+          returnFocusTo={deleteButton.current}
+          onClose={() => {
+            setDialog(null);
+            void fetchBot().then(() => setRevision((value) => value + 1));
+          }}
+          onDeleteBot={() => setDialog('delete')}
         />
       )}
       {dialog === 'selection' && (

@@ -146,6 +146,102 @@ class RealRiskPolicyTest {
         }
     }
 
+    /**
+     * 261201-bot-delete-discovery U4, Step 3, written BEFORE the code (rules.md BR3.1; security-design.md SD-3; NFR3.6):
+     * the sale of a close request is treated like the liquidation, without the kill switch and without the release.
+     */
+    @Nested
+    class CloseRequestBR31 {
+
+        @Test
+        void theSaleOfACloseRequestPassesTheKillSwitch() {
+            PolicyFixture f = new PolicyFixture();
+            f.pauses.add(RealPauseReason.KILL_SWITCH);
+
+            assertThat(policy.evaluate(f.inputs(f.closeRequest())).approved()).isTrue();
+        }
+
+        @Test
+        void theSaleOfACloseRequestPassesWithoutTheReleaseAndNeverAnswersNotReleased() {
+            PolicyFixture f = new PolicyFixture();
+            f.released = false;
+
+            RealVerdict verdict = policy.evaluate(f.inputs(f.closeRequest()));
+
+            assertThat(verdict.approved()).isTrue();
+            assertThat(verdict.detail()).isNotEqualTo(RealRejectionDetail.NOT_RELEASED);
+        }
+
+        @ParameterizedTest
+        @EnumSource(
+                value = RealPauseReason.class,
+                names = {"DIVERGENCE", "RESTORE", "RESTORE_CHECK_PENDING"})
+        void aDivergenceOrTheRestoreStopsTheSale(RealPauseReason reason) {
+            PolicyFixture f = new PolicyFixture();
+            f.pauses.add(reason);
+
+            assertRejected(
+                    policy.evaluate(f.inputs(f.closeRequest())),
+                    RealRejectionCode.REAL_PAUSED,
+                    RealRejectionDetail.valueOf("PAUSED_" + reason.name()));
+        }
+
+        @ParameterizedTest
+        @EnumSource(
+                value = RealPauseReason.class,
+                names = {"USER", "DAILY_LOSS", "UPSTREAM", "ADMIN"})
+        void theOtherPausesOfTheWalletDoNotStopTheSale(RealPauseReason reason) {
+            PolicyFixture f = new PolicyFixture();
+            f.pauses.add(reason);
+
+            assertThat(policy.evaluate(f.inputs(f.closeRequest())).approved()).isTrue();
+        }
+
+        @Test
+        void withTheKillSwitchAndADivergenceTheDivergenceIsReported() {
+            PolicyFixture f = new PolicyFixture();
+            f.pauses.addAll(EnumSet.of(RealPauseReason.KILL_SWITCH, RealPauseReason.DIVERGENCE));
+
+            assertRejected(
+                    policy.evaluate(f.inputs(f.closeRequest())),
+                    RealRejectionCode.REAL_PAUSED,
+                    RealRejectionDetail.PAUSED_DIVERGENCE);
+        }
+
+        @Test
+        void theOrdersOfTheBotAreStillStoppedByTheKillSwitchAndWithoutTheRelease() {
+            PolicyFixture f = new PolicyFixture();
+            f.pauses.add(RealPauseReason.KILL_SWITCH);
+
+            assertRejected(
+                    policy.evaluate(f.inputs(f.botSell())),
+                    RealRejectionCode.REAL_PAUSED,
+                    RealRejectionDetail.PAUSED_KILL_SWITCH);
+            f.pauses.clear();
+            f.released = false;
+            assertRejected(
+                    policy.evaluate(f.inputs(f.botSell())),
+                    RealRejectionCode.REAL_PAUSED,
+                    RealRejectionDetail.NOT_RELEASED);
+        }
+
+        @Test
+        void theRealSwitchedOffAndASimulatedSourceStillRefuseTheSale() {
+            PolicyFixture f = new PolicyFixture();
+            f.realEnabled = false;
+            assertRejected(
+                    policy.evaluate(f.inputs(f.closeRequest())),
+                    RealRejectionCode.REAL_PAUSED,
+                    RealRejectionDetail.REAL_DISABLED);
+            f.realEnabled = true;
+            f.source = SourceKind.SIMULATED;
+            assertRejected(
+                    policy.evaluate(f.inputs(f.closeRequest())),
+                    RealRejectionCode.SIMULATED_SOURCE_ACTIVE,
+                    RealRejectionDetail.NONE);
+        }
+    }
+
     @Nested
     class SourceBR12AndOrderBR13 {
 

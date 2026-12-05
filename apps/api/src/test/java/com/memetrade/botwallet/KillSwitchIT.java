@@ -97,7 +97,8 @@ class KillSwitchIT extends AbstractRealOpsIT {
 
         assertThat(view.pausedReasons()).containsExactly(RealPauseReason.KILL_SWITCH);
         assertThat(view.pausedSince()).containsEntry(RealPauseReason.KILL_SWITCH, activatedAt);
-        assertThat(wallets.recheckBeforeSend(later.tenantId(), later.userId(), RealOperationMode.AUTO_FULL, false))
+        assertThat(wallets.recheckBeforeSend(
+                        later.tenantId(), later.userId(), RealOperationMode.AUTO_FULL, RealExecutionWallet.Origin.BOT))
                 .isEqualTo(new RealExecutionWallet.Recheck.Cancelled(RealExecutionWallet.RecheckReason.KILL_SWITCH));
     }
 
@@ -212,7 +213,11 @@ class KillSwitchIT extends AbstractRealOpsIT {
                 state.readRealState(person.tenantId(), person.userId()).orElseThrow();
 
         assertThat(view.pausedSince()).containsEntry(RealPauseReason.RESTORE_CHECK_PENDING, opened);
-        assertThat(wallets.recheckBeforeSend(person.tenantId(), person.userId(), RealOperationMode.AUTO_FULL, true))
+        assertThat(wallets.recheckBeforeSend(
+                        person.tenantId(),
+                        person.userId(),
+                        RealOperationMode.AUTO_FULL,
+                        RealExecutionWallet.Origin.USER_LIQUIDATION))
                 .isEqualTo(new RealExecutionWallet.Recheck.Cancelled(RealExecutionWallet.RecheckReason.PAUSED));
     }
 

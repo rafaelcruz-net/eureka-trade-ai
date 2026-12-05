@@ -89,13 +89,134 @@ describe('DeleteBotDialog (261201-bot-delete-discovery U2, M5; BR7.1, BR7.3)', (
     expect(api.deleteBot).not.toHaveBeenCalled();
   });
 
-  it('a REAL bot says the deletion of a real bot is not available yet, with no action', () => {
-    renderDialog(fakeApi(), bot({ market: 'REAL', deletionKind: 'REFUSED' }));
+  describe('a REAL bot (261201-bot-delete-discovery U4, F5; BR5.1, AC2.3.2, AC4.3.2)', () => {
+    function refusedWith(reason: string, state = 'STOPPED', openPositions = 0) {
+      return fakeApi({
+        deleteBot: jest.fn(async () => {
+          throw new ApiError(
+            409,
+            'BOT_DELETE_NOT_ALLOWED',
+            reason,
+            'c-real',
+            [],
+            [],
+            undefined,
+            undefined,
+            undefined,
+            { state, openPositions },
+          );
+        }),
+      });
+    }
 
-    expect(screen.getByTestId('bot-delete-refused')).toHaveTextContent(
-      'A exclusão de bot real ainda não está disponível.',
-    );
-    expect(screen.queryByTestId('bot-delete-stop')).toBeNull();
+    function renderReal(api: jest.Mocked<GuestApi>, target: DeletableBot) {
+      tokenStore.set('access-token-value');
+      const onClosePositions = jest.fn();
+      const onStop = jest.fn();
+      render(
+        <Providers api={api}>
+          <DeleteBotDialog
+            bot={target}
+            onClose={jest.fn()}
+            onDeleted={jest.fn()}
+            onStop={onStop}
+            onClosePositions={onClosePositions}
+            newKey={() => KEY}
+          />
+        </Providers>,
+      );
+      return { onClosePositions, onStop };
+    }
+
+    it('ACTIVE says the text of the U2 and offers to stop the bot', async () => {
+      const user = userEvent.setup();
+      const { onStop } = renderReal(
+        fakeApi(),
+        bot({ market: 'REAL', state: 'ACTIVE', deletionKind: 'REFUSED' }),
+      );
+
+      expect(screen.getByTestId('bot-delete-refused')).toHaveTextContent(
+        'O bot está ativo. Pare o bot para poder excluí-lo.',
+      );
+      expect(screen.queryByTestId('bot-delete-close-positions')).toBeNull();
+      await user.click(screen.getByTestId('bot-delete-stop'));
+      expect(onStop).toHaveBeenCalledTimes(1);
+    });
+
+    it('OPEN_POSITION says it still has tokens and offers "Encerrar posições"', async () => {
+      const user = userEvent.setup();
+      const { onClosePositions } = renderReal(
+        refusedWith('OPEN_POSITION', 'STOPPED', 1),
+        bot({ market: 'REAL' }),
+      );
+
+      await user.click(screen.getByTestId('bot-delete-confirm'));
+
+      expect(await screen.findByTestId('bot-delete-refused')).toHaveTextContent(
+        'Este bot ainda tem tokens. Encerre as posições antes de excluir.',
+      );
+      const close = screen.getByTestId('bot-delete-close-positions');
+      expect(close).toHaveTextContent('Encerrar posições');
+      await user.click(close);
+      expect(onClosePositions).toHaveBeenCalledTimes(1);
+    });
+
+    it('CLOSE_PENDING says the positions are being sold and offers "Ver encerramento"', async () => {
+      const user = userEvent.setup();
+      renderReal(refusedWith('CLOSE_PENDING'), bot({ market: 'REAL' }));
+
+      await user.click(screen.getByTestId('bot-delete-confirm'));
+
+      expect(await screen.findByTestId('bot-delete-refused')).toHaveTextContent(
+        'As posições deste bot estão sendo vendidas.',
+      );
+      expect(screen.getByTestId('bot-delete-close-positions')).toHaveTextContent(
+        'Ver encerramento',
+      );
+    });
+
+    it('ORDER_IN_PROGRESS asks to try again in a few minutes, without another action', async () => {
+      const user = userEvent.setup();
+      renderReal(refusedWith('ORDER_IN_PROGRESS'), bot({ market: 'REAL' }));
+
+      await user.click(screen.getByTestId('bot-delete-confirm'));
+
+      expect(await screen.findByTestId('bot-delete-refused')).toHaveTextContent(
+        'O bot ainda tem uma ordem em andamento. Tente em alguns minutos.',
+      );
+      expect(screen.queryByTestId('bot-delete-close-positions')).toBeNull();
+      expect(screen.queryByTestId('bot-delete-stop')).toBeNull();
+    });
+
+    it('a 503 POSITIONS_UNAVAILABLE says the positions could not be read and keeps the key', async () => {
+      const user = userEvent.setup();
+      const api = fakeApi({
+        deleteBot: jest.fn(async () => {
+          throw new ApiError(503, 'POSITIONS_UNAVAILABLE');
+        }),
+      });
+      renderReal(api, bot({ market: 'REAL' }));
+
+      await user.click(screen.getByTestId('bot-delete-confirm'));
+
+      expect(await screen.findByTestId('bot-delete-error')).toHaveTextContent(
+        'Não foi possível ler as posições do bot agora. Tente de novo.',
+      );
+      await user.click(screen.getByTestId('bot-delete-confirm'));
+      expect(api.deleteBot).toHaveBeenLastCalledWith(BOT_ID, KEY);
+    });
+
+    it('a PAPER bot with an open position never offers "Encerrar posições"', async () => {
+      const user = userEvent.setup();
+      renderReal(refusedWith('OPEN_POSITION', 'STOPPED', 1), bot({ market: 'PAPER' }));
+
+      await user.click(screen.getByTestId('bot-delete-confirm'));
+
+      expect(await screen.findByTestId('bot-delete-refused')).toHaveTextContent(
+        'O bot tem 1 posição aberta que não pode ser encerrada por esta tela.',
+      );
+      expect(screen.queryByTestId('bot-delete-close-positions')).toBeNull();
+    });
   });
 
   it('a 409 refusal of the server switches to the refused variant: CLOSING_PENDING with the positions left', async () => {

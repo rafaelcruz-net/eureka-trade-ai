@@ -450,6 +450,7 @@ export function evaluateReal(report) {
   }
   for (const missing of report.setupFailures ?? []) failures.push(missing);
   if (report.selection) failures.push(...realDiscoveryFailures(report.selection.groups));
+  failures.push(...closingFailures(report.closing));
   return { targets, failures, passed: failures.length === 0 };
 }
 
@@ -564,5 +565,50 @@ ${errors}
 |---|---|
 ${duplicates}
 
-${realDiscoveryMarkdown(report.discovery, report.selection)}`;
+${realDiscoveryMarkdown(report.discovery, report.selection)}
+${realClosingMarkdown(report.closing)}`;
+}
+
+/**
+ * 261201-bot-delete-discovery U4 (SC-1; NFR4.4, NFR4.9): the closing of bot 3 of every wallet: the count by situation of
+ * the request, the requests still OPEN at the end ("presos"), the bots deleted and the time per request (no gate of
+ * time). `results` = [{ status, deleted, ms }].
+ */
+export function closingSummary(results) {
+  const byStatus = {};
+  for (const result of results) byStatus[result.status] = (byStatus[result.status] ?? 0) + 1;
+  return {
+    requests: results.length,
+    byStatus,
+    stuckOpen: byStatus.OPEN ?? 0,
+    deleted: results.filter((result) => result.deleted).length,
+    perRequest: summarize(results.map((result) => result.ms).filter((ms) => typeof ms === 'number')),
+  };
+}
+
+/** The gate of the closing: no request stuck OPEN (the second sale and the ledger are in the duplicates and errors). */
+export function closingFailures(closing) {
+  if (!closing) return [];
+  return closing.stuckOpen > 0 ? [`pedidos de encerramento presos em OPEN: ${closing.stuckOpen}`] : [];
+}
+
+/** The section of the report (pt-BR) of the closing and the deletion of the REAL bots. */
+export function realClosingMarkdown(closing) {
+  if (!closing) return '';
+  const ms = (value) => (value === null || value === undefined ? 'n/d' : `${Math.round(value)} ms`);
+  const rows = Object.entries(closing.byStatus)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([status, count]) => `| \`${status}\` | ${count} |`)
+    .join('\n');
+  return `## Encerramento e exclusão do bot REAL (261201-bot-delete-discovery U4, NFR4.4, NFR4.9)
+
+- Pedidos: ${closing.requests}; presos em \`OPEN\`: ${closing.stuckOpen}; bots excluídos: ${closing.deleted}
+- Tempo por pedido (sem portão): p50 ${ms(closing.perRequest.p50)}, p95 ${ms(closing.perRequest.p95)}, máximo ${ms(closing.perRequest.max)}
+
+| Situação | Quantidade |
+|---|---|
+${rows || '| (nenhum pedido) | 0 |'}
+
+- Portão: nenhum pedido preso em \`OPEN\`, nenhuma segunda venda por item (\`vendasDeEncerramentoRepetidas\`) e nenhuma diferença no ledger (\`diferencasDoLedger\`)
+`;
 }

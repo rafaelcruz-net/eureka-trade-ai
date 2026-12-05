@@ -211,19 +211,20 @@ class BotDeletionServiceIT extends AbstractU5IT {
         assertThat(markCount(botId)).isZero();
     }
 
-    // ----- BR1.4: REAL refused until the U4 -----
+    // ----- BR1.4 of the U2, replaced by 261201-bot-delete-discovery U4 (BR4.1, BR4.2): an ACTIVE REAL bot is refused
+    // by its state (the REAL_DELETE_NOT_AVAILABLE of the U2 is gone; the rest is in bots.web.RealBotDeletionIT) -----
 
     @Test
-    void aRealBotIsRefusedAndAudited() {
+    void anActiveRealBotIsRefusedByItsStateAndAudited() {
         Principal person = newPerson();
-        UUID botId = realBot(person, "STOPPED");
+        UUID botId = realBot(person, "ACTIVE");
 
         assertThatThrownBy(() -> deletions.delete(person, botId, Optional.empty(), U5Bots.key()))
                 .isInstanceOf(BotDeletionRefused.class)
                 .satisfies(failure -> {
                     DeletionRefusal refusal = ((BotDeletionRefused) failure).refusal();
-                    assertThat(refusal.code()).isEqualTo(DeletionRefusal.Code.REAL_DELETE_NOT_AVAILABLE);
-                    assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.REAL_NOT_AVAILABLE);
+                    assertThat(refusal.code()).isEqualTo(DeletionRefusal.Code.BOT_DELETE_NOT_ALLOWED);
+                    assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.STATE_ACTIVE);
                 });
         assertThat(markCount(botId)).isZero();
         eventually(() -> OutboxEvents.count(jdbc, "BOT_DELETE_REFUSED", "bot:" + botId) == 1);

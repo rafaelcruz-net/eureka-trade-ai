@@ -650,6 +650,60 @@ describe('S5 bot screen with the deletion', () => {
     expect(takePendingUndo()).toEqual({ botId: stopped.botId, name: stopped.name });
   });
 
+  it('after a reload, "Ver encerramento" follows the open request the server sent with the bot (U4)', async () => {
+    const user = userEvent.setup();
+    const open = 'bbbbbbbb-0000-4000-8000-0000000000aa';
+    // A first render of the screen is what a reload gives: only the read of the bot knows the request.
+    const api = renderBot(
+      fakeApi({
+        getBot: jest.fn(async () =>
+          detail({
+            market: 'REAL',
+            mode: 'REAL',
+            state: 'STOPPED',
+            deletionKind: 'MARK',
+            openCloseRequestId: open,
+          }),
+        ),
+        deleteBot: jest.fn(async () => {
+          throw new ApiError(
+            409,
+            'BOT_DELETE_NOT_ALLOWED',
+            'CLOSE_PENDING',
+            'c-real',
+            [],
+            [],
+            undefined,
+            undefined,
+            undefined,
+            { state: 'STOPPED', openPositions: 0 },
+          );
+        }),
+        getPositionCloseRequest: jest.fn(async () => ({
+          requestId: open,
+          status: 'OPEN' as const,
+          positions: [
+            {
+              mint: MINT,
+              status: 'CLOSING' as const,
+              failureReason: null,
+              plannedBaseUnits: '1000',
+            },
+          ],
+          botVersion: null,
+        })),
+      }),
+    );
+
+    await user.click(await screen.findByTestId('bot-delete'));
+    await user.click(screen.getByTestId('bot-delete-confirm'));
+    await user.click(await screen.findByTestId('bot-delete-close-positions'));
+
+    expect(await screen.findByTestId('real-close-status')).toHaveTextContent('em andamento');
+    expect(api.getPositionCloseRequest).toHaveBeenCalledWith(BOT_ID, open);
+    expect(api.previewPositionClose).not.toHaveBeenCalled();
+  });
+
   it('an ACTIVE bot offers "Parar o bot", which opens the confirmation of the stop', async () => {
     const user = userEvent.setup();
     renderBot(

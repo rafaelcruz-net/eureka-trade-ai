@@ -77,6 +77,183 @@ public class BotController {
         this.notFound = notFound;
     }
 
+    private com.memetrade.bots.application.PositionCloseService closes;
+
+    /** 261201-bot-delete-discovery U4 (C4, SD-1): the close request of the REAL positions of a stopped bot. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void useCloseRequests(com.memetrade.bots.application.PositionCloseService closes) {
+        this.closes = closes;
+    }
+
+    @Operation(
+            operationId = "requestPositionClose",
+            summary = "Pede o encerramento das posições REAL de um bot parado: uma venda por token, só do próprio bot"
+                    + " (261201-bot-delete-discovery U4, C4, BR1)",
+            security = @SecurityRequirement(name = "accessToken"),
+            parameters =
+                    @Parameter(
+                            name = IdempotencyKey.HEADER,
+                            in = ParameterIn.HEADER,
+                            required = true,
+                            schema = @Schema(type = "string", format = "uuid")),
+            responses = {
+                @ApiResponse(
+                        responseCode = "202",
+                        description = "O pedido, com cada posição em CLOSING e a versão nova do bot",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = BotDtos.CloseRequestDto.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: bot de outra pessoa, de outra conta, excluído ou inexistente",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "BOT_STATE_FORBIDS_CLOSE (bot PAPER ou fora de STOPPED); REAL_DISABLED (o REAL"
+                                + " ou o encerramento desligado: use o saque); CLOSE_REQUEST_ALREADY_OPEN;"
+                                + " ORDER_IN_PROGRESS (ordem em andamento ou posição em venda); NO_OPEN_POSITIONS"
+                                + " (CloseRequestRefusedProblem; em CLOSE_REQUEST_ALREADY_OPEN, requestId é o pedido"
+                                + " aberto); BOT_CONFLICT; IDEMPOTENCY_CONFLICT (Problem)",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = BotDtos.CloseRefusedProblemDto.class))),
+                @ApiResponse(
+                        responseCode = "503",
+                        description = "POSITIONS_UNAVAILABLE: as posições do bot não puderam ser lidas; nada foi"
+                                + " gravado; tentar de novo",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @PostMapping("/api/v1/bots/{botId}/position-close-requests")
+    public ResponseEntity<BotDtos.CloseRequestDto> requestPositionClose(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId,
+            @Parameter(hidden = true) HttpServletRequest request) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        IdempotentResponse response;
+        try {
+            response = closes.request(person, bot, key(request));
+        } catch (BotNotFoundException missing) {
+            throw notFound.refuse(
+                    person, bot, com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath.BOT_CLOSE_REQUEST);
+        }
+        try {
+            return ResponseEntity.status(response.status())
+                    .cacheControl(CacheControl.noStore())
+                    .body(json.readValue(response.body(), BotDtos.CloseRequestDto.class));
+        } catch (JsonProcessingException failure) {
+            throw new IllegalStateException("A stored close request answer could not be read", failure);
+        }
+    }
+
+    @Operation(
+            operationId = "previewPositionClose",
+            summary =
+                    "Posições REAL abertas de um bot parado com a quantidade do próprio bot disponível agora, antes do"
+                            + " pedido de encerramento (261201-bot-delete-discovery U4, F6 item 1, BR5.2)",
+            security = @SecurityRequirement(name = "accessToken"),
+            responses = {
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "As posições abertas, na ordem do mint; nada é gravado",
+                        content =
+                                @Content(
+                                        mediaType = "application/json",
+                                        schema = @Schema(implementation = BotDtos.CloseRequestPreviewDto.class))),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: bot de outra pessoa, de outra conta, excluído ou inexistente",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class))),
+                @ApiResponse(
+                        responseCode = "409",
+                        description = "BOT_STATE_FORBIDS_CLOSE (bot PAPER ou fora de STOPPED); REAL_DISABLED (o REAL"
+                                + " ou o encerramento desligado: use o saque)",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = BotDtos.CloseRefusedProblemDto.class))),
+                @ApiResponse(
+                        responseCode = "503",
+                        description = "POSITIONS_UNAVAILABLE: as posições do bot não puderam ser lidas; tentar de novo",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @GetMapping("/api/v1/bots/{botId}/position-close-requests/preview")
+    public ResponseEntity<BotDtos.CloseRequestPreviewDto> previewPositionClose(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        List<com.memetrade.bots.application.PositionCloseService.PreviewPosition> positions;
+        try {
+            positions = closes.preview(person, bot);
+        } catch (BotNotFoundException missing) {
+            throw notFound.refuse(
+                    person, bot, com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath.BOT_CLOSE_REQUEST);
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new BotDtos.CloseRequestPreviewDto(positions.stream()
+                        .map(position -> new BotDtos.CloseRequestPreviewPositionDto(
+                                position.mint(), Long.toString(position.availableBaseUnits())))
+                        .toList()));
+    }
+
+    @Operation(
+            operationId = "getPositionCloseRequest",
+            summary = "Situação do pedido de encerramento, calculada das ordens (261201-bot-delete-discovery U4, F3)",
+            security = @SecurityRequirement(name = "accessToken"),
+            responses = {
+                @ApiResponse(responseCode = "200", description = "O pedido com a situação de cada posição"),
+                @ApiResponse(
+                        responseCode = "404",
+                        description = "NOT_FOUND: pedido de outra conta, de outro bot ou inexistente",
+                        content =
+                                @Content(
+                                        mediaType = ProblemWriter.PROBLEM_JSON,
+                                        schema = @Schema(implementation = ProblemResponse.class)))
+            })
+    @GetMapping("/api/v1/bots/{botId}/position-close-requests/{requestId}")
+    public ResponseEntity<BotDtos.CloseRequestDto> getPositionCloseRequest(
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("botId") String botId,
+            @Parameter(schema = @Schema(type = "string", format = "uuid")) @PathVariable("requestId")
+                    String requestId) {
+        Principal person = auth.current();
+        UUID bot = QueryParameters.requireUuid("botId", botId);
+        UUID closeRequest = QueryParameters.requireUuid("requestId", requestId);
+        com.memetrade.bots.application.CloseRequestView view;
+        try {
+            view = closes.status(person, bot, closeRequest);
+        } catch (BotNotFoundException missing) {
+            throw notFound.refuse(
+                    person, bot, com.memetrade.bots.infra.BotRefusalAuditExecutor.NotFoundPath.BOT_CLOSE_REQUEST);
+        }
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new BotDtos.CloseRequestDto(
+                        view.requestId(),
+                        view.status(),
+                        view.positions().stream()
+                                .map(position -> new BotDtos.CloseRequestPositionDto(
+                                        position.mint(),
+                                        position.status(),
+                                        position.failureReason(),
+                                        position.plannedBaseUnits()))
+                                .toList(),
+                        view.botVersion()));
+    }
+
     public BotController(
             BotCommandService commands,
             BotQueries queries,
@@ -500,8 +677,9 @@ public class BotController {
                                         schema = @Schema(implementation = ProblemResponse.class))),
                 @ApiResponse(
                         responseCode = "409",
-                        description = "BOT_DELETE_NOT_ALLOWED (estado ou posição aberta) ou REAL_DELETE_NOT_AVAILABLE,"
-                                + " com reason, state e openPositions; BOT_CONFLICT (o bot está ocupado ou mudou) e"
+                        description = "BOT_DELETE_NOT_ALLOWED (estado, posição aberta e, no bot REAL, CLOSE_PENDING ou"
+                                + " ORDER_IN_PROGRESS), com reason, state e openPositions; REAL_DELETE_NOT_AVAILABLE"
+                                + " não é mais devolvido (U4); BOT_CONFLICT (o bot está ocupado ou mudou) e"
                                 + " IDEMPOTENCY_CONFLICT, como Problem",
                         content =
                                 @Content(
@@ -509,7 +687,9 @@ public class BotController {
                                         schema = @Schema(implementation = BotDtos.DeletionRefusedProblemDto.class))),
                 @ApiResponse(
                         responseCode = "503",
-                        description = "SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas; tentar de novo",
+                        description = "SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas;"
+                                + " POSITIONS_UNAVAILABLE: as posições do bot REAL não puderam ser lidas; tentar de"
+                                + " novo",
                         content =
                                 @Content(
                                         mediaType = ProblemWriter.PROBLEM_JSON,

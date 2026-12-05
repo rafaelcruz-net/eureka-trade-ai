@@ -23,9 +23,11 @@ class BotDeletionMetricsTest {
     void everySeriesIsRegisteredWithZeroAtStartUp() {
         assertThat(meters.find(BotDeletionMetrics.DELETIONS).counters()).hasSize(4);
         assertThat(meters.find(BotDeletionMetrics.UNDOS).counters()).hasSize(2);
-        assertThat(meters.find(BotDeletionMetrics.REFUSALS).counters()).hasSize(7 * 2);
-        // 261201-bot-delete-discovery U3 (SD-2): 4 causes by 3 operations (DELETE, UNDO, REAL_DISCOVERY_ACCEPTANCE).
-        assertThat(meters.find(BotDeletionMetrics.AUDIT_FAILURES).counters()).hasSize(4 * 3);
+        // 261201-bot-delete-discovery U4 (OD-1, NFR5.4): 13 reasons (the 7 of the U2, CLOSE_PENDING, ORDER_IN_PROGRESS
+        // and the 4 other codes of the close request) by 3 operations (DELETE, UNDO, CLOSE_REQUEST).
+        assertThat(meters.find(BotDeletionMetrics.REFUSALS).counters()).hasSize(13 * 3);
+        // U3 (SD-2), U4: 4 causes by 4 operations (DELETE, UNDO, REAL_DISCOVERY_ACCEPTANCE, CLOSE_REQUEST).
+        assertThat(meters.find(BotDeletionMetrics.AUDIT_FAILURES).counters()).hasSize(4 * 4);
         assertThat(meters.getMeters())
                 .allSatisfy(meter -> assertThat(((io.micrometer.core.instrument.Counter) meter).count())
                         .isZero());

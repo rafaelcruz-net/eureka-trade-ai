@@ -16,7 +16,6 @@ import com.memetrade.pnl.api.UnavailableReason;
 import com.memetrade.pnl.real.Holder;
 import com.memetrade.realexecution.api.OpenSell;
 import com.memetrade.realexecution.api.RealExecutionPort;
-import com.memetrade.shared.config.ProcessRole;
 import com.memetrade.shared.jdbc.ReadDeadline;
 import java.time.Clock;
 import java.time.Duration;
@@ -66,7 +65,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * of the whole wallet, never a lock, never a write.
  */
 @Component
-@ProcessRole(ProcessRole.Kind.WORKER)
+// 261201-bot-delete-discovery U4 (BR2.1; PD-1; NFR4.3, NFR4.7): no @ProcessRole any more. The read is not a job and
+// exists in both processes: the REAL cycle of the worker, and in the api the close request and the deletion of a REAL
+// bot (through bots.infra.BotHoldingsAdapter), with the budget of each process; the computation does not change.
 public class RealBotHoldingsReader implements RealBotHoldings {
 
     /**

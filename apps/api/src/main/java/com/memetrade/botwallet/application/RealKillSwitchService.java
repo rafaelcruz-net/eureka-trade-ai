@@ -118,8 +118,11 @@ public class RealKillSwitchService implements RealKillSwitchState {
         if (!pauses.killSwitch().active()) {
             return 0;
         }
-        Integer cancelled =
-                transactions.execute(status -> execution.cancelUnsent(CancelScope.all(), RealFailureCode.KILL_SWITCH));
+        // 261201-bot-delete-discovery U4 (BR3.2, SD-3): the sales of a close request are spared by the kill switch.
+        Integer cancelled = transactions.execute(status -> execution.cancelUnsent(
+                CancelScope.all(),
+                RealFailureCode.KILL_SWITCH,
+                java.util.Set.of(com.memetrade.realexecution.api.RealOrderOrigin.CLOSE_REQUEST)));
         int count = cancelled == null ? 0 : cancelled;
         if (count > 0) {
             log.info("REAL kill switch cancelled {} unsent orders", count);

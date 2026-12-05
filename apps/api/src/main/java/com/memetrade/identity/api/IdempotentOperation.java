@@ -50,6 +50,11 @@ public enum IdempotentOperation {
     BOT_DELETE("bots.delete", Retention.DEFAULT),
     /** 261201-bot-delete-discovery U2 (BR1.7, BR3.2): {@code POST /api/v1/bots/{botId}/deletion/undo}. */
     BOT_DELETION_UNDO("bots.deletion-undo", Retention.DEFAULT),
+    /**
+     * 261201-bot-delete-discovery U4 (BR1.4): {@code POST /api/v1/bots/{botId}/position-close-requests}; only a 202 is
+     * stored, a 404, 409 or 503 never is.
+     */
+    BOT_POSITION_CLOSE("bots.position-close", Retention.DEFAULT),
     /** U8 (BR1.1): administrator challenge, kept only until it expires, like the guest one. */
     ADMIN_AUTH_CHALLENGE("admin.auth.challenge", Retention.UNTIL_RESULT_EXPIRES),
     /** U8 (BR1.2): administrator verification, never stored; the single-use nonce guarantees one session. */

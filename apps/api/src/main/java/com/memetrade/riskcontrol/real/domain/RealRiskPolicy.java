@@ -68,6 +68,13 @@ public final class RealRiskPolicy {
             RealPauseReason.RESTORE,
             RealPauseReason.RESTORE_CHECK_PENDING);
 
+    /**
+     * 261201-bot-delete-discovery U4 (BR3.1, SD-3): the only pauses that stop the sale of a close request: the pauses of
+     * the liquidation without the kill switch. The release is not asked either.
+     */
+    static final Set<RealPauseReason> STOP_CLOSE_REQUEST =
+            Set.of(RealPauseReason.DIVERGENCE, RealPauseReason.RESTORE, RealPauseReason.RESTORE_CHECK_PENDING);
+
     /** The full evaluation of one order. */
     public RealVerdict evaluate(RealGateInputs inputs) {
         Optional<RealVerdict> refused = stateAndSource(inputs.intent(), inputs.wallet(), inputs.source());
@@ -95,14 +102,12 @@ public final class RealRiskPolicy {
         if (!state.realEnabled()) {
             return paused(RealRejectionDetail.REAL_DISABLED);
         }
-        if (!state.released()) {
+        if (!state.released() && intent.origin() != OrderOrigin.CLOSE_REQUEST) {
             return paused(RealRejectionDetail.NOT_RELEASED);
         }
-        Set<RealPauseReason> blocking = intent.origin() == OrderOrigin.USER_LIQUIDATION
-                ? state.pausedReasons().stream()
-                        .filter(STOP_LIQUIDATION::contains)
-                        .collect(java.util.stream.Collectors.toSet())
-                : state.pausedReasons();
+        Set<RealPauseReason> blocking = state.pausedReasons().stream()
+                .filter(blocksOrigin(intent.origin()))
+                .collect(java.util.stream.Collectors.toSet());
         for (RealPauseReason reason : SEVERITY) {
             if (blocking.contains(reason)) {
                 return paused(RealRejectionDetail.valueOf("PAUSED_" + reason.name()));
@@ -113,6 +118,15 @@ public final class RealRiskPolicy {
                     RealVerdict.reject(RealRejectionCode.SIMULATED_SOURCE_ACTIVE, RealRejectionDetail.NONE, Map.of()));
         }
         return Optional.empty();
+    }
+
+    /** BR1.1 and, since the U4 of 261201-bot-delete-discovery, BR3.1: the pauses that stop an order of each origin. */
+    private static java.util.function.Predicate<RealPauseReason> blocksOrigin(OrderOrigin origin) {
+        return switch (origin) {
+            case BOT -> reason -> true;
+            case USER_LIQUIDATION -> STOP_LIQUIDATION::contains;
+            case CLOSE_REQUEST -> STOP_CLOSE_REQUEST::contains;
+        };
     }
 
     private RealVerdict evaluateBuy(RealGateInputs inputs, RealStateView wallet, BuyInputs buy) {

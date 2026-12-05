@@ -112,6 +112,29 @@ class ProcessRoleContextIT extends AbstractU5IT {
                 .isLessThan(com.memetrade.shared.web.FilterOrder.RATE_LIMIT);
     }
 
+    /**
+     * 261201-bot-delete-discovery U4, Step 11 (BR2.1; PD-1; NFR4.3, NFR4.7): the read of the positions of the bot, its
+     * adapter and its dependencies exist in the api for the close request and the deletion, with the budget of 1 s.
+     */
+    @Test
+    void theApiHasTheReadOfThePositionsOfTheBotWithItsBudgetOfOneSecond() {
+        assertThat(context.getBeanNamesForType(com.memetrade.pnl.api.RealBotHoldings.class))
+                .hasSize(1);
+        assertThat(context.getBeanNamesForType(com.memetrade.realexecution.api.CloseQuantitySource.class))
+                .hasSize(1);
+        assertThat(context.getBeanNamesForType(com.memetrade.ledger.api.RealLedger.class))
+                .isNotEmpty();
+        assertThat(context.getBeanNamesForType(com.memetrade.botwallet.api.RealStateQuery.class))
+                .isNotEmpty();
+        assertThat(context.getBeanNamesForType(com.memetrade.ledger.api.RealCostMethod.class))
+                .isNotEmpty();
+        assertThat(environment.getProperty("memetrade.real.close.holdings-budget"))
+                .isEqualTo("1s");
+        assertThat(com.memetrade.pnl.application.RealBotHoldingsReader.class.isAnnotationPresent(ProcessRole.class))
+                .as("the read is not a job: it carries no role")
+                .isFalse();
+    }
+
     @Test
     void theApiKeepsTheRequestAuthenticationContextAndHasNoCycleContextBean() {
         assertThat(context.getBeanNamesForType(com.memetrade.identity.web.RequestAuthContext.class))

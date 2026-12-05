@@ -245,9 +245,11 @@ shared-schema:
     countUsingDefaultFilter(): { paper, real } # nunca conta bots excluídos
     creationFacts(window): [ { botId, tenantId, selectionKind, createdAt } ]
   realexecution.api.PositionClose:             # C9, dono U4
-    requestClose(tenantId, botId, requestId): void   # uma ordem por mint; chave = requestId + mint
+    requestClose(tenantId, userId, botId, requestId, items[{ mint, plannedBaseUnits }]): void   # uma ordem por mint; chave = requestId + ':' + mint (U4 Functional Design; userId acrescentado na Code Generation)
     status(tenantId, botId, requestId): CloseRequestStatus
-    openPositions(tenantId, botId): [ { mint, quantity } ]   # posições REAL atribuídas ao bot
+  realexecution.api.CloseQuantitySource:       # C9, dono U4, implementada no bots
+    available(tenantId, userId, botId, mint): Available(baseUnits) | Unavailable   # posição REAL do bot, pela leitura pnl.api.RealBotHoldings
+  # as posições REAL do bot no pedido e na exclusão vêm de pnl.api.RealBotHoldings, lida pelo bots (sem ciclo pnl/realexecution)
   ledger.api.PaperFirstOrder:                  # C10, dono U5
     firstOrderAt(botId): instant?
   identity.api.FirstLogin:                     # C10, dono U5

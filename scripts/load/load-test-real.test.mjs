@@ -13,6 +13,7 @@ import {
   assertLocal,
   burst,
   call,
+  closeAndDelete,
   createBots,
   databaseChecks,
   decodeBase58,
@@ -38,6 +39,8 @@ import {
 } from './real.mjs';
 import {
   burstOffsets,
+  closingFailures,
+  closingSummary,
   evaluateReal,
   highestMs,
   histogramDelta,
@@ -51,6 +54,7 @@ import {
   queueGrowing,
   REAL_TARGETS,
   realDiscoveryFailures,
+  realClosingMarkdown,
   realDiscoveryMarkdown,
   realMarkdown,
   realSelectionGroups,
@@ -1136,4 +1140,116 @@ test('the scenario refuses to start without enough invitations, without the reco
   await assert.rejects(runReal({ ...base, codes: ['a', 'b'], recorded: {} }), /recorded swap fixtures are missing/);
   io.rpcBase = 'https://api.devnet.solana.com';
   await assert.rejects(runReal({ ...base, codes: ['a', 'b'], recorded }), /only targets localhost/);
+});
+
+// ----- 261201-bot-delete-discovery U4 (SC-1; NFR4.4, NFR4.9): the closing and the deletion of bot 3 -----
+
+function withThreeBots() {
+  return { ...person(), bots: ['bot-1', 'bot-2', 'bot-3'] };
+}
+
+test('bot 3 is stopped, closes its positions until COMPLETED and is deleted, with the time of its request', async () => {
+  const samples = newSamples();
+  const reads = ['OPEN', 'OPEN', 'COMPLETED'];
+  const io = fakeIo((method, path) => {
+    if (path === '/api/v1/bots/bot-3/commands/stop') return { status: 200 };
+    if (path === '/api/v1/bots/bot-3/position-close-requests' && method === 'POST') {
+      return { status: 202, body: { requestId: 'r-1', status: 'OPEN', positions: [] } };
+    }
+    if (path === '/api/v1/bots/bot-3/position-close-requests/r-1') {
+      return { status: 200, body: { requestId: 'r-1', status: reads.shift() ?? 'COMPLETED' } };
+    }
+    if (path === '/api/v1/bots/bot-3' && method === 'DELETE') return { status: 200, body: { outcome: 'MARKED' } };
+    return { status: 500 };
+  });
+
+  const result = await closeAndDelete(io, withThreeBots(), samples, { pollMs: 5_000 });
+
+  assert.equal(result.status, 'COMPLETED');
+  assert.equal(result.deleted, true);
+  assert.equal(samples.closeRequest.length, 1);
+  assert.ok(result.ms >= 15_000, 'three reads 5 s apart');
+  assert.deepEqual(samples.unexpected, {});
+  assert.deepEqual(
+    io.calls.map((c) => `${c.method} ${c.path}`).filter((c) => !c.includes('/r-1')),
+    [
+      'POST /api/v1/bots/bot-3/commands/stop',
+      'POST /api/v1/bots/bot-3/position-close-requests',
+      'DELETE /api/v1/bots/bot-3',
+    ],
+  );
+});
+
+test('a bot without positions is deleted at once; a request that stays OPEN is "preso" and the bot is kept', async () => {
+  const none = await closeAndDelete(
+    fakeIo((method, path) => {
+      if (path.endsWith('/commands/stop')) return { status: 200 };
+      if (method === 'POST') return { status: 409, body: { code: 'NO_OPEN_POSITIONS' } };
+      return { status: 200 };
+    }),
+    withThreeBots(),
+    newSamples(),
+  );
+  assert.deepEqual(none, { status: 'NO_OPEN_POSITIONS', deleted: true, ms: 10 });
+
+  const samples = newSamples();
+  const stuck = await closeAndDelete(
+    fakeIo((method, path) => {
+      if (path.endsWith('/commands/stop')) return { status: 200 };
+      if (method === 'POST') return { status: 202, body: { requestId: 'r-2', status: 'OPEN' } };
+      if (method === 'GET') return { status: 200, body: { status: 'OPEN' } };
+      return { status: 500 };
+    }),
+    withThreeBots(),
+    samples,
+    { timeoutMs: 30_000, pollMs: 5_000 },
+  );
+  assert.deepEqual(stuck, { status: 'OPEN', deleted: false, ms: null });
+  assert.equal(samples.closeRequest.length, 0);
+  assert.deepEqual(await closeAndDelete(fakeIo(() => ({ status: 500 })), person(), newSamples()), {
+    status: 'NO_BOT',
+    deleted: false,
+    ms: null,
+  });
+});
+
+test('the summary counts the requests by situation and the gate fails on a request stuck OPEN', () => {
+  const closing = closingSummary([
+    { status: 'COMPLETED', deleted: true, ms: 40_000 },
+    { status: 'COMPLETED', deleted: true, ms: 60_000 },
+    { status: 'NO_OPEN_POSITIONS', deleted: true, ms: 20 },
+    { status: 'OPEN', deleted: false, ms: null },
+  ]);
+
+  assert.deepEqual(closing.byStatus, { COMPLETED: 2, NO_OPEN_POSITIONS: 1, OPEN: 1 });
+  assert.equal(closing.stuckOpen, 1);
+  assert.equal(closing.deleted, 3);
+  assert.equal(closing.perRequest.n, 3);
+  assert.deepEqual(closingFailures(closing), ['pedidos de encerramento presos em OPEN: 1']);
+  assert.deepEqual(closingFailures(closingSummary([{ status: 'COMPLETED', deleted: true, ms: 1 }])), []);
+  assert.deepEqual(closingFailures(undefined), []);
+  const report = evaluateReal({ measured: {}, errors: {}, duplicates: {}, closing });
+  assert.ok(report.failures.includes('pedidos de encerramento presos em OPEN: 1'));
+  const markdown = realClosingMarkdown(closing);
+  assert.match(markdown, /presos em `OPEN`: 1; bots excluídos: 3/);
+  assert.match(markdown, /\| `COMPLETED` \| 2 \|/);
+  assert.equal(realClosingMarkdown(undefined), '');
+});
+
+test('the database checks count a second sale for one item of a close request and a mismatch of the REAL ledger', async () => {
+  const io = fakeIo(() => ({ status: 200 }), {
+    sql: async (text) => {
+      if (text.includes("origin = 'CLOSE_REQUEST'")) return '1\n';
+      if (text.includes('REAL_PNL_RECONCILIATION_MISMATCH')) return '2\n';
+      return '0\n';
+    },
+  });
+
+  const checks = await databaseChecks(io, '2026-11-20T00:00:00Z');
+
+  assert.equal(checks.duplicates.vendasDeEncerramentoRepetidas, 1);
+  assert.equal(checks.errors.diferencasDoLedger, 2);
+  const report = evaluateReal({ measured: {}, errors: checks.errors, duplicates: checks.duplicates });
+  assert.ok(report.failures.includes('duplicidade vendasDeEncerramentoRepetidas: 1'));
+  assert.ok(report.failures.includes('erro diferencasDoLedger: 2'));
 });

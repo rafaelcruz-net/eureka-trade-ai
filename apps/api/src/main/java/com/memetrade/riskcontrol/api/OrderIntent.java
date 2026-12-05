@@ -49,12 +49,12 @@ public record OrderIntent(
         if (!BASE58_ADDRESS.matcher(mint).matches()) {
             throw new IllegalArgumentException("mint is not a Base58 address");
         }
-        if (origin == OrderOrigin.BOT && (botId == null || decisionId == null)) {
-            throw new IllegalArgumentException("a BOT order carries its bot and its decision");
+        if (origin != OrderOrigin.USER_LIQUIDATION && (botId == null || decisionId == null)) {
+            throw new IllegalArgumentException("a BOT or CLOSE_REQUEST order carries its bot and its decision");
         }
         if (side == OrderSide.BUY) {
             if (origin != OrderOrigin.BOT) {
-                throw new IllegalArgumentException("only the bot buys (USER_LIQUIDATION only sells)");
+                throw new IllegalArgumentException("only the bot buys (USER_LIQUIDATION and CLOSE_REQUEST only sell)");
             }
             if (inputLamports == null || inputLamports < 1) {
                 throw new IllegalArgumentException("a BUY spends at least 1 lamport");
@@ -100,6 +100,33 @@ public record OrderIntent(
                 mint,
                 null,
                 tokenBaseUnits);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR1.6, SD-3): the sale of the mint {@code mint} of the close request
+     * {@code requestId} of the bot. Its decision is {@link #closeRequestDecision}, the same for every evaluation of that
+     * item, so a repeated evaluation meets the recorded one.
+     */
+    public static OrderIntent closeRequestSell(
+            UUID tenantId, UUID userId, UUID botId, UUID requestId, String mint, long tokenBaseUnits) {
+        Objects.requireNonNull(requestId, "requestId");
+        return new OrderIntent(
+                tenantId,
+                userId,
+                botId,
+                closeRequestDecision(requestId, mint),
+                OrderOrigin.CLOSE_REQUEST,
+                OrderSide.SELL,
+                SOLANA,
+                mint,
+                null,
+                tokenBaseUnits);
+    }
+
+    /** SD-3: {@code UUID.nameUUIDFromBytes("CLOSE_REQUEST:" + requestId + ":" + mint)}. */
+    public static UUID closeRequestDecision(UUID requestId, String mint) {
+        return UUID.nameUUIDFromBytes(
+                ("CLOSE_REQUEST:" + requestId + ":" + mint).getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     public boolean isBuy() {

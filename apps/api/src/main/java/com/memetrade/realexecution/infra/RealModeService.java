@@ -67,6 +67,8 @@ public class RealModeService {
         if (wanted.ordinal() < wallet.mode().ordinal()) {
             transactions.executeWithoutResult(status -> {
                 wallets.lowerMode(person.tenantId(), person.userId(), wanted);
+                // 261201-bot-delete-discovery U4 (BR3.2, SD-3): no filter of origin; a sale of a close request was
+                // prepared for the old mode of signature, so it is cancelled with MODE_LOWERED too.
                 port.cancelUnsent(CancelScope.user(person.tenantId(), person.userId()), RealFailureCode.MODE_LOWERED);
             });
             return wanted.name();

@@ -41,6 +41,13 @@ public class RealExecutionWalletService implements RealExecutionWallet {
             RealPauseReason.RESTORE,
             RealPauseReason.RESTORE_CHECK_PENDING);
 
+    /**
+     * 261201-bot-delete-discovery U4 (BR3.1, SD-3): the pauses that cancel the sale of a close request, which the kill
+     * switch never cancels.
+     */
+    private static final Set<RealPauseReason> STOP_CLOSE_REQUEST =
+            EnumSet.of(RealPauseReason.DIVERGENCE, RealPauseReason.RESTORE, RealPauseReason.RESTORE_CHECK_PENDING);
+
     private final BotWalletRepository repository;
     private final TxSignerPort signer;
     private final BotWalletService wallets;
@@ -80,7 +87,7 @@ public class RealExecutionWalletService implements RealExecutionWallet {
      * signing and before sending even when they committed while it was in flight (U5-NFR3.5).
      */
     @Override
-    public Recheck recheckBeforeSend(UUID tenantId, UUID userId, RealOperationMode orderMode, boolean liquidation) {
+    public Recheck recheckBeforeSend(UUID tenantId, UUID userId, RealOperationMode orderMode, Origin origin) {
         if (!properties.enabled()) {
             return new Recheck.Cancelled(RecheckReason.REAL_DISABLED);
         }
@@ -89,10 +96,16 @@ public class RealExecutionWalletService implements RealExecutionWallet {
             return new Recheck.Cancelled(RecheckReason.REAL_DISABLED);
         }
         Set<RealPauseReason> paused = current.get().pausedReasons();
-        if (paused.contains(RealPauseReason.KILL_SWITCH)) {
+        boolean closeRequest = origin == Origin.CLOSE_REQUEST;
+        if (!closeRequest && paused.contains(RealPauseReason.KILL_SWITCH)) {
             return new Recheck.Cancelled(RecheckReason.KILL_SWITCH);
         }
-        boolean stops = liquidation ? paused.stream().anyMatch(STOP_LIQUIDATION::contains) : !paused.isEmpty();
+        boolean stops =
+                switch (origin) {
+                    case BOT -> !paused.isEmpty();
+                    case USER_LIQUIDATION -> paused.stream().anyMatch(STOP_LIQUIDATION::contains);
+                    case CLOSE_REQUEST -> paused.stream().anyMatch(STOP_CLOSE_REQUEST::contains);
+                };
         if (stops) {
             return new Recheck.Cancelled(RecheckReason.PAUSED);
         }

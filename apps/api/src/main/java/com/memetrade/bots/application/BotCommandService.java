@@ -324,6 +324,7 @@ public class BotCommandService {
                 () -> lockCounting(person, botId),
                 locked -> {
                     Bot bot = locked.bot();
+                    requireNoOpenClose(bot);
                     requireRecordedAcceptance(bot, scope);
                     Change change = BotStateMachine.start(bot.status(), locked.systemPaused(), bots.countActive(scope));
                     Instant now = clock.instant();
@@ -388,6 +389,7 @@ public class BotCommandService {
                 () -> lockCounting(person, botId),
                 locked -> {
                     Bot bot = locked.bot();
+                    requireNoOpenClose(bot);
                     requireRecordedAcceptance(bot, scope);
                     boolean systemPaused = locked.systemPaused();
                     Change change = BotStateMachine.resume(bot.status(), resumeCheck(bot, systemPaused, scope));
@@ -510,6 +512,7 @@ public class BotCommandService {
      */
     private Bot writeSelection(
             Principal person, Bot bot, BotConfigValidator.RawSelection selection, Optional<Long> expectedVersion) {
+        requireNoOpenClose(bot);
         requireSelectionEditable(bot);
         List<Violation> violations = validator.selection(selection, marketOf(bot));
         if (!violations.isEmpty()) {
@@ -889,6 +892,30 @@ public class BotCommandService {
                     com.memetrade.bots.domain.BotRuleViolation.Code.CONFLICT, "The bot was deleted");
         }
         return bot;
+    }
+
+    private com.memetrade.realexecution.api.PositionClose positionClose;
+
+    /** 261201-bot-delete-discovery U4 (BR4.4): the open close request of a REAL bot, read under its lock. */
+    @org.springframework.beans.factory.annotation.Autowired
+    void usePositionClose(com.memetrade.realexecution.api.PositionClose positionClose) {
+        this.positionClose = positionClose;
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR4.4; RD-4): a REAL bot whose positions are being closed is not activated,
+     * resumed nor edited: {@code 409 BOT_CONFLICT} with the reason {@code CLOSE_PENDING}, nothing written. Every item
+     * ends (BR1.7), so the block lasts at most the sales and their waits.
+     */
+    private void requireNoOpenClose(Bot bot) {
+        if (bot.real()
+                && positionClose != null
+                && positionClose.hasOpen(bot.scope().tenantId(), bot.botId())) {
+            throw new com.memetrade.bots.domain.BotRuleViolation(
+                    com.memetrade.bots.domain.BotRuleViolation.Code.CONFLICT,
+                    "The positions of the bot are being closed",
+                    "CLOSE_PENDING");
+        }
     }
 
     private com.memetrade.bots.infra.JdbcBotDeletionRepository deletionMarks;

@@ -73,6 +73,20 @@ public enum ErrorCode {
     REAL_DELETE_NOT_AVAILABLE(409, "conflict", "REAL bot deletion not available"),
     /** 261201-bot-delete-discovery U2 (BR3.1): the undo arrived after the deadline of the mark; the bot stays deleted. */
     UNDO_WINDOW_EXPIRED(409, "conflict", "Undo window expired"),
+    /** 261201-bot-delete-discovery U4 (BR1.1): a close request of a PAPER bot, or of a REAL bot that is not STOPPED. */
+    BOT_STATE_FORBIDS_CLOSE(409, "conflict", "Bot state forbids closing the positions"),
+    /**
+     * 261201-bot-delete-discovery U4 (BR1.2, C4): a close request with the REAL or the close requests switched off; the
+     * way out is the withdrawal. The machine code is {@code REAL_DISABLED} (the 403 of the routes of the REAL keeps its
+     * own constant).
+     */
+    CLOSE_REAL_DISABLED(409, "conflict", "REAL is disabled; use the withdrawal", "REAL_DISABLED"),
+    /** 261201-bot-delete-discovery U4 (BR1.3): the bot already has an open close request. */
+    CLOSE_REQUEST_ALREADY_OPEN(409, "conflict", "A close request is already open"),
+    /** 261201-bot-delete-discovery U4 (BR1.5): the bot has no open REAL position (ORDER_IN_PROGRESS is reused). */
+    NO_OPEN_POSITIONS(409, "conflict", "The bot has no open position"),
+    /** 261201-bot-delete-discovery U4 (BR2.1, NFR4.3): the REAL positions of the bot could not be read; nothing changed. */
+    POSITIONS_UNAVAILABLE(503, "unavailable", "Positions unavailable"),
     /**
      * 261201-bot-delete-discovery U3 (BR1.1, BR1.2, BR1.9): a REAL bot in discovery is validated, edited to the
      * discovery or activated only with the acceptance that it chooses alone the tokens it buys; nothing was written.

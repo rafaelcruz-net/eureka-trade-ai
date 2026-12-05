@@ -62,10 +62,25 @@ class WorkerProcessRoleContextIT extends AbstractU5WorkerIT {
         assertThat(environment.getProperty("spring.datasource.hikari.maximum-pool-size"))
                 // 261113-trading-real-bot U5 (U5-NFR3.7): 33 connections and 25 scheduler threads in the worker (27 and
                 // 19 in the U4, plus the gates, reconciliation, kill switch, command, restore and gauges jobs).
-                .isEqualTo("38");
-        assertThat(environment.getProperty("spring.task.scheduling.pool.size")).isEqualTo("30");
+                // 261201-bot-delete-discovery U4 (SC-2): 39 and 31, one more for the job of the closing.
+                .isEqualTo("39");
+        assertThat(environment.getProperty("spring.task.scheduling.pool.size")).isEqualTo("31");
         assertThat(environment.getProperty("spring.datasource.hikari.connection-timeout"))
                 .isEqualTo("5000");
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4, Step 11 (BR2.1; PD-1; NFR4.3): the read of the positions of the bot exists in the
+     * worker too (the REAL cycle and the job of the closing), with the budget of 500 ms of the worker.
+     */
+    @Test
+    void theReadOfThePositionsOfTheBotAndItsAdapterExistInTheWorkerWithItsBudget() {
+        assertThat(context.getBeanNamesForType(com.memetrade.pnl.api.RealBotHoldings.class))
+                .hasSize(1);
+        assertThat(context.getBeanNamesForType(com.memetrade.realexecution.api.CloseQuantitySource.class))
+                .hasSize(1);
+        assertThat(environment.getProperty("memetrade.real.close.holdings-budget"))
+                .isEqualTo("500ms");
     }
 
     @Test

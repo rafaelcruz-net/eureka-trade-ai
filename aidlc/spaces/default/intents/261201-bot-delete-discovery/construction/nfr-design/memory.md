@@ -10,6 +10,7 @@
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
+- 2026-12-04T19:40:00Z — [unit u4-real-close-delete] um recibo de fim do pedido (real_close_outcome) só para a auditoria e a métrica saírem uma vez; a situação continua calculada das ordens e dos itens, e o recibo nunca decide nada.
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->

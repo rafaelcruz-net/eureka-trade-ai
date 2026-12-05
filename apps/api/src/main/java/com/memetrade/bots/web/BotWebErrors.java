@@ -179,6 +179,50 @@ public class BotWebErrors {
                 request);
     }
 
+    /**
+     * 261201-bot-delete-discovery U4 (BR1.1 to BR1.5; C4): the 409 of a close request, with its machine code; already
+     * handed to the limited audit by the service, after its rollback.
+     */
+    @ExceptionHandler(com.memetrade.bots.application.CloseRequestRefused.class)
+    public ResponseEntity<BotDtos.CloseRefusedProblemDto> closeRefused(
+            com.memetrade.bots.application.CloseRequestRefused failure, HttpServletRequest request) {
+        ErrorCode code =
+                switch (failure.reason()) {
+                    case BOT_STATE_FORBIDS_CLOSE -> ErrorCode.BOT_STATE_FORBIDS_CLOSE;
+                    case REAL_DISABLED -> ErrorCode.CLOSE_REAL_DISABLED;
+                    case CLOSE_REQUEST_ALREADY_OPEN -> ErrorCode.CLOSE_REQUEST_ALREADY_OPEN;
+                    case ORDER_IN_PROGRESS -> ErrorCode.ORDER_IN_PROGRESS;
+                    case NO_OPEN_POSITIONS -> ErrorCode.NO_OPEN_POSITIONS;
+                };
+        String detail =
+                switch (failure.reason()) {
+                    case REAL_DISABLED -> "The REAL is disabled; use the withdrawal to take the SOL out.";
+                    case ORDER_IN_PROGRESS -> "The bot still has an order in progress. Try again in a few minutes.";
+                    default -> code.title() + ".";
+                };
+        // Review iteration 1, finding 3: CLOSE_REQUEST_ALREADY_OPEN names the open request, which the screen follows.
+        return ResponseEntity.status(code.status())
+                .contentType(org.springframework.http.MediaType.parseMediaType(
+                        com.memetrade.shared.web.ProblemWriter.PROBLEM_JSON))
+                .body(new BotDtos.CloseRefusedProblemDto(
+                        code.type(),
+                        code.title(),
+                        code.status(),
+                        detail,
+                        code.code(),
+                        com.memetrade.shared.web.CorrelationId.current(),
+                        failure.openRequestId().orElse(null)));
+    }
+
+    /** 261201-bot-delete-discovery U4 (BR2.1, NFR4.3): the REAL positions could not be read; nothing was written. */
+    @ExceptionHandler(com.memetrade.bots.application.PositionsUnavailable.class)
+    public ResponseEntity<ProblemResponse> positionsUnavailable(
+            com.memetrade.bots.application.PositionsUnavailable failure, HttpServletRequest request) {
+        return problems.handleApi(
+                new ApiException(ErrorCode.POSITIONS_UNAVAILABLE, "The positions of the bot could not be read."),
+                request);
+    }
+
     @ExceptionHandler(BotTechnicalFailure.class)
     public ResponseEntity<ProblemResponse> technical(BotTechnicalFailure failure, HttpServletRequest request) {
         return problems.handleApi(

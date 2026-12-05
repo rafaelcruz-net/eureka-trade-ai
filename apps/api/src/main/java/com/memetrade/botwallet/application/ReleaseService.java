@@ -119,8 +119,11 @@ public class ReleaseService {
             return new RevokeView(userId, false, 0);
         }
         Optional<UUID> tenant = store.tenantOf(userId);
-        int cancelled = tenant.map(
-                        t -> execution.cancelUnsent(CancelScope.user(t, userId), RealFailureCode.REAL_DISABLED))
+        // 261201-bot-delete-discovery U4 (BR3.2, SD-3): the revocation spares the sales of a close request.
+        int cancelled = tenant.map(t -> execution.cancelUnsent(
+                        CancelScope.user(t, userId),
+                        RealFailureCode.REAL_DISABLED,
+                        java.util.Set.of(com.memetrade.realexecution.api.RealOrderOrigin.CLOSE_REQUEST)))
                 .orElse(0);
         audit.admin(
                 adminId,

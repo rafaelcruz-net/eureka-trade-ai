@@ -138,6 +138,79 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         assertThat(keys(schema("RealBotPnlLine").get("properties"))).contains("deletedAt", "linkable");
     }
 
+    /**
+     * 261201-bot-delete-discovery U4 (C4; functional-spec.md section 7): the close request of a REAL bot, its read, the
+     * new reasons of the deletion and the refusal of the U2 documented as no longer answered.
+     */
+    @Test
+    void theCloseRequestOfARealBotAndTheNewReasonsOfTheDeletionAreInTheSpecification() {
+        Map<String, Object> post = operation("/api/v1/bots/{botId}/position-close-requests", "post");
+        assertThat(post.get("operationId")).isEqualTo("requestPositionClose");
+        assertThat(String.valueOf(post.get("parameters")))
+                .contains("name=Idempotency-Key")
+                .contains("required=true");
+        assertThat(keys(post.get("responses"))).contains("202", "404", "409", "503");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/position-close-requests", "post")
+                        .get("409")))
+                .contains("BOT_STATE_FORBIDS_CLOSE")
+                .contains("REAL_DISABLED")
+                .contains("CLOSE_REQUEST_ALREADY_OPEN")
+                .contains("ORDER_IN_PROGRESS")
+                .contains("NO_OPEN_POSITIONS");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/position-close-requests", "post")
+                        .get("503")))
+                .contains("POSITIONS_UNAVAILABLE");
+        assertThat(keys(responses("/api/v1/bots/{botId}/position-close-requests/{requestId}", "get")))
+                .contains("200", "404");
+        assertThat(strings(schema("CloseRequest").get("required")))
+                .containsExactlyInAnyOrder("requestId", "status", "positions");
+        assertThat(String.valueOf(schema("CloseRequest")))
+                .contains("OPEN")
+                .contains("COMPLETED")
+                .contains("PARTIALLY_FAILED");
+        assertThat(String.valueOf(schema("CloseRequestPosition")))
+                .contains("CLOSING")
+                .contains("CLOSED")
+                .contains("FAILED")
+                .contains("NO_ROUTE")
+                .contains("failureReason");
+        assertThat(String.valueOf(schema("BotDeletionRefusedProblem")))
+                .contains("CLOSE_PENDING")
+                .contains("ORDER_IN_PROGRESS")
+                .contains("não é mais devolvido");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}", "delete").get("503")))
+                .contains("POSITIONS_UNAVAILABLE");
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4, review iteration 1 (findings 2 and 3): the preview of the positions before the
+     * request (F6 item 1, BR5.2), the planned quantity of each position, the request already open named in its 409 and
+     * the open request of the bot in its read, so the screen follows it after a reload.
+     */
+    @Test
+    void thePreviewThePlannedQuantityAndTheOpenRequestAreInTheSpecification() {
+        Map<String, Object> preview = operation("/api/v1/bots/{botId}/position-close-requests/preview", "get");
+        assertThat(preview.get("operationId")).isEqualTo("previewPositionClose");
+        assertThat(keys(preview.get("responses"))).contains("200", "404", "409", "503");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/position-close-requests/preview", "get")
+                        .get("409")))
+                .contains("BOT_STATE_FORBIDS_CLOSE");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/position-close-requests/preview", "get")
+                        .get("503")))
+                .contains("POSITIONS_UNAVAILABLE");
+        assertThat(strings(schema("CloseRequestPreview").get("required"))).containsExactly("positions");
+        assertThat(strings(schema("CloseRequestPreviewPosition").get("required")))
+                .containsExactlyInAnyOrder("mint", "availableBaseUnits");
+        assertThat(String.valueOf(schema("CloseRequestPreviewPosition"))).contains("type=string");
+        assertThat(strings(schema("CloseRequestPosition").get("required"))).contains("plannedBaseUnits");
+        assertThat(keys(schema("CloseRequestRefusedProblem").get("properties"))).contains("requestId", "code");
+        assertThat(String.valueOf(responses("/api/v1/bots/{botId}/position-close-requests", "post")
+                        .get("409")))
+                .contains("CloseRequestRefusedProblem");
+        assertThat(keys(schema("BotDetail").get("properties"))).contains("openCloseRequestId");
+        assertThat(strings(schema("BotDetail").get("required"))).doesNotContain("openCloseRequestId");
+    }
+
     /** U4 additions to C2 (functional-spec.md, "Acréscimos a contratos"). */
     @Test
     @org.junit.jupiter.api.Tag("u4")
@@ -334,7 +407,11 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 // edit of the selection and the activation name their refusal REAL_DISCOVERY_ACCEPTANCE_REQUIRED.
                 "/api/v1/bots/{botId}/draft",
                 "/api/v1/bots/{botId}/selection",
-                "/api/v1/bots/{botId}/commands/{command}");
+                "/api/v1/bots/{botId}/commands/{command}",
+                // 261201-bot-delete-discovery U4 (C4): the close request of a REAL bot and its read (REAL_DISABLED).
+                "/api/v1/bots/{botId}/position-close-requests",
+                "/api/v1/bots/{botId}/position-close-requests/{requestId}",
+                "/api/v1/bots/{botId}/position-close-requests/preview");
         paths().forEach((path, item) -> {
             if (!path.startsWith("/api/v1/real/") && !unified.contains(path)) {
                 assertThat(String.valueOf(item)).as(path).doesNotContain("REAL");

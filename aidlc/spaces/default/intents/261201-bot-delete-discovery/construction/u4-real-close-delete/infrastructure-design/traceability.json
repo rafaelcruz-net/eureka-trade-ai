@@ -1,0 +1,26 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-real-close-delete",
+  "upstream_ids": [
+    "NFR3.6", "NFR3.7", "NFR3.10",
+    "NFR4.4", "NFR4.6", "NFR4.9", "NFR4.12",
+    "NFR5.1", "NFR5.2", "NFR5.3", "NFR5.4", "NFR5.6",
+    "NFR10.1", "NFR10.2"
+  ],
+  "coverage": [
+    { "id": "NFR3.6", "status": "OK", "target": "rollback: desligar a flag e o REAL para parar vendas de encerramento (o kill switch não as para)" },
+    { "id": "NFR3.7", "status": "OK", "target": "Terraform: real_close_requests_enabled padrão false nos dois contêineres; teste do Terraform; teste REAL desligado no job backend" },
+    { "id": "NFR3.10", "status": "OK", "target": "pool pnl-mismatch-audit, raia REFUSAL compartilhada com a U2 e a U3" },
+    { "id": "NFR4.4", "status": "OK", "target": "workflow load-test, cenário real com o tempo por pedido no relatório" },
+    { "id": "NFR4.6", "status": "OK", "target": "ECS api_worker: SCHEDULER_POOL_SIZE 31 no Terraform e nas composições" },
+    { "id": "NFR4.9", "status": "OK", "target": "workflow load-test, cenário real com 21 carteiras" },
+    { "id": "NFR4.12", "status": "OK", "target": "ECS api_worker: DB_POOL_MAX_SIZE 39; RDS app dentro do max_connections" },
+    { "id": "NFR5.1", "status": "OK", "target": "worker /actuator/prometheus: real_close_requests_total" },
+    { "id": "NFR5.2", "status": "OK", "target": "worker /actuator/prometheus: real_close_positions_total" },
+    { "id": "NFR5.3", "status": "OK", "target": "API e worker /actuator/prometheus: real_close_waits_expired_total e real_close_holdings_unavailable_total" },
+    { "id": "NFR5.4", "status": "OK", "target": "API /actuator/prometheus: bot_deletion_refusals com operation CLOSE_REQUEST" },
+    { "id": "NFR5.6", "status": "OK", "target": "alertas existentes RealExecutionAmbiguousOrder e RealOpsDivergenceOpen, sem filtro de origem" },
+    { "id": "NFR10.1", "status": "OK", "target": "RDS app: migração 0034 só de expansão, antes das imagens" },
+    { "id": "NFR10.2", "status": "OK", "target": "flag em implantação separada; piso de rollback e consulta no runbook" }
+  ]
+}

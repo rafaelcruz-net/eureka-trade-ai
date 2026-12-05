@@ -449,7 +449,7 @@ public class OrderDriver {
                 order.tenantId(),
                 order.userId(),
                 RealOperationMode.valueOf(order.operationMode()),
-                order.liquidation());
+                order.recheckOrigin());
         if (recheck instanceof RealExecutionWallet.Recheck.Cancelled cancelled) {
             return Optional.of(RealFailureCode.valueOf(cancelled.reason().name()));
         }

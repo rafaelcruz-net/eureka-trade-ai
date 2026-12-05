@@ -41,6 +41,7 @@ export function DeleteBotDialog({
   onClose,
   onDeleted,
   onStop,
+  onClosePositions,
   newKey = () => crypto.randomUUID(),
 }: {
   bot: DeletableBot;
@@ -48,6 +49,8 @@ export function DeleteBotDialog({
   onClose: () => void;
   onDeleted: (result: DeletionResult, message?: string) => void;
   onStop?: () => void;
+  /** 261201-bot-delete-discovery U4 (F5, BR5.1): opens the closing of the REAL positions (M6 REAL). */
+  onClosePositions?: () => void;
   newKey?: () => string;
 }) {
   const api = useApi();
@@ -91,9 +94,11 @@ export function DeleteBotDialog({
         error:
           failure.code === 'BOT_CONFLICT'
             ? text.conflict
-            : failure.status === 404
-              ? text.notFound
-              : text.failed,
+            : failure.code === 'POSITIONS_UNAVAILABLE'
+              ? text.positionsUnavailable
+              : failure.status === 404
+                ? text.notFound
+                : text.failed,
       });
     }
   }
@@ -125,6 +130,15 @@ export function DeleteBotDialog({
           {onStop && canStop(phase.refusal) && (
             <button type="button" data-testid="bot-delete-stop" onClick={onStop}>
               {text.refused.stop}
+            </button>
+          )}
+          {onClosePositions && closeAction(bot, phase.refusal) && (
+            <button
+              type="button"
+              data-testid="bot-delete-close-positions"
+              onClick={onClosePositions}
+            >
+              {closeAction(bot, phase.refusal)}
             </button>
           )}
         </div>
@@ -192,13 +206,10 @@ function initialPhase(bot: DeletableBot): Phase {
   if (bot.deletionKind !== 'REFUSED') {
     return { kind: 'confirm' };
   }
+  // 261201-bot-delete-discovery U4 (BR4.2): a REAL bot follows the same kinds; the read says REFUSED only by state.
   return {
     kind: 'refused',
-    refusal: {
-      reason: bot.market === 'REAL' ? 'REAL_NOT_AVAILABLE' : `STATE_${bot.state}`,
-      state: bot.state,
-      openPositions: 0,
-    },
+    refusal: { reason: `STATE_${bot.state}`, state: bot.state, openPositions: 0 },
   };
 }
 
@@ -206,10 +217,38 @@ function canStop(refusal: Refusal): boolean {
   return refusal.reason === 'STATE_ACTIVE' || refusal.reason === 'STATE_PAUSED';
 }
 
+/**
+ * 261201-bot-delete-discovery U4 (F5, BR5.1): the way out of a refusal of a REAL bot: "Encerrar posições" for an open
+ * position, "Ver encerramento" while its positions are being sold; nothing for a PAPER bot.
+ */
+function closeAction(bot: DeletableBot, refusal: Refusal): string | null {
+  if (bot.market !== 'REAL') {
+    return null;
+  }
+  if (refusal.reason === 'OPEN_POSITION') {
+    return text.refused.closePositions;
+  }
+  if (refusal.reason === 'CLOSE_PENDING') {
+    return text.refused.viewClosing;
+  }
+  return null;
+}
+
 /** BR1.5, M5: the sentence of each refusal; a PAPER bot never offers "Encerrar posições". */
 export function refusalText(bot: DeletableBot, refusal: Refusal): string {
-  if (refusal.reason === 'REAL_NOT_AVAILABLE' || bot.market === 'REAL') {
+  if (refusal.reason === 'REAL_NOT_AVAILABLE') {
+    // The refusal of the U2, no longer answered since the U4; kept for an answer of an older server.
     return text.refused.real;
+  }
+  if (bot.market === 'REAL') {
+    switch (refusal.reason) {
+      case 'OPEN_POSITION':
+        return text.refused.realOpenPosition;
+      case 'CLOSE_PENDING':
+        return text.refused.realClosePending;
+      case 'ORDER_IN_PROGRESS':
+        return text.refused.realOrderInProgress;
+    }
   }
   switch (refusal.reason) {
     case 'STATE_CLOSING_PENDING':

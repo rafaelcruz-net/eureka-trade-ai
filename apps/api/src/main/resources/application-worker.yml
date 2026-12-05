@@ -8,21 +8,21 @@ spring:
       # 261113-trading-real-bot U4 (logical-components.md "Pool do worker"): 4 cycles, 4 reserve for writes of other
       # Units inside the cycle (the reconciliation executor of the U5 uses them) and one per scheduled method of the
       # worker (25 since the U5, U5-NFR3.7; 28 since the U7: conditional read, conditional cancel and exits gauges;
-      # 30 since 261201-bot-delete-discovery U1: resolved model refresh and discovery starvation gauge).
-      # RuntimeSettingsGuard: 38 to 48.
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:38}
+      # 30 since 261201-bot-delete-discovery U1: resolved model refresh and discovery starvation gauge; 31 since its U4:
+      # the job of the closing, SC-2). RuntimeSettingsGuard: 39 to 48.
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:39}
       minimum-idle: 2
       connection-timeout: 5000
       pool-name: memetrade-worker-pool
   task:
     scheduling:
       # One thread per scheduled method of the worker: bots 3, bot wallet 3, CoinGecko 2, REAL barrier 4, REAL
-      # execution 7, REAL operations 6 (U5: gates, reconciliation, kill switch cancel, TxSigner resend, restore check,
-      # gauges), REAL exits 3 (U7: conditional read, conditional cancel, exits gauges) and discovery 2
-      # (261201-bot-delete-discovery U1: resolved model refresh, starvation gauge) = 30 (RuntimeSettingsGuard: 30 to 32
-      # in the worker; RuntimeSettingsGuardWorkerCountTest).
+      # execution 8 (261201-bot-delete-discovery U4: the job of the closing), REAL operations 6 (U5: gates,
+      # reconciliation, kill switch cancel, TxSigner resend, restore check, gauges), REAL exits 3 (U7: conditional read,
+      # conditional cancel, exits gauges) and discovery 2 (261201-bot-delete-discovery U1: resolved model refresh,
+      # starvation gauge) = 31 (RuntimeSettingsGuard: 31 to 33 in the worker; RuntimeSettingsGuardWorkerCountTest).
       pool:
-        size: ${SCHEDULER_POOL_SIZE:30}
+        size: ${SCHEDULER_POOL_SIZE:31}
 
 server:
   # The embedded server has no controller in the worker; the management port is the only one that answers.
@@ -45,3 +45,8 @@ memetrade:
   bots:
     scheduler:
       enabled: true
+  real:
+    close:
+      # 261201-bot-delete-discovery U4 (PD-1): the job of the closing reads the positions of the bot with the budget of
+      # the REAL cycle of the worker (500 ms); the api reads them with 1 s (application.yml).
+      holdings-budget: 500ms

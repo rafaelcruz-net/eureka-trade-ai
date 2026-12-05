@@ -59,7 +59,14 @@ class RealExecutionRecheckTest {
     }
 
     private Recheck recheck(RealOperationMode orderMode, boolean liquidation) {
-        return wallets(true).recheckBeforeSend(TENANT, USER, orderMode, liquidation);
+        return wallets(true)
+                .recheckBeforeSend(
+                        TENANT,
+                        USER,
+                        orderMode,
+                        liquidation
+                                ? com.memetrade.botwallet.api.RealExecutionWallet.Origin.USER_LIQUIDATION
+                                : com.memetrade.botwallet.api.RealExecutionWallet.Origin.BOT);
     }
 
     @Test
@@ -106,7 +113,12 @@ class RealExecutionRecheckTest {
 
         assertThat(recheck(RealOperationMode.AUTO_FULL, false))
                 .isEqualTo(new Recheck.Cancelled(RecheckReason.REAL_DISABLED));
-        assertThat(wallets(false).recheckBeforeSend(TENANT, USER, RealOperationMode.AUTO_FULL, false))
+        assertThat(wallets(false)
+                        .recheckBeforeSend(
+                                TENANT,
+                                USER,
+                                RealOperationMode.AUTO_FULL,
+                                com.memetrade.botwallet.api.RealExecutionWallet.Origin.BOT))
                 .isEqualTo(new Recheck.Cancelled(RecheckReason.REAL_DISABLED));
     }
 

@@ -146,6 +146,14 @@ export function formatToken(baseUnits: bigint, decimals: number | undefined): st
   return formatFixed(baseUnits, decimals);
 }
 
+/**
+ * 261201-bot-delete-discovery U4 (M6 REAL, F6 item 1): a quantity of base units sent by the API as integer text, shown
+ * without the decimals of the mint ("1.000.000 unidades base"); the screens of the bots never hold the bigint.
+ */
+export function formatBaseUnitsText(baseUnitsText: string): string {
+  return formatToken(toBaseUnits(baseUnitsText), undefined);
+}
+
 const INTEGER_TEXT = /^-?\d+$/;
 
 /**

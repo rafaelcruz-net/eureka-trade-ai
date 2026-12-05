@@ -66,7 +66,9 @@ class OwnQuantityExitsIT extends AbstractRealExecutionIT {
     }
 
     /** The read of C15 of this test: it always fails like the database down, and counts its calls. */
+    // 261201-bot-delete-discovery U4 (BR2.1): the real read now exists in this (api) context too; this double wins.
     @TestConfiguration(proxyBeanMethods = false)
+    @org.springframework.context.annotation.Primary
     static class FailingHoldings implements RealBotHoldings {
         final AtomicInteger calls = new AtomicInteger();
 

@@ -39,7 +39,9 @@ public final class RealOrderDtos {
 
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
-                    allowableValues = {"BOT", "USER_LIQUIDATION"})
+                    description = "CLOSE_REQUEST: venda do encerramento das posições de um bot parado"
+                            + " (261201-bot-delete-discovery U4)",
+                    allowableValues = {"BOT", "USER_LIQUIDATION", "CLOSE_REQUEST"})
             String origin,
 
             @Schema(

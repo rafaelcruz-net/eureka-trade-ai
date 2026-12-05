@@ -275,6 +275,11 @@ public class JdbcRealExecutionStore {
             return "USER_LIQUIDATION".equals(origin);
         }
 
+        /** 261201-bot-delete-discovery U4 (SD-3): the origin as the recheck of the bot wallet reads it. */
+        public com.memetrade.botwallet.api.RealExecutionWallet.Origin recheckOrigin() {
+            return com.memetrade.botwallet.api.RealExecutionWallet.Origin.valueOf(origin);
+        }
+
         public boolean signedMode() {
             return "SIGNED".equals(signingMode);
         }
@@ -372,6 +377,59 @@ public class JdbcRealExecutionStore {
                 .param("bot", botId)
                 .query(Boolean.class)
                 .single();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR1.7, SC-4): a sale of {@code mint} of the person in progress (the bot of another
+     * request, another bot or the liquidation), the condition of {@code uq_real_order_sale_in_progress}.
+     */
+    public boolean saleInProgress(UUID tenantId, UUID userId, String mint) {
+        return jdbc.sql("""
+                        select exists (select 1 from real_order where tenant_id = :tenant and user_id = :user
+                          and mint = :mint and side = 'SELL'
+                          and state in ('PROPOSED', 'QUOTED', 'SIGNED', 'SENT', 'AMBIGUOUS'))""")
+                .param("tenant", tenantId)
+                .param("user", userId)
+                .param("mint", mint)
+                .query(Boolean.class)
+                .single();
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR1.6, SD-2; NFR3.5): a new PROPOSED sale of a close request, or nothing when the
+     * key {@code requestId:mint} already has an order ({@code ON CONFLICT (idempotency_key) DO NOTHING}): reprocessing
+     * the job never creates a second order. The other unique indexes (one order in progress per bot, one sale in
+     * progress per person and mint) still refuse with a {@code DuplicateKeyException}.
+     *
+     * @param state PROPOSED, or FAILED with {@code failureCode} when the barrier refused the sale
+     * @return true when this call inserted the order
+     */
+    public boolean insertCloseOrder(NewOrder order, UUID closeRequestId, String state, String failureCode) {
+        return jdbc.sql("""
+                                insert into real_order (real_order_id, tenant_id, user_id, bot_id, close_request_id,
+                                  origin, idempotency_key, side, mint, input_base_units, operation_mode, signing_mode,
+                                  max_slippage_bps, reason, state, failure_code, created_at, updated_at, bot_wallet_id)
+                                values (:id, :tenant, :user, :bot, :close, 'CLOSE_REQUEST', :key, 'SELL', :mint, :units,
+                                  :mode, :signing, :slippage, :reason, :state, :code, :now, :now, :wallet)
+                                on conflict (idempotency_key) do nothing""")
+                        .param("id", order.realOrderId())
+                        .param("tenant", order.tenantId())
+                        .param("user", order.userId())
+                        .param("bot", order.botId())
+                        .param("close", closeRequestId)
+                        .param("key", order.idempotencyKey())
+                        .param("mint", order.mint())
+                        .param("units", order.inputBaseUnits())
+                        .param("mode", order.operationMode())
+                        .param("signing", order.signingMode())
+                        .param("slippage", order.maxSlippageBps())
+                        .param("reason", order.reason())
+                        .param("state", state)
+                        .param("code", failureCode, java.sql.Types.VARCHAR)
+                        .param("now", Timestamp.from(order.now()))
+                        .param("wallet", order.botWalletId())
+                        .update()
+                == 1;
     }
 
     public boolean hasAmbiguous(UUID tenantId, UUID userId) {
@@ -526,8 +584,29 @@ public class JdbcRealExecutionStore {
      */
     public List<OrderRow> cancel(
             CancelScope scope, Collection<RealOrderState> states, RealFailureCode code, Instant now) {
+        return cancel(scope, states, code, java.util.Set.of(), now);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR3.2, SD-3): the same, sparing the orders whose origin is in
+     * {@code excludeOrigins} (enum constants written as literals, never a value from outside).
+     */
+    public List<OrderRow> cancel(
+            CancelScope scope,
+            Collection<RealOrderState> states,
+            RealFailureCode code,
+            java.util.Set<com.memetrade.realexecution.api.RealOrderOrigin> excludeOrigins,
+            Instant now) {
         String inStates = states.stream().map(s -> "'" + s.name() + "'").collect(Collectors.joining(", "));
         String where = "state in (" + inStates + ")";
+        if (!excludeOrigins.isEmpty()) {
+            where += " and origin not in ("
+                    + excludeOrigins.stream()
+                            .map(origin -> "'" + origin.name() + "'")
+                            .sorted()
+                            .collect(Collectors.joining(", "))
+                    + ")";
+        }
         var statement = jdbc.sql("update real_order set state = 'CANCELLED', failure_code = :code, updated_at = :now,"
                 + " lease_owner = null, lease_until = null where " + where
                 + (scope instanceof CancelScope.User ? " and tenant_id = :tenant and user_id = :user" : "")

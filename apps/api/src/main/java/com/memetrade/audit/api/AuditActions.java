@@ -146,6 +146,12 @@ public final class AuditActions {
     public static final String BOT_UNDO_REFUSED = "BOT_UNDO_REFUSED";
 
     /**
+     * 261201-bot-delete-discovery U4 (BR4.3, SD-4, NFR3.10): a close request of a REAL bot refused (409); same rules as
+     * {@link #BOT_DELETE_REFUSED}: after the rollback, at most once per hour per person, bot and reason.
+     */
+    public static final String REAL_CLOSE_REQUEST_REFUSED = "REAL_CLOSE_REQUEST_REFUSED";
+
+    /**
      * 261201-bot-delete-discovery U3 (BR1.3, BR1.8, NFR3.6): a REAL bot in discovery was accepted by its owner; target
      * {@code bot:<botId>}, details {@code origin} (WIZARD_VALIDATE or EDIT_SELECTION) only; in the transaction of the
      * command, never limited.
@@ -158,6 +164,20 @@ public final class AuditActions {
      * and route; details {@code route} and {@code fingerprint}.
      */
     public static final String REAL_DISCOVERY_ACCEPTANCE_MISSING = "REAL_DISCOVERY_ACCEPTANCE_MISSING";
+
+    /**
+     * 261201-bot-delete-discovery U4 (SD-4, NFR3.9): the person asked to close the REAL positions of a stopped bot;
+     * target {@code bot:<botId>}, details {@code requestId} and {@code items} (a count, never a mint nor a quantity), in
+     * the transaction of the request.
+     */
+    public static final String REAL_CLOSE_REQUESTED = "REAL_CLOSE_REQUESTED";
+
+    /**
+     * 261201-bot-delete-discovery U4 (RD-2, SD-4, NFR3.9): a close request ended; target
+     * {@code real-close-request:<requestId>}, actor system, details {@code botId}, {@code result} and the counts by
+     * situation; written once per request, with its receipt.
+     */
+    public static final String REAL_CLOSE_FINISHED = "REAL_CLOSE_FINISHED";
 
     /** U5 (BR2.7, BR2.8): the bot is STOPPED (by its owner, or by the closing check with actor system). */
     public static final String BOT_STOPPED = "BOT_STOPPED";

@@ -26,4 +26,17 @@ public class RealBotOwnershipImpl implements RealBotOwnership {
                 .query(Boolean.class)
                 .single();
     }
+
+    @Override
+    public boolean stoppedRealBotOf(UUID tenantId, UUID userId, UUID botId) {
+        return jdbc.sql("""
+                        select exists (select 1 from bot b where b.bot_id = :bot and b.tenant_id = :tenant
+                          and b.owner_user_id = :owner and b.market = 'REAL' and b.state = 'STOPPED'
+                          and not exists (select 1 from bot_deletion d where d.bot_id = b.bot_id))""")
+                .param("bot", botId)
+                .param("tenant", tenantId)
+                .param("owner", userId)
+                .query(Boolean.class)
+                .single();
+    }
 }

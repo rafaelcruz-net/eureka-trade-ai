@@ -96,13 +96,21 @@ class OwnQuantityArchitectureTest {
                 }
             };
 
+    /**
+     * R1. 261201-bot-delete-discovery U4 (BR2.1, contract C9, logical-components.md): one more reader, by name only:
+     * {@code bots.infra.BotHoldingsAdapter}, which hands the positions of a bot to its close request and its deletion
+     * (api) and to the job of the closing ({@code CloseQuantitySource}); no other class outside the cycle reads them.
+     */
     static ArchRule r1() {
         return noClasses()
                 .that()
                 .resideOutsideOfPackages("com.memetrade.bots.worker..", "com.memetrade.pnl..")
+                .and()
+                .doNotHaveFullyQualifiedName("com.memetrade.bots.infra.BotHoldingsAdapter")
                 .should()
                 .dependOnClassesThat(OWN_HOLDINGS_READ)
-                .because("only the cycle of the worker reads the own holdings (security-design.md R1)");
+                .because("only the cycle of the worker and the adapter of the close request read the own holdings"
+                        + " (security-design.md R1; 261201-bot-delete-discovery U4 BR2.1)");
     }
 
     @Test

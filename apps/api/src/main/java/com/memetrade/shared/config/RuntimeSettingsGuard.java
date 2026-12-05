@@ -56,17 +56,17 @@ public class RuntimeSettingsGuard {
 
     /**
      * The smallest scheduler pool of the worker: its 30 scheduled methods (28 since the U7 of 261113-trading-real-bot,
-     * plus {@code MarketTokenResolvedRefresher} and {@code DiscoveryStarvationJob} of 261201-bot-delete-discovery U1).
-     * The count test ({@code RuntimeSettingsGuardWorkerCountTest}) fails when the worker gets a scheduled method more
-     * than this.
+     * plus {@code MarketTokenResolvedRefresher} and {@code DiscoveryStarvationJob} of 261201-bot-delete-discovery U1;
+     * 31 since the U4 of 261201-bot-delete-discovery: the job of the closing, SC-2). The count test
+     * ({@code RuntimeSettingsGuardWorkerCountTest}) fails when the worker gets a scheduled method more than this.
      */
-    public static final int MIN_WORKER_SCHEDULER_POOL = 30;
+    public static final int MIN_WORKER_SCHEDULER_POOL = 31;
 
-    /** The largest scheduler pool of the worker (the REAL overlay uses 31: one more for the recorded swap). */
-    public static final int MAX_WORKER_SCHEDULER_POOL = 32;
+    /** The largest scheduler pool of the worker (the REAL overlay uses 32: one more for the recorded swap). */
+    public static final int MAX_WORKER_SCHEDULER_POOL = 33;
 
-    /** The smallest connection pool of the worker: 4 cycles + 4 reserve + 30 scheduled jobs. */
-    public static final int MIN_WORKER_POOL = 38;
+    /** The smallest connection pool of the worker: 4 cycles + 4 reserve + 31 scheduled jobs (SC-2). */
+    public static final int MIN_WORKER_POOL = 39;
 
     /** The largest connection pool of the worker. */
     public static final int MAX_WORKER_POOL = 48;

@@ -123,24 +123,26 @@ class RuntimeSettingsGuardWorkerCountTest {
         String pool = resolve(String.valueOf(worker.getProperty("spring.datasource.hikari.maximum-pool-size")));
         String scheduler = resolve(String.valueOf(worker.getProperty("spring.task.scheduling.pool.size")));
 
-        assertThat(pool).isEqualTo("38");
-        assertThat(scheduler).isEqualTo("30");
+        // 261201-bot-delete-discovery U4 (SC-2): 39 and 31, one more for the job of the closing.
+        assertThat(pool).isEqualTo("39");
+        assertThat(scheduler).isEqualTo("31");
         assertThatCode(() -> new RuntimeSettingsGuard(environment(pool, scheduler)))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void theOldWorkerDefaultsAreRefusedWithTheVariableNamed() {
-        // 261201-bot-delete-discovery U1: the defaults of the U7 of 261113-trading-real-bot (36 and 28) are now
-        // refused.
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("36", "30")))
+        // 261201-bot-delete-discovery U4 (SC-2): the defaults of the U1 (38 and 30) are now refused; the image of
+        // before the U4 accepts up to 32, so 31 lives through the rolling update.
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("38", "31")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE")
-                .hasMessageContaining("between 38 and 48");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("38", "28")))
+                .hasMessageContaining("between 39 and 48");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("39", "30")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 30 and 32");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("38", "twenty-five")))
+                .hasMessageContaining("between 31 and 33");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("39", "twenty-five")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE");
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("40", "33"))).doesNotThrowAnyException();
     }
 
     /** The default of a {@code ${VARIABLE:default}} placeholder. */

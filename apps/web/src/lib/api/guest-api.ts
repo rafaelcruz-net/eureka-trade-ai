@@ -541,6 +541,43 @@ export function guestApi(
         }),
       );
     },
+    /**
+     * 261201-bot-delete-discovery U4 (C4, BR1.4): asks to close the REAL positions of a stopped bot (202 with the
+     * request). The screen keeps the key of ONE click; "Tentar de novo" after a partial failure sends a new key.
+     */
+    requestPositionClose(botId: string, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<CloseRequest>(
+          `/api/v1/bots/${encodeURIComponent(botId)}/position-close-requests`,
+          { method: 'POST', idempotencyKey, authenticated: true },
+        ),
+      );
+    },
+    /**
+     * 261201-bot-delete-discovery U4 (F6 item 1, BR5.2): the open REAL positions of a stopped bot with the quantity of
+     * the bot available now, before the request (a read; nothing is written).
+     */
+    previewPositionClose(botId: string, options: { signal?: AbortSignal } = {}) {
+      return withRenewal(() =>
+        client.request<CloseRequestPreview>(
+          `/api/v1/bots/${encodeURIComponent(botId)}/position-close-requests/preview`,
+          { authenticated: true, signal: options.signal },
+        ),
+      );
+    },
+    /** 261201-bot-delete-discovery U4 (F3, BR1.9): the situation of a close request, computed by the server. */
+    getPositionCloseRequest(
+      botId: string,
+      requestId: string,
+      options: { signal?: AbortSignal } = {},
+    ) {
+      return withRenewal(() =>
+        client.request<CloseRequest>(
+          `/api/v1/bots/${encodeURIComponent(botId)}/position-close-requests/${encodeURIComponent(requestId)}`,
+          { authenticated: true, signal: options.signal },
+        ),
+      );
+    },
     /** 261201-bot-delete-discovery U2 (C2, BR3.1, BR3.2): undoes the deletion within the window of the server. */
     undoBotDeletion(botId: string, idempotencyKey: string) {
       return withRenewal(() =>
@@ -880,6 +917,10 @@ export type StrategyParameter = components['schemas']['StrategyParameter'];
 export type BotSummary = components['schemas']['BotSummary'];
 /** 261201-bot-delete-discovery U2 (C2): what a deletion did, and the kind of deletion of a bot. */
 export type DeletionResult = components['schemas']['DeletionResult'];
+/** 261201-bot-delete-discovery U4 (C4): the close request of a REAL bot and one of its positions. */
+export type CloseRequest = components['schemas']['CloseRequest'];
+export type CloseRequestPosition = components['schemas']['CloseRequestPosition'];
+export type CloseRequestPreview = components['schemas']['CloseRequestPreview'];
 export type DeletionKind = NonNullable<BotSummary['deletionKind']>;
 export type BotDetail = components['schemas']['BotDetail'];
 export type BotPage = components['schemas']['BotPage'];

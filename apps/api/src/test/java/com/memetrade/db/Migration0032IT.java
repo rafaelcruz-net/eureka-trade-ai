@@ -92,8 +92,9 @@ class Migration0032IT extends AbstractPostgresIT {
             Liquibase liquibase =
                     new Liquibase("db/changelog/db.changelog-master.yaml", new ClassLoaderResourceAccessor(), database);
             int changesets = AnonymizationMigrationIT.changesetsFrom("0032-bot-deletion.sql");
-            // the 3 of 0032 and the 4 of 0033 (261201-bot-delete-discovery U3) that come after it, all with rollback.
-            assertThat(changesets).isEqualTo(3 + 4);
+            // the 3 of 0032, the 4 of 0033 (261201-bot-delete-discovery U3) and the 8 of 0034 (U4) that come after
+            // it, all with rollback.
+            assertThat(changesets).isEqualTo(3 + 4 + 8);
             liquibase.rollback(changesets, "");
         }
         assertThat(botDigest(app)).isEqualTo(before);

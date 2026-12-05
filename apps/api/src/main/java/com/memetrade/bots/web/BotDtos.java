@@ -394,7 +394,15 @@ final class BotDtos {
                     allowableValues = {"HARD_DELETE", "MARK", "REFUSED"},
                     description = "261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria agora; calculado na"
                             + " leitura, a exclusão confere tudo de novo")
-            String deletionKind) {
+            String deletionKind,
+
+            @Schema(
+                    nullable = true,
+                    format = "uuid",
+                    description = "261201-bot-delete-discovery U4: o pedido de encerramento das posições REAL ainda"
+                            + " aberto (alguma posição em CLOSING); null quando não há, e sempre null no PAPER")
+            @JsonInclude(JsonInclude.Include.ALWAYS)
+            UUID openCloseRequestId) {
 
         static BotDetailDto of(BotQueries.BotDetail detail, Instant now) {
             Bot bot = detail.bot();
@@ -422,7 +430,8 @@ final class BotDtos {
                     bot.stoppedAt().orElse(null),
                     bot.updatedAt(),
                     bot.version(),
-                    summary.deletionKind());
+                    summary.deletionKind(),
+                    detail.openCloseRequestId().orElse(null));
         }
     }
 
@@ -446,6 +455,8 @@ final class BotDtos {
 
             @Schema(
                     requiredMode = Schema.RequiredMode.REQUIRED,
+                    description =
+                            "REAL_DELETE_NOT_AVAILABLE não é mais devolvido desde a U4 (261201-bot-delete-discovery)",
                     allowableValues = {"BOT_DELETE_NOT_ALLOWED", "REAL_DELETE_NOT_AVAILABLE"})
             String code,
 
@@ -454,12 +465,16 @@ final class BotDtos {
 
             @Schema(
                     requiredMode = Schema.RequiredMode.REQUIRED,
+                    description = "REAL_NOT_AVAILABLE não é mais devolvido desde a U4 (261201-bot-delete-discovery);"
+                            + " CLOSE_PENDING e ORDER_IN_PROGRESS são do bot REAL",
                     allowableValues = {
                         "STATE_ACTIVE",
                         "STATE_PAUSED",
                         "STATE_CLOSING_PENDING",
                         "OPEN_POSITION",
-                        "REAL_NOT_AVAILABLE"
+                        "REAL_NOT_AVAILABLE",
+                        "CLOSE_PENDING",
+                        "ORDER_IN_PROGRESS"
                     })
             String reason,
 
@@ -471,8 +486,112 @@ final class BotDtos {
             @Schema(
                     requiredMode = Schema.RequiredMode.REQUIRED,
                     minimum = "0",
-                    description = "Posições PAPER abertas ou com fechamento pendente; 0 quando não se aplica")
+                    description = "Posições abertas (PAPER: abertas ou com fechamento pendente; REAL: com 1 unidade"
+                            + " base ou mais); 0 quando não se aplica")
             int openPositions) {}
+
+    /**
+     * 261201-bot-delete-discovery U4 (C4; review iteration 1, finding 3): the RFC 7807 problem of a refused close
+     * request, with the request already open in {@code requestId} for {@code CLOSE_REQUEST_ALREADY_OPEN} (absent
+     * otherwise), so the screen follows that request.
+     */
+    @Schema(name = "CloseRequestRefusedProblem")
+    record CloseRefusedProblemDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            java.net.URI type,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String title,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            int status,
+
+            String detail,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {
+                        "BOT_STATE_FORBIDS_CLOSE",
+                        "REAL_DISABLED",
+                        "CLOSE_REQUEST_ALREADY_OPEN",
+                        "ORDER_IN_PROGRESS",
+                        "NO_OPEN_POSITIONS"
+                    })
+            String code,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String correlationId,
+
+            @Schema(format = "uuid", description = "O pedido já aberto; só em CLOSE_REQUEST_ALREADY_OPEN")
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+            java.util.UUID requestId) {}
+
+    /**
+     * 261201-bot-delete-discovery U4 (review iteration 1, finding 2; F6 item 1, BR5.2): the open REAL positions of a
+     * stopped bot with the quantity of the bot available now, read as the request reads them, before the request.
+     */
+    @Schema(name = "CloseRequestPreview")
+    record CloseRequestPreviewDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            java.util.List<CloseRequestPreviewPositionDto> positions) {}
+
+    /** One open position of the preview; base units as text (exact, never a float). */
+    @Schema(name = "CloseRequestPreviewPosition")
+    record CloseRequestPreviewPositionDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String mint,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    pattern = "^[0-9]+$",
+                    description = "Quantidade do próprio bot disponível agora, em unidades base do token; 0 quando"
+                            + " a posição está em venda")
+            String availableBaseUnits) {}
+
+    /**
+     * 261201-bot-delete-discovery U4 (contract C2/C4 {@code CloseRequest}; BR1.9): the close request of a REAL bot,
+     * computed from its items and orders.
+     */
+    @Schema(name = "CloseRequest")
+    record CloseRequestDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED, format = "uuid")
+            java.util.UUID requestId,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"OPEN", "COMPLETED", "PARTIALLY_FAILED"})
+            String status,
+
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            java.util.List<CloseRequestPositionDto> positions,
+
+            @Schema(nullable = true, description = "A versão nova do bot depois do pedido (só no 202); null na leitura")
+            Long botVersion) {}
+
+    /** 261201-bot-delete-discovery U4: one position of a close request. */
+    @Schema(name = "CloseRequestPosition")
+    record CloseRequestPositionDto(
+            @Schema(requiredMode = Schema.RequiredMode.REQUIRED)
+            String mint,
+
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    allowableValues = {"CLOSING", "CLOSED", "FAILED", "NO_ROUTE"})
+            String status,
+
+            @Schema(
+                    nullable = true,
+                    description = "O código da venda (RealFailureCode) ou o motivo do item (OTHER_SALE_IN_PROGRESS,"
+                            + " BOT_ORDER_IN_PROGRESS, REAL_DISABLED, EXIT_GUARD_WAIT, POSITIONS_UNAVAILABLE), sem"
+                            + " tradução; a tela traduz")
+            String failureReason,
+
+            // Review iteration 1, finding 2 (the route is new in this Unit, never released without it).
+            @Schema(
+                    requiredMode = Schema.RequiredMode.REQUIRED,
+                    pattern = "^[0-9]+$",
+                    description = "Quantidade do próprio bot planejada no pedido, em unidades base do token (texto)")
+            String plannedBaseUnits) {}
 
     /**
      * 261201-bot-delete-discovery U1 (C1, BR1.5, BR2.8, BR5.1, BR5.3): one of the five fields of a token of the last

@@ -107,6 +107,12 @@ routes:
   # 261201-bot-delete-discovery U2 (C2): the deletion of a bot and its undo.
   - { method: DELETE, path: '/api/v1/bots/{botId}', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotDeletionControllerIT#theBotOfAnotherAccountIsA404WithTheBodyOfARandomIdAndDoesNotChange }
   - { method: POST, path: '/api/v1/bots/{botId}/deletion/undo', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotDeletionControllerIT#theBotOfAnotherAccountIsA404WithTheBodyOfARandomIdAndDoesNotChange }
+  # 261201-bot-delete-discovery U4 (C4, SD-1): the close request of a stopped REAL bot and its read; tenant, person and
+  # bot only from the token and the bot row, a request of another account or of another bot answers 404.
+  - { method: POST, path: '/api/v1/bots/{botId}/position-close-requests', scope: CLIENT, negativeTest: com.memetrade.bots.web.PositionCloseRequestIT#theBotOfAnotherAccountIs404AuditedAndItsRequestIsNeverRead }
+  - { method: GET, path: '/api/v1/bots/{botId}/position-close-requests/{requestId}', scope: CLIENT, negativeTest: com.memetrade.bots.web.PositionCloseRequestIT#theBotOfAnotherAccountIs404AuditedAndItsRequestIsNeverRead }
+  # Review iteration 1, finding 2 (F6 item 1): the positions of the bot before the request; a bot of another account 404.
+  - { method: GET, path: '/api/v1/bots/{botId}/position-close-requests/preview', scope: CLIENT, negativeTest: com.memetrade.bots.web.PositionClosePreviewIT#theBotOfAnotherAccountIs404AndItsPositionsAreNeverRead }
   - { method: GET, path: /api/v1/discovery/default-filter, scope: GLOBAL }
   # U5 (C7, BR8.2): the live channel of the caller; every event is read with the scope of the channel's own person.
   - { method: GET, path: /api/v1/stream/dashboard, scope: CLIENT, negativeTest: com.memetrade.bots.web.DashboardStreamIT#aChannelNeverReceivesAnEventOfAnotherPerson }

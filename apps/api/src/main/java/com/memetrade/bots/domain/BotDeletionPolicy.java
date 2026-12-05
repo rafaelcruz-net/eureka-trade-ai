@@ -4,6 +4,7 @@ import com.memetrade.bots.api.BotState;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.function.IntSupplier;
 
 /**
@@ -24,21 +25,63 @@ public final class BotDeletionPolicy {
      */
     public static DeletionOutcome decide(
             DeletionFacts facts, IntSupplier openPaperPositions, Instant now, Duration undoWindow) {
+        return decide(facts, openPaperPositions, RealDeletionFacts.none(), now, undoWindow);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR4.1, BR4.2): the same rules for both modes. A REAL bot never reads the PAPER
+     * positions; stopped or validated, it is refused with CLOSE_PENDING (a close request is selling its positions), then
+     * ORDER_IN_PROGRESS, then OPEN_POSITION (with the count of its open REAL positions), else it follows the U2 (the
+     * draft that never operated is really deleted, any other is marked). The refusal REAL_DELETE_NOT_AVAILABLE of the U2
+     * is gone.
+     *
+     * @param real the facts of a REAL bot ({@link RealDeletionFacts#none()} for a PAPER bot)
+     */
+    public static DeletionOutcome decide(
+            DeletionFacts facts,
+            IntSupplier openPaperPositions,
+            RealDeletionFacts real,
+            Instant now,
+            Duration undoWindow) {
         Objects.requireNonNull(facts, "facts");
         Objects.requireNonNull(openPaperPositions, "openPaperPositions");
+        Objects.requireNonNull(real, "real");
         Objects.requireNonNull(now, "now");
         Objects.requireNonNull(undoWindow, "undoWindow");
         if (facts.mark().isPresent()) {
             DeletionFacts.ExistingMark mark = facts.mark().get();
             return new DeletionOutcome.Marked(mark.deletedAt(), mark.undoDeadline(), facts.state(), true);
         }
-        if (facts.market() == BotMarket.REAL) {
-            return refused(
-                    DeletionRefusal.Code.REAL_DELETE_NOT_AVAILABLE,
-                    DeletionRefusal.Reason.REAL_NOT_AVAILABLE,
-                    facts.state(),
-                    0);
+        IntSupplier openPositions = facts.market() == BotMarket.REAL ? () -> 0 : openPaperPositions;
+        if (facts.market() == BotMarket.REAL && facts.state() != BotState.DRAFT) {
+            Optional<DeletionOutcome> refused = realRefusal(facts.state(), real);
+            if (refused.isPresent()) {
+                return refused.get();
+            }
         }
+        return byStateAndPositions(facts, openPositions, now, undoWindow);
+    }
+
+    /** BR4.1: the refusals of a REAL bot that is stopped or validated; the other states follow the U2. */
+    private static Optional<DeletionOutcome> realRefusal(BotState state, RealDeletionFacts real) {
+        if (state != BotState.STOPPED && state != BotState.VALIDATED) {
+            return Optional.empty();
+        }
+        if (real.closePending()) {
+            return Optional.of(refusedByState(DeletionRefusal.Reason.CLOSE_PENDING, state, real.openPositions()));
+        }
+        if (real.orderInProgress()) {
+            return Optional.of(refusedByState(DeletionRefusal.Reason.ORDER_IN_PROGRESS, state, real.openPositions()));
+        }
+        if (real.openPositions() > 0) {
+            return Optional.of(refusedByState(DeletionRefusal.Reason.OPEN_POSITION, state, real.openPositions()));
+        }
+        return Optional.empty();
+    }
+
+    /** The rules of the U2 (BR1.2, BR1.3, BR1.5, BR2.1) by state and open positions. */
+    private static DeletionOutcome byStateAndPositions(
+            DeletionFacts facts, IntSupplier openPaperPositions, Instant now, Duration undoWindow) {
         switch (facts.state()) {
             case ACTIVE -> {
                 return refusedByState(DeletionRefusal.Reason.STATE_ACTIVE, facts.state(), 0);
@@ -78,9 +121,9 @@ public final class BotDeletionPolicy {
      * read here; the deletion checks everything again under the lock.
      */
     public static DeletionKind kindOf(BotMarket market, BotState state, boolean hasLimitsVersion) {
-        if (market == BotMarket.REAL) {
-            return DeletionKind.REFUSED;
-        }
+        // 261201-bot-delete-discovery U4 (BR4.2): a REAL bot follows the same kinds; its positions, its close request
+        // and its orders are checked by the deletion itself.
+        Objects.requireNonNull(market, "market");
         return switch (state) {
             case ACTIVE, PAUSED, CLOSING_PENDING -> DeletionKind.REFUSED;
             case DRAFT -> hasLimitsVersion ? DeletionKind.MARK : DeletionKind.HARD_DELETE;

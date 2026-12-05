@@ -77,7 +77,18 @@ public class RealExecutionService implements RealExecutionPort {
     @Override
     @Transactional
     public int cancelUnsent(CancelScope scope, RealFailureCode reason) {
-        List<OrderRow> cancelled = store.cancel(scope, RealOrderStateMachine.CANCEL_UNSENT, reason, clock.instant());
+        return cancelUnsent(scope, reason, java.util.Set.of());
+    }
+
+    /** 261201-bot-delete-discovery U4 (BR3.2, SD-3): the same, sparing the origins in {@code excludeOrigins}. */
+    @Override
+    @Transactional
+    public int cancelUnsent(
+            CancelScope scope,
+            RealFailureCode reason,
+            java.util.Set<com.memetrade.realexecution.api.RealOrderOrigin> excludeOrigins) {
+        List<OrderRow> cancelled =
+                store.cancel(scope, RealOrderStateMachine.CANCEL_UNSENT, reason, excludeOrigins, clock.instant());
         for (OrderRow order : cancelled) {
             transitions
                     .botWalletOf(order)

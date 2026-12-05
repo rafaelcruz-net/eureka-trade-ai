@@ -323,15 +323,17 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/BotDeletionRefusedProblem"
-          description: "BOT_DELETE_NOT_ALLOWED (estado ou posição aberta) ou REAL_DELETE_NOT_AVAILABLE,\
-            \ com reason, state e openPositions; BOT_CONFLICT (o bot está ocupado\
-            \ ou mudou) e IDEMPOTENCY_CONFLICT, como Problem"
+          description: "BOT_DELETE_NOT_ALLOWED (estado, posição aberta e, no bot REAL,\
+            \ CLOSE_PENDING ou ORDER_IN_PROGRESS), com reason, state e openPositions;\
+            \ REAL_DELETE_NOT_AVAILABLE não é mais devolvido (U4); BOT_CONFLICT (o\
+            \ bot está ocupado ou mudou) e IDEMPOTENCY_CONFLICT, como Problem"
         "503":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
           description: "SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas;\
+            \ POSITIONS_UNAVAILABLE: as posições do bot REAL não puderam ser lidas;\
             \ tentar de novo"
       security:
       - accessToken: []
@@ -686,6 +688,139 @@ paths:
         \ da mais recente para a mais antiga, desde o início (FR3.6)"
       tags:
       - pnl-controller
+  /api/v1/bots/{botId}/position-close-requests:
+    post:
+      operationId: requestPositionClose
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloseRequest"
+          description: "O pedido, com cada posição em CLOSING e a versão nova do bot"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra pessoa, de outra conta, excluído ou\
+            \ inexistente"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/CloseRequestRefusedProblem"
+          description: "BOT_STATE_FORBIDS_CLOSE (bot PAPER ou fora de STOPPED); REAL_DISABLED\
+            \ (o REAL ou o encerramento desligado: use o saque); CLOSE_REQUEST_ALREADY_OPEN;\
+            \ ORDER_IN_PROGRESS (ordem em andamento ou posição em venda); NO_OPEN_POSITIONS\
+            \ (CloseRequestRefusedProblem; em CLOSE_REQUEST_ALREADY_OPEN, requestId\
+            \ é o pedido aberto); BOT_CONFLICT; IDEMPOTENCY_CONFLICT (Problem)"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "POSITIONS_UNAVAILABLE: as posições do bot não puderam ser\
+            \ lidas; nada foi gravado; tentar de novo"
+      security:
+      - accessToken: []
+      summary: "Pede o encerramento das posições REAL de um bot parado: uma venda\
+        \ por token, só do próprio bot (261201-bot-delete-discovery U4, C4, BR1)"
+      tags:
+      - bot-controller
+  /api/v1/bots/{botId}/position-close-requests/preview:
+    get:
+      operationId: previewPositionClose
+      parameters:
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloseRequestPreview"
+          description: "As posições abertas, na ordem do mint; nada é gravado"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra pessoa, de outra conta, excluído ou\
+            \ inexistente"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/CloseRequestRefusedProblem"
+          description: "BOT_STATE_FORBIDS_CLOSE (bot PAPER ou fora de STOPPED); REAL_DISABLED\
+            \ (o REAL ou o encerramento desligado: use o saque)"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "POSITIONS_UNAVAILABLE: as posições do bot não puderam ser\
+            \ lidas; tentar de novo"
+      security:
+      - accessToken: []
+      summary: "Posições REAL abertas de um bot parado com a quantidade do próprio\
+        \ bot disponível agora, antes do pedido de encerramento (261201-bot-delete-discovery\
+        \ U4, F6 item 1, BR5.2)"
+      tags:
+      - bot-controller
+  /api/v1/bots/{botId}/position-close-requests/{requestId}:
+    get:
+      operationId: getPositionCloseRequest
+      parameters:
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: path
+        name: requestId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CloseRequest"
+          description: O pedido com a situação de cada posição
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: pedido de outra conta, de outro bot ou inexistente"
+      security:
+      - accessToken: []
+      summary: "Situação do pedido de encerramento, calculada das ordens (261201-bot-delete-discovery\
+        \ U4, F3)"
+      tags:
+      - bot-controller
   /api/v1/bots/{botId}/rejections:
     get:
       operationId: listBotRejections
@@ -2631,6 +2766,7 @@ components:
       properties:
         code:
           type: string
+          description: REAL_DELETE_NOT_AVAILABLE não é mais devolvido desde a U4 (261201-bot-delete-discovery)
           enum:
           - BOT_DELETE_NOT_ALLOWED
           - REAL_DELETE_NOT_AVAILABLE
@@ -2641,17 +2777,21 @@ components:
         openPositions:
           type: integer
           format: int32
-          description: Posições PAPER abertas ou com fechamento pendente; 0 quando
-            não se aplica
+          description: "Posições abertas (PAPER: abertas ou com fechamento pendente;\
+            \ REAL: com 1 unidade base ou mais); 0 quando não se aplica"
           minimum: 0
         reason:
           type: string
+          description: REAL_NOT_AVAILABLE não é mais devolvido desde a U4 (261201-bot-delete-discovery);
+            CLOSE_PENDING e ORDER_IN_PROGRESS são do bot REAL
           enum:
           - STATE_ACTIVE
           - STATE_PAUSED
           - STATE_CLOSING_PENDING
           - OPEN_POSITION
           - REAL_NOT_AVAILABLE
+          - CLOSE_PENDING
+          - ORDER_IN_PROGRESS
         state:
           type: string
           enum:
@@ -2720,6 +2860,14 @@ components:
           - REAL
         name:
           type: string
+        openCloseRequestId:
+          type:
+          - string
+          - "null"
+          format: uuid
+          description: "261201-bot-delete-discovery U4: o pedido de encerramento das\
+            \ posições REAL ainda aberto (alguma posição em CLOSING); null quando\
+            \ não há, e sempre null no PAPER"
         parameters:
           type: object
           additionalProperties:
@@ -2988,6 +3136,121 @@ components:
       - issuedAt
       - message
       - nonce
+    CloseRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        botVersion:
+          type:
+          - integer
+          - "null"
+          format: int64
+          description: A versão nova do bot depois do pedido (só no 202); null na
+            leitura
+        positions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CloseRequestPosition"
+        requestId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - OPEN
+          - COMPLETED
+          - PARTIALLY_FAILED
+      required:
+      - positions
+      - requestId
+      - status
+    CloseRequestPosition:
+      type: object
+      additionalProperties: false
+      properties:
+        failureReason:
+          type:
+          - string
+          - "null"
+          description: "O código da venda (RealFailureCode) ou o motivo do item (OTHER_SALE_IN_PROGRESS,\
+            \ BOT_ORDER_IN_PROGRESS, REAL_DISABLED, EXIT_GUARD_WAIT, POSITIONS_UNAVAILABLE),\
+            \ sem tradução; a tela traduz"
+        mint:
+          type: string
+        plannedBaseUnits:
+          type: string
+          description: "Quantidade do próprio bot planejada no pedido, em unidades\
+            \ base do token (texto)"
+          pattern: "^[0-9]+$"
+        status:
+          type: string
+          enum:
+          - CLOSING
+          - CLOSED
+          - FAILED
+          - NO_ROUTE
+      required:
+      - mint
+      - plannedBaseUnits
+      - status
+    CloseRequestPreview:
+      type: object
+      additionalProperties: false
+      properties:
+        positions:
+          type: array
+          items:
+            $ref: "#/components/schemas/CloseRequestPreviewPosition"
+      required:
+      - positions
+    CloseRequestPreviewPosition:
+      type: object
+      additionalProperties: false
+      properties:
+        availableBaseUnits:
+          type: string
+          description: "Quantidade do próprio bot disponível agora, em unidades base\
+            \ do token; 0 quando a posição está em venda"
+          pattern: "^[0-9]+$"
+        mint:
+          type: string
+      required:
+      - availableBaseUnits
+      - mint
+    CloseRequestRefusedProblem:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          type: string
+          enum:
+          - BOT_STATE_FORBIDS_CLOSE
+          - REAL_DISABLED
+          - CLOSE_REQUEST_ALREADY_OPEN
+          - ORDER_IN_PROGRESS
+          - NO_OPEN_POSITIONS
+        correlationId:
+          type: string
+        detail:
+          type: string
+        requestId:
+          type: string
+          format: uuid
+          description: O pedido já aberto; só em CLOSE_REQUEST_ALREADY_OPEN
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+      required:
+      - code
+      - correlationId
+      - status
+      - title
+      - type
     ConditionalOrder:
       type: object
       additionalProperties: false
@@ -5347,9 +5610,12 @@ components:
           - AUTO_FULL
         origin:
           type: string
+          description: "CLOSE_REQUEST: venda do encerramento das posições de um bot\
+            \ parado (261201-bot-delete-discovery U4)"
           enum:
           - BOT
           - USER_LIQUIDATION
+          - CLOSE_REQUEST
         output:
           $ref: "#/components/schemas/RealTokenAmount"
           description: "saída lida da rede na confirmação, ou a esperada antes dela"

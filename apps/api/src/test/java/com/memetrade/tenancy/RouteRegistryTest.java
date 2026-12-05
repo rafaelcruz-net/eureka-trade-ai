@@ -114,7 +114,12 @@ class RouteRegistryTest {
                         "GET /api/v1/bots/{botId}/selection/last-cycle",
                         // 261201-bot-delete-discovery U2 (C2): the deletion of a bot and its undo.
                         "DELETE /api/v1/bots/{botId}",
-                        "POST /api/v1/bots/{botId}/deletion/undo");
+                        "POST /api/v1/bots/{botId}/deletion/undo",
+                        // 261201-bot-delete-discovery U4 (C4): the close request of a REAL bot and its read.
+                        "POST /api/v1/bots/{botId}/position-close-requests",
+                        "GET /api/v1/bots/{botId}/position-close-requests/{requestId}",
+                        // Review iteration 1, finding 2: the positions of the bot before the request.
+                        "GET /api/v1/bots/{botId}/position-close-requests/preview");
         assertThat(registry.routes())
                 .extracting(RouteRegistry.Entry::scope)
                 .allMatch(s -> Set.of("GLOBAL", "SESSION", "ADMIN", "CLIENT").contains(s));

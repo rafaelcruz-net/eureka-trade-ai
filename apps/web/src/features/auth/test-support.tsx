@@ -179,6 +179,15 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     undoBotDeletion: jest.fn(async () => {
       throw new Error('no undo configured');
     }),
+    // 261201-bot-delete-discovery U4 (C4): no close request unless a test configures one.
+    requestPositionClose: jest.fn(async () => {
+      throw new Error('no close request configured');
+    }),
+    getPositionCloseRequest: jest.fn(async () => {
+      throw new Error('no close request configured');
+    }),
+    // Review iteration 1 (F6 item 1): no open position unless a test configures some.
+    previewPositionClose: jest.fn(async () => ({ positions: [] })),
     listBotDecisions: jest.fn(async () => ({ items: [], nextCursor: null })),
     // 261121-paper-real-unico U1 (C2, C3, C4): the REAL is off and the two blocks are empty unless a test says
     // otherwise.

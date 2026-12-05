@@ -169,6 +169,17 @@ variable "real_own_quantity_sell_worker" {
   }
 }
 
+# 261201-bot-delete-discovery U4 (RD-6, BR1.11; infrastructure-specification.md "Mudanças de configuração"): the close
+# requests of a stopped REAL bot. Off by default; turned on in a separate audited deployment (deploy.yml) after every
+# instance runs the image of the U4, and only for the founder's first use with a low cap. One variable for the api and
+# the worker (each one checks it at every request and every pass of the job); the value turned on lives in the tfvars of
+# the account, outside the repository.
+variable "real_close_requests_enabled" {
+  description = "MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED of the api and the worker (261201-bot-delete-discovery U4); off by default, turned on in a deployment of the flag alone"
+  type        = bool
+  default     = false
+}
+
 variable "legal_storage_location" {
   description = "MEMETRADE_LEGAL_STORAGE_LOCATION of the privacy policy (deployment field)"
   type        = string
@@ -469,15 +480,20 @@ module "services" {
     # 261121-paper-real-unico U4 (F4): the notice of /bots (C7); never in app_environment, which would turn both
     # containers at once.
     MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_api)
+    # 261201-bot-delete-discovery U4 (RD-6): the close request of a stopped REAL bot; never in app_environment.
+    MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED = tostring(var.real_close_requests_enabled)
   }
 
   worker_environment = {
     # 261201-bot-delete-discovery U1: 30 scheduled methods in the worker (resolved model refresh and discovery
-    # starvation gauge added), one thread and one connection each, plus 4 cycles and 4 reserve.
-    DB_POOL_MAX_SIZE    = "38"
-    SCHEDULER_POOL_SIZE = "30"
+    # starvation gauge added), one thread and one connection each, plus 4 cycles and 4 reserve. U4 (SC-2): 31 with the
+    # job of the closing; the image of before the U4 accepts up to 32, so the rolling update passes.
+    DB_POOL_MAX_SIZE    = "39"
+    SCHEDULER_POOL_SIZE = "31"
     # 261121-paper-real-unico U4 (F4): the REAL cycle sells only the own quantity of each bot.
     MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_worker)
+    # 261201-bot-delete-discovery U4 (RD-6): the job of the closing creates sales only with this flag and the REAL on.
+    MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED = tostring(var.real_close_requests_enabled)
   }
 }
 

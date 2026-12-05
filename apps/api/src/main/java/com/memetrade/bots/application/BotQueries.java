@@ -24,14 +24,30 @@ public class BotQueries {
     private final JdbcDecisionRepository decisions;
     private final CycleSelectionHistory history;
 
-    public BotQueries(JdbcBotRepository bots, JdbcDecisionRepository decisions, CycleSelectionHistory history) {
+    private final com.memetrade.realexecution.api.PositionClose positionClose;
+
+    public BotQueries(
+            JdbcBotRepository bots,
+            JdbcDecisionRepository decisions,
+            CycleSelectionHistory history,
+            com.memetrade.realexecution.api.PositionClose positionClose) {
         this.bots = bots;
         this.decisions = decisions;
         this.history = history;
+        this.positionClose = positionClose;
     }
 
-    /** One bot of the person with the limits in force (or the draft limits before VALIDATED). */
-    public record BotDetail(Bot bot, Optional<BotLimits> limits) {}
+    /**
+     * One bot of the person with the limits in force (or the draft limits before VALIDATED) and, for a REAL bot, its
+     * open close request (261201-bot-delete-discovery U4, review iteration 1, finding 3: the screen follows it after a
+     * reload).
+     */
+    public record BotDetail(Bot bot, Optional<BotLimits> limits, Optional<UUID> openCloseRequestId) {
+
+        public BotDetail(Bot bot, Optional<BotLimits> limits) {
+            this(bot, limits, Optional.empty());
+        }
+    }
 
     /**
      * @param matchingCount 261121-paper-real-unico U3 (BR1.5): the bots of the person that pass the filters of the page
@@ -69,7 +85,8 @@ public class BotQueries {
         Optional<BotLimits> limits = bot.currentLimitsVersion()
                 .flatMap(version -> bots.limits(botId, version))
                 .or(bot::draftLimits);
-        return new BotDetail(bot, limits);
+        Optional<UUID> openClose = bot.real() ? positionClose.openRequest(person.tenantId(), botId) : Optional.empty();
+        return new BotDetail(bot, limits, openClose);
     }
 
     /**

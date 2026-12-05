@@ -104,6 +104,11 @@ final class PolicyFixture {
         return OrderIntent.userLiquidation(tenantId, userId, mint, 1_000);
     }
 
+    /** 261201-bot-delete-discovery U4 (BR3.1): the sale of one mint of a close request of the bot. */
+    OrderIntent closeRequest() {
+        return OrderIntent.closeRequestSell(tenantId, userId, botId, UUID.randomUUID(), mint, 1_000);
+    }
+
     Optional<RealStateView> wallet() {
         if (!hasWallet) {
             return Optional.empty();

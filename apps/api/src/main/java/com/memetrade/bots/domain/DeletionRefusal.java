@@ -14,7 +14,10 @@ public record DeletionRefusal(Code code, Reason reason, BotState state, int open
     public enum Code {
         /** BR1.2: the state of the bot or an open position. */
         BOT_DELETE_NOT_ALLOWED,
-        /** BR1.4: the deletion of a REAL bot is not available before the U4. */
+        /**
+         * BR1.4: the deletion of a REAL bot was not available before the U4. 261201-bot-delete-discovery U4 (BR4.2): no
+         * longer answered; kept so the contract documents it as such.
+         */
         REAL_DELETE_NOT_AVAILABLE
     }
 
@@ -23,7 +26,12 @@ public record DeletionRefusal(Code code, Reason reason, BotState state, int open
         STATE_PAUSED,
         STATE_CLOSING_PENDING,
         OPEN_POSITION,
-        REAL_NOT_AVAILABLE
+        /** No longer answered since the U4 (BR4.2). */
+        REAL_NOT_AVAILABLE,
+        /** 261201-bot-delete-discovery U4 (BR4.1): the REAL positions of the bot are being sold by a close request. */
+        CLOSE_PENDING,
+        /** 261201-bot-delete-discovery U4 (BR4.1): the bot has a REAL order in progress. */
+        ORDER_IN_PROGRESS
     }
 
     public DeletionRefusal {

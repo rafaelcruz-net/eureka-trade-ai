@@ -10,6 +10,8 @@
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
+- 2026-12-04T19:55:00Z — [unit u4-real-close-delete] uma variável só para a flag do encerramento nos dois contêineres (Q1), porque estão na mesma tarefa; no rollback, o kill switch não para venda de encerramento já criada, então desligar a flag e o REAL vem primeiro.
+- 2026-12-04T22:40:00Z — [unit u4-real-close-delete] a revisão mostrou que o pico de conexões no rolling (200%) já passava do limite do db.t4g.micro antes da U4; o fundador escolheu subir o RDS app para db.t4g.small (cerca de US$ 12 a mais por mês), em vez de tirar a sobreposição do worker ou fixar max_connections.
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->

@@ -60,8 +60,8 @@ class RuntimeSettingsGuardUndoWindowTest {
     void theWorkerDoesNotCheckTheWindowItNeverUses() {
         MockEnvironment worker = new MockEnvironment()
                 .withProperty(ProcessRole.PROPERTY, "worker")
-                .withProperty(RuntimeSettingsGuard.POOL_PROPERTY, "38")
-                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "30")
+                .withProperty(RuntimeSettingsGuard.POOL_PROPERTY, "39")
+                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "31")
                 .withProperty(RuntimeSettingsGuard.UNDO_WINDOW_PROPERTY, "1s");
 
         assertThatCode(() -> new RuntimeSettingsGuard(worker)).doesNotThrowAnyException();

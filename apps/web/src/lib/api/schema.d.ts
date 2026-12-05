@@ -261,6 +261,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/bots/{botId}/position-close-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pede o encerramento das posições REAL de um bot parado: uma venda por token, só do próprio bot (261201-bot-delete-discovery U4, C4, BR1) */
+    post: operations['requestPositionClose'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bots/{botId}/position-close-requests/preview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Posições REAL abertas de um bot parado com a quantidade do próprio bot disponível agora, antes do pedido de encerramento (261201-bot-delete-discovery U4, F6 item 1, BR5.2) */
+    get: operations['previewPositionClose'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bots/{botId}/position-close-requests/{requestId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Situação do pedido de encerramento, calculada das ordens (261201-bot-delete-discovery U4, F3) */
+    get: operations['getPositionCloseRequest'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/bots/{botId}/rejections': {
     parameters: {
       query?: never;
@@ -1137,22 +1188,30 @@ export interface components {
       status: 'AVAILABLE';
     };
     BotDeletionRefusedProblem: {
-      /** @enum {string} */
+      /**
+       * @description REAL_DELETE_NOT_AVAILABLE não é mais devolvido desde a U4 (261201-bot-delete-discovery)
+       * @enum {string}
+       */
       code: 'BOT_DELETE_NOT_ALLOWED' | 'REAL_DELETE_NOT_AVAILABLE';
       correlationId: string;
       detail?: string;
       /**
        * Format: int32
-       * @description Posições PAPER abertas ou com fechamento pendente; 0 quando não se aplica
+       * @description Posições abertas (PAPER: abertas ou com fechamento pendente; REAL: com 1 unidade base ou mais); 0 quando não se aplica
        */
       openPositions: number;
-      /** @enum {string} */
+      /**
+       * @description REAL_NOT_AVAILABLE não é mais devolvido desde a U4 (261201-bot-delete-discovery); CLOSE_PENDING e ORDER_IN_PROGRESS são do bot REAL
+       * @enum {string}
+       */
       reason:
         | 'STATE_ACTIVE'
         | 'STATE_PAUSED'
         | 'STATE_CLOSING_PENDING'
         | 'OPEN_POSITION'
-        | 'REAL_NOT_AVAILABLE';
+        | 'REAL_NOT_AVAILABLE'
+        | 'CLOSE_PENDING'
+        | 'ORDER_IN_PROGRESS';
       /** @enum {string} */
       state: 'DRAFT' | 'VALIDATED' | 'ACTIVE' | 'PAUSED' | 'CLOSING_PENDING' | 'STOPPED';
       /** Format: int32 */
@@ -1188,6 +1247,11 @@ export interface components {
        */
       mode: 'PAPER' | 'REAL';
       name: string;
+      /**
+       * Format: uuid
+       * @description 261201-bot-delete-discovery U4: o pedido de encerramento das posições REAL ainda aberto (alguma posição em CLOSING); null quando não há, e sempre null no PAPER
+       */
+      openCloseRequestId?: string | null;
       parameters: {
         [key: string]: string;
       };
@@ -1317,6 +1381,56 @@ export interface components {
       /** @description Texto exato a assinar */
       message: string;
       nonce: string;
+    };
+    CloseRequest: {
+      /**
+       * Format: int64
+       * @description A versão nova do bot depois do pedido (só no 202); null na leitura
+       */
+      botVersion?: number | null;
+      positions: components['schemas']['CloseRequestPosition'][];
+      /** Format: uuid */
+      requestId: string;
+      /** @enum {string} */
+      status: 'OPEN' | 'COMPLETED' | 'PARTIALLY_FAILED';
+    };
+    CloseRequestPosition: {
+      /** @description O código da venda (RealFailureCode) ou o motivo do item (OTHER_SALE_IN_PROGRESS, BOT_ORDER_IN_PROGRESS, REAL_DISABLED, EXIT_GUARD_WAIT, POSITIONS_UNAVAILABLE), sem tradução; a tela traduz */
+      failureReason?: string | null;
+      mint: string;
+      /** @description Quantidade do próprio bot planejada no pedido, em unidades base do token (texto) */
+      plannedBaseUnits: string;
+      /** @enum {string} */
+      status: 'CLOSING' | 'CLOSED' | 'FAILED' | 'NO_ROUTE';
+    };
+    CloseRequestPreview: {
+      positions: components['schemas']['CloseRequestPreviewPosition'][];
+    };
+    CloseRequestPreviewPosition: {
+      /** @description Quantidade do próprio bot disponível agora, em unidades base do token; 0 quando a posição está em venda */
+      availableBaseUnits: string;
+      mint: string;
+    };
+    CloseRequestRefusedProblem: {
+      /** @enum {string} */
+      code:
+        | 'BOT_STATE_FORBIDS_CLOSE'
+        | 'REAL_DISABLED'
+        | 'CLOSE_REQUEST_ALREADY_OPEN'
+        | 'ORDER_IN_PROGRESS'
+        | 'NO_OPEN_POSITIONS';
+      correlationId: string;
+      detail?: string;
+      /**
+       * Format: uuid
+       * @description O pedido já aberto; só em CLOSE_REQUEST_ALREADY_OPEN
+       */
+      requestId?: string;
+      /** Format: int32 */
+      status: number;
+      title: string;
+      /** Format: uri */
+      type: string;
     };
     /** @description Uma saída automática (stop, alvo ou OCO) de uma posição REAL */
     ConditionalOrder: {
@@ -2374,8 +2488,11 @@ export interface components {
       minOutput?: components['schemas']['RealTokenAmount'];
       /** @enum {string} */
       operationMode: 'SIGNED' | 'AUTO_EXITS' | 'AUTO_FULL';
-      /** @enum {string} */
-      origin: 'BOT' | 'USER_LIQUIDATION';
+      /**
+       * @description CLOSE_REQUEST: venda do encerramento das posições de um bot parado (261201-bot-delete-discovery U4)
+       * @enum {string}
+       */
+      origin: 'BOT' | 'USER_LIQUIDATION' | 'CLOSE_REQUEST';
       /** @description saída lida da rede na confirmação, ou a esperada antes dela */
       output?: components['schemas']['RealTokenAmount'];
       /** Format: uuid */
@@ -3130,7 +3247,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description BOT_DELETE_NOT_ALLOWED (estado ou posição aberta) ou REAL_DELETE_NOT_AVAILABLE, com reason, state e openPositions; BOT_CONFLICT (o bot está ocupado ou mudou) e IDEMPOTENCY_CONFLICT, como Problem */
+      /** @description BOT_DELETE_NOT_ALLOWED (estado, posição aberta e, no bot REAL, CLOSE_PENDING ou ORDER_IN_PROGRESS), com reason, state e openPositions; REAL_DELETE_NOT_AVAILABLE não é mais devolvido (U4); BOT_CONFLICT (o bot está ocupado ou mudou) e IDEMPOTENCY_CONFLICT, como Problem */
       409: {
         headers: {
           [name: string]: unknown;
@@ -3139,7 +3256,7 @@ export interface operations {
           'application/problem+json': components['schemas']['BotDeletionRefusedProblem'];
         };
       };
-      /** @description SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas; tentar de novo */
+      /** @description SERVICE_UNAVAILABLE: as posições PAPER não puderam ser lidas; POSITIONS_UNAVAILABLE: as posições do bot REAL não puderam ser lidas; tentar de novo */
       503: {
         headers: {
           [name: string]: unknown;
@@ -3435,6 +3552,138 @@ export interface operations {
       };
       /** @description SERVICE_UNAVAILABLE: não foi possível calcular as linhas agora; com correlationId */
       503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  requestPositionClose: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description O pedido, com cada posição em CLOSING e a versão nova do bot */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CloseRequest'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra pessoa, de outra conta, excluído ou inexistente */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description BOT_STATE_FORBIDS_CLOSE (bot PAPER ou fora de STOPPED); REAL_DISABLED (o REAL ou o encerramento desligado: use o saque); CLOSE_REQUEST_ALREADY_OPEN; ORDER_IN_PROGRESS (ordem em andamento ou posição em venda); NO_OPEN_POSITIONS (CloseRequestRefusedProblem; em CLOSE_REQUEST_ALREADY_OPEN, requestId é o pedido aberto); BOT_CONFLICT; IDEMPOTENCY_CONFLICT (Problem) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['CloseRequestRefusedProblem'];
+        };
+      };
+      /** @description POSITIONS_UNAVAILABLE: as posições do bot não puderam ser lidas; nada foi gravado; tentar de novo */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  previewPositionClose: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description As posições abertas, na ordem do mint; nada é gravado */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CloseRequestPreview'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra pessoa, de outra conta, excluído ou inexistente */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description BOT_STATE_FORBIDS_CLOSE (bot PAPER ou fora de STOPPED); REAL_DISABLED (o REAL ou o encerramento desligado: use o saque) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['CloseRequestRefusedProblem'];
+        };
+      };
+      /** @description POSITIONS_UNAVAILABLE: as posições do bot não puderam ser lidas; tentar de novo */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getPositionCloseRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        botId: string;
+        requestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description O pedido com a situação de cada posição */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['CloseRequest'];
+        };
+      };
+      /** @description NOT_FOUND: pedido de outra conta, de outro bot ou inexistente */
+      404: {
         headers: {
           [name: string]: unknown;
         };

@@ -3,15 +3,20 @@ package com.memetrade.bots.application;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memetrade.audit.api.AuditActions;
+import com.memetrade.bots.api.BotState;
 import com.memetrade.bots.domain.Bot;
 import com.memetrade.bots.domain.BotDeletionPolicy;
+import com.memetrade.bots.domain.BotMarket;
 import com.memetrade.bots.domain.BotRuleViolation;
 import com.memetrade.bots.domain.DeletionFacts;
 import com.memetrade.bots.domain.DeletionOutcome;
 import com.memetrade.bots.domain.DeletionRefusal;
+import com.memetrade.bots.domain.RealClosePolicy;
+import com.memetrade.bots.domain.RealDeletionFacts;
 import com.memetrade.bots.domain.TenantScope;
 import com.memetrade.bots.infra.BotAudit;
 import com.memetrade.bots.infra.BotDeletionMetrics;
+import com.memetrade.bots.infra.BotHoldingsAdapter;
 import com.memetrade.bots.infra.BotProperties;
 import com.memetrade.bots.infra.BotRefusalAuditExecutor;
 import com.memetrade.bots.infra.BotRefusalAuditExecutor.RefusedOperation;
@@ -116,6 +121,31 @@ public class BotDeletionService {
     /** What a committed deletion did, for the metric and the log after the commit. */
     private record Effect(String outcome, String market) {}
 
+    private com.memetrade.realexecution.api.PositionClose positionClose;
+    private com.memetrade.realexecution.api.RealExecutionPort execution;
+    private com.memetrade.bots.infra.BotHoldingsAdapter realHoldings;
+    private com.memetrade.bots.infra.CloseRequestFlags closeFlags;
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR4.1, RD-4): what the deletion of a REAL bot reads besides the bot: its open
+     * close request and its order in progress (the REAL execution, through its api) and its positions (the read of the
+     * P&L REAL through the adapter of the bots).
+     */
+    @org.springframework.beans.factory.annotation.Autowired
+    void useRealDeletion(
+            com.memetrade.realexecution.api.PositionClose positionClose,
+            com.memetrade.realexecution.api.RealExecutionPort execution,
+            com.memetrade.bots.infra.BotHoldingsAdapter realHoldings,
+            com.memetrade.bots.infra.CloseRequestFlags closeFlags) {
+        this.positionClose = positionClose;
+        this.execution = execution;
+        this.realHoldings = realHoldings;
+        this.closeFlags = closeFlags;
+    }
+
+    /** The REAL facts read before the transaction (RD-4): the version of the bot and its open positions. */
+    private record RealPrecheck(long version, int openPositions) {}
+
     // ----- F1: delete -----
 
     /**
@@ -137,6 +167,7 @@ public class BotDeletionService {
         AtomicReference<Effect> effect = new AtomicReference<>();
         IdempotentResponse response;
         try {
+            Optional<RealPrecheck> real = realPrecheck(person, botId, seen);
             response = transactions.execute(transaction -> {
                 locks.applyCommandTimeouts();
                 Bot bot = bots.find(botId, scope).orElseThrow(BotNotFoundException::new);
@@ -154,7 +185,7 @@ public class BotDeletionService {
                 return idempotency.execute(
                         request,
                         () -> IdempotentOutcome.of(
-                                IdempotentResponse.fresh(200, write(apply(person, locked, effect)))));
+                                IdempotentResponse.fresh(200, write(apply(person, locked, real, effect)))));
             });
         } catch (BotDeletionRefused refused) {
             DeletionRefusal refusal = refused.refusal();
@@ -181,8 +212,60 @@ public class BotDeletionService {
         return response;
     }
 
-    /** BR1.2 to BR1.4, BR2.1, BR2.3, BR2.7: the rules under the lock, then the write and its event. */
-    private DeletionResultView apply(Principal person, Bot locked, AtomicReference<Effect> effect) {
+    /**
+     * 261201-bot-delete-discovery U4 (BR4.1; RD-4): before the transaction, for a REAL bot STOPPED or VALIDATED and not
+     * yet marked: the version of the bot; an open close request (CLOSE_PENDING) and an order in progress
+     * (ORDER_IN_PROGRESS) BEFORE the positions are read, so a buy that confirms between the read and the lock is never
+     * missed; then the positions, outside any transaction (503 when they cannot be read). Empty for any other bot.
+     */
+    private Optional<RealPrecheck> realPrecheck(Principal person, UUID botId, AtomicReference<Bot> seen) {
+        Optional<Bot> found = bots.find(botId, TenantScope.of(person));
+        if (found.isEmpty() || !needsRealFacts(found.get())) {
+            return Optional.empty();
+        }
+        Bot bot = found.get();
+        seen.set(bot);
+        if (deletions.mark(botId, person.tenantId()).isPresent()) {
+            return Optional.empty();
+        }
+        requireRealDependencies();
+        BotState state = bot.status().state();
+        if (positionClose.hasOpen(person.tenantId(), botId)) {
+            throw refusedReal(DeletionRefusal.Reason.CLOSE_PENDING, state, 0);
+        }
+        if (execution.hasOrderInProgress(person.tenantId(), botId)) {
+            throw refusedReal(DeletionRefusal.Reason.ORDER_IN_PROGRESS, state, 0);
+        }
+        BotHoldingsAdapter.Positions positions = realHoldings.positions(person.tenantId(), person.userId(), botId);
+        if (!(positions instanceof BotHoldingsAdapter.Positions.Available available)) {
+            String reason = ((BotHoldingsAdapter.Positions.Unavailable) positions).reason();
+            quietly(() -> closeFlags.holdingsUnavailable("DELETE"));
+            log.warn("event=BOT_DELETION_POSITIONS_UNAVAILABLE botId={} market=REAL reason={}", botId, reason);
+            throw new PositionsUnavailable(reason);
+        }
+        return Optional.of(new RealPrecheck(bot.version(), RealClosePolicy.openPositions(available.holdings())));
+    }
+
+    /** A REAL bot whose deletion depends on its positions, its close request and its orders (BR4.1). */
+    private static boolean needsRealFacts(Bot bot) {
+        BotState state = bot.status().state();
+        return bot.market() == BotMarket.REAL && (state == BotState.STOPPED || state == BotState.VALIDATED);
+    }
+
+    private void requireRealDependencies() {
+        if (positionClose == null || execution == null || realHoldings == null || closeFlags == null) {
+            throw new IllegalStateException("The deletion of a REAL bot needs the REAL execution and the positions");
+        }
+    }
+
+    private static BotDeletionRefused refusedReal(DeletionRefusal.Reason reason, BotState state, int openPositions) {
+        return new BotDeletionRefused(
+                new DeletionRefusal(DeletionRefusal.Code.BOT_DELETE_NOT_ALLOWED, reason, state, openPositions));
+    }
+
+    /** BR1.2 to BR1.4, BR2.1, BR2.3, BR2.7 and, since the U4, BR4.1: the rules under the lock, then the write. */
+    private DeletionResultView apply(
+            Principal person, Bot locked, Optional<RealPrecheck> real, AtomicReference<Effect> effect) {
         UUID botId = locked.botId();
         Optional<StoredMark> mark = deletions.mark(botId, person.tenantId());
         DeletionFacts facts = new DeletionFacts(
@@ -191,10 +274,22 @@ public class BotDeletionService {
                 locked.currentLimitsVersion().isPresent(),
                 deletions.hasOrders(botId),
                 mark.map(StoredMark::existing));
+        RealDeletionFacts realFacts = RealDeletionFacts.none();
+        if (mark.isEmpty() && needsRealFacts(locked)) {
+            // RD-4: under the lock, the two questions again and the version read before the positions.
+            if (real.isEmpty() || real.get().version() != locked.version()) {
+                throw conflict();
+            }
+            realFacts = new RealDeletionFacts(
+                    real.get().openPositions(),
+                    positionClose.hasOpen(person.tenantId(), botId),
+                    execution.hasOrderInProgress(person.tenantId(), botId));
+        }
         Instant now = clock.instant();
         DeletionOutcome outcome = BotDeletionPolicy.decide(
                 facts,
                 () -> openPaperPositions(botId),
+                realFacts,
                 now,
                 properties.deletion().undoWindow());
         return switch (outcome) {

@@ -49,7 +49,7 @@ public class DeletionNotFound {
         boolean anotherTenant = ownership.ownedByAnotherTenant(person.tenantId(), botId);
         if (anotherTenant) {
             audit.tenantMismatch(person, botId, path);
-            metrics.refused("TENANT_MISMATCH", path == NotFoundPath.BOT_DELETE ? "DELETE" : "UNDO");
+            metrics.refused("TENANT_MISMATCH", path.operationLabel());
         }
         log.info("event=BOT_DELETE_NOT_FOUND path={} reason={}", path, anotherTenant ? "TENANT_MISMATCH" : "NOT_FOUND");
         return new ApiException(ErrorCode.NOT_FOUND, "Resource not found.");

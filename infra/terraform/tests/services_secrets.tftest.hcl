@@ -76,7 +76,7 @@ variables {
   txsigner_environment        = { TXSIGNER_NETWORK = "DEVNET" }
   app_environment             = { MEMETRADE_REAL_NETWORK = "DEVNET", MEMETRADE_REAL_ENABLED = "false" }
   api_environment             = { SPRING_PROFILES_ACTIVE = "production" }
-  worker_environment          = { DB_POOL_MAX_SIZE = "38" }
+  worker_environment          = { DB_POOL_MAX_SIZE = "39" }
   db_endpoints                = { app = "app.db", txsigner = "tx.db" }
   db_names                    = { app = "memetrade", txsigner = "txsigner" }
   db_master_secret_arns       = { app = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:rds-app-AbCdEf", txsigner = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:rds-tx-AbCdEf" }

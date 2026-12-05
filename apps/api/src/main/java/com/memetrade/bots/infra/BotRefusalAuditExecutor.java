@@ -68,19 +68,28 @@ public class BotRefusalAuditExecutor implements DisposableBean {
     /** The path of a 404 of a bot of another tenant, in {@code details.path}. */
     public enum NotFoundPath {
         BOT_DELETE(Operation.DELETE),
-        BOT_UNDO(Operation.UNDO);
+        BOT_UNDO(Operation.UNDO),
+        /** 261201-bot-delete-discovery U4 (BR1.1, SD-1): the request and the read of a close request. */
+        BOT_CLOSE_REQUEST(Operation.CLOSE_REQUEST);
 
         private final Operation operation;
 
         NotFoundPath(Operation operation) {
             this.operation = operation;
         }
+
+        /** The label {@code operation} of the metrics of the refusals. */
+        public String operationLabel() {
+            return operation.name();
+        }
     }
 
-    /** What was refused: the deletion or the undo. */
+    /** What was refused: the deletion, the undo or (U4) the close request. */
     public enum RefusedOperation {
         DELETE(AuditActions.BOT_DELETE_REFUSED, Operation.DELETE),
-        UNDO(AuditActions.BOT_UNDO_REFUSED, Operation.UNDO);
+        UNDO(AuditActions.BOT_UNDO_REFUSED, Operation.UNDO),
+        /** 261201-bot-delete-discovery U4 (BR4.3, SD-4, NFR3.10). */
+        CLOSE_REQUEST(AuditActions.REAL_CLOSE_REQUEST_REFUSED, Operation.CLOSE_REQUEST);
 
         private final String action;
         private final Operation operation;
@@ -99,7 +108,9 @@ public class BotRefusalAuditExecutor implements DisposableBean {
     public enum Operation {
         DELETE,
         UNDO,
-        REAL_DISCOVERY_ACCEPTANCE
+        REAL_DISCOVERY_ACCEPTANCE,
+        /** 261201-bot-delete-discovery U4 (NFR5.4). */
+        CLOSE_REQUEST
     }
 
     private final RateLimitedAuditPublisher publisher;

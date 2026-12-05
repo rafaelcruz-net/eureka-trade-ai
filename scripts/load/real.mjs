@@ -14,12 +14,18 @@
 // mints are blocked by the administrator before the traffic (20 of them among the candidates), and the REAL cycles are
 // grouped by selection with the gate of scripts/load/u5-discovery.mjs.
 //
+// 261201-bot-delete-discovery U4 (SC-1; NFR4.4, NFR4.9): after the traffic, bot 3 of every wallet is stopped, asks the
+// closing of its REAL positions and is deleted when the request ends COMPLETED; the report has the time per request
+// and the count by situation, and the gate fails on a request stuck OPEN, a second sale for one item or a mismatch of
+// the REAL ledger.
+//
 // Every function takes its I/O as `io`, so scripts/load/load-test-real.test.mjs runs them with doubles. Lamports are
 // strings on the wire and BigInt here: never a floating-point number for money (project.md).
 import { createPublicKey, randomUUID, sign } from 'node:crypto';
 import { adminSignIn, base58, newWallet, signUp } from './data-requests.mjs';
 import {
   burstOffsets,
+  closingSummary,
   evaluateReal,
   highestMs,
   histogramDelta,
@@ -164,6 +170,8 @@ export function newSamples() {
     adminRoutes: [],
     other: [],
     liquidationPost: [],
+    // 261201-bot-delete-discovery U4: from the request of the closing to its end, one sample per request.
+    closeRequest: [],
     byPhase: {},
     unexpected: {},
   };
@@ -338,6 +346,53 @@ export async function createBots(io, person, count, mint) {
     person.bots.push(botId);
     if (discovery) person.discoveryBots = (person.discoveryBots ?? 0) + 1;
   }
+}
+
+/**
+ * 261201-bot-delete-discovery U4 (SC-1, NFR4.4, NFR4.9): bot 3 of every wallet (index 2) is stopped after the traffic,
+ * asks the closing of its REAL positions and is deleted when the request ends COMPLETED (or has nothing to sell). The
+ * request is read every `pollMs` until it ends or `timeoutMs` passes; a request still OPEN at the end is "preso".
+ *
+ * @returns {Promise<{ status: string, deleted: boolean, ms: number | null }>} the situation of the request (OPEN,
+ *     COMPLETED, PARTIALLY_FAILED, the code of a 409 such as NO_OPEN_POSITIONS, or HTTP_<status>), whether the bot was
+ *     deleted and the time of the request until its end
+ */
+export async function closeAndDelete(io, person, samples, { botIndex = 2, timeoutMs = 600_000, pollMs = 5_000 } = {}) {
+  const botId = person.bots?.[botIndex];
+  if (!botId) return { status: 'NO_BOT', deleted: false, ms: null };
+  const stopped = await call(io, person, 'POST', `/api/v1/bots/${botId}/commands/stop`);
+  if (stopped.status !== 200 && stopped.status !== 409) unexpected(samples, 'stop', stopped.status);
+  const startedAt = io.now();
+  const requested = await call(io, person, 'POST', `/api/v1/bots/${botId}/position-close-requests`);
+  let status;
+  if (requested.status === 202) {
+    status = requested.body.status;
+    while (status === 'OPEN' && io.now() - startedAt < timeoutMs) {
+      await io.sleep(pollMs);
+      const read = await call(
+        io,
+        person,
+        'GET',
+        `/api/v1/bots/${botId}/position-close-requests/${requested.body.requestId}`,
+      );
+      if (read.status === 200) status = read.body.status;
+      else unexpected(samples, 'closeRequestRead', read.status);
+    }
+  } else if (requested.status === 409) {
+    status = requested.body?.code ?? 'HTTP_409';
+  } else {
+    unexpected(samples, 'closeRequest', requested.status);
+    status = `HTTP_${requested.status}`;
+  }
+  const ms = status === 'OPEN' ? null : io.now() - startedAt;
+  if (ms !== null && requested.status === 202) record(samples, 'closeRequest', ms, 'closing');
+  let deleted = false;
+  if (status === 'COMPLETED' || status === 'NO_OPEN_POSITIONS') {
+    const deletion = await call(io, person, 'DELETE', `/api/v1/bots/${botId}`);
+    deleted = deletion.status === 200;
+    if (!deleted) unexpected(samples, 'botDelete', deletion.status);
+  }
+  return { status, deleted, ms };
 }
 
 /** 261201-bot-delete-discovery U3 (PD-3): the block list of the run: 50 mints, 20 of them among the candidates. */
@@ -666,7 +721,16 @@ export async function databaseChecks(io, since) {
     ordensPorDecisaoRepetidas: await count(
       `select count(*) from (select decision_request_id from real_order where decision_request_id is not null and created_at >= '${since}' group by decision_request_id having count(*) > 1) d`,
     ),
+    // 261201-bot-delete-discovery U4 (NFR3.5): one sale per item of a close request (the key requestId:mint).
+    vendasDeEncerramentoRepetidas: await count(
+      `select count(*) from (select close_request_id, mint from real_order where origin = 'CLOSE_REQUEST' and created_at >= '${since}' group by 1, 2 having count(*) > 1) d`,
+    ),
   };
+  // 261201-bot-delete-discovery U4 (BR4.5, NFR1.1): the bots plus "Sem bot" still match the REAL ledger after the
+  // closings and the deletions (no mismatch of the reconciliation of the P&L REAL).
+  errors.diferencasDoLedger = await count(
+    `select count(*) from audit_event where action = 'REAL_PNL_RECONCILIATION_MISMATCH' and occurred_at >= '${since}'`,
+  );
   const partials = await count(`select count(*) from withdrawal where kind = 'PARTIAL' and requested_at >= '${since}'`);
   const signings = signingsPerWalletMinute(
     await io.sql(
@@ -804,6 +868,8 @@ export async function runReal({ config = REAL_DEFAULTS, io, founder, adminWallet
     controller(),
   ]);
   await Promise.all(tracked);
+  // 261201-bot-delete-discovery U4 (SC-1): every wallet closes and deletes its bot 3 at once, the worst case of the beta.
+  const closings = await Promise.all(people.map((person) => closeAndDelete(io, person, samples)));
   const after = [await io.apiMetrics(), await io.workerMetrics()];
   const signerAfter = await io.txsignerMetrics();
   const checks = await databaseChecks(io, setupStartedAt);
@@ -900,6 +966,7 @@ export async function runReal({ config = REAL_DEFAULTS, io, founder, adminWallet
       repeticoesComOutroSaque: ledger.replayMismatch,
     },
     withdrawalsRequested: ledger.requested,
+    closing: closingSummary(closings),
     discovery,
     selection,
     setupFailures,

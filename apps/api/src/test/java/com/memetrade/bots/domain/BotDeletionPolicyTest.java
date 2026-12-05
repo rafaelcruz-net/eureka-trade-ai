@@ -104,20 +104,106 @@ class BotDeletionPolicyTest {
                 .isEqualTo(DeletionRefusal.Reason.OPEN_POSITION);
     }
 
-    // ----- BR1.4: REAL is refused until the U4, without reading positions -----
+    // ----- 261201-bot-delete-discovery U4, Step 9, written BEFORE the code (BR4.1, BR4.2; team.md mandatory tests):
+    // a REAL bot is deleted only stopped (or validated, or a draft), without an open position, without an open close
+    // request and without an order in progress; the refusal of the U2 (REAL_DELETE_NOT_AVAILABLE) is gone. -----
+
+    private static DeletionOutcome real(BotState state, RealDeletionFacts facts, AtomicInteger paperReads) {
+        return BotDeletionPolicy.decide(real(state), paperReads::incrementAndGet, facts, NOW, WINDOW);
+    }
+
+    private static DeletionRefusal refusal(DeletionOutcome outcome) {
+        return ((DeletionOutcome.Refused) outcome).refusal();
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = BotState.class,
+            names = {"ACTIVE", "PAUSED", "CLOSING_PENDING"})
+    void aRealBotActivePausedOrClosingIsRefusedWithTheReasonOfItsStateOfTheU2(BotState state) {
+        AtomicInteger reads = new AtomicInteger();
+
+        DeletionRefusal refusal = refusal(real(state, RealDeletionFacts.none(), reads));
+
+        assertThat(refusal.code()).isEqualTo(DeletionRefusal.Code.BOT_DELETE_NOT_ALLOWED);
+        assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.valueOf("STATE_" + state.name()));
+        assertThat(refusal.state()).isEqualTo(state);
+        assertThat(reads).as("a REAL bot never reads the PAPER positions").hasValue(0);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = BotState.class,
+            names = {"VALIDATED", "STOPPED"})
+    void aRealBotWithAnOpenPositionIsRefusedWithOpenPositionAndItsCount(BotState state) {
+        DeletionRefusal refusal = refusal(real(state, new RealDeletionFacts(2, false, false), new AtomicInteger()));
+
+        assertThat(refusal.code()).isEqualTo(DeletionRefusal.Code.BOT_DELETE_NOT_ALLOWED);
+        assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.OPEN_POSITION);
+        assertThat(refusal.openPositions()).isEqualTo(2);
+    }
+
+    @Test
+    void aRealBotWithAnOpenCloseRequestIsRefusedWithClosePendingBeforeItsPositions() {
+        DeletionRefusal refusal =
+                refusal(real(BotState.STOPPED, new RealDeletionFacts(1, true, true), new AtomicInteger()));
+
+        assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.CLOSE_PENDING);
+        assertThat(refusal.code()).isEqualTo(DeletionRefusal.Code.BOT_DELETE_NOT_ALLOWED);
+    }
+
+    @Test
+    void aRealBotWithAnOrderInProgressIsRefusedWithOrderInProgress() {
+        DeletionRefusal refusal =
+                refusal(real(BotState.STOPPED, new RealDeletionFacts(1, false, true), new AtomicInteger()));
+
+        assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.ORDER_IN_PROGRESS);
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = BotState.class,
+            names = {"VALIDATED", "STOPPED"})
+    void aStoppedOrValidatedRealBotWithNothingOpenIsMarkedAndNeverRefusedAsNotAvailable(BotState state) {
+        DeletionOutcome outcome = real(state, RealDeletionFacts.none(), new AtomicInteger());
+
+        assertThat(outcome).isInstanceOf(DeletionOutcome.Marked.class);
+        assertThat(((DeletionOutcome.Marked) outcome).stateBeforeDeletion()).isEqualTo(state);
+    }
+
+    @Test
+    void aRealDraftWithoutLimitsAndWithoutOrdersIsReallyDeleted() {
+        DeletionOutcome outcome = real(BotState.DRAFT, RealDeletionFacts.none(), new AtomicInteger());
+
+        assertThat(outcome).isInstanceOf(DeletionOutcome.HardDeleted.class);
+    }
 
     @ParameterizedTest
     @EnumSource(BotState.class)
-    void aRealBotIsRefusedInEveryStateWithoutReadingPositions(BotState state) {
-        AtomicInteger reads = new AtomicInteger();
-        DeletionOutcome outcome = BotDeletionPolicy.decide(real(state), () -> reads.incrementAndGet(), NOW, WINDOW);
+    void theRefusalOfTheU2ForARealBotIsNeverAnsweredAgain(BotState state) {
+        for (RealDeletionFacts facts : java.util.List.of(
+                RealDeletionFacts.none(),
+                new RealDeletionFacts(1, false, false),
+                new RealDeletionFacts(0, true, false),
+                new RealDeletionFacts(0, false, true))) {
+            DeletionOutcome outcome = real(state, facts, new AtomicInteger());
+            if (outcome instanceof DeletionOutcome.Refused refused) {
+                assertThat(refused.refusal().code()).isNotEqualTo(DeletionRefusal.Code.REAL_DELETE_NOT_AVAILABLE);
+                assertThat(refused.refusal().reason()).isNotEqualTo(DeletionRefusal.Reason.REAL_NOT_AVAILABLE);
+            }
+        }
+    }
 
-        DeletionRefusal refusal = ((DeletionOutcome.Refused) outcome).refusal();
-        assertThat(refusal.code()).isEqualTo(DeletionRefusal.Code.REAL_DELETE_NOT_AVAILABLE);
-        assertThat(refusal.reason()).isEqualTo(DeletionRefusal.Reason.REAL_NOT_AVAILABLE);
-        assertThat(refusal.state()).isEqualTo(state);
-        assertThat(refusal.openPositions()).isZero();
-        assertThat(reads).hasValue(0);
+    @Test
+    void aRealBotMayBeDeletedFromTheListOnceStoppedAndTheServerChecksTheRest() {
+        assertThat(BotDeletionPolicy.kindOf(BotMarket.REAL, BotState.STOPPED, false))
+                .isEqualTo(DeletionKind.MARK);
+        assertThat(BotDeletionPolicy.kindOf(BotMarket.REAL, BotState.VALIDATED, false))
+                .isEqualTo(DeletionKind.MARK);
+        assertThat(BotDeletionPolicy.kindOf(BotMarket.REAL, BotState.DRAFT, false))
+                .isEqualTo(DeletionKind.HARD_DELETE);
+        assertThat(BotDeletionPolicy.kindOf(BotMarket.REAL, BotState.ACTIVE, false))
+                .isEqualTo(DeletionKind.REFUSED);
     }
 
     // ----- BR1.3: only the draft without limits and without orders is really deleted -----
@@ -233,9 +319,10 @@ class BotDeletionPolicyTest {
                 .isEqualTo(DeletionKind.REFUSED);
         assertThat(BotDeletionPolicy.kindOf(BotMarket.PAPER, BotState.CLOSING_PENDING, true))
                 .isEqualTo(DeletionKind.REFUSED);
+        // 261201-bot-delete-discovery U4 (BR4.2): a REAL bot follows the same kinds; the server checks the rest.
         assertThat(BotDeletionPolicy.kindOf(BotMarket.REAL, BotState.STOPPED, false))
-                .isEqualTo(DeletionKind.REFUSED);
+                .isEqualTo(DeletionKind.MARK);
         assertThat(BotDeletionPolicy.kindOf(BotMarket.REAL, BotState.DRAFT, false))
-                .isEqualTo(DeletionKind.REFUSED);
+                .isEqualTo(DeletionKind.HARD_DELETE);
     }
 }

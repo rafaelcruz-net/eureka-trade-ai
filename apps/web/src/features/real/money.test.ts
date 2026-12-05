@@ -1,4 +1,5 @@
 import {
+  formatBaseUnitsText,
   formatSignedSol,
   formatSol,
   formatSolAmount,
@@ -105,6 +106,12 @@ describe('formatToken', () => {
 
   it('without the decimals of the mint shows the base units, named as such', () => {
     expect(formatToken(1_000_000n, undefined)).toBe('1.000.000 unidades base');
+  });
+
+  it('formats the integer text of the API without the decimals of the mint, beyond 2^53 too (U4, M6 REAL)', () => {
+    expect(formatBaseUnitsText('100000000')).toBe('100.000.000 unidades base');
+    expect(formatBaseUnitsText('9007199254740993')).toBe('9.007.199.254.740.993 unidades base');
+    expect(() => formatBaseUnitsText('1.5')).toThrow(TypeError);
   });
 
   it('refuses decimals that are not a small whole number', () => {

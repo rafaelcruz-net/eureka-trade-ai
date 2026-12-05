@@ -18,6 +18,10 @@
 - 2026-12-03T17:21:52Z — [unit u2-bot-deletion] comando de escrita sobre bot excluído responde 409 BOT_CONFLICT e a leitura responde 404; assim quem perde a disputa com a exclusão recebe 409 (AC2.6.1) sem tornar o bot visível.
 - 2026-12-04T02:51:24Z — [unit u3-real-discovery] aplicar a lista a todo bot REAL faz um bot REAL TOKENS ou CUSTOM_RULES avaliar só saídas quando a lista não é lida; aceito porque nenhuma compra REAL deve sair sem a lista, e a barreira já lê a mesma base.
 - 2026-12-04T02:57:10Z — [unit u3-real-discovery] o "Salvar" sem mudança de um bot REAL em descoberta grava só o aceite, sem subir a versão do bot, para cumprir a Q2 sem gerar conflito de versão para a tela.
+- 2026-12-04T17:30:00Z — [unit u4-real-close-delete] as vendas do encerramento saem uma de cada vez, porque o banco aceita uma ordem em andamento por bot; o pedido com vários tokens demora mais, em troca de não mexer na restrição que protege a regra "uma transação por ordem".
+- 2026-12-04T17:30:00Z — [unit u4-real-close-delete] a U2 não construiu a rota de encerrar posições (o PAPER fecha ao parar), então a U4 entrega a rota inteira, só para o REAL (Q6), e um item por mint guarda só a espera por outra venda do mesmo token (Q5), sem duplicar a situação das ordens.
+- 2026-12-04T18:20:00Z — [unit u4-real-close-delete] a revisão 1 mostrou que `pnl` já depende de `realexecution`; a leitura das posições do bot fica no `bots` (que já lê `pnl.api.RealBotHoldings`) e o `realexecution` recebe a quantidade por uma interface própria implementada no `bots`, em vez da porta `openPositions` do C9 original.
+- 2026-12-04T18:20:00Z — [unit u4-real-close-delete] a exclusão de bot REAL também recusa com ordem REAL em andamento, porque a parada do REAL não espera as ordens e uma compra confirmada depois da leitura das posições não muda a versão do bot.
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->

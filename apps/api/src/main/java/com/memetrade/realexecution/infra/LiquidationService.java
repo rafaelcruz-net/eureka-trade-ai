@@ -84,6 +84,8 @@ public class LiquidationService {
         Instant now = clock.instant();
         UUID liquidationId = UUID.randomUUID();
         store.insertLiquidation(liquidationId, person.tenantId(), person.userId(), now);
+        // 261201-bot-delete-discovery U4 (BR3.2, SD-3): no filter of origin; the liquidation sells the whole wallet, so
+        // an unsent sale of a close request is cancelled with LIQUIDATION too.
         int cancelled =
                 port.cancelUnsent(CancelScope.user(person.tenantId(), person.userId()), RealFailureCode.LIQUIDATION);
         audit.publish(AuditEventCommand.person(

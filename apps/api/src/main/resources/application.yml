@@ -128,6 +128,17 @@ memetrade:
     # bought. Off by default in the api and the worker; each container turns it on by its own variable (Terraform
     # api_environment and worker_environment), the api first and the worker after, in deployments of the flag alone.
     own-quantity-sell: ${MEMETRADE_REAL_OWN_QUANTITY_SELL:false}
+    # 261201-bot-delete-discovery U4 (BR1.2, BR1.11; RD-6; NFR3.7, NFR10.2): the close requests of a stopped REAL bot.
+    # Off by default in the api and the worker, like the REAL; turned on in a separate audited deployment after every
+    # instance runs the image of the U4 (Terraform api_environment and worker_environment). Off, the request answers
+    # 409 REAL_DISABLED and the job leaves every item waiting (REAL_DISABLED) without creating a sale.
+    close-requests:
+      enabled: ${MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED:false}
+    close:
+      # PD-1 (NFR4.3): the read of the positions of the bot in the api, outside any transaction; the worker keeps
+      # 500 ms (application-worker.yml). PD-3: the job of the closing runs every 5 s in the worker.
+      holdings-budget: 1s
+      job-interval: 5s
     # BR1.2: the activation needs the acceptance of this version of the terms (the REAL text; final text in the U6).
     required-terms-version: v3
     network: ${MEMETRADE_REAL_NETWORK:LOCALNET}

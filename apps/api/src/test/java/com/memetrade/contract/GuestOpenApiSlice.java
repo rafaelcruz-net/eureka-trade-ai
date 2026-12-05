@@ -210,6 +210,10 @@ public abstract class GuestOpenApiSlice {
     @MockitoBean
     com.memetrade.bots.web.DeletionNotFound deletionNotFound;
 
+    /** 261201-bot-delete-discovery U4 (C4): the close request of a REAL bot and its read. */
+    @MockitoBean
+    com.memetrade.bots.application.PositionCloseService positionCloseService;
+
     /** 261121-paper-real-unico U1 (C2, C3, C4): the eligibility, the limits of the account and the P&L by mode. */
     @MockitoBean
     com.memetrade.bots.application.RealEligibilityReader realEligibilityReader;

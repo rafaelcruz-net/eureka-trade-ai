@@ -35,7 +35,14 @@ export const deletionMessages = {
         ? 'O bot tem 1 posição aberta que não pode ser encerrada por esta tela.'
         : `O bot tem ${count} posições abertas que não podem ser encerradas por esta tela.`,
     real: 'A exclusão de bot real ainda não está disponível.',
+    // 261201-bot-delete-discovery U4 (F5, BR5.1): the refusals of a REAL bot and their way out.
+    realOpenPosition: 'Este bot ainda tem tokens. Encerre as posições antes de excluir.',
+    realClosePending: 'As posições deste bot estão sendo vendidas.',
+    realOrderInProgress: 'O bot ainda tem uma ordem em andamento. Tente em alguns minutos.',
+    closePositions: 'Encerrar posições',
+    viewClosing: 'Ver encerramento',
   },
+  positionsUnavailable: 'Não foi possível ler as posições do bot agora. Tente de novo.',
   conflict: 'Este bot mudou enquanto você confirmava. Atualize e tente de novo.',
   failed: 'Não foi possível excluir agora. Tente de novo.',
   alreadyDeleted: 'Este bot já foi excluído.',

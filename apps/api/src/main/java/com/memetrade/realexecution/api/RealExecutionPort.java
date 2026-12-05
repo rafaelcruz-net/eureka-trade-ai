@@ -38,7 +38,16 @@ public interface RealExecutionPort {
      * released, in the transaction of the caller (or a new one). SIGNED orders are cancelled by the recheck before the
      * send (BR3.3). Returns how many orders were cancelled.
      */
-    int cancelUnsent(CancelScope scope, RealFailureCode reason);
+    default int cancelUnsent(CancelScope scope, RealFailureCode reason) {
+        return cancelUnsent(scope, reason, java.util.Set.of());
+    }
+
+    /**
+     * 261201-bot-delete-discovery U4 (BR3.2, SD-3): the same cancellation with an explicit filter of origin: the orders
+     * whose origin is in {@code excludeOrigins} are spared. The kill switch and the revocation of the release spare the
+     * sales of a close request ({@code CLOSE_REQUEST}); the liquidation and the lowering of the mode pass no filter.
+     */
+    int cancelUnsent(CancelScope scope, RealFailureCode reason, java.util.Set<RealOrderOrigin> excludeOrigins);
 
     /**
      * 261113-trading-real-bot U5 (BR2.1): the orders of the person SENT or AMBIGUOUS, whose effect on the network may not

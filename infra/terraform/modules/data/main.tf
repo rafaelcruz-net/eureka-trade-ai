@@ -137,11 +137,14 @@ resource "aws_db_instance" "main" {
   # checkov:skip=CKV_AWS_161:The applications log in with their own password logins (db-bootstrap); IAM authentication needs code changes.
   # checkov:skip=CKV_AWS_353:Performance Insights left out of the pilot (db.t4g.micro, cost).
   # checkov:skip=CKV2_AWS_30:Statement logging is OFF on purpose: no wallet address, amount nor secret may reach a log.
+  # 261201-bot-delete-discovery U4 (infrastructure-specification.md "Dimensionamento"): the app database is a
+  # db.t4g.small (2 GB, about 200 connections by default) for the peak of 118 to 130 connections of the rolling update;
+  # applied in a separate infrastructure deployment before the first deployment of the U4 (SHOW max_connections).
   for_each                        = toset(["app", "txsigner"])
   identifier                      = "${var.name}-${each.key}"
   engine                          = "postgres"
   engine_version                  = "17"
-  instance_class                  = "db.t4g.micro"
+  instance_class                  = each.key == "app" ? "db.t4g.small" : "db.t4g.micro"
   allocated_storage               = 20
   storage_type                    = "gp3"
   storage_encrypted               = true

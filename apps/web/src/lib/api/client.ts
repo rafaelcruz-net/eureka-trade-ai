@@ -35,6 +35,11 @@ export class ApiError extends Error {
      * REAL_DELETE_NOT_AVAILABLE): the state of the bot and its open PAPER positions.
      */
     readonly deletion?: { state?: string; openPositions?: number },
+    /**
+     * 261201-bot-delete-discovery U4 (C4, review iteration 1): the close request already open, sent with
+     * CLOSE_REQUEST_ALREADY_OPEN, so the screen follows it.
+     */
+    readonly closeRequestId?: string,
   ) {
     super(`${status} ${code}`);
     this.name = 'ApiError';
@@ -215,6 +220,7 @@ async function parse<T>(response: Response, responseType: 'json' | 'blob'): Prom
     sources?: SourceStatusProblem[];
     state?: string;
     openPositions?: number;
+    requestId?: string;
   } = {};
   try {
     problem = (await response.json()) as typeof problem;
@@ -237,6 +243,7 @@ async function parse<T>(response: Response, responseType: 'json' | 'blob'): Prom
     problem.state === undefined && problem.openPositions === undefined
       ? undefined
       : { state: problem.state, openPositions: problem.openPositions },
+    typeof problem.requestId === 'string' ? problem.requestId : undefined,
   );
 }
 

@@ -10,6 +10,7 @@
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
+- 2026-12-04T18:30:00Z — [unit u4-real-close-delete] a flag nova do encerramento (Q1) protege a imagem anterior no rolling, ao custo de um piso de rollback: depois da primeira ordem CLOSE_REQUEST o rollback não volta para antes da U4.
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->

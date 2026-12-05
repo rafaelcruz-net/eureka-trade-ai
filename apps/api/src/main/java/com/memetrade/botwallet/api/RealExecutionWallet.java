@@ -17,11 +17,23 @@ public interface RealExecutionWallet {
     /**
      * BR3.3: before signing and before sending an order. Cancelled when the REAL is off, when the current mode is more
      * restrictive than the mode of the order, on a pause (a liquidation passes every pause but KILL_SWITCH and
-     * DIVERGENCE, BR1.1 of the U3) or on the kill switch.
+     * DIVERGENCE, BR1.1 of the U3) or on the kill switch. 261201-bot-delete-discovery U4 (BR3.1, SD-3): the kill switch
+     * cancels every origin but {@code CLOSE_REQUEST}, which stops only on DIVERGENCE, RESTORE and RESTORE_CHECK_PENDING.
      *
-     * @param liquidation the order is a sale of the "vender tudo e sacar"
+     * @param origin who asked for the order: the bot, the "vender tudo e sacar" or a close request of the person (the
+     *     bot wallet never depends on the barrier, so the origin is its own enum with the names of the orders)
      */
-    Recheck recheckBeforeSend(UUID tenantId, UUID userId, RealOperationMode orderMode, boolean liquidation);
+    Recheck recheckBeforeSend(UUID tenantId, UUID userId, RealOperationMode orderMode, Origin origin);
+
+    /**
+     * 261201-bot-delete-discovery U4 (SD-3): the origin of an order for the recheck, with the names of the column
+     * {@code real_order.origin}.
+     */
+    enum Origin {
+        BOT,
+        USER_LIQUIDATION,
+        CLOSE_REQUEST
+    }
 
     /**
      * BR4.1, BR4.2: asks the TxSigner to sign the swap (contract R1 {@code operationKind: SWAP}); idempotent by
