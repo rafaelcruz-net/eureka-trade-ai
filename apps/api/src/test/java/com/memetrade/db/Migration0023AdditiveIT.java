@@ -40,6 +40,9 @@ class Migration0023AdditiveIT extends AbstractPostgresIT {
 
     private static final List<String> TOUCHED = List.of("real_ledger_entry", "real_order");
 
+    /** The changesets of the 0023 (also checked by the second test of this class). */
+    private static final int MIGRATION_CHANGESETS = 4;
+
     @Test
     void theMigrationTextOnlyCreatesGrantsAndRevokes() throws Exception {
         String sql = Files.readString(MIGRATION, StandardCharsets.UTF_8).toUpperCase(Locale.ROOT);
@@ -100,10 +103,32 @@ class Migration0023AdditiveIT extends AbstractPostgresIT {
         assertThat(tableExists(owner, "real_entry_slot")).isFalse();
         Map<String, Object> before = snapshot(owner);
 
-        migrate(url);
+        // Only the changesets of the 0023 go back in: the later migrations change these tables on purpose (the 0034
+        // adds real_order.close_request_id and widens the origin check of 261201-bot-delete-discovery U4) and each one
+        // is guarded by its own test; this one guards that the 0023 by itself leaves them as they were.
+        try (Connection connection = DriverManager.getConnection(url, OWNER.user(), OWNER.password())) {
+            Database database =
+                    DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            Liquibase liquibase =
+                    new Liquibase("db/changelog/db.changelog-master.yaml", new ClassLoaderResourceAccessor(), database);
+            liquibase.update(MIGRATION_CHANGESETS, "");
+        }
 
         assertThat(tableExists(owner, "real_entry_slot")).isTrue();
+        assertThat(owner.sql("select count(*) from databasechangelog where filename like '%0023-real-entry-slot.sql'")
+                        .query(Long.class)
+                        .single())
+                .as("exactly the changesets of the 0023 were applied again")
+                .isEqualTo((long) MIGRATION_CHANGESETS);
+        assertThat(owner.sql("select count(*) from databasechangelog where filename like '%0024-%'")
+                        .query(Long.class)
+                        .single())
+                .as("no later migration was applied again")
+                .isZero();
         assertThat(snapshot(owner)).isEqualTo(before);
+
+        // The rest of the changelog still applies on top (the database ends at the current schema).
+        migrate(url);
     }
 
     private static void seedRealRows(JdbcClient app) {

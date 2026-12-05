@@ -142,8 +142,59 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
     await page?.close();
   });
 
+  /**
+   * The test strategy of the recorded swap holds (never buys) while the bot wallet has a position in the recorded mint,
+   * and zz-paper-real-unico leaves one: its REAL bot bought the mint and was only stopped. So, before this spec creates
+   * its bot, every stopped REAL bot of the smoke account that still holds the mint closes it through the close request
+   * (the route this Unit adds), and the request must end COMPLETED. Without this the new bot only HOLDs and never buys
+   * (red ci 47468060403).
+   */
+  async function emptyTheRecordedMint(request: APIRequestContext) {
+    const holders: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const path: string = `/api/v1/bots?market=REAL&state=STOPPED&limit=100${
+        cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''
+      }`;
+      const listing = (await (await call(request, 'GET', path)).json()) as {
+        items: { botId: string }[];
+        nextCursor: string | null;
+      };
+      for (const bot of listing.items) {
+        const preview = await call(
+          request,
+          'GET',
+          `/api/v1/bots/${bot.botId}/position-close-requests/preview`,
+        );
+        expect(preview.status(), `the preview of the stopped REAL bot ${bot.botId}`).toBe(200);
+        const { positions } = (await preview.json()) as {
+          positions: { mint: string; availableBaseUnits: string }[];
+        };
+        if (positions.some((p) => p.mint === mint && p.availableBaseUnits !== '0')) {
+          holders.push(bot.botId);
+        }
+      }
+      cursor = listing.nextCursor;
+    } while (cursor);
+
+    for (const holder of holders) {
+      const created = await call(request, 'POST', `/api/v1/bots/${holder}/position-close-requests`);
+      expect(created.status(), `the close request of the bot ${holder}`).toBe(202);
+      const { requestId } = (await created.json()) as { requestId: string };
+      await expect(async () => {
+        const read = await call(
+          request,
+          'GET',
+          `/api/v1/bots/${holder}/position-close-requests/${requestId}`,
+        );
+        expect(((await read.json()) as { status: string }).status).toBe('COMPLETED');
+      }).toPass({ timeout: SOLD_WITHIN_MS, intervals: [5_000] });
+    }
+  }
+
   test('a REAL bot of the recorded mint buys once and is stopped', async ({ request }) => {
-    test.setTimeout(BUY_WITHIN_MS + 120_000);
+    test.setTimeout(SOLD_WITHIN_MS + BUY_WITHIN_MS + 120_000);
+    await emptyTheRecordedMint(request);
     const before = await totalLamports(request);
     await airdrop(main.address, 2n * LAMPORTS_PER_SOL);
     await transfer(main, botAddress, LAMPORTS_PER_SOL);

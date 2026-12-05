@@ -13,7 +13,7 @@ Intent `261201-bot-delete-discovery`. Plano aprovado: `code-generation-plan.md` 
 
 ## Arquivos
 
-A lista completa está em `source-manifest.json` (137 caminhos). Os principais:
+A lista completa está em `source-manifest.json` (138 caminhos). Os principais:
 
 | Área | Arquivos |
 |---|---|
@@ -95,6 +95,23 @@ Também rodaram à parte e verdes: `CloseRequestJobIT` com o teste novo da recus
 O 503 da leitura das posições nos testes (`PositionCloseRequestIT`, `RealBotDeletionIT`, `RealBotDeletionLedgerIT` e `PositionClosePreviewIT`) vem do dublê `SwitchableHoldings`, `@Primary` só nos contextos dos testes do encerramento (`AbstractRealCloseIT`) e religado na leitura real depois de cada teste; o truque do orçamento de 1 ns, que corria contra a leitura e falhava às vezes com 409 `OPEN_POSITION`, saiu. Os dois testes do `CloseRequestJobIT` que comparam a posição inteira passaram a esperar também a quantidade planejada.
 
 Medidas sem portão (registradas pelos testes): pedido p95 177 ms e exclusão p95 96 ms em 12 amostras (`RealCloseRequestTimingIT`); pedido de 10 tokens `COMPLETED` em 10 passagens, 50 s do relógio do job (`RealCloseTenTokensIT`); planos com 10.000 pedidos usam os índices parciais dos itens abertos e as chaves (`RealCloseRequestPlanIT`).
+
+## Depois da CI vermelha (commit `82b4a18`, run `ci` 47468060403)
+
+Duas falhas, corrigidas no commit seguinte:
+
+- **`backend`: `Migration0023AdditiveIT.theExistingRealTablesAreTheSameWithoutAndWithTheMigration`.**
+  - **Causa:** o teste desfazia a 0023 e todas as migrações seguintes e depois aplicava o changelog inteiro. Com isso, a "foto" de `real_order` depois da 0023 passou a incluir as mudanças da 0034 (`close_request_id` e a nova checagem de `origin`), e a comparação falhou.
+  - **Correção:** depois de desfazer, o teste aplica de volta só os 4 changesets da 0023 (`Liquibase.update(4, "")`) e compara as tabelas nesse ponto. Ele também confere no `databasechangelog` que voltaram exatamente os changesets da 0023 e nenhum da 0024 em diante. Só então aplica o restante do changelog.
+  - **O que continua protegido:** colunas, gatilhos, privilégios, restrições e linhas de `real_ledger_entry` e `real_order` ficam iguais sem e com a 0023. As mudanças da 0034 são cobertas pelo `Migration0034IT`.
+- **`smoke`: `zz-real-close-delete` "a REAL bot of the recorded mint buys once and is stopped".**
+  - **Causa:** a estratégia de teste do swap gravado (`RecordedSwapStrategy`, só no perfil `test`) decide `HOLD` quando a carteira do bot já tem posição no mint gravado. O `zz-paper-real-unico` deixa essa posição: o bot REAL dele compra o mint e só é parado. Por isso o primeiro ciclo do bot novo foi `action=HOLD, outcome=NO_ORDER` (log do worker, 02:58:04) e nenhuma compra aconteceu.
+  - **Não é defeito do produto:** é uma regra da estratégia de teste, que olha a carteira inteira, combinada com o estado que um spec anterior deixa na conta do smoke.
+  - **Correção:** antes de criar o seu bot, o spec procura os bots REAL parados da conta do smoke que ainda têm o mint gravado disponível (pela prévia). Para cada um, faz o pedido de encerramento pela rota desta Unit e espera `COMPLETED`. Só então deposita e cria o bot. O spec continua provando a compra, a recusa da exclusão, o encerramento pela tela M6, a exclusão e o P&L. O passo novo ainda exercita o encerramento pela API em outro bot.
+- **Comandos:**
+  - `Migration0023AdditiveIT` e `Migration0034IT` com `-Dit.test=... verify`: 3 e 7 testes, 0 falhas.
+  - `prettier --write`, `lint` e `typecheck` do `apps/web`: sem erros.
+- **Não rodado aqui:** o `bash scripts/verify.sh`. Nesta máquina a execução local costuma morrer por falta de memória, então a prova é o run `ci` verde do commit da correção (team.md "Verificação dos pontos de controle").
 
 ## Testes não executados aqui
 

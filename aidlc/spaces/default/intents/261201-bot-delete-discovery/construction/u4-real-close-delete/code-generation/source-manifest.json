@@ -71,6 +71,7 @@
     { "path": "apps/api/src/test/java/com/memetrade/bots/U5ContractsTest.java" },
     { "path": "apps/api/src/test/java/com/memetrade/bots/web/AbstractRealCloseRoutesIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/bots/web/PositionClosePreviewIT.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/db/Migration0023AdditiveIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/bots/web/ClosePendingBlocksCommandsIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/bots/web/PositionCloseRequestIT.java" },
     { "path": "apps/api/src/test/java/com/memetrade/bots/web/RealBotDeletionIT.java" },
