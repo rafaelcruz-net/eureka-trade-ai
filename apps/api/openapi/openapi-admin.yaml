@@ -225,6 +225,172 @@ paths:
         h); cookie em Set-Cookie
       tags:
       - admin-auth-controller
+  /api/v1/admin/beta-goals:
+    get:
+      operationId: getBetaGoals
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BetaGoalsReport"
+          description: "Indicadores e linhas por convidado, sem dado pessoal"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+      security:
+      - accessToken: []
+      summary: "Metas do beta: bots em descoberta, primeiro bot em 5 minutos e primeira\
+        \ ordem em 24 horas (BR4.1 a BR4.6)"
+      tags:
+      - admin-beta-goals-controller
+  /api/v1/admin/discovery/affected-bots:
+    get:
+      operationId: countAffectedBots
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AffectedBots"
+          description: "As duas contagens, sem total"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: AFFECTED_COUNT_UNAVAILABLE
+      security:
+      - accessToken: []
+      summary: "Bots que usam o filtro padrão, por modo e sem os excluídos; nunca\
+        \ somados (BR2.2)"
+      tags:
+      - admin-discovery-controller
+  /api/v1/admin/discovery/default-filter/versions:
+    get:
+      operationId: listDefaultFilterVersions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefaultFilterHistory"
+          description: "Histórico completo, da versão mais nova para a mais antiga"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RISK_WEIGHTS_UNAVAILABLE: os pesos de risco ativos não puderam\
+            \ ser lidos"
+      security:
+      - accessToken: []
+      summary: "Todas as versões do filtro padrão, a vigente e o limite de risco dos\
+        \ pesos ativos (BR1.7)"
+      tags:
+      - admin-discovery-controller
+    post:
+      operationId: createDefaultFilterVersion
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DefaultFilterVersionRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DefaultFilterVersion"
+          description: Versão criada e auditada; repetir com a mesma chave e o mesmo
+            corpo devolve a mesma resposta
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: Idempotency-Key ausente, corpo ilegível\
+            \ ou campo não aceito"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/DefaultFilterProblem"
+          description: "FILTER_VERSION_CONFLICT (com currentVersion), AFFECTED_COUNT_CHANGED\
+            \ (com affected) ou IDEMPOTENCY_CONFLICT (mesma chave com outro corpo)"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/DefaultFilterProblem"
+          description: FILTER_INVALID ou FILTER_BELOW_MINIMUM (com violations) ou
+            FILTER_UNCHANGED
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RISK_WEIGHTS_UNAVAILABLE, AFFECTED_COUNT_UNAVAILABLE ou SERVICE_UNAVAILABLE\
+            \ (auditoria); nada foi criado"
+      security:
+      - accessToken: []
+      summary: Cria a versão vigente + 1 do filtro padrão; vale a partir do próximo
+        ciclo (BR1.2 a BR2.4)
+      tags:
+      - admin-discovery-controller
   /api/v1/admin/feedback:
     get:
       operationId: listFeedback
@@ -1697,6 +1863,32 @@ components:
           description: Cursor da próxima página; ausente na última
       required:
       - items
+    AdminDefaultFilterRule:
+      type: object
+      additionalProperties: false
+      description: Uma regra do filtro padrão
+      properties:
+        field:
+          type: string
+          enum:
+          - LIQUIDITY
+          - VOLUME_24H
+          - HOLDERS
+          - AGE_MINUTES
+          - RISK_SCORE
+        operator:
+          type: string
+          enum:
+          - GTE
+          - LTE
+        value:
+          type: string
+          description: Número decimal exato em texto
+          pattern: ^\d+(\.\d+)?$
+      required:
+      - field
+      - operator
+      - value
     AdminSession:
       type: object
       additionalProperties: false
@@ -1746,6 +1938,25 @@ components:
       - provider
       - signature
       - walletAddress
+    AffectedBots:
+      type: object
+      additionalProperties: false
+      description: "Bots com seleção por descoberta, sem os excluídos, por modo; nunca\
+        \ somados"
+      properties:
+        paper:
+          type: integer
+          format: int32
+          description: Bots simulados
+          minimum: 0
+        real:
+          type: integer
+          format: int32
+          description: Bots com SOL
+          minimum: 0
+      required:
+      - paper
+      - real
     AnonymizationResult:
       type: object
       additionalProperties: false
@@ -1867,6 +2078,45 @@ components:
       - recordedAt
       - targetRef
       - tenantId
+    BetaGoalsReport:
+      type: object
+      additionalProperties: false
+      description: Metas do beta calculadas agora; nada é guardado
+      properties:
+        computedAt:
+          type: string
+          format: date-time
+        discoveryShare:
+          $ref: "#/components/schemas/GoalIndicator"
+        firstBotWithinFiveMinutes:
+          $ref: "#/components/schemas/GoalIndicator"
+        firstOrderWithin24h:
+          $ref: "#/components/schemas/GoalIndicator"
+        guests:
+          type: array
+          items:
+            $ref: "#/components/schemas/GuestGoalRow"
+        note:
+          type: string
+          description: "Nota fixa: bots excluídos contam; rascunhos apagados de verdade\
+            \ não"
+          enum:
+          - DELETED_BOTS_COUNT_ERASED_DRAFTS_DO_NOT
+        windowEnd:
+          type: string
+          format: date-time
+          description: windowStart + 30 dias
+        windowStart:
+          type: string
+          format: date-time
+          description: Primeiro login do primeiro convidado
+      required:
+      - computedAt
+      - discoveryShare
+      - firstBotWithinFiveMinutes
+      - firstOrderWithin24h
+      - guests
+      - note
     ChallengeResponse:
       type: object
       additionalProperties: false
@@ -1973,6 +2223,137 @@ components:
           - REFUSED
       required:
       - to
+    DefaultFilterHistory:
+      type: object
+      additionalProperties: false
+      description: "Todas as versões, da mais nova para a mais antiga"
+      properties:
+        current:
+          type: integer
+          format: int32
+          description: A versão vigente
+        riskBandLimit:
+          $ref: "#/components/schemas/RiskBandLimit"
+        versions:
+          type: array
+          items:
+            $ref: "#/components/schemas/DefaultFilterVersion"
+      required:
+      - current
+      - riskBandLimit
+      - versions
+    DefaultFilterProblem:
+      type: object
+      additionalProperties: false
+      properties:
+        affected:
+          $ref: "#/components/schemas/AffectedBots"
+          description: A contagem recalculada (AFFECTED_COUNT_CHANGED)
+        code:
+          type: string
+          enum:
+          - FILTER_INVALID
+          - FILTER_BELOW_MINIMUM
+          - FILTER_UNCHANGED
+          - FILTER_VERSION_CONFLICT
+          - AFFECTED_COUNT_CHANGED
+        correlationId:
+          type: string
+        currentVersion:
+          type: integer
+          format: int32
+          description: A versão vigente (FILTER_VERSION_CONFLICT)
+        detail:
+          type: string
+        status:
+          type: integer
+          format: int32
+        title:
+          type: string
+        type:
+          type: string
+          format: uri
+        violations:
+          type: array
+          description: Os campos com problema (FILTER_INVALID e FILTER_BELOW_MINIMUM)
+          items:
+            $ref: "#/components/schemas/DefaultFilterViolation"
+      required:
+      - code
+      - correlationId
+      - status
+      - title
+      - type
+    DefaultFilterVersion:
+      type: object
+      additionalProperties: false
+      description: Uma versão imutável do filtro padrão
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        createdBy:
+          type: string
+          description: Id do administrador que criou; 'migration' na versão 1
+        riskWeightSetVersion:
+          type: integer
+          format: int32
+          description: Versão dos pesos de risco de onde o limite de risco veio
+        rules:
+          type: array
+          description: As cinco regras na ordem fixa
+          items:
+            $ref: "#/components/schemas/AdminDefaultFilterRule"
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - createdAt
+      - createdBy
+      - riskWeightSetVersion
+      - rules
+      - version
+    DefaultFilterVersionRequest:
+      type: object
+      additionalProperties: false
+      description: Uma versão nova a partir da vigente
+      properties:
+        baseVersion:
+          type: integer
+          format: int32
+          description: A versão que a tela mostrava como vigente
+        confirmedAffected:
+          $ref: "#/components/schemas/AffectedBots"
+          description: A contagem mostrada ao administrador; obrigatória quando a
+            mudança afrouxa
+        rules:
+          type: array
+          description: Exatamente as cinco regras
+          items:
+            $ref: "#/components/schemas/AdminDefaultFilterRule"
+      required:
+      - baseVersion
+      - rules
+    DefaultFilterViolation:
+      type: object
+      additionalProperties: false
+      description: O problema de um campo
+      properties:
+        field:
+          type: string
+          description: "baseVersion, rules, rules[n].field ou o nome do campo"
+        minimum:
+          type: string
+          description: "O mínimo (o máximo, no risco), só em BELOW_MINIMUM"
+        problem:
+          type: string
+          enum:
+          - INVALID
+          - BELOW_MINIMUM
+      required:
+      - field
+      - problem
     FeedbackItem:
       type: object
       additionalProperties: false
@@ -2032,6 +2413,82 @@ components:
           type: string
         message:
           type: string
+    GoalIndicator:
+      type: object
+      additionalProperties: false
+      description: "Um indicador de meta, com numerador e denominador"
+      properties:
+        denominator:
+          type: integer
+          format: int32
+          minimum: 0
+        numerator:
+          type: integer
+          format: int32
+          minimum: 0
+        pending:
+          type: integer
+          format: int32
+          description: "Só na primeira ordem: bots ainda dentro das 24 horas"
+          minimum: 0
+        share:
+          type: string
+          description: Parcela em decimal exato com 4 casas; ausente com denominador
+            zero
+          pattern: "^\\d+\\.\\d{4}$"
+        status:
+          type: string
+          enum:
+          - MET
+          - NOT_MET
+          - NO_DATA
+          - NO_THRESHOLD
+        threshold:
+          type: string
+          description: Limite da meta; só na parcela em descoberta
+          pattern: ^\d+(\.\d+)?$
+      required:
+      - denominator
+      - numerator
+      - status
+    GuestGoalRow:
+      type: object
+      additionalProperties: false
+      description: "Um convidado, só pelo identificador curto da conta"
+      properties:
+        accountRef:
+          type: string
+          description: 8 primeiros caracteres da conta
+          maxLength: 8
+          minLength: 8
+        firstBotAt:
+          type: string
+          format: date-time
+        firstBotSelectionKind:
+          type: string
+          enum:
+          - DISCOVERY
+          - CUSTOM_RULES
+          - TOKENS
+        firstDiscoveryBotTradedWithin24h:
+          type: string
+          enum:
+          - "YES"
+          - "NO"
+          - PENDING
+          - NOT_APPLICABLE
+        firstLoginAt:
+          type: string
+          format: date-time
+        minutesToFirstBot:
+          type: integer
+          format: int64
+          description: "Minutos inteiros, truncados"
+          minimum: 0
+      required:
+      - accountRef
+      - firstDiscoveryBotTradedWithin24h
+      - firstLoginAt
     Invite:
       type: object
       additionalProperties: false
@@ -2728,6 +3185,22 @@ components:
       - endAction
       - period
       - purpose
+    RiskBandLimit:
+      type: object
+      additionalProperties: false
+      description: Pesos de risco ativos e o limite superior da faixa MÉDIA
+      properties:
+        mediumMax:
+          type: integer
+          format: int32
+          maximum: 100
+          minimum: 0
+        weightSetVersion:
+          type: integer
+          format: int32
+      required:
+      - mediumMax
+      - weightSetVersion
     SourceState:
       type: object
       additionalProperties: false

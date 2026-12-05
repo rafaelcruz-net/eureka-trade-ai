@@ -61,3 +61,11 @@ Antes da implantação que leva a U1, ensaie o rollback no ambiente local: suba 
 ## 6. Dados pessoais
 
 `cycle_selection_record` e `bot_creation_fact` guardam só o `tenant_id` como dado ligado à pessoa. A exclusão de conta apaga as linhas do tenant pelas portas `SelectionRecordErasure` e `CreationFactErasure`, na mesma transação da anonimização. Os logs das rotas novas levam só `botId`, `kind` e `correlationId`; o evento `BOT_SELECTION_CHANGED` leva os mints abreviados (`AbCd...WxYz`), porque a trilha de auditoria recusa uma palavra inteira que pareça endereço de carteira.
+
+## 7. Filtro padrão pelo admin (U5)
+
+Desde a U5, o administrador cria versões novas do filtro padrão na tela "Filtro padrão" do app admin (`POST /api/v1/admin/discovery/default-filter/versions`). Cada versão é só inserida e auditada (`DEFAULT_FILTER_VERSION_CREATED`, com a anterior, a nova e o autor); as recusas ficam na trilha como `DEFAULT_FILTER_VERSION_REFUSED`. A versão nova vale a partir do próximo ciclo de todos os bots em descoberta, inclusive os REAL, sem refazer o aceite do REAL.
+
+- **Voltar o filtro = criar versão nova com os valores antigos; nenhuma versão é apagada.** Se os valores antigos afrouxam algum campo, a tela pede a confirmação com as contagens de bots PAPER e REAL.
+- Voltar a imagem da API (seção 5) só tira as rotas novas do admin: as versões criadas continuam no banco e valendo no ciclo.
+- Depois de afrouxar o filtro, acompanhe `discovery_empty_cycles` e o alerta `DiscoveryBotStarved` (seção 1); depois de apertar, os ciclos vazios podem subir, e isso não é defeito.

@@ -130,6 +130,17 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
     confirmRealRestore: jest.fn(async () => {
       throw new Error('no REAL restore configured');
     }),
+    // 261201-bot-delete-discovery U5: nothing of the default filter nor of the goals unless a test says otherwise.
+    listDefaultFilterVersions: jest.fn(async () => {
+      throw new Error('no default filter configured');
+    }),
+    getAffectedBots: jest.fn(async () => ({ paper: 0, real: 0 })),
+    createDefaultFilterVersion: jest.fn(async () => {
+      throw new Error('no default filter version configured');
+    }),
+    getBetaGoals: jest.fn(async () => {
+      throw new Error('no beta goals configured');
+    }),
     ...overrides,
   } as jest.Mocked<AdminApi>;
 }

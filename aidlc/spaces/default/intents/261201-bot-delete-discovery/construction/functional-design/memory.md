@@ -23,5 +23,11 @@
 - 2026-12-04T18:20:00Z — [unit u4-real-close-delete] a revisão 1 mostrou que `pnl` já depende de `realexecution`; a leitura das posições do bot fica no `bots` (que já lê `pnl.api.RealBotHoldings`) e o `realexecution` recebe a quantidade por uma interface própria implementada no `bots`, em vez da porta `openPositions` do C9 original.
 - 2026-12-04T18:20:00Z — [unit u4-real-close-delete] a exclusão de bot REAL também recusa com ordem REAL em andamento, porque a parada do REAL não espera as ordens e uma compra confirmada depois da leitura das posições não muda a versão do bot.
 
+- 2026-12-05T19:03:45Z — [unit u5-admin-filter] o primeiro login vem de app_user.created_at do convidado (criado no resgate do convite), e não de uma tabela nova, porque desafios e sessões são expurgados; assim a meta não perde contas antigas e não há migração.
+- 2026-12-05T19:03:45Z — [unit u5-admin-filter] a leitura dos pesos ativos ganhou uma porta nova (riskassessment.api.RiskBandLimits), porque a existente (RiskWeightAdministration) pede a requisição HTTP do admin e não serve ao discovery.
+
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+- 2026-12-05T19:03:45Z — [unit u5-admin-filter] os requisitos só fixam parcela mínima (50%) para a meta de bots em descoberta; as metas de 5 minutos e de primeira ordem em 24 horas aparecem sem limite agregado até o fundador fixar um.
+- 2026-12-05T19:08:00Z — [unit u5-admin-filter] a revisão (READY) deixou 2 achados Major para o plano de código: idempotência real é 409 IDEMPOTENCY_CONFLICT e a tela usa chave nova a cada confirmação depois de AFFECTED_COUNT_CHANGED; recusas auditadas em transação própria (padrão RealCreationRefusalAudit) e aresta discovery -> audit.api. Menores: "bot criado" = saiu do rascunho; contas anonimizadas saem; definir se ordem PAPER não executada conta.
+- 2026-12-05T19:03:45Z — [unit u5-admin-filter] a amostra gravada da CoinGecko (FR3.5) depende da chave do fundador, que não está no .env local; fica como pendência que bloqueia os convites.

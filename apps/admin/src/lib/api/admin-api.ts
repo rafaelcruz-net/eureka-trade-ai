@@ -47,6 +47,17 @@ export type RealAdminDivergence = components['schemas']['RealAdminDivergence'];
 export type RealAdminDivergencePage = components['schemas']['RealAdminDivergencePage'];
 export type RealAdminCompensationRequest = components['schemas']['RealAdminCompensationRequest'];
 export type RealAdminRestore = components['schemas']['RealAdminRestore'];
+// 261201-bot-delete-discovery U5 (C5): the default filter of the discovery and the goals of the beta.
+export type DefaultFilterHistory = components['schemas']['DefaultFilterHistory'];
+export type DefaultFilterVersion = components['schemas']['DefaultFilterVersion'];
+export type DefaultFilterVersionRequest = components['schemas']['DefaultFilterVersionRequest'];
+export type AdminDefaultFilterRule = components['schemas']['AdminDefaultFilterRule'];
+export type AffectedBots = components['schemas']['AffectedBots'];
+export type DefaultFilterProblem = components['schemas']['DefaultFilterProblem'];
+export type DefaultFilterViolation = components['schemas']['DefaultFilterViolation'];
+export type BetaGoalsReport = components['schemas']['BetaGoalsReport'];
+export type GoalIndicator = components['schemas']['GoalIndicator'];
+export type GuestGoalRow = components['schemas']['GuestGoalRow'];
 
 /** Query string with only the parameters that have a value. */
 function query(values: Record<string, string | number | null | undefined>): string {
@@ -379,6 +390,39 @@ export function adminApi(client: ApiClient) {
           idempotencyKey,
           authenticated: true,
         }),
+      );
+    },
+    /** 261201-bot-delete-discovery U5 (F1, BR1.7): every version, the one in force and the risk limit. */
+    listDefaultFilterVersions() {
+      return withRenewal(() =>
+        client.request<DefaultFilterHistory>('/api/v1/admin/discovery/default-filter/versions', {
+          authenticated: true,
+        }),
+      );
+    },
+    /** U5 (F3, BR2.2): the bots in discovery per mode, never summed. */
+    getAffectedBots() {
+      return withRenewal(() =>
+        client.request<AffectedBots>('/api/v1/admin/discovery/affected-bots', {
+          authenticated: true,
+        }),
+      );
+    },
+    /** U5 (F2, F3, BR1.8): a new version; the screen sends a NEW key on every attempt to save. */
+    createDefaultFilterVersion(body: DefaultFilterVersionRequest, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<DefaultFilterVersion>('/api/v1/admin/discovery/default-filter/versions', {
+          method: 'POST',
+          body,
+          idempotencyKey,
+          authenticated: true,
+        }),
+      );
+    },
+    /** U5 (F6, BR4.1 to BR4.6): the goals of the beta, computed now. */
+    getBetaGoals() {
+      return withRenewal(() =>
+        client.request<BetaGoalsReport>('/api/v1/admin/beta-goals', { authenticated: true }),
       );
     },
     /** u4-data-requests (P2, BR4.17): the reply of a closed EMAIL request was sent to the contact. */

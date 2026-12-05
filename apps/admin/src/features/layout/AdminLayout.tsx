@@ -40,6 +40,13 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           </Link>{' '}
           <Link href="/pedidos" data-testid="admin-nav-data-requests">
             {text.dataRequests}
+          </Link>{' '}
+          {/* 261201-bot-delete-discovery U5: the default filter (M9) and the goals of the beta. */}
+          <Link href="/filtro-padrao" data-testid="admin-nav-default-filter">
+            {text.defaultFilter}
+          </Link>{' '}
+          <Link href="/metas" data-testid="admin-nav-beta-goals">
+            {text.betaGoals}
           </Link>
         </nav>
         <span data-testid="admin-wallet">

@@ -255,5 +255,24 @@ public final class AuditActions {
     public static final java.util.Set<String> ACCOUNT_ANONYMIZED_DETAILS =
             java.util.Set.of("botsStopped", "sessionsRevoked", "feedbackDeleted");
 
+    /**
+     * 261201-bot-delete-discovery U5 (BR3.1, NFR3.7; observability-design.md OB-3): an administrator created a version
+     * of the default filter of the discovery. Published by {@code discovery.infra} in the transaction of the INSERT (a
+     * failed publication rolls the version back). Actor the administrator, no tenant, target
+     * {@code default-filter-version:<n>}; details: the previous version and its five values, the new version and its
+     * five values, the risk weight version, {@code loosened} and, when it loosened, {@code confirmedPaper} and
+     * {@code confirmedReal}.
+     */
+    public static final String DEFAULT_FILTER_VERSION_CREATED = "DEFAULT_FILTER_VERSION_CREATED";
+
+    /**
+     * 261201-bot-delete-discovery U5 (BR3.2, NFR3.8; security-design.md SD-4): a new version of the default filter was
+     * refused (FILTER_INVALID, FILTER_BELOW_MINIMUM, FILTER_UNCHANGED, FILTER_VERSION_CONFLICT or AFFECTED_COUNT_CHANGED).
+     * Written by {@code administration.infra.FilterRefusalAudit} in its own transaction after the rollback. Actor the
+     * administrator, no tenant, target {@code default-filter}; details {@code code}, {@code baseVersion} and
+     * {@code currentVersion} only, never the body.
+     */
+    public static final String DEFAULT_FILTER_VERSION_REFUSED = "DEFAULT_FILTER_VERSION_REFUSED";
+
     private AuditActions() {}
 }

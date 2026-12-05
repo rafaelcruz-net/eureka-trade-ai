@@ -92,6 +92,23 @@ public enum ErrorCode {
      * discovery or activated only with the acceptance that it chooses alone the tokens it buys; nothing was written.
      */
     REAL_DISCOVERY_ACCEPTANCE_REQUIRED(422, "validation", "Real discovery acceptance required"),
+    /**
+     * 261201-bot-delete-discovery U5 (BR1.2): a new version of the default filter without exactly the five fields,
+     * with a swapped operator, a value that is not an exact decimal or decimals where none is allowed.
+     */
+    FILTER_INVALID(422, "validation", "Invalid default filter"),
+    /** 261201-bot-delete-discovery U5 (BR1.3): a field below its fixed minimum, or a risk above the MEDIUM bound. */
+    FILTER_BELOW_MINIMUM(422, "validation", "Default filter below the minimum"),
+    /** 261201-bot-delete-discovery U5 (BR1.6): the five values equal the version in force; nothing was created. */
+    FILTER_UNCHANGED(422, "validation", "Default filter unchanged"),
+    /** 261201-bot-delete-discovery U5 (BR1.5, SC-3): the base version is not the version in force any more. */
+    FILTER_VERSION_CONFLICT(409, "conflict", "Default filter version conflict"),
+    /** 261201-bot-delete-discovery U5 (BR2.3): the count of the affected bots changed or was not confirmed. */
+    AFFECTED_COUNT_CHANGED(409, "conflict", "Affected bot count changed"),
+    /** 261201-bot-delete-discovery U5 (BR1.4, NFR10.2): the ACTIVE risk weights could not be read; nothing created. */
+    RISK_WEIGHTS_UNAVAILABLE(503, "unavailable", "Risk weights unavailable"),
+    /** 261201-bot-delete-discovery U5 (BR2.2, NFR10.2): the affected bots could not be counted; nothing created. */
+    AFFECTED_COUNT_UNAVAILABLE(503, "unavailable", "Affected bot count unavailable"),
     /** 261201-bot-delete-discovery U1 (SD-3, NFR3.6): the body of a selection or draft is above the limit. */
     PAYLOAD_TOO_LARGE(413, "validation", "Payload too large"),
     /**

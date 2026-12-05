@@ -219,6 +219,7 @@ Também use o caminho B quando a revisão anterior exigir variáveis diferentes 
 | Saque redigido e rollback da 0021 | não se aplica em produção: o banco nunca volta | `docs/runbooks/real-operations.md`, seção 7 |
 | Banco do TxSigner ou da aplicação perdido | não é rollback; é recuperação | `docs/runbooks/txsigner-recovery.md` |
 | Circuit breaker devolveu sozinho | a versão antiga está em serviço; passos 6 e 7, depois investigar | `deployment-strategy.md`, seção 5 |
+| Voltar o filtro padrão da descoberta (intent `261201-bot-delete-discovery`, U5) | voltar o filtro = criar versão nova com os valores antigos, na tela "Filtro padrão" do admin; nenhuma versão é apagada. Voltar a imagem da API só tira as rotas novas: as versões criadas continuam valendo no ciclo | `docs/runbooks/discovery.md`, seção 7 |
 
 ## 7. Comandos de referência
 

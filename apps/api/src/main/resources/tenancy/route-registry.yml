@@ -51,6 +51,12 @@ routes:
   - { method: GET, path: /api/v1/admin/real/divergences, scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
   - { method: POST, path: '/api/v1/admin/real/divergences/{divergenceId}/compensation', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
   - { method: POST, path: /api/v1/admin/real/restore/confirmation, scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
+  # 261201-bot-delete-discovery U5 (C5, BR1.1): the default filter of the discovery and the goals of the beta. Only ADMIN,
+  # across tenants by design (counts, versions and short account identifiers; never a wallet nor a value).
+  - { method: GET, path: /api/v1/admin/discovery/default-filter/versions, scope: ADMIN, negativeTest: com.memetrade.administration.AdminDiscoveryControllerIT#aGuestIsRefusedWith403AndOneRequestForbiddenAndNoSessionWith401 }
+  - { method: POST, path: /api/v1/admin/discovery/default-filter/versions, scope: ADMIN, negativeTest: com.memetrade.administration.AdminDiscoveryControllerIT#aGuestIsRefusedWith403AndOneRequestForbiddenAndNoSessionWith401 }
+  - { method: GET, path: /api/v1/admin/discovery/affected-bots, scope: ADMIN, negativeTest: com.memetrade.administration.AdminDiscoveryControllerIT#aGuestIsRefusedWith403AndOneRequestForbiddenAndNoSessionWith401 }
+  - { method: GET, path: /api/v1/admin/beta-goals, scope: ADMIN, negativeTest: com.memetrade.administration.AdminBetaGoalsControllerIT#aGuestIsRefusedWith403 }
   # u4-data-requests (P1, BR4.4, NFR2.1): the data subject requests of the caller; tenant and person from the token
   # only, every query filters by both, and a request of another person or tenant is the same 404 as an unknown one.
   - { method: GET, path: /api/v1/privacy/requests, scope: CLIENT, negativeTest: com.memetrade.privacy.DataRequestIT#anotherPersonsRequestIsNotFoundOnEveryRoute }

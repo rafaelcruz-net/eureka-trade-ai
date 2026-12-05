@@ -50,7 +50,10 @@ import org.springframework.transaction.support.TransactionTemplate;
             // u5-anonymization (P2): the anonymization of the account of a DELETION request.
             com.memetrade.privacy.web.AdminAnonymizationController.class,
             // 261113-trading-real-bot U5 (R4): the administration of the bot wallets.
-            com.memetrade.administration.web.RealAdminController.class
+            com.memetrade.administration.web.RealAdminController.class,
+            // 261201-bot-delete-discovery U5 (C5): the default filter of the discovery and the goals of the beta.
+            com.memetrade.administration.web.AdminDiscoveryController.class,
+            com.memetrade.administration.web.AdminBetaGoalsController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -191,6 +194,13 @@ public abstract class AdminOpenApiSlice {
 
     @MockitoBean
     com.memetrade.riskcontrol.api.RealRiskGate realRiskGate;
+
+    /** 261201-bot-delete-discovery U5 (C5): the orchestration of the default filter and the goals of the beta. */
+    @MockitoBean
+    com.memetrade.administration.application.DefaultFilterAdministration defaultFilterAdministration;
+
+    @MockitoBean
+    com.memetrade.administration.application.BetaGoalsQuery betaGoalsQuery;
 
     protected String generatedYaml() throws Exception {
         return mvc.perform(get("/v3/api-docs.yaml/admin"))

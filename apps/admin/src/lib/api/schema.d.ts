@@ -89,6 +89,58 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/beta-goals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Metas do beta: bots em descoberta, primeiro bot em 5 minutos e primeira ordem em 24 horas (BR4.1 a BR4.6) */
+    get: operations['getBetaGoals'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/discovery/affected-bots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Bots que usam o filtro padrão, por modo e sem os excluídos; nunca somados (BR2.2) */
+    get: operations['countAffectedBots'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/discovery/default-filter/versions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Todas as versões do filtro padrão, a vigente e o limite de risco dos pesos ativos (BR1.7) */
+    get: operations['listDefaultFilterVersions'];
+    put?: never;
+    /** Cria a versão vigente + 1 do filtro padrão; vale a partir do próximo ciclo (BR1.2 a BR2.4) */
+    post: operations['createDefaultFilterVersion'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/feedback': {
     parameters: {
       query?: never;
@@ -621,6 +673,15 @@ export interface components {
       /** @description Cursor da próxima página; ausente na última */
       nextCursor?: string;
     };
+    /** @description Uma regra do filtro padrão */
+    AdminDefaultFilterRule: {
+      /** @enum {string} */
+      field: 'LIQUIDITY' | 'VOLUME_24H' | 'HOLDERS' | 'AGE_MINUTES' | 'RISK_SCORE';
+      /** @enum {string} */
+      operator: 'GTE' | 'LTE';
+      /** @description Número decimal exato em texto */
+      value: string;
+    };
     AdminSession: {
       accessToken: string;
       /** Format: date-time */
@@ -639,6 +700,19 @@ export interface components {
       /** @description Assinatura em base58 */
       signature: string;
       walletAddress: string;
+    };
+    /** @description Bots com seleção por descoberta, sem os excluídos, por modo; nunca somados */
+    AffectedBots: {
+      /**
+       * Format: int32
+       * @description Bots simulados
+       */
+      paper: number;
+      /**
+       * Format: int32
+       * @description Bots com SOL
+       */
+      real: number;
     };
     AnonymizationResult: {
       /** @description A conta já estava anonimizada; nada mudou */
@@ -694,6 +768,30 @@ export interface components {
        */
       tenantId: string | null;
     };
+    /** @description Metas do beta calculadas agora; nada é guardado */
+    BetaGoalsReport: {
+      /** Format: date-time */
+      computedAt: string;
+      discoveryShare: components['schemas']['GoalIndicator'];
+      firstBotWithinFiveMinutes: components['schemas']['GoalIndicator'];
+      firstOrderWithin24h: components['schemas']['GoalIndicator'];
+      guests: components['schemas']['GuestGoalRow'][];
+      /**
+       * @description Nota fixa: bots excluídos contam; rascunhos apagados de verdade não
+       * @enum {string}
+       */
+      note: 'DELETED_BOTS_COUNT_ERASED_DRAFTS_DO_NOT';
+      /**
+       * Format: date-time
+       * @description windowStart + 30 dias
+       */
+      windowEnd?: string;
+      /**
+       * Format: date-time
+       * @description Primeiro login do primeiro convidado
+       */
+      windowStart?: string;
+    };
     ChallengeResponse: {
       chain: string;
       domain: string;
@@ -740,6 +838,78 @@ export interface components {
       /** @enum {string} */
       to: 'IN_PROGRESS' | 'DONE' | 'REFUSED';
     };
+    /** @description Todas as versões, da mais nova para a mais antiga */
+    DefaultFilterHistory: {
+      /**
+       * Format: int32
+       * @description A versão vigente
+       */
+      current: number;
+      riskBandLimit: components['schemas']['RiskBandLimit'];
+      versions: components['schemas']['DefaultFilterVersion'][];
+    };
+    DefaultFilterProblem: {
+      /** @description A contagem recalculada (AFFECTED_COUNT_CHANGED) */
+      affected?: components['schemas']['AffectedBots'];
+      /** @enum {string} */
+      code:
+        | 'FILTER_INVALID'
+        | 'FILTER_BELOW_MINIMUM'
+        | 'FILTER_UNCHANGED'
+        | 'FILTER_VERSION_CONFLICT'
+        | 'AFFECTED_COUNT_CHANGED';
+      correlationId: string;
+      /**
+       * Format: int32
+       * @description A versão vigente (FILTER_VERSION_CONFLICT)
+       */
+      currentVersion?: number;
+      detail?: string;
+      /** Format: int32 */
+      status: number;
+      title: string;
+      /** Format: uri */
+      type: string;
+      /** @description Os campos com problema (FILTER_INVALID e FILTER_BELOW_MINIMUM) */
+      violations?: components['schemas']['DefaultFilterViolation'][];
+    };
+    /** @description Uma versão imutável do filtro padrão */
+    DefaultFilterVersion: {
+      /** Format: date-time */
+      createdAt: string;
+      /** @description Id do administrador que criou; 'migration' na versão 1 */
+      createdBy: string;
+      /**
+       * Format: int32
+       * @description Versão dos pesos de risco de onde o limite de risco veio
+       */
+      riskWeightSetVersion: number;
+      /** @description As cinco regras na ordem fixa */
+      rules: components['schemas']['AdminDefaultFilterRule'][];
+      /** Format: int32 */
+      version: number;
+    };
+    /** @description Uma versão nova a partir da vigente */
+    DefaultFilterVersionRequest: {
+      /**
+       * Format: int32
+       * @description A versão que a tela mostrava como vigente
+       */
+      baseVersion: number;
+      /** @description A contagem mostrada ao administrador; obrigatória quando a mudança afrouxa */
+      confirmedAffected?: components['schemas']['AffectedBots'];
+      /** @description Exatamente as cinco regras */
+      rules: components['schemas']['AdminDefaultFilterRule'][];
+    };
+    /** @description O problema de um campo */
+    DefaultFilterViolation: {
+      /** @description baseVersion, rules, rules[n].field ou o nome do campo */
+      field: string;
+      /** @description O mínimo (o máximo, no risco), só em BELOW_MINIMUM */
+      minimum?: string;
+      /** @enum {string} */
+      problem: 'INVALID' | 'BELOW_MINIMUM';
+    };
     FeedbackItem: {
       /** Format: date-time */
       createdAt: string;
@@ -762,6 +932,42 @@ export interface components {
     FieldViolation: {
       field?: string;
       message?: string;
+    };
+    /** @description Um indicador de meta, com numerador e denominador */
+    GoalIndicator: {
+      /** Format: int32 */
+      denominator: number;
+      /** Format: int32 */
+      numerator: number;
+      /**
+       * Format: int32
+       * @description Só na primeira ordem: bots ainda dentro das 24 horas
+       */
+      pending?: number;
+      /** @description Parcela em decimal exato com 4 casas; ausente com denominador zero */
+      share?: string;
+      /** @enum {string} */
+      status: 'MET' | 'NOT_MET' | 'NO_DATA' | 'NO_THRESHOLD';
+      /** @description Limite da meta; só na parcela em descoberta */
+      threshold?: string;
+    };
+    /** @description Um convidado, só pelo identificador curto da conta */
+    GuestGoalRow: {
+      /** @description 8 primeiros caracteres da conta */
+      accountRef: string;
+      /** Format: date-time */
+      firstBotAt?: string;
+      /** @enum {string} */
+      firstBotSelectionKind?: 'DISCOVERY' | 'CUSTOM_RULES' | 'TOKENS';
+      /** @enum {string} */
+      firstDiscoveryBotTradedWithin24h: 'YES' | 'NO' | 'PENDING' | 'NOT_APPLICABLE';
+      /** Format: date-time */
+      firstLoginAt: string;
+      /**
+       * Format: int64
+       * @description Minutos inteiros, truncados
+       */
+      minutesToFirstBot?: number;
     };
     Invite: {
       /** @description Código completo: só na resposta 201 da emissão, nunca numa repetição */
@@ -1071,6 +1277,13 @@ export interface components {
       period: string;
       purpose: string;
     };
+    /** @description Pesos de risco ativos e o limite superior da faixa MÉDIA */
+    RiskBandLimit: {
+      /** Format: int32 */
+      mediumMax: number;
+      /** Format: int32 */
+      weightSetVersion: number;
+    };
     SourceState: {
       /**
        * Format: date-time
@@ -1359,6 +1572,218 @@ export interface operations {
       };
       /** @description RATE_LIMITED */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getBetaGoals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Indicadores e linhas por convidado, sem dado pessoal */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BetaGoalsReport'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  countAffectedBots: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description As duas contagens, sem total */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AffectedBots'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description AFFECTED_COUNT_UNAVAILABLE */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listDefaultFilterVersions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Histórico completo, da versão mais nova para a mais antiga */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DefaultFilterHistory'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RISK_WEIGHTS_UNAVAILABLE: os pesos de risco ativos não puderam ser lidos */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  createDefaultFilterVersion: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DefaultFilterVersionRequest'];
+      };
+    };
+    responses: {
+      /** @description Versão criada e auditada; repetir com a mesma chave e o mesmo corpo devolve a mesma resposta */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DefaultFilterVersion'];
+        };
+      };
+      /** @description VALIDATION_FAILED: Idempotency-Key ausente, corpo ilegível ou campo não aceito */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FILTER_VERSION_CONFLICT (com currentVersion), AFFECTED_COUNT_CHANGED (com affected) ou IDEMPOTENCY_CONFLICT (mesma chave com outro corpo) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['DefaultFilterProblem'];
+        };
+      };
+      /** @description FILTER_INVALID ou FILTER_BELOW_MINIMUM (com violations) ou FILTER_UNCHANGED */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['DefaultFilterProblem'];
+        };
+      };
+      /** @description RISK_WEIGHTS_UNAVAILABLE, AFFECTED_COUNT_UNAVAILABLE ou SERVICE_UNAVAILABLE (auditoria); nada foi criado */
+      503: {
         headers: {
           [name: string]: unknown;
         };

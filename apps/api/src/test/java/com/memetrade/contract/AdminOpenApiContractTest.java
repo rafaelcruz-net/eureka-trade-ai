@@ -144,6 +144,65 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
                 .containsExactlyInAnyOrder("tenantId", "expiresAt");
     }
 
+    /**
+     * 261201-bot-delete-discovery U5 (C5, NFR9.1): the four routes of the default filter and of the goals, their
+     * schemas and every code the screen handles; values and shares as text, instants as date-time.
+     */
+    @Test
+    @org.junit.jupiter.api.Tag("u5-admin-filter")
+    void theU5RoutesOfTheDefaultFilterAndTheGoalsAreInTheContract() {
+        Map<String, Object> history = operation("/api/v1/admin/discovery/default-filter/versions", "get");
+        assertThat(history.get("operationId")).isEqualTo("listDefaultFilterVersions");
+        assertThat(keys(history.get("responses"))).contains("200", "401", "403", "503");
+
+        Map<String, Object> create = operation("/api/v1/admin/discovery/default-filter/versions", "post");
+        assertThat(create.get("operationId")).isEqualTo("createDefaultFilterVersion");
+        assertThat(String.valueOf(create.get("parameters")))
+                .contains("name=Idempotency-Key")
+                .contains("required=true");
+        assertThat(keys(create.get("responses"))).contains("201", "400", "401", "403", "409", "422", "503");
+        String responses = String.valueOf(create.get("responses"));
+        assertThat(responses)
+                .contains(
+                        "FILTER_INVALID",
+                        "FILTER_BELOW_MINIMUM",
+                        "FILTER_UNCHANGED",
+                        "FILTER_VERSION_CONFLICT",
+                        "AFFECTED_COUNT_CHANGED",
+                        "RISK_WEIGHTS_UNAVAILABLE",
+                        "AFFECTED_COUNT_UNAVAILABLE",
+                        "IDEMPOTENCY_CONFLICT");
+
+        Map<String, Object> affected = operation("/api/v1/admin/discovery/affected-bots", "get");
+        assertThat(affected.get("operationId")).isEqualTo("countAffectedBots");
+        assertThat(keys(schema("AffectedBots").get("properties"))).containsExactlyInAnyOrder("paper", "real");
+
+        Map<String, Object> goals = operation("/api/v1/admin/beta-goals", "get");
+        assertThat(goals.get("operationId")).isEqualTo("getBetaGoals");
+        assertThat(keys(schema("BetaGoalsReport").get("properties")))
+                .containsExactlyInAnyOrder(
+                        "windowStart",
+                        "windowEnd",
+                        "discoveryShare",
+                        "firstBotWithinFiveMinutes",
+                        "firstOrderWithin24h",
+                        "guests",
+                        "note",
+                        "computedAt");
+        assertThat(keys(schema("GuestGoalRow").get("properties"))).doesNotContain("tenantId", "wallet");
+        assertThat(keys(schema("DefaultFilterHistory").get("properties")))
+                .containsExactlyInAnyOrder("current", "riskBandLimit", "versions");
+        assertThat(keys(schema("DefaultFilterVersionRequest").get("properties")))
+                .containsExactlyInAnyOrder("baseVersion", "rules", "confirmedAffected")
+                .doesNotContain("createdBy");
+        assertThat(keys(schema("DefaultFilterProblem").get("properties")))
+                .contains("code", "correlationId", "violations", "currentVersion", "affected");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> share = (Map<String, Object>)
+                ((Map<String, Object>) schema("GoalIndicator").get("properties")).get("share");
+        assertThat(share.get("type")).isEqualTo("string");
+    }
+
     @Test
     void everyAdministrativeOperationIsInTheRouteRegistryAsAdmin() throws Exception {
         Set<String> operations = new HashSet<>();

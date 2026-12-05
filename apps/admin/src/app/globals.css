@@ -394,6 +394,57 @@ td {
   font-size: 0.85em;
 }
 
+/*
+ * 261201-bot-delete-discovery U5 (BR6.5, NFR6.1): a wide table scrolls inside its own named, focusable region
+ * (TableScroll), never the page; from 360 px the header wraps instead of widening the page.
+ */
+.table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.table-scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.table-scroll table {
+  min-width: 560px;
+}
+
+.goal-indicators {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  padding: 0;
+  list-style: none;
+}
+
+.goal-indicators > li,
+.filter-current {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.filter-form label {
+  display: block;
+  margin-top: 12px;
+}
+
+@media (max-width: 767px) {
+  header.app-header {
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+  }
+
+  main {
+    padding: 16px;
+  }
+}
+
 dialog.dialog {
   max-width: min(560px, calc(100vw - 32px));
   background: var(--surface);

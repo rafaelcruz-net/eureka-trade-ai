@@ -14,3 +14,4 @@
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
+- 2026-12-05T19:25:00Z — [unit u5-admin-filter] decisão do fundador depois da revisão (READY, 1 Major): a regra U8ArchitectureTest.NO_LEDGER_PNL_OR_PAPER (AC7.4.2) ganha uma exceção estreita só para ledger.api.PaperFirstOrder (só a data da primeira ordem executada por bot, sem valor, token, quantidade nem conta); o resto do ledger, pnl e decision continua proibido ao admin. Levar ao plano de código, junto com: IdempotentOperation nova ADMIN_DEFAULT_FILTER_VERSION (escopo por tenant e administrador) e as duas ações novas em AuditActions com target e details sem dado pessoal.

@@ -44,14 +44,36 @@ class U8ArchitectureTest {
 
     private static final String[] U8 = {"com.memetrade.administration..", "com.memetrade.feedback.."};
 
-    /** AC7.4.2, BR4.1: the administration never reaches the ledger, the P&L or the PAPER execution. */
+    /**
+     * AC7.4.2, BR4.1: the administration never reaches the ledger, the P&L or the PAPER execution.
+     *
+     * <p>ONE narrow exception, a decision of the founder in 261201-bot-delete-discovery U5 (Code Generation plan,
+     * "Decisões levadas das revisões e do fundador", item 3): {@code com.memetrade.ledger.api.PaperFirstOrder}, which
+     * gives only the date of the first executed PAPER order of each bot, for the goals of the beta (NFR11.2). Every
+     * other class of the ledger, the P&L and the decision stays forbidden to the administration
+     * ({@code onlyPaperFirstOrderOfTheLedgerIsAllowed} proves it on sample classes).
+     */
     static final ArchRule NO_LEDGER_PNL_OR_PAPER = noClasses()
             .that()
             .resideInAnyPackage(U8)
             .should()
-            .dependOnClassesThat()
-            .resideInAnyPackage("com.memetrade.ledger..", "com.memetrade.pnl..", "com.memetrade.decision..")
-            .because("the administrator never reads the ledger, the P&L or a trade of a person (AC7.4.2)");
+            .dependOnClassesThat(
+                    new DescribedPredicate<JavaClass>(
+                            "reside in the ledger, the P&L or the decision, other than ledger.api.PaperFirstOrder") {
+                        @Override
+                        public boolean test(JavaClass type) {
+                            String name = type.getName();
+                            boolean guarded = name.startsWith("com.memetrade.ledger.")
+                                    || name.startsWith("com.memetrade.pnl.")
+                                    || name.startsWith("com.memetrade.decision.");
+                            return guarded && !name.equals(PAPER_FIRST_ORDER);
+                        }
+                    })
+            .because("the administrator never reads the ledger, the P&L or a trade of a person (AC7.4.2); the only"
+                    + " exception is the date of the first executed PAPER order (decision of the founder, U5)");
+
+    /** The single type of the ledger the administration may use (decision of the founder, 261201 U5). */
+    static final String PAPER_FIRST_ORDER = "com.memetrade.ledger.api.PaperFirstOrder";
 
     /** team.md: a module talks to another one only through its public interface, never its internals. */
     static final ArchRule ONLY_PUBLIC_INTERFACES_OF_OTHER_MODULES = noClasses()
@@ -142,6 +164,29 @@ class U8ArchitectureTest {
     @Test
     void theAdministrationAndTheFeedbackNeverReachTheLedgerThePnlOrThePaperExecution() {
         NO_LEDGER_PNL_OR_PAPER.check(PRODUCTION);
+    }
+
+    /**
+     * 261201-bot-delete-discovery U5 (decision of the founder): the exception is narrow. A sample of the administration
+     * that uses only {@code PaperFirstOrder} passes; samples that reach another type of {@code ledger.api}, the P&L or
+     * the decision break the rule.
+     */
+    @Test
+    void onlyPaperFirstOrderOfTheLedgerIsAllowed() {
+        JavaClasses allowed = new ClassFileImporter()
+                .importClasses(com.memetrade.administration.archsample.PaperFirstOrderOnlySample.class);
+        NO_LEDGER_PNL_OR_PAPER.check(allowed);
+
+        for (Class<?> sample : List.of(
+                com.memetrade.administration.archsample.LedgerReadModelSample.class,
+                com.memetrade.administration.archsample.PnlSample.class,
+                com.memetrade.administration.archsample.DecisionSample.class)) {
+            JavaClasses forbidden = new ClassFileImporter().importClasses(sample);
+            assertThatThrownBy(() -> NO_LEDGER_PNL_OR_PAPER.check(forbidden))
+                    .as(sample.getSimpleName())
+                    .isInstanceOf(AssertionError.class)
+                    .hasMessageContaining(sample.getSimpleName());
+        }
     }
 
     @Test

@@ -1,0 +1,35 @@
+{
+  "stage": "functional-design",
+  "unit": "u5-admin-filter",
+  "upstream_ids": [
+    "AC5.1.1", "AC5.1.2",
+    "AC5.2.1", "AC5.2.2", "AC5.2.3", "AC5.2.4", "AC5.2.5",
+    "AC5.3.1", "AC5.3.2", "AC5.3.3",
+    "AC5.4.1", "AC5.4.2"
+  ],
+  "coverage": [
+    { "id": "AC5.1.1", "status": "OK", "target": "BR1.1, BR1.7, BR6.1" },
+    { "id": "AC5.1.2", "status": "OK", "target": "BR1.7" },
+    { "id": "AC5.2.1", "status": "OK", "target": "BR1.1, BR1.2, BR3.1" },
+    { "id": "AC5.2.2", "status": "OK", "target": "BR1.3, BR6.2" },
+    { "id": "AC5.2.3", "status": "OK", "target": "BR2.1, BR2.2, BR2.3, BR2.5, BR6.3" },
+    { "id": "AC5.2.4", "status": "OK", "target": "BR1.4" },
+    { "id": "AC5.2.5", "status": "OK", "target": "BR2.5, BR6.1" },
+    { "id": "AC5.3.1", "status": "OK", "target": "BR5.1" },
+    { "id": "AC5.3.2", "status": "N/A", "target": "delivered by u1-discovery-paper (alerta DiscoveryBotStarved em infra/observability/discovery-alerts.yml)" },
+    { "id": "AC5.3.3", "status": "N/A", "target": "delivered by u2-bot-deletion (métricas de exclusão, desfazer e recusa)" },
+    { "id": "AC5.4.1", "status": "OK", "target": "BR4.1, BR4.2, BR6.4" },
+    { "id": "AC5.4.2", "status": "OK", "target": "BR4.3, BR4.4, BR6.4" }
+  ],
+  "reverse": [
+    { "id": "BR1.5", "status": "N/A", "target": "FR3.2 e ADR-005 (conflito de versão, contrato C5 FILTER_VERSION_CONFLICT)" },
+    { "id": "BR1.6", "status": "N/A", "target": "decisão Q4 deste estágio (valores iguais não criam versão)" },
+    { "id": "BR1.8", "status": "N/A", "target": "deduplicação por chave de idempotência (team.md, contrato C5)" },
+    { "id": "BR2.4", "status": "N/A", "target": "FR10.6 e Q4 (apertar não pede confirmação)" },
+    { "id": "BR3.2", "status": "N/A", "target": "erros de domínio auditados (team.md, Code Style)" },
+    { "id": "BR4.5", "status": "N/A", "target": "NFR3 e Q3 (identificador curto, nunca a carteira)" },
+    { "id": "BR4.6", "status": "N/A", "target": "Q3, FR6.3 e FR6.4 (excluídos contam, rascunhos apagados não)" },
+    { "id": "BR5.2", "status": "N/A", "target": "proteção de segredos e fixtures sem dado real de pessoa (team.md)" },
+    { "id": "BR6.5", "status": "N/A", "target": "NFR6 (acessibilidade básica do beta)" }
+  ]
+}

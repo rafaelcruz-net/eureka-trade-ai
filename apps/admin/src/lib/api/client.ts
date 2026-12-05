@@ -15,6 +15,11 @@ export class ApiError extends Error {
     /** 261113-trading-real-bot U6 (BR9.3, U6-NFR5.1): the `detail` of the ProblemDetail and the id for support. */
     readonly detail?: string,
     readonly correlationId?: string,
+    /**
+     * 261201-bot-delete-discovery U5 (BR6.2, BR6.3): the whole problem body, for the extensions a screen reads
+     * (`violations`, `currentVersion`, `affected` of the default filter). Never shown as it is.
+     */
+    readonly problem: Record<string, unknown> = {},
   ) {
     super(`${status} ${code}`);
     this.name = 'ApiError';
@@ -136,6 +141,7 @@ async function parse<T>(response: Response): Promise<T> {
     retryAfter(response),
     problem.detail,
     problem.correlationId,
+    problem as Record<string, unknown>,
   );
 }
 

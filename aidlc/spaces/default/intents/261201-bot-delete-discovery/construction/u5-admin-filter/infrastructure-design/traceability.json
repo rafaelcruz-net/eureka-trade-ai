@@ -1,0 +1,17 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u5-admin-filter",
+  "upstream_ids": ["NFR3.1", "NFR3.12", "NFR4.8", "NFR5.2", "NFR5.3", "NFR5.6", "NFR8.2", "NFR9.1", "NFR10.1", "NFR10.6"],
+  "coverage": [
+    { "id": "NFR3.1", "status": "OK", "target": "infrastructure-specification.md Deployment (rotas sob o prefixo de admin no host api atrás da regra existente)" },
+    { "id": "NFR3.12", "status": "OK", "target": "cicd-pipeline.md (Gitleaks no workflow security e no pré-commit cobre a amostra)" },
+    { "id": "NFR4.8", "status": "OK", "target": "cicd-pipeline.md Implantação (sem load-test por causa da U5)" },
+    { "id": "NFR5.2", "status": "OK", "target": "monitoring-design.md Metrics (http_server_requests_seconds no CloudWatch existente)" },
+    { "id": "NFR5.3", "status": "OK", "target": "monitoring-design.md Logs (grupo de logs da API existente)" },
+    { "id": "NFR5.6", "status": "OK", "target": "monitoring-design.md SLIs (SLI de disponibilidade da API existente)" },
+    { "id": "NFR8.2", "status": "OK", "target": "cicd-pipeline.md Build e testes (jobs backend, admin, contract, smoke, e2e)" },
+    { "id": "NFR9.1", "status": "OK", "target": "cicd-pipeline.md Build e testes (check:api e testes de contrato)" },
+    { "id": "NFR10.1", "status": "OK", "target": "infrastructure-specification.md Armazenamento (sem migração)" },
+    { "id": "NFR10.6", "status": "OK", "target": "cicd-pipeline.md Rollback" }
+  ]
+}

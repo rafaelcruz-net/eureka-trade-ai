@@ -63,6 +63,12 @@ public enum IdempotentOperation {
     ADMIN_AUTH_LOGOUT("admin.auth.logout", Retention.DEFAULT),
     /** U8 (BR2.4, R-03 of the NFR Design): change of the kill switch; the same key gives the same answer. */
     ADMIN_KILL_SWITCH("admin.kill-switch", Retention.DEFAULT),
+    /**
+     * 261201-bot-delete-discovery U5 (BR1.8; security-design.md SD-3): a new version of the default filter by the
+     * administrator, {@code POST /api/v1/admin/discovery/default-filter/versions}; only a 201 is stored, every refusal
+     * (409 or 422) and every 503 rolls the key back with the action.
+     */
+    ADMIN_DEFAULT_FILTER_VERSION("admin.discovery.default-filter-version", Retention.DEFAULT),
     /** U8 (BR6.4): a comment of a guest; only a 201 is stored, 400 and 429 never are. */
     FEEDBACK_SUBMIT("feedback.submit", Retention.DEFAULT),
     /** u3-reacceptance (BR3.5, L2): acceptance of the current terms, {@code POST /api/v1/terms/acceptances}. */
