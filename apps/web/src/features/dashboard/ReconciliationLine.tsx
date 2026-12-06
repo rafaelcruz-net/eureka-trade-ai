@@ -5,6 +5,7 @@ import { formatClock } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import type { ReconciliationSlice } from '@/features/dashboard/dashboard-reducer';
 import { dashboardMessages } from '@/features/dashboard/messages';
+import { Button } from '@/components/ui/button';
 
 const reconciliationText = dashboardMessages.reconciliation;
 
@@ -24,19 +25,23 @@ export function ReconciliationLine({
 }) {
   const result = slice.result;
   return (
-    <div data-testid="dashboard-reconciliation">
+    <div
+      className="border-t border-border pt-3 text-sm [&_p]:m-0 [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-2"
+      data-testid="dashboard-reconciliation"
+    >
       {slice.status === 'LOADING' && <p className="muted">{reconciliationText.loading}</p>}
       {slice.status === 'ERROR' && (
         <p role="alert">
           ⚠ {reconciliationText.error}{' '}
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
+            size="sm"
             data-testid="dashboard-reconciliation-retry"
             onClick={onRetry}
           >
             {dashboardMessages.retry}
-          </button>
+          </Button>
         </p>
       )}
       {slice.status === 'READY' && result?.status === 'RECONCILED' && (

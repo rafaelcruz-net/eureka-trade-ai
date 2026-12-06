@@ -320,6 +320,10 @@ describe('S3 scanner list', () => {
       await userEvent.tab();
       expect(screen.getByTestId(`app-nav-${item}-link`)).toHaveFocus();
     }
+    // 261206-frontend-redesign U1 (adjusted): the top bar starts with the menu button, hidden by CSS from 1280 px
+    // (xl:hidden); jsdom has no CSS, so it is a stop here and not in the browser at 1280 px and up.
+    await userEvent.tab();
+    expect(screen.getByTestId('app-menu-button')).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByTestId('app-feedback-button')).toHaveFocus();
     await userEvent.tab();

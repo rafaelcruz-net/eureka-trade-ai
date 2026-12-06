@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { ApiError } from '@/lib/api/client';
-import { colors, contrastRatio } from '@/lib/theme/tokens';
+import { contrastRatio, themeColors } from '@/lib/theme/contrast';
 import { RealError, toRealError } from '@/features/real/api';
 import { useLoad } from '@/features/real/hooks/useLoad';
 import { useMoneyAction } from '@/features/real/hooks/useMoneyAction';
@@ -113,10 +115,16 @@ describe('components', () => {
     render(<RealBadge />);
 
     expect(screen.getByTestId('real-badge')).toHaveTextContent('◆ REAL');
-    for (const background of [colors.background, colors.surface, colors.surfaceRaised]) {
-      expect(contrastRatio(colors.real, background)).toBeGreaterThanOrEqual(4.5);
+    // 261206-frontend-redesign U1: the colors come from theme.css (the single theme file), no longer from tokens.ts.
+    const colors = themeColors(readFileSync(join(__dirname, '../../../app/theme.css'), 'utf8'));
+    for (const background of [colors.background, colors.card, colors.popover]) {
+      expect(contrastRatio(colors.real as string, background as string)).toBeGreaterThanOrEqual(
+        4.5,
+      );
     }
-    expect(contrastRatio(colors.background, colors.real)).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(colors.background as string, colors.real as string),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it('PauseBanner shows the reason and the withdrawal reminder, and nothing when not paused', () => {
@@ -231,7 +239,8 @@ describe('MoneyConfirmDialog', () => {
     screen.getByTestId('opener').focus();
     fireEvent.click(screen.getByTestId('opener'));
 
-    expect(screen.getByRole('alertdialog')).toHaveAttribute('open');
+    // 261206-frontend-redesign U1 (C3): the Radix AlertDialog replaced the native <dialog open>; "open" is its state.
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('data-state', 'open');
     expect(screen.getByTestId('real-confirm-amount')).toHaveTextContent('0,500000000 SOL');
     expect(screen.getByTestId('real-confirm-destination')).toHaveTextContent('Main…1111');
     expect(screen.getByTestId('real-confirm-cancel')).toHaveFocus();

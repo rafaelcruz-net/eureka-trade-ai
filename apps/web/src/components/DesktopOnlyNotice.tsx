@@ -1,6 +1,8 @@
 'use client';
 
+import { Monitor } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { messages } from '@/lib/i18n/messages';
 
 export const DESKTOP_MIN_WIDTH = 1280;
@@ -30,9 +32,16 @@ export function DesktopOnlyNotice() {
   if (!narrow) {
     return null;
   }
+  // 261206-frontend-redesign U1 (BR1.14): the same notice, role and test id, in an Alert of the theme.
   return (
-    <p role="status" className="notice notice-warning" data-testid="desktop-only-notice">
-      {messages.app.desktopOnly}
-    </p>
+    <Alert
+      role="status"
+      variant="warning"
+      className="rounded-none border-x-0 border-t-0"
+      data-testid="desktop-only-notice"
+    >
+      <Monitor aria-hidden="true" />
+      <AlertDescription className="text-foreground">{messages.app.desktopOnly}</AlertDescription>
+    </Alert>
   );
 }

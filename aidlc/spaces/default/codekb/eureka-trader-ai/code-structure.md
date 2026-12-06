@@ -40,6 +40,9 @@ Responsabilidade de cada componente em [component-inventory.md](component-invent
 └── PRD_MemeTrade_Analytics_v1.3_SaaS.md, PromptInicial.txt, README.md
 ```
 
+O layout dos dois frontends acima é o de 2026-11-13; o atual está em
+[Frontends em 2026-12-06](#frontends-em-2026-12-06).
+
 ## Organização do backend
 
 Organizado **por módulo de negócio**, não por camada técnica global. Contagem de arquivos de produção por módulo e
@@ -227,3 +230,103 @@ Migrações hoje: `0001-identity.sql` a `0027-real-decision-request-bot-pending-
 - **`apps/admin/src/features`**: `accounts`, `auth`, `data-requests`, `feedback`, `invites`, `killswitch`, `layout`,
   `legal`, `real` (`components/`, `hooks/`, `screens/`, `money.ts`, `messages.ts`, `real-lint.test.ts`), `status`;
   93 arquivos entre app e features, 16 de teste.
+
+## Frontends em 2026-12-06
+
+Varredura focada do intent `261206-frontend-redesign` (commit `182af9b`); arquivos versionados, sem `schema.d.ts`,
+`node_modules/`, `.next/`, `coverage/` e relatórios de teste.
+
+### `apps/web`
+
+```text
+apps/web/
+├── package.json, pnpm-lock.yaml, next.config.ts, tsconfig.json, jest.config.ts, jest.setup.ts,
+│   eslint.config.mjs, .prettierrc.json, .prettierignore, playwright.config.ts, Dockerfile, .dockerignore
+├── scripts/                  check-api-types.mjs, guest-bundle-test.mjs
+├── e2e/                      27 specs em 25 pastas (u1 a u9, legal, reaceite, pedidos, anonimização, runner,
+│                             real-*, zz-*) e support/ (audit-trail, login-limit, test-wallet)
+└── src/
+    ├── middleware.ts (+ teste)
+    ├── app/                  layout.tsx, globals.css (897 linhas), api/health/route.ts e 20 page.tsx;
+    │                         loading.tsx em termos e privacidade
+    ├── components/           DesktopOnlyNotice, SimulatedBadge, TableScroll;
+    │                         shell/ AppShell, PrimaryNav, NoticesRegion, WalletBadge, SiteFooter, session-account.ts
+    ├── content/              prohibited-terms.json, .ts e teste
+    ├── features/             account (2), auth (16), bots (49), dashboard (32), data-requests (7), feedback (4),
+    │                         legal (14), live (2), pnl (33), reacceptance (10), real (49), scanner (13)
+    └── lib/                  api/ (ApiProvider, client, guest-api e 8 testes), auth/token-store, base58,
+                              encoding/base64, format/format, i18n/messages, theme/tokens, time/countdown,
+                              runner.test.ts, shell.test.tsx
+```
+
+294 arquivos em `src/` (96 de teste) e 27.294 linhas de produção.
+
+### `apps/admin`
+
+```text
+apps/admin/
+├── package.json, pnpm-lock.yaml, next.config.ts, tsconfig.json, jest.config.ts, jest.setup.ts,
+│   eslint.config.mjs, .prettierrc.json, .prettierignore, Dockerfile, .dockerignore
+├── scripts/check-api-types.mjs
+└── src/
+    ├── middleware.ts (+ teste), test-support.tsx
+    ├── app/                  layout.tsx, globals.css (457 linhas), api/health/route.ts, routes.test.tsx e 17 page.tsx
+    ├── components/           Dialog, SiteFooter (+ teste), TableScroll
+    ├── features/             accounts (2), auth (7), beta-goals (2), data-requests (12), default-filter (3),
+    │                         feedback (2), invites (4), killswitch (3), layout (5), legal (12), real (16), status (2)
+    └── lib/                  api/ (ApiProvider, admin-api, client e teste), auth/token-store, base58, format,
+                              i18n/messages, theme/tokens (+ teste de contraste)
+```
+
+108 arquivos em `src/` (22 de teste) e 8.144 linhas de produção.
+
+### Rotas e telas
+
+| App | Rota | Página monta |
+|---|---|---|
+| web | `/` | `features/dashboard/DashboardScreen` |
+| web | `/entrar` | `features/auth/LoginScreen` |
+| web | `/convite`, `/convite/[codigo]` | `features/auth/InviteScreen` |
+| web | `/conta` | `features/account/AccountScreen` |
+| web | `/scanner` | `features/scanner/ScannerScreen` (dentro de `Suspense`, filtros na URL) |
+| web | `/bots`, `/bots/new`, `/bots/new/[botId]`, `/bots/[botId]` | `features/bots` (`BotList`, `BotCreate`, `BotWizard`, `BotDetail`, dentro de `BotsShell`) |
+| web | `/pnl` | `features/pnl/PnlScreen` |
+| web | `/termos`, `/privacidade` | `features/legal/LegalPage` (com `loading.tsx`) |
+| web | `/novo-aceite` | `features/reacceptance/ReacceptanceScreen` |
+| web | `/real`, `/real/ativacao`, `/real/deposito-saque`, `/real/modo`, `/real/ordens` | `features/real/screens/*` (dentro de `RealArea`) |
+| web | `/real/carteira` | `redirect('/real')` |
+| admin | `/` | `features/status/SystemStatusPage` |
+| admin | `/convites`, `/feedback`, `/kill-switch` | `InvitesPage`, `FeedbackListPage`, `KillSwitchPage` |
+| admin | `/filtro-padrao`, `/metas` | `default-filter/DefaultFilterPage`, `beta-goals/BetaGoalsPage` |
+| admin | `/pedidos`, `/pedidos/[id]`, `/pedidos/novo` | `data-requests/AdminDataRequestList`, `AdminDataRequestDetail`, `RegisterEmailRequestForm` |
+| admin | `/privacidade`, `/termos` | `legal/LegalPage` (públicas, sem `AdminShell`) |
+| admin | `/real`, `/real/usuarios/[id]`, `/real/tokens`, `/real/kill-switch`, `/real/divergencias`, `/real/restauracao` | `features/real/screens/*` (`RealUsersScreen`, `RealUserDetailScreen`, `RealTokensScreen`, `RealKillSwitchScreen`, `RealDivergencesScreen`, `RealRestoreScreen`) |
+
+No admin, toda página menos `/termos` e `/privacidade` envolve a tela em `AdminShell`. No web, as telas logadas se
+envolvem sozinhas no `AppShell` (os bots por `BotsShell`, o REAL por `RealArea`).
+
+### Classificação dos arquivos dos frontends
+
+| Categoria | Onde | Exemplos |
+|---|---|---|
+| Página (controlador) | `src/app/**/page.tsx` | páginas finas; `novo-aceite`, `termos` e `privacidade` leem os documentos legais no servidor |
+| Tela e componente | `src/features/*/*.tsx`, `src/components/**` | `ScannerScreen`, `BotDetail`, `PnlModeBlock`, `AppShell`, `AdminLayout` |
+| Estado e regras de tela | `src/features/*/*.ts` | `dashboard-reducer.ts`, `deletion-state.ts`, `pnl-screen-state.ts`, `states.ts`, `validation.ts` |
+| Cliente de API | `src/lib/api/` | `client.ts`, `guest-api.ts`, `admin-api.ts`, `ApiProvider.tsx` |
+| Utilitário | `src/lib/*` | `format.ts`, `base58.ts`, `base64.ts`, `countdown.ts`, `features/real/money.ts` |
+| Configuração e middleware | raiz do app, `src/middleware.ts` | `next.config.ts`, `jest.config.ts`, `eslint.config.mjs` |
+| Estático e textos | `src/app/globals.css`, `src/lib/theme/tokens.ts`, `src/lib/i18n/messages.ts`, `src/content/` | tema, catálogo pt-BR, termos proibidos |
+| Teste | `*.test.ts(x)` ao lado do código; `apps/web/e2e/` | 96 + 22 arquivos Jest; 27 specs Playwright |
+
+### Padrões de código dos frontends
+
+- **Página fina, tela na feature**: `page.tsx` só importa e monta a tela; dados e estado ficam na feature.
+- **Textos fora do JSX**: todo texto visível vem de `messages.ts` (catálogo do app ou da feature); funções para textos com
+  valor (`walletLabel(masked)`, `termsHeading(version)`).
+- **`data-testid` em todo elemento que um teste usa**: convenção `<tela>-<elemento>` em kebab-case, com sufixo de id
+  quando há linhas (`scanner-price-<mint>`, `default-filter-history-row-<n>`); 559 usos nos specs.
+- **Estados de dado como atributos**: `data-status` (`KNOWN`, `UNKNOWN`, `AVAILABLE`, `UNAVAILABLE`), `data-band`,
+  `data-deleted`, `data-state` (`known`/`unknown` no estado do admin) além do texto visível.
+- **Acessibilidade escrita à mão**: `aria-current`, `aria-describedby`, `role="region"` com `aria-label`, regiões
+  `aria-live`, foco no h1 da tela (entrada), trava e retorno de foco nos diálogos.
+- **Dinheiro como texto**: valores PAPER como `DecimalString` até a tela; REAL em `bigint` só em `features/real/money.ts`.

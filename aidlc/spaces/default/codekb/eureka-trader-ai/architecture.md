@@ -34,6 +34,12 @@ do 404), `administration`, os contratos OpenAPI, `features/bots` e `app/bots` do
 `marketdata` tem hoje a fonte real CoinGecko além das simuladas. O ciclo de vida do bot, o que condiciona uma exclusão e
 a seleção de tokens estão em [Bots: exclusão e descoberta](#bots-exclusão-e-descoberta-2026-12-01).
 
+**Atualização de 2026-12-06 (varredura focada do intent `261206-frontend-redesign`)**: relidos a fundo só `apps/web/` e
+`apps/admin/` (configuração, rotas, moldura, estilos, tema, middleware, testes que leem o código e a forma como os specs
+Playwright localizam elementos). O backend, a infraestrutura e a nuvem não foram relidos; tudo o que este arquivo diz
+sobre eles é das execuções anteriores. A moldura visual dos frontends e as travas técnicas de uma troca de visual estão
+em [Frontends: moldura visual e travas do redesenho](#frontends-moldura-visual-e-travas-do-redesenho-2026-12-06).
+
 ### Architectural Style
 
 **Monólito modular** com fronteiras verificadas por ArchUnit (`apps/api/src/test/java/com/memetrade/architecture/`,
@@ -48,6 +54,11 @@ a seleção de tokens estão em [Bots: exclusão e descoberta](#bots-exclusão-e
 A integridade crítica fica também no banco: `CHECK (mode = 'PAPER')`, gatilhos append-only sem `SECURITY DEFINER`,
 matriz de privilégios por coluna e papéis de grupo para os expurgos. Os eventos entre módulos são síncronos, publicados
 pelo `ApplicationEventPublisher` do Spring dentro da transação de quem publica.
+
+Os dois frontends (2026-12-06) são apps Next.js independentes, cada um com o próprio `package.json`, lockfile,
+`Dockerfile` e configuração; não há workspace pnpm nem pacote de componentes compartilhado. Dentro de cada app o código
+é organizado por feature (`src/features/<feature>`), com páginas finas em `src/app/` e peças comuns em
+`src/components/` e `src/lib/`.
 
 ### Component Relationships
 
@@ -163,6 +174,55 @@ extensão do `realexecution` e lança as vendas condicionais no ledger REAL com 
 calcula o P&L PAPER pelo `LedgerReadModel` e o P&L REAL pelas ordens assentadas do `realexecution` (não pelo ledger
 REAL).
 
+#### Composição dos frontends (2026-12-06)
+
+```mermaid
+flowchart TD
+  subgraph WEBAPP["apps/web"]
+    MW["middleware.ts CSP com nonce"]
+    RL["app/layout.tsx"]
+    PROV["ApiProvider, SessionProvider, LiveChannelProvider"]
+    DON["DesktopOnlyNotice"]
+    PG["app/rota/page.tsx fina"]
+    SCR["features/feature/Tela"]
+    SH["components/shell/AppShell"]
+    NAVW["PrimaryNav, WalletBadge, NoticesRegion, SiteFooter"]
+    CSSW["app/globals.css e lib/theme/tokens.ts"]
+  end
+  subgraph ADMAPP["apps/admin"]
+    MWA["middleware.ts CSP com nonce"]
+    RLA["app/layout.tsx"]
+    PROVA["ApiProvider, AdminSessionProvider"]
+    PGA["app/rota/page.tsx fina"]
+    ASH["features/layout/AdminShell"]
+    ALY["AdminLayout, KillSwitchBanner, SiteFooter"]
+    SCRA["features/feature/Tela"]
+    CSSA["app/globals.css e lib/theme/tokens.ts"]
+  end
+  MW --> RL
+  RL --> PROV
+  PROV --> DON
+  PROV --> PG
+  PG --> SCR
+  SCR --> SH
+  SH --> NAVW
+  RL --> CSSW
+  MWA --> RLA
+  RLA --> PROVA
+  PROVA --> PGA
+  PGA --> ASH
+  ASH --> ALY
+  ASH --> SCRA
+  RLA --> CSSA
+```
+
+Texto alternativo: no app do convidado, o middleware gera a CSP com nonce de cada requisição; o leiaute raiz importa o
+CSS global, põe o link "Pular para o conteúdo" e envolve tudo nos provedores da API, da sessão e do canal ao vivo, mais o
+aviso "só computador". Cada página é fina e monta a tela da feature; as telas logadas se colocam dentro do `AppShell`,
+que desenha o cabeçalho, a navegação, a região de avisos e o rodapé legal. No app do administrador, a página fina
+envolve a tela no `AdminShell`, que mostra a entrada, o acesso restrito ou o `AdminLayout` (cabeçalho, navegação, faixa
+do kill switch e rodapé). Cada app tem o seu CSS global e o seu arquivo de tokens.
+
 ### Data Flow
 
 1. **Entrada**: o app pede um desafio (`POST /api/v1/auth/challenge`), a carteira assina a mensagem (Wallet Standard,
@@ -182,6 +242,10 @@ REAL).
    `audit_event` (append-only), com a carteira trocada por HMAC (`wallet_hmac`).
 6. **Retenção e privacidade**: jobs diários com ShedLock apagam o que tem prazo, cada um com seu pool e papel de
    retenção; pedidos de titular têm prazos e expurgo próprios; a anonimização é uma ação do administrador.
+7. **Página do frontend (2026-12-06)**: toda requisição a uma página passa pelo `middleware.ts`, que gera o nonce e a
+   CSP; o leiaute raiz é renderizado por requisição (`dynamic = 'force-dynamic'`) para o nonce valer nos scripts do
+   Next.js; a origem da API (`API_ORIGIN`) é lida no servidor e passada ao `ApiProvider` como propriedade, nunca por
+   `NEXT_PUBLIC_*`; os dados vêm do navegador pela API tipada, com o token só em memória.
 
 ### Estado atual do modo REAL
 
@@ -293,6 +357,11 @@ Consequências para o P&L REAL por bot:
 - **Contrato gerado**: OpenAPI gerado do código e versionado; tipos dos frontends gerados do OpenAPI; a CI compara.
 - **Processos separados por anotação** (`@ProcessRole`): um job só existe no seu processo, verificado por
   `ProcessRoleContextIT`.
+- **Frontends sem biblioteca de UI (2026-12-06)**: os dois apps usam só HTML semântico, CSS global com variáveis e
+  componentes próprios; as dependências de produção são uma lista fechada de 7 pacotes, conferida por teste
+  (`features/real/real-lint.test.ts`), para nenhuma biblioteca de transação chegar ao navegador.
+- **CSP estrita por nonce (2026-12-06)**: o app do convidado só aceita estilos de arquivo próprio ou com o nonce; o do
+  administrador aceita estilo inline (limitação R-07 registrada no código).
 
 ### Improvement Opportunities
 
@@ -311,6 +380,10 @@ Consequências para o P&L REAL por bot:
 - (2026-11-21) O ledger, as posições e as condicionais REAL são por carteira do bot, sem `bot_id`; atribuir resultado a
   um bot exige partir de `real_order.bot_id` e ratear o que não tem bot.
 - (2026-11-21) O bot guarda o modo em `market` e mantém `mode` fixo em `PAPER`; o contrato `BotSummary` expõe os dois.
+- (2026-12-06) Os tokens do tema existem duas vezes em cada app (`tokens.ts` e o `:root` do CSS) e duas vezes entre os
+  apps; o CSS global é plano (cerca de 90 classes no web) e cada feature reaproveita classes de outras.
+- (2026-12-06) Três implementações de diálogo no web e duas no admin, com comportamentos de foco parecidos e marcação
+  diferente (`div role="dialog"` ou `<dialog>` nativo).
 
 ### Pontos de extensão e bloqueios para o Trading REAL
 
@@ -384,6 +457,41 @@ CoinGecko ao lado das simuladas).
 Com a seleção vazia, o resolvedor hoje devolve só os tokens com posição aberta; com regras, o filtro já funciona de ponta
 a ponta. A descoberta automática pode, portanto, reaproveitar o resolvedor (regras padrão no lugar das regras do bot),
 mas o ciclo precisa ler a listagem também quando a seleção é vazia.
+
+### Frontends: moldura visual e travas do redesenho (2026-12-06)
+
+Seção dona deste tema, escrita na varredura focada do intent `261206-frontend-redesign` (commit `182af9b`). Ela vale
+para `apps/web/` e `apps/admin/`; as seções acima sobre os frontends descrevem estados anteriores das features.
+
+#### Como o visual é montado hoje
+
+| Peça | App do convidado (`apps/web`) | App do administrador (`apps/admin`) |
+|---|---|---|
+| Leiaute raiz | `src/app/layout.tsx`: `lang="pt-BR"`, link "Pular para o conteúdo" (`skip-to-content-link`), provedores da API, sessão e canal ao vivo, `DesktopOnlyNotice`, `dynamic = 'force-dynamic'` | `src/app/layout.tsx`: `lang="pt-BR"`, `robots` sem indexação, link de pular (`admin-skip-to-content`), provedores da API e da sessão, `force-dynamic` |
+| Moldura das telas (fora dela: entrada, convite, novo aceite, termos e privacidade no web; termos e privacidade no admin) | `components/shell/AppShell.tsx` (cabeçalho com nome do app, etiqueta "MODO PAPER (simulado)" ou PAPER + `RealBadge`, `PrimaryNav`, `FeedbackButton`, `WalletBadge`, `SignOutButton`; `SigningBanner` no modo Assinada; `NoticesRegion`; `LiveChannelAnnouncer`; `main#conteudo` rotulado pelo h1; `SessionSiteFooter`); usado por painel, scanner, bots (`BotsShell`), P&L, conta e REAL (`RealArea`, `ActivationScreen`) | `features/layout/AdminShell.tsx` decide entre entrada (`AdminSignIn`), "Acesso restrito" e `AdminLayout` (cabeçalho com nome, navegação de 8 links, carteira, "Sair"; `KillSwitchBanner`; `main#conteudo`; nota fixa "sem acesso a dados dos convidados"; `SiteFooter`) |
+| Navegação | `PrimaryNav`: "Painel", "Scanner", "Bots PAPER", "P&L PAPER", ("Carteira do bot" com selo REAL, só com o REAL ligado), "Conta"; `aria-current="page"` no item da tela; `data-testid` `app-nav-<seção>-link` | Links Estado, Convites, Kill switch, REAL, Feedback, Pedidos, Filtro padrão, Metas; `data-testid` `admin-nav-*`; sem `aria-current` |
+| CSS | `src/app/globals.css` (897 linhas): variáveis `:root`, reset, elementos (`button`, `button.secondary`, `table.scanner`, `main` até 1440 px), cerca de 90 classes por tela, 5 blocos `@media (max-width: 767px)` | `src/app/globals.css` (457 linhas): mesmas variáveis mais `--banner-background`, cerca de 40 classes, 2 blocos `@media` |
+| Tokens | `src/lib/theme/tokens.ts`: 12 cores (`background`, `surface`, `surfaceRaised`, `text`, `textMuted`, `accent`, `focus`, `danger`, `warning`, `unknown`, `border`, `real`), `textPairs` (15 pares) e `contrastRatio` | `src/lib/theme/tokens.ts`: as mesmas cores mais `bannerBackground`, 15 pares |
+| Fontes e ícones | Pilha do sistema (`system-ui`, `Segoe UI`, `Roboto`); ícones são caracteres (◇, ◆, ⚠, ≠, ?) com `aria-hidden` | Igual |
+| Diálogos | `features/bots/Dialog.tsx` (`div role="dialog"`, trava de foco manual, Esc), `features/real/components/ModalDialog.tsx` (`<dialog>` nativo com `showModal`, `dialog` ou `alertdialog`), `features/feedback/FeedbackDialog.tsx` | `components/Dialog.tsx` (igual ao dos bots do web), `features/real/components/AdminActionDialog.tsx` (`<dialog>` nativo) |
+| Tabelas largas | `components/TableScroll.tsx` (`role="region"`, `aria-label`, `tabIndex=0`), 27 usos | `components/TableScroll.tsx`, 8 usos |
+| Dicas de termo e valor | `Term` (CSS `:hover`/`:focus`), `MarketValueCell` (estado React, `role="tooltip"` filho da célula com `hidden`) | — |
+| Textos | `src/lib/i18n/messages.ts` (catálogo único) + `messages.ts` em `bots`, `dashboard`, `data-requests`, `legal`, `pnl`, `reacceptance`, `real` | `src/lib/i18n/messages.ts` + `legal/messages.ts`, `real/messages.ts` |
+
+Nenhum componente dos dois apps usa `style={…}`; todo o visual vem de `className` (474 usos no web, 115 no admin) e do
+CSS global.
+
+#### Travas técnicas que não são CSS
+
+| Trava | Onde | Efeito numa troca para Tailwind v4 e shadcn/ui |
+|---|---|---|
+| CSP do web sem estilo inline | `apps/web/src/middleware.ts`, `buildCsp`: `style-src 'self' 'nonce-…'`; `font-src 'self'`; `img-src 'self' data:`; `connect-src 'self' <API_ORIGIN>` | A folha do Tailwind servida pelo próprio app passa; um atributo `style="…"` no HTML do servidor é bloqueado; fontes e ícones só de arquivos do próprio app; o middleware repassa o nonce ao Next.js nos cabeçalhos `x-nonce` e `Content-Security-Policy` da requisição |
+| CSP do admin | `apps/admin/src/middleware.ts`: `style-src 'self' 'unsafe-inline'` (R-07), `Permissions-Policy`, `Cache-Control: no-store` em toda página | Estilo inline aceito |
+| Lista fechada de dependências | `features/real/real-lint.test.ts` dos dois apps (teste "the dependencies of the app are the allowed list") | `dependencies` precisa ser exatamente `@solana/wallet-standard-features`, `@wallet-standard/app`, `base`, `features`, `next`, `react`, `react-dom` |
+| Regras de ESLint por pasta | `eslint.config.mjs` dos dois apps | Proibições de número, `bigint`, armazenamento e envio em P&L, bots, painel e REAL; `react/no-danger`; `src/components/ui` só pega as regras globais |
+| Sem configuração do PostCSS | nenhum `postcss.config.*`; `pnpm.overrides` fixa `postcss` 8.5.28 | Tailwind v4 precisa do plugin `@tailwindcss/postcss` num arquivo novo |
+| Cobertura | `jest.config.ts`: `collectCoverageFrom` `src/**/*.{ts,tsx}`, piso de 80% de linhas | Componentes copiados para `src/components/ui` entram no cálculo |
+| Specs Playwright | `apps/web/e2e/` | Dependem de `data-testid`, textos, papéis, `<select>` nativo, estrutura de tabela e da dica dentro da célula (ver [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261206-frontend-redesign)) |
 
 ## Interaction Diagrams
 
@@ -684,3 +792,52 @@ Texto alternativo: no ciclo de um bot ativo, a listagem do scanner só é lida q
 100 tokens por liquidez). O resolvedor junta os tokens explícitos, depois os tokens da listagem que passam em todas as
 regras (um campo desconhecido exclui o token), até 10, e por fim os tokens com posição aberta. A decisão lê o mercado
 desses tokens; num bot REAL, uma compra de token da lista de bloqueio é recusada pela barreira REAL.
+
+### Requisição de uma página do app do convidado (2026-12-06)
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant MW as middleware.ts
+  participant L as app/layout.tsx servidor
+  participant P as page.tsx e tela da feature
+  participant SH as AppShell cliente
+  participant API as apps/api
+  N->>MW: GET /scanner
+  MW->>MW: newNonce 128 bits e buildCsp
+  MW->>L: cabecalhos x-nonce e Content-Security-Policy
+  L->>L: le API_ORIGIN no servidor, renderiza por requisicao
+  L-->>N: HTML com scripts do Next com o nonce e link para globals.css
+  N->>N: CSP aceita estilo de self e com nonce, recusa atributo style
+  N->>P: hidrata ApiProvider, SessionProvider e LiveChannelProvider
+  P->>SH: tela dentro do AppShell com current e titleId
+  SH->>API: dados pela API tipada com token em memoria
+  API-->>SH: JSON com decimais em texto e unknown explicito
+```
+
+Texto alternativo: a requisição da página passa pelo middleware, que cria um nonce aleatório e monta a CSP; o leiaute
+raiz roda no servidor a cada requisição, lê a origem da API e devolve o HTML com os scripts do Next.js marcados com o
+nonce e a folha de estilo do próprio app. O navegador aplica a CSP: estilos de arquivo do app e com nonce passam, um
+atributo `style` no HTML é recusado. No cliente, os provedores hidratam, a tela da feature se coloca no `AppShell` e
+busca os dados pela API tipada, com o token só em memória.
+
+### Uma dica de valor do scanner e o spec que a confere (2026-12-06)
+
+```mermaid
+sequenceDiagram
+  participant U as Pessoa ou spec Playwright
+  participant C as MarketValueCell span data-status
+  participant T as span role tooltip filho da celula
+  U->>C: foco por Tab ou ponteiro
+  C->>C: setOpen true
+  C->>T: remove hidden
+  T-->>U: fonte, horario, frescor e origens divergentes
+  Note over U,T: o smoke procura role tooltip dentro de data-status KNOWN, e o spec de teclado confere a dica visivel dentro da primeira celula de preco
+  U->>C: blur ou saida do ponteiro
+  C->>T: hidden de novo
+```
+
+Texto alternativo: cada valor de mercado do scanner é um elemento focável com `data-status`; o foco ou o ponteiro abre a
+dica, que é um filho da própria célula com `role="tooltip"`, sempre presente no DOM e escondido por `hidden`. Os specs
+`u1-walking-skeleton/smoke.spec.ts` e `keyboard.spec.ts` procuram a dica DENTRO da célula; uma dica montada em portal ou
+só quando aberta deixa de ser encontrada.

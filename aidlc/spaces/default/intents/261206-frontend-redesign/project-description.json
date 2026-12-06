@@ -1,0 +1,1 @@
+"Refatorar o frontend (apps/web e apps/admin) para usar frameworks de mercado, Tailwind CSS e shadcn/ui, para não ter cara de protótipo; novo visual antes de publicar na AWS, sem mudar regras de negócio nem contratos da API"

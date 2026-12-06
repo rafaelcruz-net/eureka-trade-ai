@@ -6,6 +6,11 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { FeedbackScreen } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
 import { MAX_FEEDBACK, codePoints } from '@/features/feedback/screens';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogFooter, DialogTitle } from '@/components/ui/dialog';
+import { fieldClasses } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 const COUNTER = new Intl.NumberFormat('pt-BR');
 
@@ -32,7 +37,6 @@ export function FeedbackDialog({
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
@@ -63,91 +67,96 @@ export function FeedbackDialog({
     }
   }
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab') {
-      return;
-    }
-    const items = focusables(panel.current);
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (!first || !last) {
-      return;
-    }
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
+  // 261206-frontend-redesign U1 (C3, BR1.19, BR1.21): the Radix Dialog of the UI kit, whose scroll lock carries the nonce
+  // of the request (the CSP spec opens this dialog to prove it). Same title, role, testids, texts and focus rules; as
+  // before, a click outside does not close it.
   return (
-    <div className="dialog-backdrop">
-      <div
-        ref={panel}
-        role="dialog"
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
+      <DialogContent
         aria-modal="true"
-        aria-labelledby="feedback-dialog-title"
         aria-describedby="feedback-dialog-visibility"
-        className="dialog"
         data-testid="feedback-dialog"
-        onKeyDown={onKeyDown}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          field.current?.focus();
+        }}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
       >
-        <h2 id="feedback-dialog-title">{messages.feedback.title}</h2>
-        <p data-testid="feedback-dialog-screen">{messages.feedback.screen(screen)}</p>
-        <p id="feedback-dialog-visibility" data-testid="feedback-dialog-visibility">
+        <DialogTitle>{messages.feedback.title}</DialogTitle>
+        <p className="text-sm" data-testid="feedback-dialog-screen">
+          {messages.feedback.screen(screen)}
+        </p>
+        <p
+          id="feedback-dialog-visibility"
+          className="text-sm text-muted-foreground"
+          data-testid="feedback-dialog-visibility"
+        >
           {messages.feedback.visibility}
         </p>
-        <label htmlFor="feedback-dialog-text">{messages.feedback.label}</label>
-        <p id="feedback-dialog-help">{messages.feedback.help}</p>
-        <textarea
-          id="feedback-dialog-text"
-          ref={field}
-          rows={6}
-          value={text}
-          aria-describedby="feedback-dialog-help feedback-dialog-counter"
-          aria-invalid={tooLong || undefined}
-          data-testid="feedback-dialog-text"
-          onChange={(event) => setText(event.target.value)}
-        />
-        <p
-          id="feedback-dialog-counter"
-          data-testid="feedback-dialog-counter"
-          className={tooLong ? 'field-error' : undefined}
-        >
-          {messages.feedback.counter(COUNTER.format(used))}
-        </p>
+        <div className="grid gap-2">
+          <Label htmlFor="feedback-dialog-text">{messages.feedback.label}</Label>
+          <p id="feedback-dialog-help" className="text-sm text-muted-foreground">
+            {messages.feedback.help}
+          </p>
+          <textarea
+            id="feedback-dialog-text"
+            ref={field}
+            rows={6}
+            value={text}
+            className={cn(fieldClasses, 'h-auto min-h-32 py-2')}
+            aria-describedby="feedback-dialog-help feedback-dialog-counter"
+            aria-invalid={tooLong || undefined}
+            data-testid="feedback-dialog-text"
+            onChange={(event) => setText(event.target.value)}
+          />
+          <p
+            id="feedback-dialog-counter"
+            data-testid="feedback-dialog-counter"
+            className={cn(
+              'text-xs tabular-nums',
+              tooLong ? 'field-error text-destructive' : 'text-muted-foreground',
+            )}
+          >
+            {messages.feedback.counter(COUNTER.format(used))}
+          </p>
+        </div>
         {error ? (
-          <p role="alert" className="field-error" data-testid="feedback-dialog-error">
+          <p
+            role="alert"
+            className="field-error text-sm text-destructive"
+            data-testid="feedback-dialog-error"
+          >
             {error}
           </p>
         ) : null}
-        <div className="dialog-actions">
-          <button
+        <DialogFooter className="dialog-actions">
+          <Button
             type="button"
             data-testid="feedback-dialog-send"
             disabled={sending}
             onClick={() => void send()}
           >
             {sending ? messages.feedback.sending : messages.feedback.send}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
             data-testid="feedback-dialog-cancel"
             onClick={onClose}
           >
             {messages.feedback.cancel}
-          </button>
-        </div>
-      </div>
-    </div>
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -173,15 +182,4 @@ export function reasonOf(failure: unknown): string {
     return messages.feedback.sessionEnded;
   }
   return messages.feedback.unavailable;
-}
-
-function focusables(root: HTMLElement | null): HTMLElement[] {
-  if (!root) {
-    return [];
-  }
-  return Array.from(
-    root.querySelectorAll<HTMLElement>(
-      'textarea:not([disabled]), button:not([disabled]), input:not([disabled]), a[href]',
-    ),
-  );
 }

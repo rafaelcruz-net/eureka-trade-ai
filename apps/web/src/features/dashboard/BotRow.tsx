@@ -28,9 +28,22 @@ export function BotRow({ bot, timeZone }: { bot: BotSummary; timeZone: string })
   }, [bot.state]);
 
   return (
-    <li className="dashboard-bot-row" data-testid={`dashboard-bot-row-${bot.botId}`}>
-      <Link href={`/bots/${bot.botId}`}>{bot.name}</Link>{' '}
-      <span ref={stateRef} tabIndex={-1} data-testid={`dashboard-bot-state-${bot.botId}`}>
+    <li
+      className="dashboard-bot-row flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-sm"
+      data-testid={`dashboard-bot-row-${bot.botId}`}
+    >
+      <Link
+        href={`/bots/${bot.botId}`}
+        className="font-medium text-primary underline-offset-4 hover:underline"
+      >
+        {bot.name}
+      </Link>{' '}
+      <span
+        ref={stateRef}
+        tabIndex={-1}
+        className="outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        data-testid={`dashboard-bot-state-${bot.botId}`}
+      >
         {text.state}: {stateText(bot.state)}
       </span>
       {reasons.length > 0 && (

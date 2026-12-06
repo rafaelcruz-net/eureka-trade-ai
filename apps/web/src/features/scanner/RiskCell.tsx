@@ -3,6 +3,7 @@
 import { useId, useState } from 'react';
 import type { RiskSummary } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
+import { tooltipClasses } from '@/features/scanner/MarketValueCell';
 
 const text = messages.scanner;
 
@@ -16,7 +17,12 @@ export function RiskCell({ risk, testId }: { risk: RiskSummary; testId: string }
 
   if (risk.status === 'AVAILABLE') {
     return (
-      <span data-testid={testId} data-status="AVAILABLE" data-band={risk.band}>
+      <span
+        className="whitespace-nowrap"
+        data-testid={testId}
+        data-status="AVAILABLE"
+        data-band={risk.band}
+      >
         {text.riskCell(risk.score, text.riskBand[risk.band] ?? risk.band)}
       </span>
     );
@@ -24,7 +30,7 @@ export function RiskCell({ risk, testId }: { risk: RiskSummary; testId: string }
   const reason = text.riskReason[risk.reason] ?? risk.reason;
   return (
     <span
-      className="value-cell"
+      className="value-cell relative inline-flex rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
       tabIndex={0}
       data-testid={testId}
       data-status="UNAVAILABLE"
@@ -39,7 +45,7 @@ export function RiskCell({ risk, testId }: { risk: RiskSummary; testId: string }
       <span
         id={tooltipId}
         role="tooltip"
-        className="value-tooltip"
+        className={tooltipClasses}
         hidden={!open}
         data-testid={`${testId}-reason`}
       >

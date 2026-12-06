@@ -49,6 +49,54 @@ describe('middleware CSP', () => {
     expect(buildCsp('n', 'http://api', false)).toContain("script-src 'nonce-n' 'strict-dynamic'");
   });
 
+  // 261206-frontend-redesign U1 (NFR3.1, AC5.1.3; layer 1 of security-design.md): the policy is pinned. The new look
+  // (Tailwind, Radix) never loosens it: a <style> needs the nonce of the request, and inline style stays blocked.
+  describe('the style policy pinned by the redesign', () => {
+    const directive = (csp: string, name: string) =>
+      csp
+        .split('; ')
+        .find((part) => part.startsWith(`${name} `))
+        ?.slice(name.length + 1) ?? '';
+
+    it("keeps style-src exactly 'self' plus the nonce of the request", () => {
+      expect(directive(buildCsp('n0nce', 'http://api', false), 'style-src')).toBe(
+        "'self' 'nonce-n0nce'",
+      );
+    });
+
+    it.each([false, true])(
+      "never has 'unsafe-inline' in style-src or script-src (development: %s)",
+      (development) => {
+        const csp = buildCsp('n', 'http://api', development);
+
+        expect(directive(csp, 'style-src')).not.toContain('unsafe-inline');
+        expect(directive(csp, 'script-src')).not.toContain('unsafe-inline');
+        expect(csp).not.toContain('unsafe-hashes');
+      },
+    );
+
+    it("keeps 'unsafe-eval' only in development, and only in script-src", () => {
+      expect(buildCsp('n', 'http://api', false)).not.toContain('unsafe-eval');
+      expect(directive(buildCsp('n', 'http://api', true), 'script-src')).toContain("'unsafe-eval'");
+      expect(directive(buildCsp('n', 'http://api', true), 'style-src')).not.toContain(
+        'unsafe-eval',
+      );
+    });
+
+    it('loads fonts only from the app itself (next/font, BR1.4)', () => {
+      expect(directive(buildCsp('n', 'http://api', false), 'font-src')).toBe("'self'");
+    });
+
+    it('hands the same nonce to the page in x-nonce and in the policy', () => {
+      const response = middleware(new NextRequest('http://localhost:3000/'));
+      const csp = response.headers.get('Content-Security-Policy') ?? '';
+      const nonce = /'nonce-([^']+)'/.exec(directive(csp, 'style-src'))?.[1];
+
+      expect(nonce).toBeDefined();
+      expect(response.headers.get('x-middleware-request-x-nonce')).toBe(nonce);
+    });
+  });
+
   // U3 (NFR6.5): the invitation page (code in the path) and the Account screen are never cached.
   it.each(['/convite/AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8', '/convite', '/conta'])(
     'answers %s with Cache-Control no-store and Referrer-Policy no-referrer',

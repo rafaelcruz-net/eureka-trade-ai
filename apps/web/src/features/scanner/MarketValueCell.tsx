@@ -5,7 +5,13 @@ import type { MarketValue } from '@/lib/api/guest-api';
 import { formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 
+import { Badge } from '@/components/ui/badge';
+
 const text = messages.scanner;
+
+/** The own tooltip of the scanner cells (BR1.9), shared with RiskCell. */
+export const tooltipClasses =
+  'value-tooltip absolute top-full right-0 z-20 mt-1 w-max max-w-[min(20rem,80vw)] min-w-56 rounded-md border border-border bg-popover p-2 text-left text-xs leading-5 font-normal whitespace-normal text-popover-foreground shadow-md';
 
 function sourceName(source: { name: string; simulated: boolean }): string {
   return source.simulated ? `${source.name} (${text.simulated})` : source.name;
@@ -48,7 +54,7 @@ export function MarketValueCell({
 
   return (
     <span
-      className="value-cell"
+      className="value-cell relative inline-flex flex-wrap items-center justify-end gap-1 rounded-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
       tabIndex={0}
       data-testid={testId}
       data-status={value.status}
@@ -62,24 +68,34 @@ export function MarketValueCell({
         <>
           <span>{unit ? unit(formatDecimal(value.value)) : formatDecimal(value.value)}</span>
           {value.stale && (
-            <span className="badge-stale" data-testid={`${testId}-stale`}>
+            <span
+              className="badge-stale text-xs whitespace-nowrap text-warning"
+              data-testid={`${testId}-stale`}
+            >
               ⚠ {text.stale} ·{' '}
               {text.staleUpdatedAt(formatClock(new Date(value.observedAt), timeZone))}
             </span>
           )}
           {divergence.length > 0 && (
-            <span className="badge-divergent" data-testid={`${testId}-divergent`}>
+            <span
+              className="badge-divergent text-xs whitespace-nowrap text-warning"
+              data-testid={`${testId}-divergent`}
+            >
               ≠ {text.divergent}
             </span>
           )}
         </>
       ) : (
-        <span className="value-unknown">? {text.unknown}</span>
+        // 261206-frontend-redesign U1 (BR1.17): the unknown Badge, with the "?" mark and the word, never zero.
+        <Badge variant="unknown" className="value-unknown">
+          <span aria-hidden="true">?</span> {text.unknown}
+        </Badge>
       )}
+      {/* BR1.9: the tooltip of today stays inside the cell (role="tooltip", hidden), only with the new look. */}
       <span
         id={tooltipId}
         role="tooltip"
-        className="value-tooltip"
+        className={tooltipClasses}
         hidden={!open}
         data-testid={`${testId}-detail`}
       >

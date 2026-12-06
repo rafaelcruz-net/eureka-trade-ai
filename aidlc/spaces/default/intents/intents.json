@@ -46,5 +46,13 @@
     "scope": "feature",
     "status": "in-flight",
     "request": "d6398db9"
+  },
+  {
+    "uuid": "01a24c0a-03fa-763d-ac4a-93572cd75f2b",
+    "slug": "frontend-redesign",
+    "dirName": "261206-frontend-redesign",
+    "scope": "mvp",
+    "status": "in-flight",
+    "request": "78cb5c4e"
   }
 ]

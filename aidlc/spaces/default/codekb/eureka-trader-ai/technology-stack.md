@@ -115,3 +115,52 @@ As versões das bibliotecas não foram relidas nesta varredura focada (`pom.xml`
 | Configuração por flag | `memetrade.real.own-quantity-sell` (`OwnQuantitySellProperties`) | Lida uma vez na subida; mudar é uma implantação |
 | Persistência | `JdbcClient` com SQL explícito, JSONB para `token_selection`, `parameters` e `draft_limits` | Sem ORM |
 | Testes de arquitetura | 21 classes ArchUnit em `apps/api/src/test/java/com/memetrade/architecture/` | Inclusive `NeverSumModesArchitectureTest`, `PnlViewsArchitectureTest`, `OwnQuantityArchitectureTest` |
+
+## Atualização de 2026-12-06 (intent `261206-frontend-redesign`)
+
+Versões relidas em `apps/web/package.json` e `apps/admin/package.json` (commit `182af9b`). Os dois apps têm as mesmas
+versões; o admin não tem as dependências de desenvolvimento do Playwright e do `pg`. As versões do backend não foram
+relidas.
+
+### Dependências de produção (lista fechada, igual nos dois apps)
+
+| Pacote | Versão |
+|---|---|
+| `next` | 15.5.28 |
+| `react`, `react-dom` | 19.2.9 |
+| `@wallet-standard/app`, `@wallet-standard/base`, `@wallet-standard/features` | 1.1.0 |
+| `@solana/wallet-standard-features` | 1.3.0 |
+
+### Dependências de desenvolvimento
+
+| Pacote | Versão | Apps |
+|---|---|---|
+| `typescript` | 5.9.3 | web, admin |
+| `eslint` / `eslint-config-next` / `@eslint/eslintrc` | 9.39.5 / 15.5.28 / 3.3.1 | web, admin |
+| `prettier` | 3.6.2 | web, admin |
+| `jest` / `jest-environment-jsdom` | 30.2.0 | web, admin |
+| `@testing-library/react` / `user-event` / `jest-dom` | 16.3.0 / 14.6.1 / 6.10.0 | web, admin |
+| `@types/jest`, `@types/node`, `@types/react`, `@types/react-dom` | 30.0.0, 24.19.2, 19.2.18, 19.2.7 | web, admin |
+| `openapi-typescript` | 7.9.1 | web, admin |
+| `ts-node` | 10.9.2 | web, admin |
+| `@playwright/test` | 1.56.1 | web |
+| `pg` / `@types/pg` | 8.16.3 / 8.15.5 | web |
+
+Sobreposições do pnpm nos dois apps: `cross-spawn` 7.1.2, `postcss` 8.5.28, `ws` 8.23.1. `packageManager`
+`pnpm@10.18.3`; `engines.node` `>=24 <25`.
+
+### Configuração de build e estilo
+
+| Item | Estado | Observação |
+|---|---|---|
+| CSS | Um `globals.css` por app, importado pelo `app/layout.tsx`, com variáveis CSS e classes escritas à mão | Sem pré-processador, sem CSS Modules, sem CSS-in-JS |
+| PostCSS | Sem `postcss.config.*` | O Next.js usa a sua configuração padrão |
+| Tailwind CSS | Ausente | Sem `tailwind.config.*` nem diretiva `@import "tailwindcss"` |
+| shadcn/ui, Radix UI, lucide-react | Ausentes | Sem `components.json`, sem `src/components/ui`, sem `cn()` |
+| `clsx`, `tailwind-merge`, `class-variance-authority` | Ausentes | `className` é sempre texto literal ou montado à mão |
+| Fontes | Pilha do sistema (`system-ui`, `-apple-system`, `Segoe UI`, `Roboto`, `sans-serif`) | Sem `next/font`; a CSP do web permite só `font-src 'self'` |
+| Ícones | Caracteres Unicode com `aria-hidden` | Sem biblioteca de ícones nem SVG próprio |
+| Next.js | `output: 'standalone'`, `poweredByHeader: false`, `reactStrictMode: true` | Imagem Docker só com o servidor mínimo |
+| TypeScript | `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `moduleResolution: bundler`, `paths` `@/*` | Igual nos dois apps |
+| Jest | `next/jest`, jsdom, `moduleNameMapper` `^@/(.*)$`, piso de 80% de linhas | O web roda também `e2e/support/*.test.ts` |
+| Prettier | aspas simples, vírgula final, 100 colunas, LF | Igual nos dois apps |

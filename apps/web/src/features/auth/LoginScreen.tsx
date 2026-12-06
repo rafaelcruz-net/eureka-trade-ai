@@ -7,6 +7,12 @@ import { messages } from '@/lib/i18n/messages';
 import { rejectionKey, safeOrigin, signInWithWallet } from '@/features/auth/login-flow';
 import { useSession } from '@/features/auth/SessionProvider';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
+import { CircleAlert, Clock, ShieldCheck, Wallet } from 'lucide-react';
+import { Logo } from '@/components/shell/Logo';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 
 type State = { kind: 'idle' } | { kind: 'signing' } | { kind: 'rejected'; key: string };
 
@@ -43,62 +49,103 @@ export function LoginScreen({
   }
 
   const text = messages.login;
+  // 261206-frontend-redesign U1 (W1; BR1.15, BR1.18; AC1.4.1): a centered card with the same texts, order of the wallets,
+  // states, roles and test ids of today; the warnings and the refusal are Alerts of the theme.
   return (
-    <main id="conteudo" aria-labelledby="login-title">
-      <h1 id="login-title" ref={heading} tabIndex={-1}>
-        {text.title}
-      </h1>
-      {expired && (
-        <p role="alert" className="notice notice-warning" data-testid="login-session-expired">
-          {text.sessionExpired}
-        </p>
-      )}
-      <p>{text.intro}</p>
-      <p className="muted">{text.neverAskSecret}</p>
+    <main
+      id="conteudo"
+      aria-labelledby="login-title"
+      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-md flex-col justify-center px-4 py-10"
+    >
+      <Logo className="mb-6 self-center" />
+      <Card className="gap-5 p-6 md:p-6">
+        <h1
+          id="login-title"
+          ref={heading}
+          tabIndex={-1}
+          className="m-0 text-2xl leading-8 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {text.title}
+        </h1>
+        {expired && (
+          <Alert role="alert" variant="warning" data-testid="login-session-expired">
+            <Clock aria-hidden="true" />
+            <AlertDescription className="text-foreground">{text.sessionExpired}</AlertDescription>
+          </Alert>
+        )}
+        <p className="m-0 text-sm leading-6">{text.intro}</p>
+        <Alert variant="default">
+          <ShieldCheck aria-hidden="true" />
+          <AlertDescription>
+            <p className="muted m-0">{text.neverAskSecret}</p>
+          </AlertDescription>
+        </Alert>
 
-      {wallets.length === 0 ? (
-        <section role="status" className="notice" data-testid="login-no-wallet">
-          <p>{text.noWallet}</p>
-          <p className="muted">{text.noWalletHelp}</p>
-        </section>
-      ) : (
-        <ul aria-label="Carteiras disponíveis" data-testid="login-wallet-list">
-          {wallets.map((wallet) => (
-            <li key={wallet.name}>
-              <button
-                type="button"
-                data-testid={`login-connect-${wallet.provider.toLowerCase()}`}
-                disabled={state.kind === 'signing'}
-                onClick={() => void connect(wallet)}
-              >
-                {text.connectWith(wallet.name)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      {state.kind === 'signing' && (
-        <p role="status" data-testid="login-signing">
-          {text.signing}
-        </p>
-      )}
-      {state.kind === 'rejected' && (
-        <div role="alert" className="notice notice-error" data-testid="login-rejected">
-          <h2>{text.rejectedTitle}</h2>
-          <p data-testid="login-rejected-reason">
-            {text.rejected[state.key] ?? text.rejected.GENERIC}
-          </p>
-          <button
-            type="button"
-            className="secondary"
-            data-testid="login-retry"
-            onClick={() => setState({ kind: 'idle' })}
+        {wallets.length === 0 ? (
+          <Alert role="status" data-testid="login-no-wallet">
+            <Wallet aria-hidden="true" />
+            <AlertDescription className="text-foreground">
+              <p className="m-0">{text.noWallet}</p>
+              <p className="m-0 text-muted-foreground">{text.noWalletHelp}</p>
+            </AlertDescription>
+          </Alert>
+        ) : (
+          <ul
+            aria-label="Carteiras disponíveis"
+            className="m-0 grid list-none gap-2 p-0"
+            data-testid="login-wallet-list"
           >
-            {text.tryAgain}
-          </button>
-        </div>
-      )}
+            {wallets.map((wallet) => (
+              <li key={wallet.name}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full justify-start"
+                  data-testid={`login-connect-${wallet.provider.toLowerCase()}`}
+                  disabled={state.kind === 'signing'}
+                  onClick={() => void connect(wallet)}
+                >
+                  <Wallet aria-hidden="true" />
+                  {text.connectWith(wallet.name)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {state.kind === 'signing' && (
+          <div className="flex items-center gap-3">
+            <Skeleton className="size-4 rounded-full" />
+            <p role="status" className="m-0 text-sm" data-testid="login-signing">
+              {text.signing}
+            </p>
+          </div>
+        )}
+        {state.kind === 'rejected' && (
+          <Alert role="alert" variant="destructive" data-testid="login-rejected">
+            <CircleAlert aria-hidden="true" />
+            <AlertTitle>
+              <h2 className="m-0 text-base font-semibold">{text.rejectedTitle}</h2>
+            </AlertTitle>
+            <AlertDescription className="text-foreground">
+              <p className="m-0" data-testid="login-rejected-reason">
+                {text.rejected[state.key] ?? text.rejected.GENERIC}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                data-testid="login-retry"
+                onClick={() => setState({ kind: 'idle' })}
+              >
+                {text.tryAgain}
+              </Button>
+            </AlertDescription>
+          </Alert>
+        )}
+      </Card>
     </main>
   );
 }

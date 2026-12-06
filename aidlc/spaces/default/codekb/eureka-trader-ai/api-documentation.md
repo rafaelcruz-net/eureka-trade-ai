@@ -241,3 +241,29 @@ Também em `/api/v1/admin/real`: `users`, `users/{userId}`, `users/{userId}/rele
 | — | `marketdata.api.MarketListingQuery.list(ListingRequest)` | `marketdata` → `scanner`, ciclo dos bots | Foto por instante, filtros inclusivos, `unknown` por último e contado em `excludedByUnknown` |
 | — | `riskcontrol.api.RealRiskGate` (`blockToken`, `unblockToken`, `blockedTokens`) | `riskcontrol` → `administration`, `realexits` | Lista global; bloqueio só barra compras REAL |
 | Auditoria | `audit.api.AuditActions` (42 constantes) | `audit` → todos | Ações de bot: `BOT_CREATED`, `BOT_REAL_CREATION_REFUSED`, `BOT_STARTED`, `BOT_PAUSED`, `BOT_RESUMED`, `BOT_DAILY_LOSS_CLEARED`, `BOT_LIMITS_CHANGED`, `BOT_STOPPED`, `BOT_CLOSING_PENDING`, `BOT_SYSTEM_PAUSE_LIFTED`; o validador aceita qualquer ação em maiúsculas com sublinhado |
+
+## Superfícies dos frontends (2026-12-06)
+
+Varredura focada do intent `261206-frontend-redesign` em `apps/web/` e `apps/admin/`. Os contratos REST acima não
+foram relidos; o intent não muda nenhum deles. A forma como os apps consomem a API é esta:
+
+| Superfície | App | Onde | Comportamento |
+|---|---|---|---|
+| Cliente tipado | web | `src/lib/api/client.ts`, `guest-api.ts` (979 linhas) | `fetch` com `Authorization: Bearer` do token em memória, `credentials` só na renovação, `ApiError` com o `Problem` RFC 7807, `RequestCancelled`; tipos de `schema.d.ts` gerado de `openapi-guest.yaml` |
+| Cliente tipado | admin | `src/lib/api/client.ts`, `admin-api.ts` (440 linhas) | Mesmo molde sobre `openapi-admin.yaml` |
+| Provedor | web | `src/lib/api/ApiProvider.tsx` | Recebe `apiOrigin` do servidor; com `redirectOnTermsReacceptance` manda a pessoa a `/novo-aceite` no `403 TERMS_REACCEPTANCE_REQUIRED`; uma segunda instância "quieta" sem esse desvio para o REAL |
+| Canal ao vivo | web | `features/dashboard/stream-client.ts`, `sse-reader.ts` | `fetch` com o cabeçalho de autorização; `EventSource` proibido por ESLint e por teste |
+| Saúde | web e admin | `src/app/api/health/route.ts` | `GET` → `200 {"status":"UP"}` com `Cache-Control: no-store`; usada pelo `HEALTHCHECK` do contêiner |
+| Cabeçalhos de página | web | `src/middleware.ts` | CSP com nonce, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`; `Cache-Control: no-store` só em `/convite`, `/convite/*`, `/conta`, `/conta/*` e `/novo-aceite` |
+| Cabeçalhos de página | admin | `src/middleware.ts` | Os mesmos, mais `Permissions-Policy` fechada e `Cache-Control: no-store` em toda página; a rota de saúde fica fora do matcher |
+
+CSP montada por `buildCsp` em cada app:
+
+| Diretiva | web | admin |
+|---|---|---|
+| `script-src` | `'nonce-…' 'strict-dynamic'` (+ `'unsafe-eval'` só em desenvolvimento) | `'self' 'nonce-…' 'strict-dynamic'` (+ `'unsafe-eval'` em desenvolvimento) |
+| `style-src` | `'self' 'nonce-…'` | `'self' 'unsafe-inline'` |
+| `img-src` | `'self' data:` | `'self' data:` |
+| `font-src` | `'self'` | — (cai em `default-src 'self'`) |
+| `connect-src` | `'self' <API_ORIGIN>` | `'self' <API_ORIGIN>` |
+| Demais | `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` | `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'` |

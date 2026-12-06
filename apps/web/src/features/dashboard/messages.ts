@@ -101,4 +101,7 @@ export const navMessages = {
   wallet: 'Carteira',
   walletLabel: (masked: string) => `Carteira ${masked}`,
   notices: 'Avisos',
+  // 261206-frontend-redesign U1 (BR1.13, interaction-spec "menu em painel lateral"): the button that opens the main
+  // navigation in a side panel below 1280 px.
+  menu: 'Menu',
 } as const;

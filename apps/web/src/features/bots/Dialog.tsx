@@ -1,11 +1,16 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
+import { Dialog as DialogRoot, DialogContent, DialogTitle } from '@/components/ui/dialog';
 
 /**
  * Modal dialog of the bot screens (NFR11.1, logical-components.md "Diálogos"): the focus enters the dialog and stays
  * inside it (Tab and Shift+Tab cycle), Esc or "Cancelar" close it without effect, and the focus returns to the button
  * that opened it.
+ *
+ * 261206-frontend-redesign U1 (contract C3; BR1.19, BR1.21): the same public props, title, role and data-testid, with
+ * the Radix Dialog inside. Its scroll lock carries the nonce of the request (NonceProvider). As before, a click outside
+ * does not close it: only Esc and the buttons of the screen do.
  */
 export function Dialog({
   title,
@@ -20,55 +25,43 @@ export function Dialog({
   returnFocusTo?: HTMLElement | null;
   children: ReactNode;
 }) {
-  const panel = useRef<HTMLDivElement>(null);
-
+  // The screens unmount the dialog when it closes; the focus goes back at once, as before the redesign.
   useEffect(() => {
-    const first = focusables(panel.current)[0];
-    (first ?? panel.current)?.focus();
     const origin = returnFocusTo;
     return () => origin?.focus();
   }, [returnFocusTo]);
 
-  function onKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      onClose();
-      return;
-    }
-    if (event.key !== 'Tab') {
-      return;
-    }
-    const items = focusables(panel.current);
-    if (items.length === 0) {
-      return;
-    }
-    const first = items[0] as HTMLElement;
-    const last = items[items.length - 1] as HTMLElement;
-    if (event.shiftKey && document.activeElement === first) {
-      event.preventDefault();
-      last.focus();
-    } else if (!event.shiftKey && document.activeElement === last) {
-      event.preventDefault();
-      first.focus();
-    }
-  }
-
   return (
-    <div className="dialog-backdrop">
-      <div
-        ref={panel}
-        role="dialog"
+    <DialogRoot
+      open
+      onOpenChange={(open) => {
+        if (!open) {
+          onClose();
+        }
+      }}
+    >
+      <DialogContent
+        portal={false}
         aria-modal="true"
-        aria-labelledby={`${testId}-title`}
-        className="dialog"
-        tabIndex={-1}
+        aria-describedby={undefined}
         data-testid={testId}
-        onKeyDown={onKeyDown}
+        onOpenAutoFocus={(event) => {
+          // The first control of the dialog, links included (Radix skips links by default). Radix does not call this
+          // when the screen already put the focus inside on mount ("Cancelar", for instance).
+          event.preventDefault();
+          const content = event.currentTarget as HTMLElement | null;
+          const first = focusables(content)[0];
+          (first ?? content)?.focus();
+        }}
+        // The focus already went back on unmount (above); a later move would take it from where the screen put it.
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onInteractOutside={(event) => event.preventDefault()}
       >
-        <h2 id={`${testId}-title`}>{title}</h2>
+        <DialogTitle>{title}</DialogTitle>
         {children}
-      </div>
-    </div>
+      </DialogContent>
+    </DialogRoot>
   );
 }
 
@@ -78,7 +71,7 @@ function focusables(root: HTMLElement | null): HTMLElement[] {
   }
   return Array.from(
     root.querySelectorAll<HTMLElement>(
-      'button:not([disabled]), input:not([disabled]), select:not([disabled]), a[href], [tabindex="0"]',
+      'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex="0"]',
     ),
   );
 }

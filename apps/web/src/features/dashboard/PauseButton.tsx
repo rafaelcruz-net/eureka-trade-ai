@@ -7,6 +7,7 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { useAnnounce } from '@/components/shell/NoticesRegion';
 import { useDashboard } from '@/features/dashboard/DashboardProvider';
 import { dashboardMessages } from '@/features/dashboard/messages';
+import { Button } from '@/components/ui/button';
 
 const text = dashboardMessages.bots;
 
@@ -71,37 +72,46 @@ export function PauseButton({
 
   if (pending?.status === 'CONFLICT') {
     return (
-      <p className="muted" data-testid={`dashboard-bot-pause-conflict-${botId}`}>
+      <p
+        className="m-0 text-sm text-muted-foreground"
+        data-testid={`dashboard-bot-pause-conflict-${botId}`}
+      >
         {text.pauseConflict}
       </p>
     );
   }
   if (pending?.status === 'FAILED') {
     return (
-      <span role="alert" data-testid={`dashboard-bot-pause-failed-${botId}`}>
+      <span
+        role="alert"
+        className="inline-flex flex-wrap items-center gap-2 text-sm text-destructive"
+        data-testid={`dashboard-bot-pause-failed-${botId}`}
+      >
         {text.pauseFailed}{' '}
-        <button
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          size="sm"
           data-testid={`dashboard-bot-pause-retry-${botId}`}
           onClick={() => void pause()}
         >
           {dashboardMessages.retry}
-        </button>
+        </Button>
       </span>
     );
   }
   const isSending = pending?.status === 'SENDING';
   return (
-    <button
+    <Button
       type="button"
-      className="secondary"
+      variant="outline"
+      size="sm"
       aria-label={isSending ? text.pausing : text.pauseLabel(botName)}
       disabled={isSending}
       data-testid={`dashboard-bot-pause-button-${botId}`}
       onClick={() => void pause()}
     >
       {isSending ? text.pausing : text.pause}
-    </button>
+    </Button>
   );
 }

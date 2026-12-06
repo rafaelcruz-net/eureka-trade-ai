@@ -1,0 +1,550 @@
+# Práticas do time (intent 261206-frontend-redesign)
+
+> Cada seção abaixo traz o conteúdo afirmado no `team.md`, sem nenhuma remoção,
+> mais os acréscimos decididos na entrevista deste intent (Q1 a Q11, todas com a
+> opção A).
+
+## Way of Working
+
+- **Estratégia de branches**: desenvolvimento baseado em tronco (trunk-based).
+  O tronco é `main`: base `main`, destino `main`. As mudanças entram direto em
+  `main`, em um commit que o responsável do projeto pede. Não criamos uma
+  worktree nem uma branch por Bolt. **Squash-merge** em `main` só acontece
+  quando existe uma branch, ou seja, quando o responsável pediu uma. O histórico
+  de `main` fica linear. `main` não tem proteção de branch.
+- **CI vermelha em `main`**: como os commits entram direto, a CI roda depois do
+  push e `main` pode ficar vermelha por pouco tempo. A correção vem no commit
+  seguinte, antes de qualquer outra mudança. Os pontos de controle do AI-DLC e as
+  implantações só usam um commit com a CI verde [Q2].
+- **Nome do tronco**: renomeamos `master` para `main` antes do primeiro commit.
+  Não existe ramo `master` depois disso.
+- **Commits fora de Bolts**: um commit pedido fora de um Bolt vai para a branch
+  atual. Só criamos branch quando pedimos.
+- **Mensagens de commit**: em inglês, com prefixo do tipo (`feat:`, `fix:`,
+  `test:`, `chore:`, `ci:`, `docs:`), citando a Unit ou o intent quando houver
+  [Q6].
+- **Cobertura da CI**: o workflow `ci` roda em todo PR, em todo push para `main`
+  e à mão (`workflow_dispatch`) [Q5]:
+  - `backend`: `docker compose config` das composições, `mvnw verify` da API
+    (Spotless, testes de unidade e de integração, JaCoCo com piso de 80%,
+    enforcer, ArchUnit) e `promtool check rules` nas regras de alerta de
+    `infra/observability/`;
+  - `frontend` e `admin`: lint, formatação, verificação de tipos e Jest com o
+    piso de 80% de `apps/web` e `apps/admin`; o `admin` roda também `check:api`;
+  - `contract`: testes de contrato do OpenAPI e `check:api` do `apps/web`;
+  - `smoke`: `bash scripts/verify.sh`;
+  - `txsigner`: `mvnw verify` do `apps/txsigner` (testes, JaCoCo 80%, Spotless);
+  - `e2e`: só no push para `main`, depois dos seis jobs acima, roda o
+    `scripts/verify.sh` de novo.
+  O workflow `load-test` é só manual. Só o responsável do projeto altera os
+  arquivos de `.github/workflows/`.
+- **Pendências da CI, com o responsável** [Q5]: melhorias decididas e ainda não
+  aplicadas: as ações em Node 24 e o CodeQL v4 (texto pronto no `ci-config.md`
+  do intent `261113-trading-real-bot`), a proteção do download do Maven,
+  `terraform fmt`, `validate` e `test` e o Checkov na CI. O `WorkflowsTest`
+  precisa aceitar `id-token: write` só no `deploy.yml` antes que esse workflow
+  entre. O responsável acrescenta o `deploy.yml` antes da primeira implantação,
+  a partir do texto pronto ajustado neste intent: só o Environment `mainnet`,
+  sem a conferência do run `deploy devnet <sha>` do texto antigo
+  (`cd-config.md` do intent `261113-trading-real-bot`, seção 4.4), e com o
+  portão de implantação descrito em `## Deployment` [Q4, Q5, 261201].
+- **Revisão**: como trabalhamos sozinhos, não há revisão por outra pessoa no dia
+  a dia. Cada mudança é revisada pelo responsável do projeto nos gates de
+  aprovação do AI-DLC e pelos portões automáticos da CI.
+- **Hospedagem**: repositório **privado** no GitHub
+  (`rafaelcruz-net/eureka-trade-ai`) desde 2026-11-21, com CI no GitHub Actions.
+  Os minutos do Actions contam na cota do plano; se a cota apertar, a frequência
+  dos jobs é revista com dados de consumo [Q1].
+- **Repositório**: um único repositório (monorepo). Layout: `apps/web/`
+  (Next.js do usuário), `apps/admin/` (Next.js da administração), `apps/api/`
+  (Spring Boot, módulos por pacote), `apps/txsigner/` (serviço de assinatura
+  isolado), `infra/` (composições Docker de teste e do REAL,
+  `infra/observability/` com as regras de alerta, `infra/terraform/` com a IaC
+  da AWS), `docs/` (ADRs, anexos de contrato, privacidade, `docs/runbooks/`,
+  desempenho), `scripts/` (`verify.sh`, `verify-checkpoint.sh`, carga),
+  `security/exceptions.yml`, com `.editorconfig`, `.gitattributes` e
+  `docker-compose.yml` na raiz [Q6].
+- **Ferramentas de build**: Maven (wrapper) no backend e no TxSigner; pnpm nos
+  dois apps web, com o Node 24 LTS fixado em `.nvmrc` e em `engines`. Lockfiles
+  são versionados e a CI instala a partir deles.
+- **Proteção de segredos**: nenhum segredo entra no repositório. Variáveis ficam
+  em `.env` local, ignorado pelo git; o repositório guarda só um `.env.example`
+  sem valores. Estado e planos do Terraform e arquivos `*.tfvars` nunca entram no
+  repositório. A proteção de segredos é o Gitleaks, no hook
+  `.githooks/pre-commit` e no workflow `security`; a varredura de segredos do
+  GitHub não existe para um repositório privado pessoal sem GitHub Advanced
+  Security [Q1]. Se um segredo vazar, primeiro revogamos e trocamos o segredo,
+  depois limpamos o histórico.
+- **Segurança na CI**: o workflow `security` roda Gitleaks (histórico e árvore),
+  CodeQL (Java e TypeScript), OWASP Dependency-Check e `pnpm audit` nos dois
+  apps. Achado Crítico ou Alto bloqueia; achado Médio gera aviso. Exceções ficam
+  em `security/exceptions.yml`, cada uma com justificativa, validade de no máximo
+  90 dias e aprovação registrada do responsável; exceção vencida volta a
+  bloquear.
+- **Integridade da CI**: ações de terceiros são fixadas pelo SHA do commit, não
+  por tag (o `WorkflowsTest` confere); cada workflow declara `permissions`
+  mínimas (por padrão, só leitura do conteúdo); a única exceção prevista é
+  `id-token: write` no job de implantação do `deploy.yml`, que roda num GitHub
+  Environment. Nenhum segredo de produção fica disponível em workflows
+  disparados por branch ou fork não confiável.
+- **Atualização de dependências**: o Dependabot abre PRs semanais (Maven, npm dos
+  dois apps, Docker, Docker Compose e GitHub Actions). Versões novas dos pacotes
+  npm esperam 5 dias. Os alertas do Dependabot e as correções automáticas de
+  segurança estão ligados, e as correções de segurança entram sem a espera [Q1].
+- **Versões e releases**: um único tronco, sem branches de release de longa
+  duração. As tags anotadas `vAAAA.MM.DD-N` em `main` marcam versões locais
+  (por exemplo, `v2026.11.12-1`) [Q6].
+
+## Walking Skeleton
+
+- **Postura**: construímos primeiro uma fatia fina de ponta a ponta. A primeira
+  Unit é a menor fatia integrada que funciona de verdade e passa por todos os
+  estágios por Unit, inclusive geração de código, antes das demais.
+- **Fatia do produto**: navegador → tela web (Next.js) → API (Spring Boot) → banco
+  de dados (PostgreSQL), tudo subindo localmente com Docker Compose. Um adaptador
+  de dados de mercado simulado alimenta uma lista mínima do scanner que exibe
+  fonte, horário e `unknown` para campos ausentes. A fatia não chama fornecedor
+  real (C-06) nem usa carteira real.
+- **Verificação**: um único script versionado no repositório sobe o ambiente,
+  espera os serviços ficarem saudáveis, roda os specs de ponta a ponta que
+  atravessam a fatia inteira e devolve código de saída diferente de zero em
+  qualquer falha. Esse comando é `bash scripts/verify.sh`, autorizado pelo
+  responsável do projeto, e ele roda na CI (jobs `smoke` e `e2e`).
+- **Verificação dos pontos de controle**: `scripts/verify-checkpoint.sh` roda
+  primeiro o `verify.sh` local. Se a máquina não aguentar (a execução local
+  morre por falta de memória), a prova é o run verde do `ci` do mesmo commit,
+  desde que a árvore não tenha mudança fora dos registros do AI-DLC e o commit
+  esteja no remoto [Q7].
+- **Fatia do intent `261109-termos-lgpd`**: a página `/privacidade` servida pela
+  API a partir do catálogo, com a versão vigente, e mostrada no app sem login,
+  coberta por um spec de ponta a ponta. A verificação continua sendo
+  `bash scripts/verify.sh`.
+- **Fatia do intent `261113-trading-real-bot`**: a carteira do bot no validador
+  Solana local (Unit U1 `u1-bot-wallet`, Bolt B1): navegador (tela mínima) → API →
+  BotWallet → TxSigner (processo próprio, KMS simulado no ambiente local) →
+  ChainWatcher → validador local → ledger REAL. O spec `e2e/real-bot-wallet`
+  ativa a carteira do bot, deposita 1 SOL a partir da carteira principal de
+  teste, confere o saldo, saca de volta e confirma que um saque para outro
+  endereço é recusado. A carteira principal de teste é gerada só no código de
+  teste. O spec roda em toda mudança e no push para `main`.
+- **Fatia do intent `261121-paper-real-unico`**: a visão única com um bot PAPER e
+  um bot REAL no validador Solana local: navegador (telas de Bots e de P&L) → API
+  (P&L por bot nos dois modos) → ledger PAPER e ledger REAL → blocos separados
+  Simulado (US$) e Real (SOL), sem total geral, com o aviso fixo no simulado. Um
+  spec de ponta a ponta novo, que o responsável acrescenta ao `verify.sh`, cria
+  os dois bots, faz uma compra em cada modo e confere que cada bloco mostra só o
+  próprio modo e que os modos nunca são somados [Q8]. A verificação continua
+  sendo `bash scripts/verify.sh`.
+- **Fatia do intent `261201-mainnet-beta-launch`** [Q6, 261201]: o primeiro
+  `apply` na conta `mainnet` com o REAL desligado e nenhum convidado ainda:
+  navegador → hosts públicos (`app`, `api`) → balanceador → web → API → banco na
+  AWS, com a fonte de mercado real (CoinGecko) e a conta do fundador entrando por
+  assinatura de carteira e criando um bot PAPER. A prova é um smoke versionado
+  contra os hosts da mainnet (o smoke da implantação), que devolve código
+  diferente de zero em qualquer falha; o `bash scripts/verify.sh` continua sendo a
+  verificação do código em toda mudança. Nenhum convite sai antes desta fatia
+  verde e aprovada pelo fundador.
+- **Fatia do intent `261201-bot-delete-discovery`** [Q1, 261201-bot-delete-discovery]:
+  a descoberta automática no PAPER, a primeira capacidade da ordem "valor
+  primeiro": navegador (assistente de criação com "Descoberta automática", sem
+  mint nem regra) → API → bot PAPER → ciclo do worker com o adaptador de mercado
+  simulado aplicando o filtro padrão → decisão e ordem PAPER → ledger PAPER →
+  tela do bot com os filtros em uso e os tokens do último ciclo, sem token
+  `unknown` e com no máximo 10 por ciclo. Um spec de ponta a ponta novo, que o
+  responsável acrescenta ao `verify.sh` depois de `zz-paper-real-unico`, cobre a
+  fatia; como ele faz operação PAPER na conta do smoke, a pasta leva o prefixo
+  `zz-`. A exclusão, o desfazer, as partes do REAL e a tela do filtro padrão no
+  admin entram depois do esqueleto aprovado. A verificação continua sendo
+  `bash scripts/verify.sh`, e nenhum ambiente na nuvem participa da fatia.
+- **Fatia do intent `261206-frontend-redesign`** [Q8, 261206-frontend-redesign]:
+  a parte B1 do backlog no `apps/web`: o tema escuro novo, a moldura com a
+  navegação (barra lateral a partir de 1280 px e menu em painel lateral abaixo
+  disso), os componentes do shadcn/ui que essas telas usam e as telas entrar,
+  painel e scanner com o visual novo: navegador → web (Next.js com Tailwind CSS
+  v4 e shadcn/ui, sob a CSP estrita) → API → banco, com o adaptador de mercado
+  simulado. A fatia prova a CSP estrita no navegador: um spec de ponta a ponta
+  novo abre o Select, a dica do Radix (o ícone de cobertura do scanner) e um
+  diálogo, e falha em qualquer violação de CSP. Os componentes do Radix que
+  travam a rolagem (Dialog, AlertDialog, Sheet, Select, DropdownMenu) colocam um
+  elemento `<style>` na página; sob a CSP estrita ele precisa do nonce da
+  requisição (o middleware já o repassa em `x-nonce`), senão o navegador o
+  bloqueia em silêncio, e o spec cobre esse caso. O responsável acrescenta o
+  spec ao `verify.sh`; como ele só lê o scanner e o painel e não muda a conta do
+  smoke, a pasta não leva o prefixo `zz-`. Os specs atuais continuam sem
+  mudança. As demais telas do `apps/web`, o REAL e o `apps/admin` entram depois
+  do esqueleto aprovado. A verificação continua sendo `bash scripts/verify.sh`,
+  e nenhum ambiente na nuvem participa da fatia.
+- **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
+  oferece seguir automaticamente ou revisar cada ponto de controle. Plan
+  Approval, confirmação de resumo, escolha do comando de verificação e falhas
+  continuam exigindo a pessoa.
+
+## Testing Posture
+
+- **Methodology**: custom
+- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos) e na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática e nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada.
+- **Methodology evidence**: decisão do responsável do projeto na entrevista
+  (Q10, opção A). TDD no núcleo financeiro porque código gerado com IA tende a
+  passar em testes escritos depois sobre o próprio código; com o teste escrito
+  antes, ele valida o requisito e não a implementação. Test-after no restante
+  (UI, adaptadores, configuração) mantém o ritmo de um desenvolvedor solo. No
+  intent `261109-termos-lgpd` (Q5, opção A), a ordem de testes antes do código
+  foi estendida à lógica de dados pessoais. No intent `261113-trading-real-bot`,
+  o NFR8 estendeu a ordem à lógica de carteira e saque, e o plano de Bolts pediu
+  os testes de ataque da política do TxSigner (B1) e os de estados e
+  idempotência da execução REAL (B4) antes do código. No intent
+  `261121-paper-real-unico`, o P&L REAL por bot (custo médio por bot e rateio
+  das vendas sem bot) já está dentro de "P&L" no núcleo financeiro, e os
+  cenários são escritos antes do código (CT-15 do registro de restrições). O
+  intent `261201-mainnet-beta-launch` (escopo `infra`) não muda a metodologia: a
+  decisão de não ter devnet muda onde a implantação é provada, não como os
+  testes são escritos. No intent `261201-bot-delete-discovery` (Q2, opção A), a
+  ordem de testes antes do código foi estendida à seleção de tokens da descoberta
+  automática, porque ela decide sozinha o que um bot REAL compra (risco R1,
+  aceito pelo fundador), e às regras de exclusão do bot, que protegem o
+  histórico financeiro. O intent
+  `261206-frontend-redesign` (escopo `mvp`) não muda a metodologia: é uma
+  mudança só de visual, sem regra de negócio nem contrato novo, e fica inteira
+  nas "demais camadas" (implementar a camada e, em seguida, escrever e executar
+  os testes dela).
+- **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
+  segue a Test Strategy que o próprio estado registra (o intent
+  `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
+  e o `261201-bot-delete-discovery` também registram `Standard`) [Q8]. O piso
+  de cobertura abaixo é somado à estratégia e nunca a substitui. O intent
+  `261206-frontend-redesign` também registra `Standard`.
+- **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
+  backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
+  cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
+  listadas na configuração da ferramenta, nunca decididas na hora. A ferramenta
+  falha o build abaixo do piso. O piso não pode ser reduzido para fazer uma etapa
+  passar.
+- **Testes obrigatórios por risco**: toda mudança que toque essas áreas inclui ou
+  mantém verdes os testes de:
+  - isolamento entre contas (tenants), inclusive acesso a recurso de outra conta
+    por ID (devolve 403 ou 404 e nunca o dado) e tarefas em segundo plano que
+    também validam o tenant;
+  - separação entre REAL e PAPER (saldo, ordens, ledger, posições e P&L),
+    inclusive na visão única: cada bloco e cada total por modo mostram só o
+    próprio modo, e os modos nunca são somados [Q8];
+  - deduplicação por chave de idempotência;
+  - violação de limites autorizados e controles de risco;
+  - dado de mercado ausente vira `unknown`, nunca zero;
+  - pausa do bot impede novas operações;
+  - ledger sem edição: UPDATE ou DELETE em lançamento falha e a correção só
+    acontece por lançamento compensatório;
+  - P&L com cenários determinísticos de resultado conhecido, em aritmética
+    decimal e unidades de token;
+  - REAL desligado por padrão: com a configuração padrão (API, worker e
+    TxSigner), nenhuma carteira do bot é criada, nenhum caminho assina ou envia
+    transação e nenhuma assinatura é pedida ao KMS;
+  - login sem reutilização de assinatura: nonce reutilizado ou assinatura
+    expirada são rejeitados, e a assinatura de login não serve para autorizar
+    trading;
+  - a anonimização não deixa o endereço da carteira em nenhuma tabela nem log
+    consultável;
+  - a versão nova dos termos exige novo aceite antes de qualquer outra rota,
+    **exceto** a leitura da carteira do bot (`GET /api/v1/real/bot-wallet`) e as
+    rotas de saque (`/api/v1/real/bot-wallet/withdrawals` e
+    `/api/v1/real/bot-wallet/withdrawals/{withdrawalId}`), que continuam
+    disponíveis sem o novo aceite para o usuário sempre poder tirar o próprio
+    dinheiro; o teste cobre as duas metades: as rotas da exceção respondem sem o
+    novo aceite e todas as demais respondem `403 TERMS_REACCEPTANCE_REQUIRED`;
+  - saque só para a carteira principal registrada: qualquer outro destino é
+    recusado pela API e pelo TxSigner, e o saque continua disponível com o kill
+    switch acionado, com o REAL desligado e sem a liberação vigente;
+  - a política de conteúdo do TxSigner (ADR-004) recusa toda transação fora da
+    lista: programa fora da lista, assinante ou pagador diferente da carteira do
+    bot, destino fora da carteira do bot ou da carteira principal, saída mínima
+    abaixo da cotação menos a derrapagem, troca de autoridade, fechamento de
+    conta para terceiros e valor acima do teto autorizado; cada recusa registra o
+    motivo;
+  - uma única transação por ordem REAL: repetir a ordem com a mesma
+    `Idempotency-Key`, reprocessar a decisão da fila ou repetir depois de uma
+    ordem ambígua nunca gera segunda transação;
+  - excluir um bot nunca altera nem apaga lançamento do ledger PAPER ou REAL, e o
+    bot excluído continua nas linhas de P&L do próprio modo
+    [Q3, 261201-bot-delete-discovery];
+  - só o rascunho que nunca operou é apagado de verdade; qualquer outro bot é só
+    marcado como excluído;
+  - bot REAL só é excluído parado e sem posição aberta; nos demais estados a
+    exclusão é recusada com erro de domínio auditado;
+  - bot excluído não roda ciclo nem gera ordem;
+  - excluir, desfazer ou listar um bot de outra conta responde 404 e nunca o
+    dado;
+  - a descoberta automática nunca escolhe token com campo do filtro `unknown` e
+    nunca passa de 10 tokens por ciclo, no PAPER e no REAL;
+  - a mudança do filtro padrão é auditada e só o papel ADMIN consegue fazê-la.
+- **Defeitos**: todo defeito corrigido ganha um teste de regressão que o
+  reproduz.
+- **Acessibilidade**: sem portão automático de acessibilidade na CI por enquanto.
+  Os critérios básicos de acessibilidade do beta definidos em `project.md`
+  continuam valendo.
+- **Determinismo**: relógio injetável (sem `now()` direto no domínio), seeds
+  fixas e nenhum acesso de rede real nos testes; adaptadores de mercado usam
+  fixtures gravadas. Testes de integração usam as mesmas migrações da aplicação
+  sobre PostgreSQL real em contêiner (Testcontainers) e não dependem de estado
+  compartilhado nem da ordem de execução. Fixtures nunca usam carteira, mint ou
+  dados pessoais reais. No REAL, a rede é o validador Solana local (com contas
+  clonadas para os swaps), o KMS é simulado no ambiente local e as respostas da
+  Jupiter e do RPC usadas em testes de unidade são gravadas; nenhum teste da CI
+  usa devnet, mainnet, KMS real ou chave real.
+- **Ambientes de teste**: a CI roda em Linux; o desenvolvimento local é no
+  Windows. O fim de linha é padronizado em LF por `.gitattributes` e
+  `.editorconfig` para que os testes deem o mesmo resultado nos dois ambientes.
+  **Sem devnet** [Q3, 261201]: a pré-produção é o ambiente local (Docker Compose
+  com o validador Solana local e o KMS simulado), a CI e o workflow `load-test`;
+  não existe ambiente de teste na nuvem além da própria mainnet, usada antes dos
+  convites como descrito em `## Deployment`.
+- **Frequência**: em toda mudança e no push para `main` rodam os testes de
+  unidade e de integração de todas as partes (backend, TxSigner, `apps/web` e
+  `apps/admin`), com o piso de cobertura, e mais o `scripts/verify.sh`. O
+  `verify.sh` com todos os specs de ponta a ponta é a suíte completa; no push
+  para `main` o job `e2e` roda a mesma suíte uma segunda vez, depois dos demais
+  jobs verdes.
+- **Testes da IaC**: os testes do Terraform (`infra/terraform/tests/`), o
+  `terraform validate` e o Checkov existem e rodam à mão; levá-los para a CI é
+  pendência do responsável [Q5]. Antes do primeiro `apply` da mainnet, os testes
+  do Terraform rodam com as raízes já sem a conta devnet e passam
+  [Q1, 261201].
+- **Testes instáveis**: teste instável é tratado como defeito e nunca é ignorado
+  em silêncio.
+- **Ferramentas**: JUnit 5, Testcontainers, ArchUnit e JaCoCo no backend e no
+  TxSigner; Jest com Testing Library nos dois apps; Playwright para ponta a ponta;
+  `node:test` nos cenários de carga.
+- **Desempenho**: nenhum portão de desempenho ou carga até que os requisitos não
+  funcionais definam metas numéricas; o workflow `load-test` é manual. Sem a
+  devnet, uma implantação na mainnet que mude código do REAL, do TxSigner ou de
+  uma leitura pesada (P&L, posições) só sai com um run verde do `load-test`
+  (cenário `real` ou o cenário da área) do mesmo SHA [Q4, 261201].
+- **Troca de visual nos apps web: o que não muda** [C-05, C-06, C-08, C-15;
+  Q6, 261206-frontend-redesign]: uma troca de visual nos apps web mantém os 79
+  specs de ponta a ponta sem mudança. Os `data-testid`, os
+  atributos `data-status` e `data-deleted`, os `id` que os specs procuram, os
+  papéis, os rótulos, os textos e a estrutura que os specs leem (tabelas com
+  `tbody`, `tr` e `td`, título h1 por tela, diálogos com nome acessível,
+  `columnheader`, `listitem`) continuam iguais. O piso de 80% do Jest continua
+  em cada app, os componentes copiados para `src/components/ui` contam na
+  cobertura (sem exclusão nova no `collectCoverageFrom`) e cada componente
+  copiado que uma tela usa ganha testes. Os testes de contraste continuam e
+  passam a ler o tema novo. Os specs que medem a rolagem lateral em 320 px e
+  360 px continuam valendo. Os testes de segurança que leem o código
+  (`real-lint.test.ts`, `lint-rules.test.ts`, `prohibited-terms.test.ts`,
+  `guest-bundle-test.mjs`) continuam verdes, e qualquer mudança neles exige
+  decisão registrada do responsável.
+- **Testes Jest numa troca de visual** [Q6, 261206-frontend-redesign]: os specs
+  de ponta a ponta não mudam. Um teste Jest só é ajustado quando o componente
+  novo muda a marcação que ele lê; o ajuste confere o mesmo comportamento, não
+  baixa a cobertura e é listado no resumo da Unit.
+- **Lista fechada de dependências** [Q1, 261206-frontend-redesign]: o teste
+  `features/real/real-lint.test.ts` dos dois apps (U6-NFR1.3) continua sendo
+  uma lista fechada das `dependencies`. Ela passa a aceitar, pelo nome exato,
+  os pacotes de interface que os apps usam (os pacotes do Radix usados,
+  `lucide-react`, `clsx`, `tailwind-merge` e `class-variance-authority`); o SDK
+  Solana e qualquer biblioteca de transação continuam proibidos. Um pacote novo
+  de produção entra na lista só com decisão registrada do responsável.
+- **Controles que os testes dirigem** [Q2, Q3, Q4, Q5, 261206-frontend-redesign]:
+  - `<select>`, rádio e caixa de seleção que um spec (`selectOption`, `check()`)
+    ou um teste Jest (`selectOptions`) dirige continuam elementos nativos, com o
+    visual do Tailwind; o `Select`, o `RadioGroup`, o `Checkbox` e o `Switch` do
+    Radix só entram onde nenhum teste dirige o campo;
+  - a dica própria de `MarketValueCell` e de `RiskCell` (`role="tooltip"` filho
+    da célula, escondida por `hidden`) continua, só com o visual novo; o
+    `Tooltip` do Radix só entra em dicas que nenhum spec lê, como o ícone de
+    cobertura do scanner;
+  - o elemento do `SystemStatusPage` do admin que leva
+    `data-state="known|unknown"` nunca vira componente do Radix (que escreve o
+    próprio `data-state`), e um teste Jest confere esse atributo.
+
+## Deployment
+
+- **Situação atual**: nenhum ambiente na nuvem está provisionado; o único
+  ambiente que roda é o local, no Windows, com Docker Compose. O desenho abaixo
+  vem dos estágios de operação do intent `261113-trading-real-bot`, ajustado no
+  intent `261201-mainnet-beta-launch` pela decisão do fundador de **não ter
+  devnet** (por custo) e de lançar o beta só na mainnet, primeiro no PAPER e
+  depois no REAL. Ele vira prática aplicada com o primeiro `apply` da mainnet
+  neste intent [Q3].
+- **Contas e IaC**: Terraform em `infra/terraform/`; um AWS Organizations com a
+  conta de gerenciamento e **uma única conta membro, `mainnet`**, com o SCP; não
+  existe conta, estado do Terraform nem GitHub Environment `devnet`. Orçamento
+  de US$ 400 por mês na conta `mainnet`, com alertas a 80% e 100%. Região:
+  `us-east-1` [Q1, Q2, 261201; Q5, 261201-bot-delete-discovery].
+- **Ambiente dos usuários**: os usuários usam só a **mainnet**. Nela o usuário
+  cria bots PAPER e REAL lado a lado, com P&L por bot e por modo sempre
+  separados. Não existe devnet [Q4]. O modo simulado dos usuários é o PAPER;
+  não existe bot operando na rede Solana devnet dentro do ambiente da mainnet.
+- **Pré-produção sem devnet** [Q3, 261201]: o que a devnet fazia passa para três
+  lugares: (1) o ambiente local com Docker Compose, o validador Solana local e o
+  KMS simulado (`scripts/verify.sh`), que prova o código em toda mudança; (2) a
+  CI (`ci` e `security` verdes no SHA); (3) a própria mainnet **antes do envio
+  dos convites**: o primeiro `apply` roda sem nenhum usuário além do fundador e
+  com o REAL desligado, e nessa janela fazemos o ensaio de rollback, o smoke, a
+  repetição da carga do C4 (U2-NFR1.24), a verificação das métricas e dos
+  alarmes no CloudWatch e as conferências SP-11, SP-12, SP-18 e VR-1, que o
+  `validation-report.md` marcava "conferir na devnet".
+- **Fluxo de implantação**: implantação manual de um commit de `main` pelo
+  `deploy.yml` (`workflow_dispatch`) no GitHub Environment `mainnet`, com
+  credencial AWS por OIDC e sem chave longa; não existe staging separado. O
+  portão, no lugar do antigo "mesmo SHA verde na devnet", é: `ci` e `security`
+  verdes no SHA e a aprovação do fundador; quando a mudança toca o REAL, o
+  TxSigner ou uma leitura pesada, também um run verde do `load-test` do mesmo
+  SHA [Q4, 261201]. O `deploy.yml` entra antes da primeira implantação; não há
+  implantação manual fora dele além do passo do fundador com MFA abaixo
+  [Q5, 261201].
+- **Passo do fundador com MFA**: antes de cada implantação, o fundador, da
+  máquina dele e com MFA, publica a imagem do TxSigner, roda a migração do
+  TxSigner, troca a revisão em serviço e confere a prontidão. O papel de
+  implantação do GitHub nunca implanta o TxSigner, nunca toca no KMS e nunca liga
+  o REAL.
+- **Produção**: a mainnet é a produção do PAPER e do REAL. A implantação nela
+  exige a aprovação do fundador como revisor obrigatório do Environment
+  `mainnet` [Q4].
+- **Estratégia**: atualização rolling no ECS (tarefa nova saudável antes de a
+  antiga sair), circuit breaker com volta automática, TxSigner primeiro, smoke e
+  janela de observação de 10 minutos.
+- **Lançamento do beta: primeiro PAPER, depois REAL** [Q9, Q10, 261201]: a
+  primeira leva de convites vai a até 20 pessoas (o número medido na carga), só
+  para o PAPER (simulado), sem nenhuma liberação de REAL para convidado. Os
+  convites só saem com a fatia do esqueleto verde na mainnet e com as pendências
+  do `validation-report.md` marcadas "convidados" fechadas (SP-09, SP-10, SP-16,
+  SP-17 e SP-18). Mais de 20 pessoas exige antes uma nova medida de capacidade
+  (F2 do intent `261121-paper-real-unico`). O REAL chega aos convidados só pelo
+  rollout do REAL abaixo.
+- **Gates de REAL (G2/G3)**: nesta fase, o fundador (responsável do projeto) é o
+  revisor único dos gates do REAL. O G2 é cumprido pelo modelo de ameaças da
+  carteira do bot do ADR-005. O G3 (auditoria externa) fica dispensado nesta fase
+  e será reavaliado com o crescimento do produto. Falha em G0, G1, G2 ou G4
+  impede o avanço da função afetada; cobrança pública e implantação on-chain
+  continuam bloqueadas até as aprovações específicas.
+- **Rollout do REAL**: o REAL avança por etapas, cada uma aprovada pelo fundador:
+  validador local (testes do fundador e CI) desde o primeiro Bolt; depois a
+  carteira do fundador na mainnet (Bolts B1 a B6 prontos, conta AWS e KMS reais,
+  dois provedores de RPC), que passa a ser também o **primeiro contato com o KMS
+  real, o RPC real e a Jupiter real**, já que não há devnet. Nessa etapa, e só
+  nela, o teto autorizado da carteira do fundador é baixo, num valor escolhido
+  por ele, e antes de qualquer convidado no REAL ele ensaia o kill switch e o
+  saque com SOL real [Q7, 261201]; depois até 20 convidados. A abertura aos convidados exige as três condições: quarentena de
+  24 horas da liberação, pelo menos 7 dias da carteira do fundador na mainnet sem
+  divergência e parecer de custódia decidido. Toda liberação de usuário para o
+  REAL passa por uma quarentena de 24 horas entre o registro e o efeito.
+- **Rollback**: toda implantação tem caminho de rollback documentado e testado
+  (`rollback-runbook.md` do intent `261113-trading-real-bot`); artefatos são
+  marcados com o SHA do commit; migrações de banco seguem o padrão
+  expand-contract e nunca removem colunas na mesma implantação da mudança de
+  aplicação; em produção nenhuma migração é revertida, só as imagens voltam. Uma
+  implantação só termina quando o smoke test passa. No REAL, o rollback desliga
+  primeiro o flag do REAL (`memetrade.real.enabled` e `txsigner.real.enabled`) ou
+  aciona o kill switch REAL, e o saque continua disponível durante todo o
+  rollback. **Sem devnet**, o ensaio do rollback (seção 8 do runbook) acontece na
+  mainnet antes do envio dos convites, com o REAL desligado e sem dado de
+  convidado; os passos do ensaio que usam o REAL entram no ensaio do kill switch
+  e do saque com a carteira do fundador [Q3, Q7, 261201].
+- **Flags**: as flags do REAL são variáveis de ambiente das definições de tarefa,
+  versionadas no Terraform; mudar uma flag é uma implantação auditada separada,
+  nunca junto com uma mudança de código. Kill switch e liberação ficam no banco.
+  **Sem devnet**, onde o texto anterior pedia "primeiro na devnet, depois na
+  mainnet com o mesmo SHA" (flag da quantidade própria da U4, U4-NFR8.3; flag das
+  saídas; prova do alarme da razão), a ordem passa a ser: validador local e
+  `load-test`; depois a mainnet enquanto o REAL só vale para a carteira do
+  fundador [Q8, 261201].
+- **Controles antes do beta multiusuário (G1)**: varredura dinâmica (DAST),
+  varredura de imagens e SBOM por release continuam candidatos (a definir) e não
+  bloqueiam o envio dos convites PAPER [Q10, 261201].
+- **Quando implantar**: o fundador é o único on-call; uma implantação na mainnet
+  só começa quando ele pode acompanhar a janela de observação e os 30 minutos
+  seguintes.
+
+## Code Style
+
+- **Princípio**: seguimos a configuração do linter e do formatador do
+  repositório. A sugestão de um agente só vale quando o linter ainda não cobre o
+  assunto. Lint, formatação e verificação de tipos rodam na CI; falha deixa o
+  commit vermelho e é corrigida no commit seguinte.
+- **Ferramentas**: Prettier e ESLint (`eslint-config-next`) nos apps web;
+  Spotless com palantir-java-format no backend e no TxSigner. Não há Checkstyle;
+  se um dia entrar, ele cobre só o que o formatador não cobre (nomes, `catch`
+  vazio, imports com curinga).
+- **Idioma**: código, nomes de tabelas, endpoints, mensagens de log e mensagens de
+  commit em inglês; textos de interface em português do Brasil.
+- **Nomes**: convenções idiomáticas de cada linguagem (camelCase em TypeScript e
+  Java, PascalCase para tipos); `snake_case` em tabelas e colunas; rotas REST sob
+  `/api/v1/`; valores de enum de domínio em maiúsculas (`REAL`, `PAPER`), iguais
+  no Java, no JSON e no banco.
+- **Contrato entre frontend e backend**: os tipos do frontend são gerados a
+  partir do contrato da API (`openapi-guest.yaml`, `openapi-admin.yaml`), nunca
+  escritos à mão. Uma quebra de contrato falha a CI.
+- **Erros da API**: formato RFC 7807 (`ProblemDetail`), com tipo estável por
+  categoria, código de erro legível por máquina e `correlationId`. Nunca expomos
+  stack trace, SQL ou segredo na resposta nem no log. Erros de domínio (limite
+  violado, autorização revogada, saldo PAPER insuficiente, tenant divergente)
+  voltam como 4xx e são auditados; erros técnicos (fornecedor, timeout, banco)
+  voltam como 5xx/503 e só são repetidos quando a operação é idempotente.
+- **Sem falha silenciosa**: nenhum `catch` vazio; toda exceção capturada é
+  relançada com contexto, convertida em resultado explícito ou registrada no
+  nível adequado.
+- **`unknown` como tipo explícito**: dado de mercado ausente tem um tipo próprio
+  no código (tipo selado no Java, união discriminada no TypeScript), nunca
+  `null`, `Optional` vazio sem motivo ou zero. No frontend, carregando, erro e
+  `unknown` são estados visíveis distintos.
+- **Valores do REAL em inteiros**: lamports e unidades base em `long` com
+  operações exatas, frações em `BigInteger` e preços em `BigDecimal`; no app web,
+  `bigint` só dentro de `features/real/money.ts`. Cada modo mostra os valores na
+  própria unidade (PAPER em US$, REAL em SOL).
+- **Tenant no código**: o tenant vem do contexto de autenticação, nunca do corpo
+  da requisição; toda consulta de dados de cliente filtra pelo tenant.
+- **Fronteiras de módulos (verificadas por ArchUnit)**: as regras ArchUnit do
+  backend (`apps/api/src/test/java/com/memetrade/architecture/`) verificam as
+  fronteiras, a pureza do domínio e as proibições de rede, chave, ponto
+  flutuante e SDK; módulo novo ganha a sua regra. O backend é organizado por
+  módulo (Ledger, Risk, Scanner etc.), não por camada técnica global. Um módulo
+  fala com outro só pela interface pública ou por evento, nunca lendo as tabelas
+  ou repositórios do outro; dentro do módulo, o domínio não depende de
+  infraestrutura nem de classes web. PAPER nunca compartilha dados com REAL.
+  Adaptadores externos (descoberta, preços, Solana, roteador de swap,
+  pagamentos) ficam atrás de uma interface do módulo dono, com implementação
+  simulada para o ambiente local.
+- **TypeScript**: modo `strict` ligado.
+- **Fim de linha e codificação**: `.editorconfig` e `.gitattributes` fixando LF e
+  UTF-8 (com exceção CRLF para `*.cmd`/`*.bat`).
+- **Tailwind CSS e shadcn/ui nos apps web** [C-01, C-02, C-04,
+  261206-frontend-redesign]: os dois apps usam Tailwind CSS v4 pelo
+  plugin `@tailwindcss/postcss`, configurado num `postcss.config.mjs` em cada
+  app; `tailwindcss` e `@tailwindcss/postcss` ficam em `devDependencies`, com
+  versão exata, e o `postcss` continua fixado pelo `pnpm.overrides`. Não existe
+  `tailwind.config.js`: a configuração do Tailwind fica no CSS. Os componentes
+  do shadcn/ui são copiados em `src/components/ui` de cada app, só os que
+  alguma tela usa, com o mesmo código nos dois apps; não há workspace pnpm nem
+  pacote compartilhado. As classes são combinadas pelo helper `cn()` de
+  `src/lib/utils.ts` (`clsx` com `tailwind-merge`), e as variantes de um
+  componente usam `cva` (`class-variance-authority`).
+- **Tema num lugar só** [C-14; Q7, 261206-frontend-redesign]: as cores, as
+  fontes, os raios e os espaçamentos do tema são variáveis CSS num único arquivo
+  de tema por app, igual nos dois apps, ligado ao Tailwind pelo `@theme`. O
+  `tokens.ts` e o `:root` duplicado do `globals.css` saem, e os testes de
+  contraste passam a ler esse arquivo. As telas usam só as cores do
+  tema, nunca um valor de cor solto numa classe (por exemplo, `bg-[#0b0f17]`).
+- **Sem estilo inline** [C-03; Q9, Q10, 261206-frontend-redesign]: nenhum
+  componente usa `style={...}` nem gera o atributo `style` no HTML, porque
+  a CSP estrita do `apps/web` bloqueia estilo inline; um valor calculado vira
+  classe, atributo `data-*` ou propriedade aplicada por JavaScript no navegador.
+  Nenhum elemento `<style>` entra sem o nonce da requisição. O ESLint dos dois
+  apps proíbe a propriedade `style` em elementos e componentes, pelas regras
+  `react/forbid-dom-props` e `react/forbid-component-props`. A CSP do `apps/web`
+  só é afrouxada com uma decisão registrada do responsável.
+- **Sem CSS escrito à mão** [C-01, 261206-frontend-redesign]: além do arquivo de tema e da entrada do Tailwind no `globals.css`,
+  nenhuma folha de estilo é escrita à mão; o estilo das telas fica em classes do
+  Tailwind e nos componentes de `src/components/ui`. O CSS antigo de cada app
+  sai no fim da migração dele.
+- **Componentes copiados sem texto próprio** [C-11, C-12,
+  261206-frontend-redesign]: nenhum texto de interface fica escrito dentro de
+  `src/components/ui` (por exemplo, o "Close" do diálogo do shadcn/ui); o texto
+  vem do catálogo em português do Brasil (`lib/i18n/messages.ts` e os
+  `messages.ts` de cada feature), por propriedade, para continuar na varredura
+  do `prohibited-terms.test.ts`. Os componentes de `src/components/ui` não
+  formatam valores: o REAL continua formatado só por `features/real/money.ts`.
+- **Ícones e fontes** [C-14, C-15, 261206-frontend-redesign]: os ícones vêm do `lucide-react`, com `aria-hidden` e sempre ao lado de
+  um texto ou dentro de um controle com nome acessível; cor nunca é o único
+  sinal. As fontes (Inter e JetBrains Mono) são servidas pelo próprio app por
+  `next/font`, porque a CSP só aceita fonte do próprio site.
+- Exceção única à regra de que toda consulta de dados de cliente filtra pelo tenant: `BotDirectory.ownedByAnotherTenant` consulta fora do tenant para auditar a tentativa de acesso a bot de outra conta; devolve só sim/não, nunca dados do bot, e é restrita por ArchUnit ao caminho do 404 (decisão do responsável, intent 261121-paper-real-unico). (learned 2026-11-24) <!-- cid:261121-paper-real-unico:functional-design:4b1fbf9e0fec15e62daa6053cd036697dd990e782f717c1d40152ee3bbbbfe2c -->

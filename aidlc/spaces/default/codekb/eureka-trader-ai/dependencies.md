@@ -154,6 +154,10 @@ o diretório na própria `api` e nunca importa `bots.api` (inversão de dependê
 | `api` e `worker` | PostgreSQL | Mesmo banco; o `worker` depende de o `api` estar saudável porque só o `api` coleta mercado |
 | `db-migrate` | PostgreSQL | Login dono; roda antes de `api` e `worker` |
 | `scripts/verify.sh` | Compose + Playwright de `apps/web` | Sobe o ambiente de teste e roda os specs |
+| `apps/web/e2e` (2026-12-06) | `apps/web` e `apps/admin` | Os specs abrem os dois apps (por exemplo `u8-admin-feedback`, `anonymization`, `real-ui`, `zz-admin-default-filter`) e leem a trilha de auditoria no PostgreSQL com `pg` |
+
+Os dois frontends não importam código um do outro (2026-12-06): cada um tem a sua cópia de `TableScroll`, `SiteFooter`,
+diálogo, `base58.ts`, `money.ts` do REAL, feature `legal`, tokens e CSS global.
 
 ## Dependências externas do backend (Maven)
 
@@ -193,6 +197,43 @@ EX-001 a EX-013 em `security/exceptions.yml` (Spring Framework 6.2.19 e um falso
 
 Nenhum pacote de RPC Solana, `@solana/web3.js`, `@solana/kit` ou SDK da Jupiter.
 
+Atualização de 2026-12-06: a lista acima continua valendo (relida em `package.json` dos dois apps, mais
+`@eslint/eslintrc` 3.3.1 como dependência de desenvolvimento). As dependências de produção são uma **lista fechada**:
+o teste "the dependencies of the app are the allowed list" de `src/features/real/real-lint.test.ts` (web, linha 118;
+admin, linha 109) compara as chaves de `dependencies` com as 7 entradas exatas. Uma biblioteca de componentes ou de
+ícones em `dependencies` (Radix, lucide-react, `clsx`, `tailwind-merge`, `class-variance-authority`) faz esse teste
+falhar; o mesmo arquivo também proíbe `@solana/web3.js`, `@solana/kit`, `@solana/spl-token` e `@coral-xyz/anchor` pelo
+ESLint (`no-restricted-imports` no bloco REAL).
+
+### Dependências internas dos frontends (2026-12-06)
+
+```mermaid
+flowchart LR
+  subgraph WEBDEP["apps/web/src"]
+    APP["app/*/page.tsx"]
+    SHELL["components/shell"]
+    COMP["components TableScroll, SimulatedBadge, DesktopOnlyNotice"]
+    FEAT["features/*"]
+    DASHM["features/dashboard/messages navMessages"]
+    REALC["features/real RealBadge, SigningBanner, session-real"]
+    LIB["lib api, auth, format, i18n, theme"]
+  end
+  APP --> FEAT
+  FEAT --> SHELL
+  FEAT --> COMP
+  FEAT --> LIB
+  SHELL --> DASHM
+  SHELL --> REALC
+  SHELL --> LIB
+  COMP --> LIB
+```
+
+Texto alternativo: no app do convidado, as páginas importam as telas das features; as telas usam a moldura
+(`components/shell`), os componentes comuns e as bibliotecas de `lib`. A moldura, por sua vez, importa textos de
+`features/dashboard/messages` e o selo, a faixa de assinatura e o estado da sessão REAL de `features/real`, então
+`components/shell` depende de duas features. No admin, as páginas importam `features/layout/AdminShell` e a tela da
+feature; `features/layout` usa `components/SiteFooter` e `lib/i18n`.
+
 ## Serviços externos
 
 Estado de 2026-11-13: nenhum em produção. Imagens de contêiner: `postgres:17-alpine`, `eclipse-temurin:21-jdk-alpine`
@@ -202,3 +243,7 @@ Atualização de 2026-11-21, nas áreas analisadas: o `realexecution` chama a AP
 `realexits` foi desenhado para a API Trigger da Jupiter (hoje com o adaptador simulado no perfil de teste). O RPC
 Solana, o KMS e o TxSigner são usados pelo `botwallet` e pelo `apps/txsigner`, que esta execução não releu. As
 dependências Maven e npm, as imagens e as exceções de segurança não foram relidas nesta execução.
+
+Atualização de 2026-12-06: os frontends não chamam nenhum serviço externo além da API (`connect-src 'self'
+<API_ORIGIN>`) e da carteira no navegador (Wallet Standard); a imagem `node:24-alpine` dos dois `Dockerfile` continua
+fixada por digest.

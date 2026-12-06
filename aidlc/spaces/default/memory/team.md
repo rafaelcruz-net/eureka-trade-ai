@@ -157,6 +157,24 @@
   `zz-`. A exclusão, o desfazer, as partes do REAL e a tela do filtro padrão no
   admin entram depois do esqueleto aprovado. A verificação continua sendo
   `bash scripts/verify.sh`, e nenhum ambiente na nuvem participa da fatia.
+- **Fatia do intent `261206-frontend-redesign`** [Q8, 261206-frontend-redesign]:
+  a parte B1 do backlog no `apps/web`: o tema escuro novo, a moldura com a
+  navegação (barra lateral a partir de 1280 px e menu em painel lateral abaixo
+  disso), os componentes do shadcn/ui que essas telas usam e as telas entrar,
+  painel e scanner com o visual novo: navegador → web (Next.js com Tailwind CSS
+  v4 e shadcn/ui, sob a CSP estrita) → API → banco, com o adaptador de mercado
+  simulado. A fatia prova a CSP estrita no navegador: um spec de ponta a ponta
+  novo abre o Select, a dica do Radix (o ícone de cobertura do scanner) e um
+  diálogo, e falha em qualquer violação de CSP. Os componentes do Radix que
+  travam a rolagem (Dialog, AlertDialog, Sheet, Select, DropdownMenu) colocam um
+  elemento `<style>` na página; sob a CSP estrita ele precisa do nonce da
+  requisição (o middleware já o repassa em `x-nonce`), senão o navegador o
+  bloqueia em silêncio, e o spec cobre esse caso. O responsável acrescenta o
+  spec ao `verify.sh`; como ele só lê o scanner e o painel e não muda a conta do
+  smoke, a pasta não leva o prefixo `zz-`. Os specs atuais continuam sem
+  mudança. As demais telas do `apps/web`, o REAL e o `apps/admin` entram depois
+  do esqueleto aprovado. A verificação continua sendo `bash scripts/verify.sh`,
+  e nenhum ambiente na nuvem participa da fatia.
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -185,12 +203,17 @@
   ordem de testes antes do código foi estendida à seleção de tokens da descoberta
   automática, porque ela decide sozinha o que um bot REAL compra (risco R1,
   aceito pelo fundador), e às regras de exclusão do bot, que protegem o
-  histórico financeiro.
+  histórico financeiro. O intent
+  `261206-frontend-redesign` (escopo `mvp`) não muda a metodologia: é uma
+  mudança só de visual, sem regra de negócio nem contrato novo, e fica inteira
+  nas "demais camadas" (implementar a camada e, em seguida, escrever e executar
+  os testes dela).
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
   e o `261201-bot-delete-discovery` também registram `Standard`) [Q8]. O piso
-  de cobertura abaixo é somado à estratégia e nunca a substitui.
+  de cobertura abaixo é somado à estratégia e nunca a substitui. O intent
+  `261206-frontend-redesign` também registra `Standard`.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -295,6 +318,44 @@
   devnet, uma implantação na mainnet que mude código do REAL, do TxSigner ou de
   uma leitura pesada (P&L, posições) só sai com um run verde do `load-test`
   (cenário `real` ou o cenário da área) do mesmo SHA [Q4, 261201].
+- **Troca de visual nos apps web: o que não muda** [C-05, C-06, C-08, C-15;
+  Q6, 261206-frontend-redesign]: uma troca de visual nos apps web mantém os 79
+  specs de ponta a ponta sem mudança. Os `data-testid`, os
+  atributos `data-status` e `data-deleted`, os `id` que os specs procuram, os
+  papéis, os rótulos, os textos e a estrutura que os specs leem (tabelas com
+  `tbody`, `tr` e `td`, título h1 por tela, diálogos com nome acessível,
+  `columnheader`, `listitem`) continuam iguais. O piso de 80% do Jest continua
+  em cada app, os componentes copiados para `src/components/ui` contam na
+  cobertura (sem exclusão nova no `collectCoverageFrom`) e cada componente
+  copiado que uma tela usa ganha testes. Os testes de contraste continuam e
+  passam a ler o tema novo. Os specs que medem a rolagem lateral em 320 px e
+  360 px continuam valendo. Os testes de segurança que leem o código
+  (`real-lint.test.ts`, `lint-rules.test.ts`, `prohibited-terms.test.ts`,
+  `guest-bundle-test.mjs`) continuam verdes, e qualquer mudança neles exige
+  decisão registrada do responsável.
+- **Testes Jest numa troca de visual** [Q6, 261206-frontend-redesign]: os specs
+  de ponta a ponta não mudam. Um teste Jest só é ajustado quando o componente
+  novo muda a marcação que ele lê; o ajuste confere o mesmo comportamento, não
+  baixa a cobertura e é listado no resumo da Unit.
+- **Lista fechada de dependências** [Q1, 261206-frontend-redesign]: o teste
+  `features/real/real-lint.test.ts` dos dois apps (U6-NFR1.3) continua sendo
+  uma lista fechada das `dependencies`. Ela passa a aceitar, pelo nome exato,
+  os pacotes de interface que os apps usam (os pacotes do Radix usados,
+  `lucide-react`, `clsx`, `tailwind-merge` e `class-variance-authority`); o SDK
+  Solana e qualquer biblioteca de transação continuam proibidos. Um pacote novo
+  de produção entra na lista só com decisão registrada do responsável.
+- **Controles que os testes dirigem** [Q2, Q3, Q4, Q5, 261206-frontend-redesign]:
+  - `<select>`, rádio e caixa de seleção que um spec (`selectOption`, `check()`)
+    ou um teste Jest (`selectOptions`) dirige continuam elementos nativos, com o
+    visual do Tailwind; o `Select`, o `RadioGroup`, o `Checkbox` e o `Switch` do
+    Radix só entram onde nenhum teste dirige o campo;
+  - a dica própria de `MarketValueCell` e de `RiskCell` (`role="tooltip"` filho
+    da célula, escondida por `hidden`) continua, só com o visual novo; o
+    `Tooltip` do Radix só entra em dicas que nenhum spec lê, como o ícone de
+    cobertura do scanner;
+  - o elemento do `SystemStatusPage` do admin que leva
+    `data-state="known|unknown"` nunca vira componente do Radix (que escreve o
+    próprio `data-state`), e um teste Jest confere esse atributo.
 
 ## Guard Policy
 
@@ -451,6 +512,46 @@
 - **TypeScript**: modo `strict` ligado.
 - **Fim de linha e codificação**: `.editorconfig` e `.gitattributes` fixando LF e
   UTF-8 (com exceção CRLF para `*.cmd`/`*.bat`).
+- **Tailwind CSS e shadcn/ui nos apps web** [C-01, C-02, C-04,
+  261206-frontend-redesign]: os dois apps usam Tailwind CSS v4 pelo
+  plugin `@tailwindcss/postcss`, configurado num `postcss.config.mjs` em cada
+  app; `tailwindcss` e `@tailwindcss/postcss` ficam em `devDependencies`, com
+  versão exata, e o `postcss` continua fixado pelo `pnpm.overrides`. Não existe
+  `tailwind.config.js`: a configuração do Tailwind fica no CSS. Os componentes
+  do shadcn/ui são copiados em `src/components/ui` de cada app, só os que
+  alguma tela usa, com o mesmo código nos dois apps; não há workspace pnpm nem
+  pacote compartilhado. As classes são combinadas pelo helper `cn()` de
+  `src/lib/utils.ts` (`clsx` com `tailwind-merge`), e as variantes de um
+  componente usam `cva` (`class-variance-authority`).
+- **Tema num lugar só** [C-14; Q7, 261206-frontend-redesign]: as cores, as
+  fontes, os raios e os espaçamentos do tema são variáveis CSS num único arquivo
+  de tema por app, igual nos dois apps, ligado ao Tailwind pelo `@theme`. O
+  `tokens.ts` e o `:root` duplicado do `globals.css` saem, e os testes de
+  contraste passam a ler esse arquivo. As telas usam só as cores do
+  tema, nunca um valor de cor solto numa classe (por exemplo, `bg-[#0b0f17]`).
+- **Sem estilo inline** [C-03; Q9, Q10, 261206-frontend-redesign]: nenhum
+  componente usa `style={...}` nem gera o atributo `style` no HTML, porque
+  a CSP estrita do `apps/web` bloqueia estilo inline; um valor calculado vira
+  classe, atributo `data-*` ou propriedade aplicada por JavaScript no navegador.
+  Nenhum elemento `<style>` entra sem o nonce da requisição. O ESLint dos dois
+  apps proíbe a propriedade `style` em elementos e componentes, pelas regras
+  `react/forbid-dom-props` e `react/forbid-component-props`. A CSP do `apps/web`
+  só é afrouxada com uma decisão registrada do responsável.
+- **Sem CSS escrito à mão** [C-01, 261206-frontend-redesign]: além do arquivo de tema e da entrada do Tailwind no `globals.css`,
+  nenhuma folha de estilo é escrita à mão; o estilo das telas fica em classes do
+  Tailwind e nos componentes de `src/components/ui`. O CSS antigo de cada app
+  sai no fim da migração dele.
+- **Componentes copiados sem texto próprio** [C-11, C-12,
+  261206-frontend-redesign]: nenhum texto de interface fica escrito dentro de
+  `src/components/ui` (por exemplo, o "Close" do diálogo do shadcn/ui); o texto
+  vem do catálogo em português do Brasil (`lib/i18n/messages.ts` e os
+  `messages.ts` de cada feature), por propriedade, para continuar na varredura
+  do `prohibited-terms.test.ts`. Os componentes de `src/components/ui` não
+  formatam valores: o REAL continua formatado só por `features/real/money.ts`.
+- **Ícones e fontes** [C-14, C-15, 261206-frontend-redesign]: os ícones vêm do `lucide-react`, com `aria-hidden` e sempre ao lado de
+  um texto ou dentro de um controle com nome acessível; cor nunca é o único
+  sinal. As fontes (Inter e JetBrains Mono) são servidas pelo próprio app por
+  `next/font`, porque a CSP só aceita fonte do próprio site.
 - Exceção única à regra de que toda consulta de dados de cliente filtra pelo tenant: `BotDirectory.ownedByAnotherTenant` consulta fora do tenant para auditar a tentativa de acesso a bot de outra conta; devolve só sim/não, nunca dados do bot, e é restrita por ArchUnit ao caminho do 404 (decisão do responsável, intent 261121-paper-real-unico). (learned 2026-11-24) <!-- cid:261121-paper-real-unico:functional-design:4b1fbf9e0fec15e62daa6053cd036697dd990e782f717c1d40152ee3bbbbfe2c -->
 ## Forbidden
 

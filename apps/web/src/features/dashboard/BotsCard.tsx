@@ -8,6 +8,11 @@ import { CardError } from '@/features/dashboard/CardError';
 import type { BotsSlice } from '@/features/dashboard/dashboard-reducer';
 import { LastTradeLine } from '@/features/dashboard/LastTradeLine';
 import { dashboardMessages } from '@/features/dashboard/messages';
+import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
+import { Badge } from '@/components/ui/badge';
+import { CardSection } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { Inbox } from 'lucide-react';
 
 const text = dashboardMessages.bots;
 
@@ -21,20 +26,34 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
   const { state, loader, timeZone } = useDashboard();
   const bots = state.bots;
   const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  // 261206-frontend-redesign U1 (W2; BR1.15, BR1.18): the same card in a Card of the theme; loading adds a decorative
+  // Skeleton next to the status of today, without a timer of its own.
   return (
-    <section
+    <CardSection
       aria-labelledby="dashboard-bots-title"
       aria-busy={bots.status === 'LOADING'}
-      className="dashboard-card"
+      className={DASHBOARD_CARD_CLASSES}
       data-testid="dashboard-bots-card"
     >
-      <h2 id="dashboard-bots-title" ref={title} tabIndex={-1}>
-        {text.title} <span className="tag">{dashboardMessages.paperLabel}</span>
+      <h2
+        id="dashboard-bots-title"
+        ref={title}
+        tabIndex={-1}
+        className="m-0 flex flex-wrap items-center gap-2 text-lg leading-7 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {text.title}{' '}
+        <Badge variant="simulated" className="tag">
+          {dashboardMessages.paperLabel}
+        </Badge>
       </h2>
       {bots.status === 'LOADING' && (
-        <p role="status" data-testid="dashboard-bots-loading">
-          {text.loading}
-        </p>
+        <div className="grid gap-2">
+          <p role="status" className="m-0 text-sm" data-testid="dashboard-bots-loading">
+            {text.loading}
+          </p>
+          <Skeleton className="h-4 w-3/4" />
+          <Skeleton className="h-4 w-1/2" />
+        </div>
       )}
       {bots.status === 'ERROR' && (
         <CardError card="bots" message={text.error} onRetry={() => void loader.reloadBots(true)} />
@@ -42,10 +61,10 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
       {bots.status === 'EMPTY' && <BotsEmptyState bots={bots} />}
       {bots.status === 'READY' && (
         <>
-          <p data-testid="dashboard-bots-counts">
+          <p className="m-0 text-sm tabular-nums" data-testid="dashboard-bots-counts">
             {text.counts(bots.activeCount, bots.activeLimit)} · {text.paused(bots.pausedCount)}
           </p>
-          <ul className="dashboard-bot-rows">
+          <ul className="dashboard-bot-rows m-0 list-none divide-y divide-border p-0">
             {bots.inUse.map((bot) => (
               <BotRow key={bot.botId} bot={bot} timeZone={zone} />
             ))}
@@ -54,7 +73,7 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
           <OtherBots bots={bots} />
         </>
       )}
-    </section>
+    </CardSection>
   );
 });
 
@@ -84,9 +103,12 @@ function OtherBots({ bots }: { bots: BotsSlice }) {
  */
 function BotsEmptyState({ bots }: { bots: BotsSlice }) {
   return (
-    <div data-testid="dashboard-bots-empty">
-      <p>{text.empty}</p>
-      <p>
+    <div className="grid gap-2 text-sm" data-testid="dashboard-bots-empty">
+      <p className="m-0 flex items-center gap-2">
+        <Inbox aria-hidden="true" className="size-4 text-muted-foreground" />
+        {text.empty}
+      </p>
+      <p className="m-0">
         <Link href="/scanner" data-testid="dashboard-open-scanner-link">
           {text.openScanner}
         </Link>{' '}

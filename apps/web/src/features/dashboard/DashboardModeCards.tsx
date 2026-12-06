@@ -14,6 +14,9 @@ import {
 import { useDashboard } from '@/features/dashboard/DashboardProvider';
 import { dashboardMessages } from '@/features/dashboard/messages';
 import { ReconciliationLine } from '@/features/dashboard/ReconciliationLine';
+import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
+import { CardSection } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { failureCode, paperLoad, realLoad } from '@/features/pnl/by-mode';
 import { PnlModeBlock, type RealEmptyReason } from '@/features/pnl/PnlModeBlock';
 
@@ -195,13 +198,17 @@ export function DashboardModeCards({
   }, [clearTimer, loadCard, setTimer, subscribeModeCards]);
 
   return (
-    <section
+    // 261206-frontend-redesign U1 (W2; BR1.16): the same two blocks, Simulado (US$) and Real (SOL), side by side and never
+    // added, inside a Card of the theme. The blocks themselves are written by PnlModeBlock (U3 migrates them).
+    <CardSection
       aria-labelledby="dashboard-modes-title"
-      className="dashboard-card dashboard-mode-cards"
+      className={cn(DASHBOARD_CARD_CLASSES, 'dashboard-mode-cards')}
       data-testid="dashboard-mode-cards"
     >
-      <h2 id="dashboard-modes-title">{text.title}</h2>
-      <p className="muted">{text.intro}</p>
+      <h2 id="dashboard-modes-title" className="m-0 text-lg leading-7 font-semibold">
+        {text.title}
+      </h2>
+      <p className="m-0 text-sm text-muted-foreground">{text.intro}</p>
       <div className="pnl-modes">
         <PnlModeBlock
           variant="compact"
@@ -226,6 +233,6 @@ export function DashboardModeCards({
         timeZone={timeZone}
         onRetry={() => void loader.refreshReconciliation(true)}
       />
-    </section>
+    </CardSection>
   );
 }

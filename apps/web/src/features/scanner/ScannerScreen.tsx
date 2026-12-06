@@ -20,8 +20,16 @@ import {
 } from '@/features/scanner/filters';
 import { ScannerFiltersForm } from '@/features/scanner/ScannerFiltersForm';
 import { rowKey, ScannerTable } from '@/features/scanner/ScannerTable';
+import { CircleAlert, Inbox, SearchX, TriangleAlert } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export const PAGE_SIZE = 50;
+
+/** A neutral note with the unknown mark ("?") on the side (BR1.17). */
+const noteClasses =
+  'm-0 rounded-lg border border-l-4 border-border border-l-unknown bg-card px-4 py-2 text-sm';
 const text = messages.scanner;
 
 type Load =
@@ -207,34 +215,49 @@ export function ScannerScreen({
     source.lastUpdatedAt ? formatInstant(source.lastUpdatedAt, timeZone) : text.neverUpdated;
 
   return (
-    <AppShell current="scanner" titleId="scanner-title" className="scanner-layout">
-      <div className="scanner-main">
-        <h1 id="scanner-title">{text.title}</h1>
+    // 261206-frontend-redesign U1 (W3; BR1.15 to BR1.18, BR1.23): the same states, texts, roles and test ids with the
+    // new look; the list and the assessment panel sit side by side from 1280 px and stack below it.
+    <AppShell
+      current="scanner"
+      titleId="scanner-title"
+      className="scanner-layout flex flex-col items-start gap-6 xl:flex-row"
+    >
+      <div className="scanner-main grid w-full min-w-0 flex-1 gap-4">
+        <h1 id="scanner-title" className="m-0 text-2xl leading-8 font-semibold">
+          {text.title}
+        </h1>
 
         {sources.length > 0 && (
-          <p data-testid="scanner-source">
+          <p className="m-0 text-sm text-muted-foreground" data-testid="scanner-source">
             {text.sources(sourceNames)}
             {sources.some((s) => s.source.simulated) && <strong> — {text.simulated}</strong>}
           </p>
         )}
         <DataSourceNotice dataSource={page?.dataSource} testIdPrefix="scanner" />
         {load.kind !== 'allFailed' && failedSources.length > 0 && (
-          <div role="status" className="notice notice-warning" data-testid="scanner-source-failed">
-            <p>⚠ {text.sourcesFailed}</p>
-            <ul>
-              {failedSources.map((source) => (
-                <li key={source.source.sourceId}>
-                  {text.sourceLine(
-                    source.source.name,
-                    text.sourceStatus.FAILED as string,
-                    lastUpdate(source),
-                  )}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Alert role="status" variant="warning" data-testid="scanner-source-failed">
+            <TriangleAlert aria-hidden="true" />
+            <AlertDescription className="text-foreground">
+              <p className="m-0">⚠ {text.sourcesFailed}</p>
+              <ul className="m-0 list-disc pl-5">
+                {failedSources.map((source) => (
+                  <li key={source.source.sourceId}>
+                    {text.sourceLine(
+                      source.source.name,
+                      text.sourceStatus.FAILED as string,
+                      lastUpdate(source),
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </AlertDescription>
+          </Alert>
         )}
-        <div aria-live="polite" className="muted" data-testid="scanner-updated">
+        <div
+          aria-live="polite"
+          className="text-sm text-muted-foreground tabular-nums"
+          data-testid="scanner-updated"
+        >
           {updatedAt ? text.updatedAt(formatClock(updatedAt, timeZone)) : ''}
           {pending > 0 ? ` · ${text.pendingNew(pending)}` : ''}
         </div>
@@ -248,86 +271,136 @@ export function ScannerScreen({
         />
 
         {pending > 0 && (
-          <p data-testid="scanner-pending-new">
+          <p
+            className="m-0 flex flex-wrap items-center gap-2 text-sm"
+            data-testid="scanner-pending-new"
+          >
             {text.pendingNew(pending)} —{' '}
-            <button type="button" data-testid="scanner-refresh-list" onClick={refreshList}>
+            <Button
+              type="button"
+              size="sm"
+              data-testid="scanner-refresh-list"
+              onClick={refreshList}
+            >
               {text.refreshList}
-            </button>
+            </Button>
           </p>
         )}
 
         <section
           aria-label={text.regionLabel}
           aria-busy={load.kind === 'loading'}
+          className="grid min-w-0 gap-3"
           data-testid="scanner-region"
         >
           {load.kind === 'loading' && (
-            <p role="status" data-testid="scanner-loading">
-              {text.loading}
-            </p>
+            <div className="grid gap-2">
+              <p role="status" className="m-0 text-sm" data-testid="scanner-loading">
+                {text.loading}
+              </p>
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-full" />
+              <Skeleton className="h-9 w-2/3" />
+            </div>
           )}
           {(load.kind === 'error' || load.kind === 'invalid') && (
-            <div role="alert" className="notice notice-error" data-testid="scanner-error">
-              <h2>{text.errorTitle}</h2>
-              <p>{load.kind === 'invalid' ? text.filters.rejected : text.errorBody}</p>
-              <button
-                type="button"
-                data-testid="scanner-retry-button"
-                onClick={() => void fetchPage(current, false)}
-              >
-                {text.retry}
-              </button>
-            </div>
+            <Alert role="alert" variant="destructive" data-testid="scanner-error">
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>
+                <h2 className="m-0 text-base font-semibold">{text.errorTitle}</h2>
+              </AlertTitle>
+              <AlertDescription className="text-foreground">
+                <p className="m-0">
+                  {load.kind === 'invalid' ? text.filters.rejected : text.errorBody}
+                </p>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="scanner-retry-button"
+                  onClick={() => void fetchPage(current, false)}
+                >
+                  {text.retry}
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {load.kind === 'allFailed' && (
-            <div role="alert" className="notice notice-error" data-testid="scanner-all-failed">
-              <h2>{text.allSourcesFailedTitle}</h2>
-              <p>{text.allSourcesFailedBody}</p>
-              <ul>
-                {load.sources.map((source) => (
-                  <li key={source.source.sourceId}>
-                    {text.sourceLine(
-                      source.source.name,
-                      text.sourceStatus[source.status] ?? source.status,
-                      lastUpdate(source),
-                    )}
-                  </li>
-                ))}
-              </ul>
-              <button
-                type="button"
-                data-testid="scanner-retry-button"
-                onClick={() => void fetchPage(current, false)}
-              >
-                {text.retry}
-              </button>
-            </div>
+            <Alert role="alert" variant="destructive" data-testid="scanner-all-failed">
+              <CircleAlert aria-hidden="true" />
+              <AlertTitle>
+                <h2 className="m-0 text-base font-semibold">{text.allSourcesFailedTitle}</h2>
+              </AlertTitle>
+              <AlertDescription className="text-foreground">
+                <p className="m-0">{text.allSourcesFailedBody}</p>
+                <ul className="m-0 list-disc pl-5">
+                  {load.sources.map((source) => (
+                    <li key={source.source.sourceId}>
+                      {text.sourceLine(
+                        source.source.name,
+                        text.sourceStatus[source.status] ?? source.status,
+                        lastUpdate(source),
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <Button
+                  type="button"
+                  size="sm"
+                  data-testid="scanner-retry-button"
+                  onClick={() => void fetchPage(current, false)}
+                >
+                  {text.retry}
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {filtering && page && page.excludedByUnknown > 0 && (
-            <p className="notice" data-testid="scanner-excluded">
+            <p className={noteClasses} data-testid="scanner-excluded">
               ? {text.excludedByUnknown(page.excludedByUnknown)}
             </p>
           )}
-          {waiting && <p data-testid="scanner-waiting">{text.waitingFirstCollection}</p>}
+          {waiting && (
+            <p className="m-0 text-sm" data-testid="scanner-waiting">
+              {text.waitingFirstCollection}
+            </p>
+          )}
           {page && !waiting && rows.length === 0 && !filtering && (
-            <p data-testid="scanner-empty">{text.empty}</p>
+            <p className="m-0 flex items-center gap-2 text-sm" data-testid="scanner-empty">
+              <Inbox aria-hidden="true" className="size-4 text-muted-foreground" />
+              {text.empty}
+            </p>
           )}
           {page && !waiting && rows.length === 0 && filtering && (
-            <div data-testid="scanner-empty-filtered">
-              <p>{text.emptyFiltered}</p>
-              <button type="button" data-testid="scanner-clear-filters" onClick={clearFilters}>
+            <div
+              className="grid justify-items-start gap-2 text-sm"
+              data-testid="scanner-empty-filtered"
+            >
+              <p className="m-0 flex items-center gap-2">
+                <SearchX aria-hidden="true" className="size-4 text-muted-foreground" />
+                {text.emptyFiltered}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="scanner-clear-filters"
+                onClick={clearFilters}
+              >
                 {text.clearFilters}
-              </button>
+              </Button>
             </div>
           )}
           {page && rows.length > 0 && (
             <>
               {partial > 0 && (
-                <p className="notice" data-testid="scanner-partial">
+                <p className={noteClasses} data-testid="scanner-partial">
                   ? {text.partial(partial)}
                 </p>
               )}
-              <p data-testid="scanner-showing">
+              <p
+                className="m-0 text-sm text-muted-foreground tabular-nums"
+                data-testid="scanner-showing"
+              >
                 {text.showing(from, from + rows.length - 1, page.total)}
               </p>
               <ScannerTable rows={rows} selected={selected} onSelect={select} timeZone={timeZone} />
@@ -335,35 +408,38 @@ export function ScannerScreen({
           )}
         </section>
 
-        <nav aria-label="Paginação" className="pagination">
+        <nav aria-label="Paginação" className="pagination flex flex-wrap gap-2">
           {pageIndex > 0 && (
             <>
-              <button
+              <Button
                 type="button"
-                className="secondary"
+                variant="outline"
+                size="sm"
                 data-testid="scanner-first-page"
                 onClick={() => setCursors([null])}
               >
                 {text.firstPage}
-              </button>{' '}
-              <button
+              </Button>{' '}
+              <Button
                 type="button"
-                className="secondary"
+                variant="outline"
+                size="sm"
                 data-testid="scanner-previous-page"
                 onClick={() => setCursors((stack) => stack.slice(0, -1))}
               >
                 {text.previousPage}
-              </button>{' '}
+              </Button>{' '}
             </>
           )}
           {page?.nextCursor && (
-            <button
+            <Button
               type="button"
+              size="sm"
               data-testid="scanner-next-page"
               onClick={() => setCursors((stack) => [...stack, page.nextCursor ?? null])}
             >
               {text.nextPage}
-            </button>
+            </Button>
           )}
         </nav>
       </div>

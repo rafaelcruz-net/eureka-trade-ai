@@ -12,11 +12,18 @@ export function DashboardHeader() {
   const { state, timeZone } = useDashboard();
   const last = state.channel.lastEventAt;
   return (
-    <div className="dashboard-header">
-      <h1 id="dashboard-title" data-testid="dashboard-title">
+    <div className="dashboard-header flex flex-wrap items-baseline justify-between gap-2">
+      <h1
+        id="dashboard-title"
+        className="m-0 text-2xl leading-8 font-semibold"
+        data-testid="dashboard-title"
+      >
         {text.title}
       </h1>
-      <p className="muted" data-testid="dashboard-updated-at">
+      <p
+        className="m-0 text-sm text-muted-foreground tabular-nums"
+        data-testid="dashboard-updated-at"
+      >
         {last ? text.updatedAt(formatClock(new Date(last), timeZone)) : text.notYetUpdated}
       </p>
     </div>

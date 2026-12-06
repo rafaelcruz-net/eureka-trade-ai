@@ -102,6 +102,8 @@
 
 - NEVER enviar convites antes de a fatia de ponta a ponta estar verde na mainnet e de as pendências SP-09, SP-10, SP-16, SP-17 e SP-18 estarem fechadas. (origem: Q6 e Q10 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
 
+- NEVER afrouxar a CSP do `apps/web` (por exemplo, `'unsafe-inline'` em `style-src`) sem uma decisão registrada do fundador. (origem: Q2 do Feasibility, C-03 e Q10 da descoberta de práticas do intent 261206-frontend-redesign) (affirmed 2026-12-06)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->

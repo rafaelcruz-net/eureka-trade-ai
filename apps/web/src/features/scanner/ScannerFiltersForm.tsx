@@ -10,6 +10,11 @@ import {
   type FilterState,
 } from '@/features/scanner/filters';
 
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+
 const text = messages.scanner.filters;
 
 type Errors = Partial<Record<keyof ScannerFilters, string>>;
@@ -51,9 +56,9 @@ export function ScannerFiltersForm({
   };
 
   const field = (name: keyof ScannerFilters, label: string, inputMode: 'decimal' | 'numeric') => (
-    <div className="filter-field">
-      <label htmlFor={`scanner-filter-${name}`}>{label}</label>
-      <input
+    <div className="filter-field grid min-w-0 gap-1.5">
+      <Label htmlFor={`scanner-filter-${name}`}>{label}</Label>
+      <Input
         id={`scanner-filter-${name}`}
         data-testid={`scanner-filter-${name}`}
         inputMode={inputMode}
@@ -65,7 +70,7 @@ export function ScannerFiltersForm({
       {shown[name] && (
         <span
           id={`scanner-filter-${name}-error`}
-          className="field-error"
+          className="field-error text-xs text-destructive"
           data-testid={`scanner-filter-${name}-error`}
         >
           {shown[name]}
@@ -75,12 +80,15 @@ export function ScannerFiltersForm({
   );
 
   return (
+    // 261206-frontend-redesign U1 (W3; BR1.8): the same fields, labels, ids and test ids; the <select>s stay native
+    // (specs and tests drive them with selectOption) with the classes of the theme.
     <form className="scanner-filters" onSubmit={submit} noValidate data-testid="scanner-filters">
-      <fieldset>
-        <legend>{text.legend}</legend>
-        <div className="filter-field">
-          <label htmlFor="scanner-filter-age">{text.maxAge}</label>
+      <fieldset className="m-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] items-end gap-3 rounded-lg border border-border bg-card p-4">
+        <legend className="px-1 text-sm font-semibold">{text.legend}</legend>
+        <div className="filter-field grid min-w-0 gap-1.5">
+          <Label htmlFor="scanner-filter-age">{text.maxAge}</Label>
           <select
+            className={nativeControlClasses.select}
             id="scanner-filter-age"
             data-testid="scanner-filter-age"
             value={customAge ? 'custom' : (filters.maxAgeMinutes ?? '')}
@@ -104,9 +112,10 @@ export function ScannerFiltersForm({
         {field('minVolume24h', text.minVolume24h, 'decimal')}
         {field('minHolders', text.minHolders, 'numeric')}
         {field('maxRiskScore', text.maxRiskScore, 'numeric')}
-        <div className="filter-field">
-          <label htmlFor="scanner-filter-source">{text.source}</label>
+        <div className="filter-field grid min-w-0 gap-1.5">
+          <Label htmlFor="scanner-filter-source">{text.source}</Label>
           <select
+            className={nativeControlClasses.select}
             id="scanner-filter-source"
             data-testid="scanner-filter-source"
             value={filters.sourceId ?? ''}
@@ -120,9 +129,10 @@ export function ScannerFiltersForm({
             ))}
           </select>
         </div>
-        <div className="filter-field">
-          <label htmlFor="scanner-sort">{text.sort}</label>
+        <div className="filter-field grid min-w-0 gap-1.5">
+          <Label htmlFor="scanner-sort">{text.sort}</Label>
           <select
+            className={nativeControlClasses.select}
             id="scanner-sort"
             data-testid="scanner-sort"
             value={sort}
@@ -135,9 +145,10 @@ export function ScannerFiltersForm({
             ))}
           </select>
         </div>
-        <div className="filter-field">
-          <label htmlFor="scanner-order">{text.order}</label>
+        <div className="filter-field grid min-w-0 gap-1.5">
+          <Label htmlFor="scanner-order">{text.order}</Label>
           <select
+            className={nativeControlClasses.select}
             id="scanner-order"
             data-testid="scanner-order"
             value={order}
@@ -148,9 +159,9 @@ export function ScannerFiltersForm({
             <option value="DESC">{text.descending}</option>
           </select>
         </div>
-        <button type="submit" data-testid="scanner-filters-apply">
+        <Button type="submit" data-testid="scanner-filters-apply">
           {text.apply}
-        </button>
+        </Button>
       </fieldset>
     </form>
   );

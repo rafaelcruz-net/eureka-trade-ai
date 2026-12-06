@@ -1,0 +1,33 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-web-foundation",
+  "upstream_ids": [
+    "NFR3.1", "NFR3.2", "NFR3.3", "NFR3.4", "NFR3.5", "NFR3.6",
+    "NFR4.1", "NFR4.2", "NFR4.3", "NFR4.4", "NFR4.5",
+    "NFR6.1", "NFR7.1", "NFR7.2", "NFR8.1",
+    "NFR9.1", "NFR9.2", "NFR9.3", "NFR9.4",
+    "NFR10.1"
+  ],
+  "coverage": [
+    { "id": "NFR3.1", "status": "OK", "target": "security-design 1, layer 1: buildCsp Jest test with exact style-src and no unsafe-inline" },
+    { "id": "NFR3.2", "status": "OK", "target": "security-design 1, layer 3 and section 2: NonceProvider with setNonce and useNonce" },
+    { "id": "NFR3.3", "status": "OK", "target": "security-design 1, layer 3: no-op on missing nonce, Jest test" },
+    { "id": "NFR3.4", "status": "OK", "target": "security-design 1, layer 2: ESLint forbid-dom-props and forbid-component-props" },
+    { "id": "NFR3.5", "status": "OK", "target": "security-design 1, layer 2: ESLint react/no-danger" },
+    { "id": "NFR3.6", "status": "OK", "target": "security-design 1, layer 4: CSP spec with violation listener and style= scan of W1 to W3" },
+    { "id": "NFR4.1", "status": "OK", "target": "security-design 3: closed list with exact UI package names and get-nonce" },
+    { "id": "NFR4.2", "status": "OK", "target": "security-design 3: Solana SDK and transaction libraries still refused" },
+    { "id": "NFR4.3", "status": "OK", "target": "security-design 3: build tools in devDependencies, frozen lockfile" },
+    { "id": "NFR4.4", "status": "OK", "target": "security-design 3: versions published more than 5 days ago" },
+    { "id": "NFR4.5", "status": "OK", "target": "security-design 4: nonce is public, no secrets client side, Gitleaks" },
+    { "id": "NFR6.1", "status": "OK", "target": "performance-design 4: width spec extended to W1 to W3" },
+    { "id": "NFR7.1", "status": "OK", "target": "performance-design 3: 150 to 200 ms shadcn transitions, checked by the CSP spec" },
+    { "id": "NFR7.2", "status": "OK", "target": "performance-design 3: global reduced-motion rule in theme.css including Skeleton pulse" },
+    { "id": "NFR8.1", "status": "OK", "target": "performance-design 5: Chromium specs plus manual check of Firefox, Safari, Android and iPhone" },
+    { "id": "NFR9.1", "status": "OK", "target": "performance-design 1: before table from next build of 182af9b" },
+    { "id": "NFR9.2", "status": "OK", "target": "performance-design 1: after table and explanation over 20 percent" },
+    { "id": "NFR9.3", "status": "OK", "target": "performance-design 1: only used components, per-icon imports" },
+    { "id": "NFR9.4", "status": "OK", "target": "performance-design 2: next/font self-hosted Inter and JetBrains Mono with swap" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design 1, layers 1 and 2 run in the frontend CI job with strict TypeScript and check:api" }
+  ]
+}

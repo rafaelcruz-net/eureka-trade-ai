@@ -15,6 +15,11 @@ Atualização de 2026-12-01: a varredura focada do intent `261201-bot-delete-dis
 com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `realexecution`, `realexits`, `web-real`,
 `web-dashboard` e `web-pnl-route` continuam no estado de 2026-11-21.
 
+Atualização de 2026-12-06: a varredura focada do intent `261206-frontend-redesign` releu a fundo `apps/web/` e
+`apps/admin/` com foco no visual: `web-app`, `web-shell`, `web-styles`, `admin-app`, `admin-styles` e `e2e-tests` (os
+três do meio são entradas novas), cada um com uma linha "2026-12-06". As features do web (`web-bots`, `web-real`,
+`web-dashboard`, `web-pnl-route`) foram só percorridas (arquivos, controles e marcação); o backend não foi relido.
+
 ## Backend (`apps/api`)
 
 ### shared
@@ -284,6 +289,53 @@ com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `re
 - **Profundidade**: profunda em `package.json`, `jest.config.ts`, `middleware.ts` e `features/auth/wallets.ts`;
   superficial no restante. (Estado de 2026-11-13; as partes abaixo foram relidas em 2026-11-21. Desde o intent
   `261113-trading-real-bot` o app também tem a área REAL em `src/app/real/` e `src/features/real/`.)
+- **2026-12-06**: 20 telas (rotas em [code-structure.md](code-structure.md#rotas-e-telas)), 294 arquivos em `src/` (96 de
+  teste), 27.294 linhas de produção; configuração: `next.config.ts` (`standalone`), `tsconfig.json` (`strict`,
+  `noUncheckedIndexedAccess`), `jest.config.ts` (jsdom, `@/` → `src/`, piso de 80% de linhas, exclusões fixas),
+  `eslint.config.mjs` (regras por pasta), `.prettierrc.json`, `Dockerfile` (lockfile, usuário não root, saúde por
+  `/api/health`); `middleware.ts` com `style-src 'self' 'nonce-…'`; dependências de produção numa lista fechada de 7
+  pacotes conferida por `features/real/real-lint.test.ts`; testes que leem o código (`lib/shell.test.tsx`,
+  `features/dashboard/lint-rules.test.ts`, `content/prohibited-terms.test.ts`). Nenhuma biblioteca de UI, CSS ou ícones.
+- **Relevância para o intent `261206-frontend-redesign`**: dono das 20 telas, do `package.json` e do lockfile que
+  recebem Tailwind e shadcn/ui, da configuração do PostCSS (inexistente) e da CSP.
+- **Profundidade (2026-12-06)**: profunda na configuração, no middleware, no leiaute raiz, nas rotas e nos testes que
+  leem o código; superficial no corpo das telas das features.
+
+### web-shell
+- **Local**: `apps/web/src/components/` (`shell/AppShell.tsx`, `shell/PrimaryNav.tsx`, `shell/NoticesRegion.tsx`,
+  `shell/WalletBadge.tsx`, `shell/SiteFooter.tsx`, `shell/session-account.ts`, `TableScroll.tsx`, `SimulatedBadge.tsx`,
+  `DesktopOnlyNotice.tsx`) e `apps/web/src/app/layout.tsx`
+- **Responsabilidade**: moldura única das telas logadas: cabeçalho com "MemeTrade Analytics" e a etiqueta "MODO PAPER
+  (simulado)" (ou PAPER + selo REAL com carteira do bot ativa), navegação principal com `aria-current`, "Feedback",
+  carteira abreviada, "Sair", faixa de assinatura do modo Assinada, região "Avisos" (`aria-live="polite"`, junta
+  mensagens em 2 s), aviso do canal ao vivo, `main#conteudo` rotulado pelo h1, rodapé legal com a versão aceita; tabela
+  larga com rolagem própria (`TableScroll`); selo SIMULADO; aviso "só computador" abaixo de 1280 px (fora de `/termos` e
+  `/privacidade`).
+- **Dependências**: `features/dashboard/messages` (`navMessages`), `features/auth` (`SignOutButton`),
+  `features/feedback` (`FeedbackButton`), `features/live` (`LiveChannelAnnouncer`), `features/real` (`RealBadge`,
+  `SigningBanner`, `useSessionReal`).
+- **`data-testid` da moldura**: `app-shell`, `app-mode-tags`, `app-real-badge`, `app-primary-nav`,
+  `app-nav-<seção>-link`, `app-nav-real-badge`, `app-notices-region`, `skip-to-content-link`, `desktop-only-notice`,
+  `simulated-badge`.
+- **Testes**: `shell/AppShell.test.tsx`, `shell/SiteFooter.test.tsx`, `lib/shell.test.tsx`.
+- **Relevância para o intent `261206-frontend-redesign`**: o "layout de cada app com a navegação" do escopo Must troca
+  aqui; os `data-testid`, `aria-current` e a ordem dos itens precisam ficar.
+- **Profundidade (2026-12-06)**: profunda.
+
+### web-styles
+- **Local**: `apps/web/src/app/globals.css`, `apps/web/src/lib/theme/tokens.ts`
+- **Responsabilidade**: tema escuro único: variáveis `:root` (`--background` `#0f1115`, `--surface` `#171a21`,
+  `--surface-raised` `#1f232c`, `--text` `#e8eaed`, `--text-muted` `#b3b9c4`, `--accent` `#8ab4ff`, `--focus` `#ffd166`,
+  `--danger` `#ff8a80`, `--warning` `#ffcc66`, `--unknown` `#c9b8ff`, `--border` `#3a404c`, `--real` `#f59e0b`), pilha de
+  fontes do sistema, foco visível de 3 px, estilos de elemento (`button`, `button.secondary`, `main`), cerca de 90 classes
+  por tela (`.scanner-layout`, `.assessment-panel`, `.pnl-mode-block`, `.real-card`, `.dialog`, `.notice-*`,
+  `.value-tooltip`, `.term-tip`, `.table-scroll`, `.visually-hidden` e outras) e 5 blocos para até 767 px; `tokens.ts`
+  repete as cores em TypeScript com `textPairs` e `contrastRatio` (WCAG 2.1).
+- **Testes**: contraste de 4,5:1 em `lib/shell.test.tsx` e para o âmbar do REAL em
+  `features/real/components/base.test.tsx` (o `tokens.test.ts` citado nos comentários não existe no web).
+- **Relevância para o intent `261206-frontend-redesign`**: o "CSS antigo" que sai no fim da parte 3 é este arquivo; o
+  tema novo substitui os dois lugares e precisa manter o teste de contraste.
+- **Profundidade (2026-12-06)**: profunda.
 
 ### web-bots
 - **Local**: `apps/web/src/features/bots/`, `apps/web/src/app/bots/`
@@ -303,6 +355,14 @@ com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `re
   token nem regra mudam aqui.
 - **Profundidade (2026-12-01)**: profunda em `states.ts`, `validation.ts`, no assistente e nas rotas; superficial nos
   testes.
+- **2026-12-06**: 49 arquivos (18 de teste); a exclusão e a descoberta entraram (`DeleteBotDialog`, `UndoToast`,
+  `deletion-state.ts`, `deletion-messages.ts`, `RealCloseDialog`, `close-messages.ts`, `SelectionStep`,
+  `EditSelectionDialog`, `BotFilterPanel`, `LastCycleTokens`, `RealDiscoveryAcceptance`, `useDefaultFilter.ts`,
+  `BotNotFound`); maiores arquivos `BotDetail.tsx` (851 linhas), `BotWizard.tsx` (584), `BotList.tsx` (551),
+  `SelectionStep.tsx` (415); diálogo próprio (`Dialog.tsx`) e dica de termo (`Term`); o spec
+  `zz-bot-deletion` procura botões e diálogos pelo nome acessível ("Excluir o bot <nome>", "Desfazer", "Apagar
+  rascunho").
+- **Profundidade (2026-12-06)**: superficial (arquivos, diálogos e marcação).
 
 ### web-real
 - **Local**: `apps/web/src/features/real/`
@@ -316,6 +376,10 @@ com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `re
   conversão `toPnl` e o cartão são o ponto de partida do P&L REAL por bot e do total REAL.
 - **Profundidade**: profunda em `api.ts`, `money.ts` e nos cartões de P&L; superficial nas telas de carteira, modo,
   ordens e assinatura.
+- **2026-12-06**: 49 arquivos (17 de teste); `components/ModalDialog.tsx` usa o `<dialog>` nativo com `showModal()`;
+  `RealBadge` (◆ REAL em âmbar) aparece no cabeçalho e na navegação; `real-lint.test.ts` guarda também a lista fechada
+  das dependências de produção do app; o bloco REAL do ESLint vale para `src/features/real/**` e `src/app/real/**`.
+- **Profundidade (2026-12-06)**: superficial (arquivos, diálogo, selo e teste de dependências).
 
 ### web-dashboard
 - **Local**: `apps/web/src/features/dashboard/`
@@ -327,12 +391,20 @@ com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `re
   o total por modo e a lista única passam por aqui.
 - **Profundidade**: profunda na tela, nos cartões, nos textos e nos envelopes; superficial no cliente do canal e nos
   testes.
+- **2026-12-06**: 32 arquivos (10 de teste); os cartões por modo estão em `DashboardModeCards`; `messages.ts` da feature
+  guarda os textos da navegação (`navMessages`) usados pela moldura; `dashboard-layout.test.ts` e `lint-rules.test.ts`
+  leem o código.
+- **Profundidade (2026-12-06)**: superficial.
 
 ### web-pnl-route
 - **Local**: `apps/web/src/app/pnl/`
 - **Responsabilidade**: rota `/pnl`, página fina que monta `features/pnl/PnlScreen` (P&L, ledger e reconciliação
   PAPER).
 - **Profundidade**: profunda na página; `features/pnl` não foi lida nesta execução.
+- **2026-12-06**: `features/pnl` tem 33 arquivos (14 de teste), entre eles `PnlModeBlock.tsx` (894 linhas, o maior
+  componente do app), `ComparisonView.tsx` (490, com os `<select>` nativos `compare-paper-select` e
+  `compare-real-select`), `PeriodSelector`, `BotPnlLines`, `ProratedLines`, `PnlDeletedRow` (`data-deleted="true"`) e
+  `SignedValue` (`data-status="UNKNOWN"`).
 
 ### admin-app
 - **Local**: `apps/admin/`
@@ -348,6 +420,28 @@ com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `re
 - **Relevância para o intent `261201-bot-delete-discovery`**: a tela nova do filtro padrão entra como rota e feature
   aqui, com item novo na navegação.
 - **Profundidade**: profunda na estrutura, nas rotas e na tela de tokens (2026-12-01); superficial nas demais telas.
+- **2026-12-06**: 17 telas (entraram `/filtro-padrao` com `features/default-filter` e `/metas` com
+  `features/beta-goals`); `/termos` e `/privacidade` ficam fora do `AdminShell`; 108 arquivos em `src/` (22 de teste),
+  8.144 linhas de produção; moldura em `features/layout/` (`AdminShell` decide entre `AdminSignIn`, `RestrictedAccess`
+  e `AdminLayout`; `AdminLayout` com 8 links `admin-nav-*` sem `aria-current`, carteira `admin-wallet`, `admin-sign-out`,
+  `KillSwitchBanner`, nota `admin-no-personal-data`, `SiteFooter`); diálogos em `components/Dialog.tsx` (`div
+  role="dialog"`) e `features/real/components/AdminActionDialog.tsx` (`<dialog>` nativo); `middleware.ts` com
+  `style-src 'self' 'unsafe-inline'`, `Permissions-Policy` e `no-store` em toda página; `dev` na porta 3001 e `start` na
+  3000 (dentro do contêiner); `SystemStatusPage` marca cada contagem com `data-state="known|unknown"`.
+- **Relevância para o intent `261206-frontend-redesign`**: dono das 17 telas da parte 4 do escopo, da segunda cópia dos
+  componentes e do tema e do CSS antigo do admin.
+- **Profundidade (2026-12-06)**: profunda na configuração, no middleware, no leiaute, na moldura, nos diálogos e no
+  estado do sistema; superficial no corpo das demais telas.
+
+### admin-styles
+- **Local**: `apps/admin/src/app/globals.css`, `apps/admin/src/lib/theme/tokens.ts`, `apps/admin/src/lib/theme/tokens.test.ts`
+- **Responsabilidade**: as mesmas variáveis do web mais `--banner-background` `#3d1414` (faixa do kill switch), cerca de
+  40 classes (`.status-grid`, `.kill-switch-banner`, `.deadline-alert`, `.filter-form`, `.goal-indicators`, `.dialog`,
+  `.legal-*`, `.table-scroll` e outras) e 2 blocos para até 767 px; `tokens.ts` com as cores, 15 pares e o cálculo de
+  contraste; `tokens.test.ts` exige 4,5:1 em todos os pares.
+- **Relevância para o intent `261206-frontend-redesign`**: o tema do admin precisa sair do mesmo arquivo de tema do web
+  (restrição C-04 do intent) sem perder `bannerBackground` e o teste de contraste.
+- **Profundidade (2026-12-06)**: profunda.
 
 ### openapi-contracts
 - **Local**: `apps/api/openapi/`
@@ -363,6 +457,22 @@ com uma linha "2026-12-01" abaixo; `ledger` e `audit` foram só percorridos. `re
   anonimização, prontidão do executor), suporte de carteira de teste e de leitura da trilha; rodados por
   `scripts/verify.sh`.
 - **Profundidade**: superficial.
+- **2026-12-06**: 27 arquivos `*.spec.ts` em 25 pastas (os de 2026-11-13 mais `real-bot-wallet`, `real-ops`,
+  `real-swap`, `real-ui`, `real-v1-exports`, `real-v2-exits` e os `zz-*` que mudam a conta do smoke e rodam por último),
+  94 chamadas `test(`; `playwright.config.ts`: Chromium 1440x900, `pt-BR`, `America/Sao_Paulo`, 1 worker, sem repetição,
+  `forbidOnly` na CI, sem servidor próprio. Como os specs localizam: 559 `getByTestId`, 35 `getByRole` (`heading` por
+  nível e nome, `dialog` e `alertdialog` por nome, `button` por nome, `region` por nome, `link`, `listitem`,
+  `columnheader`, `checkbox`, `status`, `main`), 6 `getByText`, 3 `getByLabel` (opções de modo "Assinada", "Automática
+  total", "Automática nas saídas"), 21 seletores CSS (`[data-testid^=…]`, `[data-status]`, `[data-deleted]`,
+  `[role="tooltip"]` dentro da célula, `tbody tr`, `td`, `th[title=…]`, `#invite-terms-heading`, `[id=…]`), 179
+  asserções de texto, 25 `check()`, 6 `selectOption` em `<select>` nativo, 38 `keyboard.press`, 25 `toBeFocused`,
+  medição de `scrollWidth - clientWidth` em 320 e 360 px; atributos conferidos: `aria-current`, `aria-disabled`
+  (`mode-REAL`), `aria-expanded` (botão do índice dos documentos legais em tela estreita), `data-state` (`status-guests` do admin), `href`, `target`,
+  `role`. Nenhuma comparação de imagem (`toHaveScreenshot`).
+- **Relevância para o intent `261206-frontend-redesign`**: é a rede de segurança do redesenho; o que os specs leem é a
+  lista do que não pode mudar.
+- **Profundidade (2026-12-06)**: profunda nas estratégias de localização e na configuração; superficial no corpo dos
+  specs.
 
 ## Infraestrutura e entrega
 

@@ -2,27 +2,34 @@
 
 ## Run Record
 
-- Date: 2026-12-01
-- Commit: d62587071f59d296bfa99ec19f8287c0ccb3200a
+- Date: 2026-12-06
+- Commit: 182af9bfabed5024e18f43e3ea1f407ad6abc91b
 
-Varredura focada para o intent `261201-bot-delete-discovery`, profundidade Standard, feita só por leitura de arquivos
+Varredura focada para o intent `261206-frontend-redesign`, profundidade Standard, feita só por leitura de arquivos
 (nenhum teste, build ou programa do projeto executado). Ela mescla na base de conhecimento existente, que estava
-desatualizada: os caminhos analisados mudaram desde a construção de 2026-11-21 (commit `3497b2b`, intent
-`261121-paper-real-unico`). A prosa anterior fora da área analisada foi preservada; a cobertura profunda anterior que
-esta execução não releu foi rebaixada a superficial.
+desatualizada: os caminhos analisados mudaram desde a construção de 2026-12-01 (commit `d625870`, intent
+`261201-bot-delete-discovery`). A prosa anterior fora da área analisada foi preservada; a cobertura profunda anterior
+(backend, contratos OpenAPI, `features/bots` e `app/bots` do web, features e rotas do admin) não foi relida e foi
+rebaixada a superficial.
 
-Área analisada a fundo nesta execução: os módulos de backend `bots`, `decision`, `scanner`, `marketdata`, `riskcontrol`,
-`pnl` e `administration`, os contratos `apps/api/openapi/`, a feature `bots` e as rotas `app/bots` do app web, e as
-features e rotas do app do administrador. Percorridos sem leitura a fundo: os módulos `ledger` e `audit`, as migrações do
-Liquibase (`0008`, `0009`, `0010`, `0016`, `0019`), o bootstrap do PostgreSQL e os testes do backend (contagens e nomes).
-Ficaram fora, sem abrir: saídas de build e dependências (`node_modules/`, `.next/`, `target/`, `coverage/`, relatórios de
-teste), os tipos gerados `schema.d.ts` e a instalação do AI-DLC (`.claude/`, `.codex/`, `.agents/`, `aidlc/`,
-`apps/web/aidlc/` e as seções do AI-DLC em `AGENTS.md` e `.gitignore`).
+Área analisada a fundo nesta execução: `apps/web/` e `apps/admin/`, com foco no que uma troca de visual toca:
+`package.json` e lockfiles (só os nomes e versões), `next.config.ts`, `tsconfig.json`, `jest.config.ts` e
+`jest.setup.ts`, `eslint.config.mjs`, Prettier, `Dockerfile`, `src/middleware.ts` (CSP), leiautes raiz, rotas
+`src/app/`, moldura (`components/shell`, `features/layout`), componentes comuns, diálogos, `globals.css`, tokens do tema
+e os testes de contraste, catálogos de textos, os testes que leem o código e a forma como os specs Playwright localizam
+elementos. Percorridos sem leitura a fundo: o corpo das telas em `src/features/` dos dois apps, o corpo dos specs em
+`apps/web/e2e/` e os clientes `guest-api.ts`/`admin-api.ts`. Ficaram fora, sem abrir: `node_modules/`, `.next/`,
+`.swc/`, `coverage/`, `test-results/`, `playwright-report/`, os tipos gerados `schema.d.ts`, os `tsconfig.tsbuildinfo`
+e `next-env.d.ts`, e a instalação do AI-DLC (`apps/web/aidlc/`, `aidlc/`, `.claude/` e as demais pastas de ferramentas).
+
+Os caminhos `apps/web/`, `apps/admin/`, `apps/web/src/` e `apps/admin/src/`, que a execução anterior registrava como
+superficiais, saíram da lista superficial porque agora estão cobertos a fundo; as subpastas que esta execução só
+percorreu continuam nela.
 
 Continuam sem descrição a fundo: o módulo `botwallet`, o app `apps/txsigner`, `identity` e a infraestrutura da nuvem.
 
 A cobertura detalhada está no handoff
-`aidlc/spaces/default/intents/261201-bot-delete-discovery/inception/reverse-engineering/developer-scan.md`. A
+`aidlc/spaces/default/intents/261206-frontend-redesign/inception/reverse-engineering/developer-scan.md`. A
 profundidade de cada componente está em [component-inventory.md](component-inventory.md).
 
 ## Scope of Analysis
@@ -30,9 +37,20 @@ profundidade de cada componente está em [component-inventory.md](component-inve
 ```yaml
 scope_version: 1
 kind: partial
-intent: 261201-bot-delete-discovery
-fingerprint: c0912575a36c7f8d0278f519939daac44f56c16a
+intent: 261206-frontend-redesign
+fingerprint: 1132e1b63352ddf1ef810b23d2a4e5d661048cc9
 analyzed:
+  paths:
+    - apps/web/
+    - apps/admin/
+  components:
+    - web-app
+    - web-shell
+    - web-styles
+    - admin-app
+    - admin-styles
+    - e2e-tests
+shallow:
   paths:
     - apps/api/src/main/java/com/memetrade/bots/
     - apps/api/src/main/java/com/memetrade/decision/
@@ -46,19 +64,6 @@ analyzed:
     - apps/web/src/app/bots/
     - apps/admin/src/features/
     - apps/admin/src/app/
-  components:
-    - bots
-    - decision
-    - scanner
-    - marketdata
-    - riskcontrol
-    - pnl
-    - administration
-    - openapi-contracts
-    - web-bots
-    - admin-app
-shallow:
-  paths:
     - apps/api/src/main/java/com/memetrade/realexecution/
     - apps/api/src/main/java/com/memetrade/ledger/
     - apps/api/src/main/java/com/memetrade/realexits/
@@ -66,8 +71,6 @@ shallow:
     - apps/web/src/features/dashboard/
     - apps/web/src/app/pnl/
     - apps/api/
-    - apps/web/
-    - apps/admin/
     - infra/
     - scripts/
     - docs/
@@ -83,9 +86,7 @@ shallow:
     - apps/api/src/main/java/com/memetrade/feedback/
     - apps/api/src/main/java/com/memetrade/riskassessment/
     - apps/api/src/test/
-    - apps/web/src/
     - apps/web/e2e/
-    - apps/admin/src/
     - infra/postgres/
     - README.md
     - PromptInicial.txt
@@ -94,4 +95,5 @@ shallow:
     - apps/web/src/features/pnl/
     - apps/web/src/app/real/
     - apps/web/src/lib/api/
+    - apps/web/src/features/
 ```

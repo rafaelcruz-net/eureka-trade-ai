@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { messages } from '@/lib/i18n/messages';
 import { useSession } from '@/features/auth/SessionProvider';
+import { Button } from '@/components/ui/button';
 
 /** "Sair" (F3): revokes the session on the server, drops the in-memory token and returns to the entry. */
 export function SignOutButton() {
@@ -15,13 +16,14 @@ export function SignOutButton() {
   }
 
   return (
-    <button
+    <Button
       type="button"
-      className="secondary"
+      variant="ghost"
+      size="sm"
       data-testid="app-sign-out-button"
       onClick={() => void signOut()}
     >
       {messages.app.signOut}
-    </button>
+    </Button>
   );
 }

@@ -6,7 +6,9 @@ Avaliação feita só por leitura (nenhum teste ou build executado nesta varredu
 As seções "Resumo" a "Riscos para o Trading REAL" são de 2026-11-13. A avaliação da varredura focada de 2026-11-21
 (módulos `bots`, `pnl`, `ledger`, `realexecution`, `realexits` e features `bots`, `real` e `dashboard` do app web)
 está em [Área de P&L e REAL](#área-de-pl-e-real-2026-11-21) e em
-[Riscos para o intent 261121-paper-real-unico](#riscos-para-o-intent-261121-paper-real-unico).
+[Riscos para o intent 261121-paper-real-unico](#riscos-para-o-intent-261121-paper-real-unico). A de 2026-12-06 (os dois
+frontends) está em [Área dos frontends](#área-dos-frontends-2026-12-06) e em
+[Riscos para o intent 261206-frontend-redesign](#riscos-para-o-intent-261206-frontend-redesign).
 
 ## Resumo
 
@@ -37,6 +39,9 @@ Cobertura: JaCoCo com regra `check` de 80% de linhas sobre unitários e integra�
 `team.md` (isolamento de tenant, REAL e PAPER separados, idempotência, limites, `unknown`, pausa, ledger sem edição,
 P&L determinístico, REAL desligado por padrão, login sem reutilização, anonimização, novo aceite) têm testes nomeados
 correspondentes nos pacotes lidos.
+
+As contagens dos frontends acima são de 2026-11-13; as de 2026-12-06 estão em
+[Área dos frontends](#área-dos-frontends-2026-12-06).
 
 ## Lint, formatação e CI
 
@@ -213,3 +218,80 @@ Fatos do código que o intent precisa tratar explicitamente:
    ciclo, e considerar a lista de bloqueio REAL para os bots REAL.
 10. **Testes antes do código**: limites de risco e ledger seguem a ordem de testes antes do código do `team.md`;
     mudanças no ciclo REAL que tocam idempotência e estados das ordens também.
+
+## Área dos frontends (2026-12-06)
+
+Varredura focada de `apps/web/` e `apps/admin/` (commit `182af9b`).
+
+| Critério | Nota | Evidência |
+|---|---|---|
+| Clareza de nomes | boa | Componentes com nomes do domínio (`PnlModeBlock`, `MarketValueCell`, `DeleteBotDialog`, `KillSwitchBanner`); TSDoc de abertura cita BR, NFR, Unit e intent; `data-testid` estáveis em kebab-case |
+| Tamanho dos arquivos | razoável | Maioria pequena; grandes: `guest-api.ts` (979 linhas), `globals.css` do web (897), `PnlModeBlock.tsx` (894), `BotDetail.tsx` (851), `BotWizard.tsx` (584), `BotList.tsx` (551), `dashboard-reducer.ts` (547), `ComparisonView.tsx` (490), `InviteScreen.tsx` (464), `DefaultFilterPage.tsx` do admin (464) |
+| Tratamento de erros | boa | `ApiError` com o `Problem` RFC 7807, carregando, erro e `unknown` como estados visíveis distintos, `RequestCancelled` separado |
+| Presença de testes | boa | web: 96 arquivos Jest para 294 em `src/`; admin: 22 para 108; 27 specs Playwright; testes que leem o código (`lib/shell.test.tsx`, `features/dashboard/lint-rules.test.ts`, `features/real/real-lint.test.ts` nos dois apps, `content/prohibited-terms.test.ts`) |
+| Duplicação | razoável | Tema em `tokens.ts` e em `globals.css` em cada app; cópias entre os apps (`TableScroll`, `SiteFooter`, diálogo, feature `legal`, `money.ts`, `base58.ts`, CSS base); três diálogos no web e dois no admin |
+| Código morto | boa | Nenhum `TODO`, `FIXME` ou `HACK`; seis `eslint-disable-next-line react-hooks/exhaustive-deps` no web (`BotDetail`, `BotList`, `BotModeFilter`, `ComparisonView` duas vezes, `PeriodSelector`) |
+| Acessibilidade | boa | `:focus-visible` de 3 px, link de pular, `main` rotulado pelo h1, `aria-current` na navegação do web, região `aria-live` de avisos, tabelas largas em região rolável com nome, cor sempre com texto ou ícone, contraste testado; a navegação do admin não marca o item atual |
+
+### Dívida técnica da área
+
+| Item | Onde | Impacto |
+|---|---|---|
+| Tema em dois lugares por app | `src/lib/theme/tokens.ts` e `:root` de `src/app/globals.css` | Uma mudança de cor precisa ser feita duas vezes; o teste de contraste olha só `tokens.ts` |
+| Comentário aponta teste que não existe | `apps/web/src/lib/theme/tokens.ts` e `apps/web/src/app/globals.css` citam `tokens.test.ts` | O teste de contraste do web está em `lib/shell.test.tsx`; quem procura pelo nome não acha |
+| CSS global plano | `apps/web/src/app/globals.css` (cerca de 90 classes), `apps/admin/src/app/globals.css` (cerca de 40) | Classes de uma feature usadas em outra; difícil saber o que pode sair |
+| Três diálogos diferentes | `features/bots/Dialog.tsx`, `features/real/components/ModalDialog.tsx`, `features/feedback/FeedbackDialog.tsx`; no admin `components/Dialog.tsx` e `AdminActionDialog.tsx` | Comportamentos de foco parecidos com marcação diferente; o `jest.setup.ts` do web cria `showModal`/`close` para o jsdom |
+| Aviso "só computador" | `components/DesktopOnlyNotice.tsx` (abaixo de 1280 px) | Convive com a exigência de 360 px sem rolagem lateral |
+| Navegação do admin sem item atual | `features/layout/AdminLayout.tsx` | Sem `aria-current`, ao contrário do web |
+| Moldura depende de features | `components/shell/AppShell.tsx` e `PrimaryNav.tsx` importam `features/dashboard/messages` e `features/real/*` | A moldura não é independente das telas |
+
+## Riscos para o intent 261206-frontend-redesign
+
+Fatos do código que o redesenho com Tailwind CSS v4 e shadcn/ui precisa tratar explicitamente:
+
+1. **CSP estrita do web** (`apps/web/src/middleware.ts`, `buildCsp`): `style-src 'self' 'nonce-…'` sem
+   `'unsafe-inline'`. Uma folha de estilo do próprio app passa; um atributo `style="…"` no HTML vindo do servidor é
+   bloqueado. Hoje nenhum componente usa `style={…}`. Componentes do Radix que posicionam (popover, tooltip, select,
+   menu) ou travam a rolagem do corpo por estilo precisam ser provados no navegador com essa CSP; o `apps/admin` já tem
+   `'unsafe-inline'` (R-07) e não sente esse risco.
+2. **Lista fechada de dependências de produção**: `src/features/real/real-lint.test.ts` nos dois apps exige que
+   `dependencies` seja exatamente `@solana/wallet-standard-features`, `@wallet-standard/app`, `@wallet-standard/base`,
+   `@wallet-standard/features`, `next`, `react`, `react-dom`. Pacotes que o shadcn/ui usa em tempo de execução (Radix,
+   `lucide-react`, `clsx`, `tailwind-merge`, `class-variance-authority`) fazem o teste falhar; mudar a lista é mudar um
+   teste de segurança (U6-NFR1.3) e precisa de decisão registrada. Tailwind e o plugin do PostCSS cabem em
+   `devDependencies`.
+3. **Sem PostCSS configurado**: não há `postcss.config.*`; Tailwind v4 precisa do `@tailwindcss/postcss`. O `postcss`
+   está fixado em 8.5.28 por `pnpm.overrides` nos dois apps, e o `Dockerfile` instala só do lockfile.
+4. **Specs que leem a estrutura**: além dos 559 `getByTestId`, os specs usam `tbody tr` e `td`
+   (`zz-paper-real-unico/paper-real-unico.spec.ts:414-417`), `th[title=…]` (`zz-real-discovery/real-discovery.spec.ts:229`),
+   `#invite-terms-heading` (`u3-identity-access/smoke.spec.ts:59`), `[id=…]` focado (`legal-documents/smoke.spec.ts:114`),
+   `[data-status]`, `[data-deleted]`, cabeçalhos h1 por nome, diálogos por nome, `columnheader` e `listitem`. Trocar uma
+   tabela por cartões, um título de nível ou a marcação de um diálogo quebra esses specs.
+5. **Dica dentro da célula**: `features/scanner/MarketValueCell.tsx` mantém o `role="tooltip"` como filho da célula,
+   sempre no DOM e escondido por `hidden`; `u1-walking-skeleton/smoke.spec.ts:34` percorre essas dicas e
+   `keyboard.spec.ts:56` espera a dica visível dentro da primeira célula de preço. O Tooltip do Radix monta o conteúdo
+   em portal e só quando aberto.
+6. **`<select>` nativo**: 6 `selectOption` nos specs (`data-request-type`, `admin-real-network`,
+   `issue-invite-tenant`, `compare-paper-select`, `compare-real-select`) e 12 `selectOptions` nos testes Jest só
+   funcionam com `<select>`; o `Select` do Radix não é um `<select>`.
+7. **Colisão de `data-state`**: o Radix escreve `data-state` (`open`, `closed`, `checked`, ...) nos seus elementos;
+   `apps/admin/src/features/status/SystemStatusPage.tsx:145` usa `data-state="known|unknown"`, conferido por
+   `u8-admin-feedback/smoke.spec.ts:53`.
+8. **Rótulos e opções do modo REAL**: `getByLabel('Assinada', { exact: true })`, `'Automática total'` e `'Automática nas
+   saídas'` (`real-ui`, `real-v2-exits`) e `aria-disabled` em `mode-REAL` dependem de rádios com rótulo; `check()`
+   aparece 25 vezes.
+9. **Largura**: specs medem `scrollWidth - clientWidth` em 320 px (legais, REAL) e 360 px (bots, descoberta, filtro
+   padrão do admin); toda tabela larga já passa pelo `TableScroll`.
+10. **Contraste e tema**: o tema novo substitui `tokens.ts` e o `:root` do CSS; os testes de contraste
+    (`lib/shell.test.tsx`, `features/real/components/base.test.tsx`, `apps/admin/src/lib/theme/tokens.test.ts`) leem
+    `colors` e `textPairs`, inclusive `real` e, no admin, `bannerBackground`.
+11. **Cobertura**: os componentes copiados para `src/components/ui` entram no `collectCoverageFrom` (`src/**/*.{ts,tsx}`)
+    e contam para o piso de 80%; as exclusões são fixas na configuração.
+12. **Regras de ESLint por pasta**: os blocos de decimal, `bigint` e REAL valem por caminho; um componente de
+    `src/components/ui` usado dentro das telas do REAL não herda as proibições do bloco REAL, e um componente novo dentro
+    de `src/features/real/` herda todas (sem `Math.round`, sem `localStorage`, sem `console`).
+13. **Fontes e ícones**: `font-src 'self'` e `img-src 'self' data:` no web; uma fonte nova precisa ser servida pelo
+    próprio app, e os ícones de hoje são caracteres Unicode com `aria-hidden`.
+14. **Textos**: todo texto vem do catálogo `lib/i18n/messages.ts` e dos `messages.ts` por feature;
+    `prohibited-terms.test.ts` varre o catálogo; mudar a origem de um texto (por exemplo, um rótulo dentro de um
+    componente copiado) tira o texto dessa varredura.

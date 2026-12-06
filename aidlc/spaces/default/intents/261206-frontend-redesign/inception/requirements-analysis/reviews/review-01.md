@@ -1,0 +1,22 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-06T17:18:16Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261206-frontend-redesign/inception/requirements-analysis/requirements.md > FR3.3 | O FR3.3 manda um AlertDialog em excluir bot, saque, ativação do REAL, mudança de modo e kill switch, mas só diz que os diálogos que já existem mantêm texto e `data-testid`. Não diz quais dessas cinco ações ainda não têm diálogo. Um passo de confirmação novo muda o comportamento e quebra os specs que hoje clicam uma vez, o que contradiz FR3.1, o NFR1 e a regra de "sem mudança de comportamento". Ele também exigiria textos novos, que o requisito não define. | Listar, ação por ação, se o diálogo já existe hoje. Para cada diálogo novo, ou tirá-lo do escopo, ou registrar que é uma exceção decidida, com o texto vindo do catálogo e o ajuste dos specs aprovado pelo fundador. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261206-frontend-redesign/inception/requirements-analysis/requirements.md > FR2.5 e FR2.4 | O FR2.5 exige o `apps/admin` usável e sem rolagem lateral em 360 px, com a barra lateral virando painel abaixo de 1280 px. O FR2.4 mantém o aviso de computador abaixo de 1280 px. Não está claro se o aviso vale para o admin e como ele convive com o "usável em 360 px". O FR2.5 também não cita origem em artefato de ideação (a regra de inception pede origem para cada requisito). | Dizer se o aviso de computador vale para o admin. Citar a origem do FR2.5 (escopo, esboço ou Q) ou marcá-lo como decisão nova a confirmar. Acrescentar um critério de passa ou falha, por exemplo o spec de 360 px do admin. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/inception/requirements-analysis/requirements.md > FR1.3 e NFR4 | O Toast do shadcn/ui costuma depender do pacote `sonner`, e ele não está na lista de pacotes do NFR4. A lista exata de `@radix-ui/*` também fica em aberto. Sem a lista fechada, o teste `real-lint` não tem um critério objetivo. | Decidir se o Toast entra. Se entrar, incluir o pacote exato no NFR4. Fixar a lista de pacotes de interface no fim do desenho dos componentes, antes da Code Generation. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/inception/requirements-analysis/requirements.md > NFR1 e Perguntas em aberto | O número de specs está inconsistente: 79 specs (intent anterior) e 27 arquivos de spec. A linha de base só é registrada dentro da B1, e o critério "passam sem mudança" fica sem número. | Registrar a contagem real (arquivos e casos) já nesta etapa, ou definir o critério como "todos os specs do `verify.sh` da linha de base da B1". | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/inception/requirements-analysis/requirements.md > NFR5 e NFR7 | Dois critérios não têm verificação definida. O "foco visível... conferido nos testes de componentes" não diz qual teste confere. O "nenhuma animação com `prefers-reduced-motion`" não diz como se confere. | Nomear a verificação de cada um, por exemplo um teste Jest que lê o CSS do tema ou um spec com `emulateMedia({reducedMotion:'reduce'})`, ou declarar a conferência como manual, como no FR5.3. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/inception/requirements-analysis/requirements.md > FR1.1 e FR4 | O FR1.1 exige o mesmo arquivo de tema nos dois apps, mas o admin só migra na B4. Não está dito como o tema novo e o CSS antigo convivem no `apps/web` entre a B1 e a B3 (o `:root` duplicado e o `tokens.ts` saem quando?). O requisito também não diz que a parte parcial deve ficar verde se for interrompida. | Dizer em que parte o `tokens.ts` e o `:root` antigo saem do `apps/web`. Dizer que cada parte termina com o app em estado consistente e verde. | New |
+
+### Summary
+
+O pedido está bem delimitado, com requisitos testáveis, restrições rastreadas e escopo protegido. O que falta fechar antes de a engenharia começar são dois pontos: quais diálogos de confirmação são novos (FR3.3, que pode contradizer "specs sem mudança"), e o comportamento e a origem do admin em tela estreita (FR2.5). Não encontrei nenhuma lacuna crítica e os dois achados Major têm contorno claro, por isso o veredito é READY.

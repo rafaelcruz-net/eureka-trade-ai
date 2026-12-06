@@ -7,6 +7,20 @@ import type { Assessment, AssessmentFactor } from '@/lib/api/guest-api';
 import { DataSourceNotice } from '@/features/scanner/DataSourceNotice';
 import { formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
+import { cn } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 
 const text = messages.assessment;
 const scanner = messages.scanner;
@@ -83,36 +97,56 @@ export function AssessmentPanel({
   }, [onClose]);
 
   return (
+    // 261206-frontend-redesign U1 (W3; BR1.15, BR1.18): the same non-modal panel (role, testids, Esc, "Fechar") in a Card
+    // of the theme, beside the list from 1280 px and below it on narrower screens.
     <aside
       role="dialog"
       aria-modal="false"
       aria-labelledby="assessment-title"
-      className="assessment-panel"
+      className={cn(
+        cardClasses,
+        'assessment-panel w-full gap-3 text-sm xl:sticky xl:top-20 xl:w-[26rem] xl:shrink-0',
+      )}
       data-testid="assessment-panel"
     >
-      <header className="assessment-header">
-        <h2 id="assessment-title">{text.title(symbol)}</h2>
-        <button
+      <header className="assessment-header flex items-center justify-between gap-2">
+        <h2 id="assessment-title" className="m-0 text-lg leading-7 font-semibold">
+          {text.title(symbol)}
+        </h2>
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          size="sm"
           data-testid="assessment-close"
           onClick={onClose}
         >
           {text.close}
-        </button>
+        </Button>
       </header>
-      <div aria-live="polite" aria-busy={load.kind === 'loading'}>
+      <div aria-live="polite" aria-busy={load.kind === 'loading'} className="grid gap-3">
         {load.kind === 'loading' && (
-          <p role="status" data-testid="assessment-loading">
-            {text.loading}
-          </p>
+          <div className="grid gap-2">
+            <p role="status" className="m-0" data-testid="assessment-loading">
+              {text.loading}
+            </p>
+            <Skeleton className="h-6 w-1/2" />
+            <Skeleton className="h-24 w-full" />
+          </div>
         )}
         {load.kind === 'error' && (
-          <p role="alert" className="notice notice-error" data-testid="assessment-error">
+          <p
+            role="alert"
+            className="m-0 rounded-lg border border-l-4 border-border border-l-destructive bg-popover px-4 py-3"
+            data-testid="assessment-error"
+          >
             {text.error}
           </p>
         )}
-        {load.kind === 'notFound' && <p data-testid="assessment-not-found">{text.notFound}</p>}
+        {load.kind === 'notFound' && (
+          <p className="m-0" data-testid="assessment-not-found">
+            {text.notFound}
+          </p>
+        )}
         {load.kind === 'ready' && <Detail assessment={load.assessment} timeZone={timeZone} />}
       </div>
     </aside>
@@ -122,25 +156,31 @@ export function AssessmentPanel({
 function Detail({ assessment, timeZone }: { assessment: Assessment; timeZone?: string }) {
   const risk = assessment.risk;
   return (
-    <div data-testid="assessment-detail">
-      <p className="badge-validation" data-testid="assessment-in-validation">
+    <div className="grid gap-2 [&_p]:m-0" data-testid="assessment-detail">
+      <p
+        className="badge-validation w-fit rounded-md border border-warning px-2 py-0.5 text-xs font-semibold text-warning"
+        data-testid="assessment-in-validation"
+      >
         {text.inValidation}
       </p>
       {risk.status === 'AVAILABLE' ? (
         <>
-          <p className="assessment-score" data-testid="assessment-score">
+          <p className="assessment-score text-xl font-semibold" data-testid="assessment-score">
             {text.score(risk.score)} — {scanner.riskBand[risk.band] ?? risk.band}
           </p>
           <p data-testid="assessment-scale">{text.scale}</p>
           {assessment.bandRaisedByUnknown && (
-            <p className="notice notice-warning" data-testid="assessment-raised">
+            <p
+              className="rounded-lg border border-l-4 border-border border-l-warning bg-popover px-4 py-2"
+              data-testid="assessment-raised"
+            >
               ⚠ {text.raisedByUnknown}
             </p>
           )}
         </>
       ) : (
-        <div data-testid="assessment-unavailable">
-          <p className="assessment-score">{text.unavailable}</p>
+        <div className="grid gap-1" data-testid="assessment-unavailable">
+          <p className="assessment-score text-xl font-semibold">{text.unavailable}</p>
           <p data-testid="assessment-unavailable-reason">
             {scanner.riskReason[risk.reason] ?? risk.reason}
           </p>
@@ -155,23 +195,27 @@ function Detail({ assessment, timeZone }: { assessment: Assessment; timeZone?: s
         {text.computedAt(formatClock(new Date(assessment.computedAt), timeZone))}
       </p>
       <DataSourceNotice dataSource={assessment.dataSource} testIdPrefix="assessment" />
-      <table className="factors" data-testid="assessment-factors">
-        <caption>{text.factorsCaption}</caption>
-        <thead>
-          <tr>
-            <th scope="col">{text.factorColumns.factor}</th>
-            <th scope="col">{text.factorColumns.weight}</th>
-            <th scope="col">{text.factorColumns.input}</th>
-            <th scope="col">{text.factorColumns.source}</th>
-            <th scope="col">{text.factorColumns.contribution}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {assessment.factors.map((factor) => (
-            <FactorRow key={factor.factorId} factor={factor} timeZone={timeZone} />
-          ))}
-        </tbody>
-      </table>
+      <div className="max-w-full overflow-x-auto">
+        <Table className="factors text-xs" data-testid="assessment-factors">
+          <TableCaption className="caption-top mt-0 mb-2 text-left">
+            {text.factorsCaption}
+          </TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{text.factorColumns.factor}</TableHead>
+              <TableHead scope="col">{text.factorColumns.weight}</TableHead>
+              <TableHead scope="col">{text.factorColumns.input}</TableHead>
+              <TableHead scope="col">{text.factorColumns.source}</TableHead>
+              <TableHead scope="col">{text.factorColumns.contribution}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {assessment.factors.map((factor) => (
+              <FactorRow key={factor.factorId} factor={factor} timeZone={timeZone} />
+            ))}
+          </TableBody>
+        </Table>
+      </div>
     </div>
   );
 }
@@ -180,16 +224,18 @@ function FactorRow({ factor, timeZone }: { factor: AssessmentFactor; timeZone?: 
   const input = factor.input;
   const contribution = factor.contribution;
   return (
-    <tr data-testid={`assessment-factor-${factor.factorId}`}>
-      <th scope="row">{text.factorLabel[factor.factorId] ?? factor.label}</th>
-      <td>{text.weight(formatDecimal(factor.weight))}</td>
-      <td data-status={input.status}>
+    <TableRow data-testid={`assessment-factor-${factor.factorId}`}>
+      <th scope="row" className="px-3 py-2 text-left align-middle font-medium">
+        {text.factorLabel[factor.factorId] ?? factor.label}
+      </th>
+      <TableCell>{text.weight(formatDecimal(factor.weight))}</TableCell>
+      <TableCell data-status={input.status}>
         {input.status === 'KNOWN' ? (
           <>
             {formatDecimal(input.value)}
             {input.stale && (
               <span
-                className="badge-stale"
+                className="badge-stale text-warning"
                 data-testid={`assessment-factor-${factor.factorId}-stale`}
               >
                 {' '}
@@ -198,19 +244,20 @@ function FactorRow({ factor, timeZone }: { factor: AssessmentFactor; timeZone?: 
             )}
           </>
         ) : (
-          <span className="value-unknown">
-            ? {scanner.unknown} — {scanner.unknownReason[input.reason] ?? input.reason}
-          </span>
+          <Badge variant="unknown" className="value-unknown whitespace-normal">
+            <span aria-hidden="true">?</span> {scanner.unknown} —{' '}
+            {scanner.unknownReason[input.reason] ?? input.reason}
+          </Badge>
         )}
-      </td>
-      <td>
+      </TableCell>
+      <TableCell>
         {input.status === 'KNOWN'
           ? `${input.source.name} · ${formatInstant(input.observedAt, timeZone)}`
           : (input.source?.name ?? text.noSource)}
-      </td>
-      <td data-testid={`assessment-factor-${factor.factorId}-contribution`}>
+      </TableCell>
+      <TableCell data-testid={`assessment-factor-${factor.factorId}-contribution`}>
         {typeof contribution === 'string' ? formatDecimal(contribution) : text.contributionUnknown}
-      </td>
-    </tr>
+      </TableCell>
+    </TableRow>
   );
 }

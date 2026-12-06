@@ -16,7 +16,8 @@ export function TableScroll({
 }) {
   return (
     <div
-      className="table-scroll"
+      // 261206-frontend-redesign U1 (BR1.23): the same region with the classes of the theme.
+      className="table-scroll max-w-full overflow-x-auto rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
       role="region"
       aria-label={label}
       tabIndex={0}

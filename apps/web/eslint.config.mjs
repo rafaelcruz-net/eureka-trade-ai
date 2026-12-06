@@ -158,6 +158,18 @@ const config = [
     },
   },
   {
+    // 261206-frontend-redesign U1 (NFR3.4, NFR3.5, BR1.7; layer 2 of security-design.md): the CSP of the app blocks
+    // inline style, so no element nor component gets a `style` property (a computed value becomes a class, a data-*
+    // attribute or a property set by JavaScript in the browser), and no markup is built from text
+    // (dangerouslySetInnerHTML). The CSP itself is only loosened by a recorded decision of the founder.
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'react/forbid-dom-props': ['error', { forbid: ['style'] }],
+      'react/forbid-component-props': ['error', { forbid: ['style'] }],
+      'react/no-danger': 'error',
+    },
+  },
+  {
     // U4 (NFR6.6): symbol and name come from untrusted sources; the scanner screens render text only.
     files: ['src/features/scanner/**/*.{ts,tsx}', 'src/app/scanner/**/*.{ts,tsx}'],
     rules: {

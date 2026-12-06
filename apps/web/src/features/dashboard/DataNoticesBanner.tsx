@@ -4,6 +4,8 @@ import { formatClock } from '@/lib/format/format';
 import { useDashboard } from '@/features/dashboard/DashboardProvider';
 import { sourceNotices, type SourceNotice } from '@/features/dashboard/dashboard-reducer';
 import { dashboardMessages } from '@/features/dashboard/messages';
+import { Alert } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 
 const text = dashboardMessages.notices;
 
@@ -20,43 +22,61 @@ export function DataNoticesBanner() {
   const lastSuccess = state.channel.lastSuccessAt;
 
   return (
+    // 261206-frontend-redesign U1 (W2; BR1.18): the same notices, texts, symbols and test ids, framed as warning Alerts.
     <section
       aria-label={text.region}
-      className="dashboard-notices"
+      className="dashboard-notices grid gap-2 text-sm"
       data-testid="dashboard-data-notices"
     >
       {state.channel.outdated && (
-        <div className="notice notice-warning" data-testid="dashboard-stale-notice">
-          <p>⚠ {lastSuccess ? text.outdated(clock(lastSuccess)) : text.outdatedNoTime}</p>
-          <button
+        <Alert
+          variant="warning"
+          className="flex flex-wrap items-center gap-2"
+          data-testid="dashboard-stale-notice"
+        >
+          <p className="m-0">
+            ⚠ {lastSuccess ? text.outdated(clock(lastSuccess)) : text.outdatedNoTime}
+          </p>
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
+            size="sm"
             data-testid="dashboard-stale-retry-button"
             onClick={retryChannel}
           >
             {dashboardMessages.retry}
-          </button>
-        </div>
+          </Button>
+        </Alert>
       )}
       {state.sources.status === 'LOADING' && (
-        <p className="muted" aria-busy="true" data-testid="dashboard-sources-loading">
+        <p
+          className="m-0 text-muted-foreground"
+          aria-busy="true"
+          data-testid="dashboard-sources-loading"
+        >
           {text.sourcesLoading}
         </p>
       )}
       {state.sources.status === 'ERROR' && (
-        <p className="notice notice-warning" data-testid="dashboard-sources-error">
+        <p
+          className="m-0 rounded-lg border border-l-4 border-border border-l-warning bg-card px-4 py-3"
+          data-testid="dashboard-sources-error"
+        >
           ⚠ {text.sourcesError}
         </p>
       )}
       {state.sources.status === 'READY' && notices.length > 0 && (
-        <ul className="notice notice-warning" data-testid="dashboard-source-notices">
+        <ul
+          className="m-0 grid list-none gap-1 rounded-lg border border-l-4 border-border border-l-warning bg-card px-4 py-3"
+          data-testid="dashboard-source-notices"
+        >
           {notices.map((notice) => (
             <li key={notice.name}>⚠ {noticeText(notice, clock)}</li>
           ))}
         </ul>
       )}
       {state.sources.status === 'READY' && notices.length === 0 && (
-        <p data-testid="dashboard-sources-ok">
+        <p className="m-0 text-muted-foreground" data-testid="dashboard-sources-ok">
           ✓ {text.sourcesOk(newestUpdate(state.sources.items, clock))}
         </p>
       )}

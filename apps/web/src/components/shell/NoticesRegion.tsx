@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { navMessages } from '@/features/dashboard/messages';
+import { cn } from '@/lib/utils';
 
 /**
  * The "Avisos" region of the shell (BR6.3, BR7.1 to BR7.3; CT-UX-8): a polite live region that announces what the
@@ -68,7 +69,11 @@ export function NoticesProvider({ children }: { children: ReactNode }) {
 
 const NoticesContext = createContext('');
 
-/** The region itself, placed by the shell between the header and the main content. */
+/**
+ * The region itself, placed by the shell between the header and the main content. 261206-frontend-redesign U1: it
+ * stays in the accessibility tree even when empty (never display: none), so announcements are read; with a message it
+ * shows as a framed notice.
+ */
 export function NoticesRegion() {
   const message = useContext(NoticesContext);
   return (
@@ -76,10 +81,14 @@ export function NoticesRegion() {
       role="region"
       aria-label={navMessages.notices}
       aria-live="polite"
-      className="app-notices"
+      className={cn('mx-auto w-full max-w-[75rem] px-4 text-sm md:px-6', message && 'pt-4')}
       data-testid="app-notices-region"
     >
-      {message}
+      {message ? (
+        <p className="m-0 rounded-lg border border-l-4 border-border border-l-primary bg-card px-4 py-2">
+          {message}
+        </p>
+      ) : null}
     </div>
   );
 }

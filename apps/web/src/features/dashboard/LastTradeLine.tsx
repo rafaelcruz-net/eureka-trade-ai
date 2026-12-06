@@ -22,7 +22,11 @@ export function LastTradeLine({
   timeZone: string;
 }) {
   return (
-    <p data-testid="dashboard-last-trade" aria-busy={slice.status === 'LOADING'}>
+    <p
+      className="m-0 text-sm tabular-nums"
+      data-testid="dashboard-last-trade"
+      aria-busy={slice.status === 'LOADING'}
+    >
       <strong>{text.label}:</strong> {content(slice, names, timeZone)}
     </p>
   );

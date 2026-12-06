@@ -5,7 +5,7 @@ import { DesktopOnlyNotice } from '@/components/DesktopOnlyNotice';
 import { tokenStore } from '@/lib/auth/token-store';
 import { abbreviateMint, formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { encodeBase58 } from '@/lib/base58';
-import { colors, contrastRatio, luminance, textPairs } from '@/lib/theme/tokens';
+import { TEXT_PAIRS, contrastRatio, luminance, themeColors } from '@/lib/theme/contrast';
 import { messages } from '@/lib/i18n/messages';
 
 function filesUnder(dir: string): string[] {
@@ -32,8 +32,13 @@ function mockMatchMedia(matches: boolean) {
 }
 
 describe('dark theme tokens', () => {
-  it.each(textPairs)('%s on %s has contrast of at least 4.5:1', (text, background) => {
-    expect(contrastRatio(colors[text], colors[background])).toBeGreaterThanOrEqual(4.5);
+  // 261206-frontend-redesign U1: the tokens are the variables of theme.css (the single theme file), no longer tokens.ts.
+  const colors = themeColors(readFileSync(join(__dirname, '..', 'app', 'theme.css'), 'utf8'));
+
+  it.each(TEXT_PAIRS)('%s on %s has contrast of at least 4.5:1', (text, background) => {
+    expect(
+      contrastRatio(colors[text] as string, colors[background] as string),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it('computes WCAG luminance and refuses malformed colors', () => {

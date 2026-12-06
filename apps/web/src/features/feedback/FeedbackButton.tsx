@@ -5,6 +5,7 @@ import type { FeedbackScreen } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
 import { FeedbackDialog } from '@/features/feedback/FeedbackDialog';
 import { screenOf } from '@/features/feedback/screens';
+import { Button } from '@/components/ui/button';
 
 /**
  * "Enviar feedback" in the current header of the guest app (Q7 of the functional design, BR7.3): opens S9 over the
@@ -30,9 +31,10 @@ export function FeedbackButton({
 
   return (
     <>
-      <button
+      <Button
         type="button"
-        className="secondary"
+        variant="outline"
+        size="sm"
         ref={opener}
         data-testid="app-feedback-button"
         aria-haspopup="dialog"
@@ -42,8 +44,13 @@ export function FeedbackButton({
         }}
       >
         {messages.feedback.open}
-      </button>
-      <span role="status" aria-live="polite" data-testid="app-feedback-status">
+      </Button>
+      <span
+        role="status"
+        aria-live="polite"
+        className="text-xs text-muted-foreground empty:hidden"
+        data-testid="app-feedback-status"
+      >
         {sent ? messages.feedback.sent : ''}
       </span>
       {open ? (

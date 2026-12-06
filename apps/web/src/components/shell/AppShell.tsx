@@ -1,24 +1,25 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { navMessages } from '@/features/dashboard/messages';
-import { SignOutButton } from '@/features/auth/SignOutButton';
-import { FeedbackButton } from '@/features/feedback/FeedbackButton';
 import { NoticesProvider, NoticesRegion } from '@/components/shell/NoticesRegion';
+import { Logo } from '@/components/shell/Logo';
 import { PrimaryNav, type ShellSection } from '@/components/shell/PrimaryNav';
 import { SessionSiteFooter } from '@/components/shell/SiteFooter';
-import { WalletBadge } from '@/components/shell/WalletBadge';
+import { TopBar } from '@/components/shell/TopBar';
 import { LiveChannelAnnouncer } from '@/features/live/LiveChannelProvider';
-import { RealBadge } from '@/features/real/components/RealBadge';
-import { realMessages } from '@/features/real/messages';
 import { useSessionReal } from '@/features/real/session-real';
 import { SigningBanner } from '@/features/real/components/SigningBanner';
+import { cn } from '@/lib/utils';
 
 /**
  * The single shell of the logged screens S2 to S8 (BR6.1 to BR6.4, CT-UX-9): the header with the app name and
  * "MODO PAPER (simulado)", the main navigation, "Feedback" (U8), the abbreviated wallet and "Sair" (U3); the "Avisos"
  * region; and `main#conteudo` (target of the "Pular para o conteúdo" link of the root layout) labelled by the h1 of
  * the screen. The screens only give their title and content.
+ *
+ * 261206-frontend-redesign U1 (contract C4; BR1.11 to BR1.14; AC1.3.1 to AC1.3.4): the same props and the same parts
+ * with the new look. From 1280 px a fixed sidebar of 240 px holds the logo and the navigation; below it the top bar
+ * opens the navigation in a Sheet. The content goes up to 1200 px, with margins of 24 px (16 px on a phone).
  */
 export function AppShell({
   current,
@@ -34,33 +35,34 @@ export function AppShell({
   const real = useSessionReal();
   return (
     <NoticesProvider>
-      <div data-testid="app-shell">
-        <header className="app-header">
-          <span className="app-name">{navMessages.appName}</span>
-          {/* 261113-trading-real-bot U6 (BR7.1): with an active bot wallet the tag is "PAPER" beside the REAL label. */}
-          {real?.mode ? (
-            <span data-testid="app-mode-tags">
-              <span className="tag">{realMessages.paperTag}</span>{' '}
-              <RealBadge testId="app-real-badge" />
-            </span>
-          ) : (
-            <span className="tag">{navMessages.paperMode}</span>
-          )}
+      <div data-testid="app-shell" className="min-h-screen xl:pl-60">
+        <div
+          className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-6 overflow-y-auto border-r border-border bg-sidebar px-3 py-4 xl:flex"
+          data-testid="app-sidebar"
+        >
+          <Logo className="px-3" testId="app-logo" />
           <PrimaryNav current={current} />
-          <span className="app-actions">
-            <FeedbackButton /> <WalletBadge /> <SignOutButton />
-          </span>
-        </header>
-        {/* 261113-trading-real-bot U6 (BR3.5): the signing banner right below the header, on every screen. */}
-        {real?.mode === 'SIGNED' && <SigningBanner mode={real.mode} />}
-        <NoticesRegion />
-        {/* 261113-trading-real-bot U6: the loss and return of the live channel, on every screen with a session. */}
-        <LiveChannelAnnouncer />
-        <main id="conteudo" aria-labelledby={titleId} className={className}>
-          {children}
-        </main>
-        {/* u1-legal-documents (BR1.11): the legal links and the accepted version on every logged screen. */}
-        <SessionSiteFooter />
+        </div>
+        <div className="flex min-h-screen min-w-0 flex-col">
+          <TopBar current={current} />
+          {/* 261113-trading-real-bot U6 (BR3.5): the signing banner right below the header, on every screen. */}
+          {real?.mode === 'SIGNED' && <SigningBanner mode={real.mode} />}
+          <NoticesRegion />
+          {/* 261113-trading-real-bot U6: the loss and return of the live channel, on every screen with a session. */}
+          <LiveChannelAnnouncer />
+          <main
+            id="conteudo"
+            aria-labelledby={titleId}
+            className={cn(
+              'mx-auto w-full max-w-[75rem] min-w-0 flex-1 px-4 py-6 md:px-6',
+              className,
+            )}
+          >
+            {children}
+          </main>
+          {/* u1-legal-documents (BR1.11): the legal links and the accepted version on every logged screen. */}
+          <SessionSiteFooter />
+        </div>
       </div>
     </NoticesProvider>
   );

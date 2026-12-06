@@ -91,6 +91,8 @@ As regras abaixo estão no código, nos testes ou no banco, não só em document
 | Reconciliação | Comparação interna de ordens, lançamentos, posições e resumo diário de uma pessoa |
 | Gates G0 a G4 | Portões do PRD; G2 (arquitetura de delegação e threat model) e G3 (auditoria, testes e rollout real restrito) liberam o REAL |
 | C-xx | Restrições do intent original (por exemplo C-06: nenhuma fonte de mercado real antes do G0) |
+| Shell (2026-12-06) | Moldura comum das telas logadas: `AppShell` no app do convidado e `AdminShell`/`AdminLayout` no app do administrador (cabeçalho, navegação, avisos, rodapé legal) |
+| Selo SIMULADO / REAL (2026-12-06) | `SimulatedBadge` (◇ SIMULADO) e `RealBadge` (◆ REAL, âmbar): texto + ícone, nunca só a cor |
 
 ## Contexto do intent `261113-trading-real-bot`
 
@@ -155,3 +157,39 @@ O que o código oferece hoje, nas áreas analisadas:
 
 Detalhes em [architecture.md](architecture.md#bots-exclusão-e-descoberta-2026-12-01) e em
 [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261201-bot-delete-discovery).
+
+> Nota de 2026-12-06: o intent `261201-bot-delete-discovery` foi construído depois da tabela acima. Nos apps relidos em
+> 2026-12-06 já existem a exclusão com desfazer (`features/bots/DeleteBotDialog`, `UndoToast`, `deletion-state.ts`), o
+> fechamento de bot REAL antes de excluir (`RealCloseDialog`), a descoberta automática no assistente (`SelectionStep`,
+> `useDefaultFilter`, `LastCycleTokens`) e, no admin, as telas `/filtro-padrao` (`features/default-filter`) e `/metas`
+> (`features/beta-goals`). O backend dessas funções não foi relido nesta execução.
+
+## Contexto do intent `261206-frontend-redesign`
+
+Atualização da varredura focada de 2026-12-06 (`apps/web/` e `apps/admin/`, commit `182af9b`). O intent pede um visual
+de produto final nos dois apps, com Tailwind CSS v4 e shadcn/ui, antes da publicação na AWS, sem mudar regra de
+negócio, contrato da API, rota, texto legal nem `data-testid`.
+
+### Telas que o código tem hoje
+
+| App | Telas (rotas `page.tsx`) | Moldura |
+|---|---|---|
+| `apps/web` (20) | `/` (painel), `/entrar`, `/convite`, `/convite/[codigo]`, `/conta`, `/scanner`, `/bots`, `/bots/new`, `/bots/new/[botId]`, `/bots/[botId]`, `/pnl`, `/termos`, `/privacidade`, `/novo-aceite`, `/real`, `/real/ativacao`, `/real/carteira` (só redireciona para `/real`), `/real/deposito-saque`, `/real/modo`, `/real/ordens` | `AppShell` nas telas logadas (painel, scanner, bots, P&L, conta, REAL); entrada, convite, novo aceite, termos e privacidade têm leiaute próprio |
+| `apps/admin` (17) | `/` (estado), `/convites`, `/feedback`, `/filtro-padrao`, `/kill-switch`, `/metas`, `/pedidos`, `/pedidos/[id]`, `/pedidos/novo`, `/privacidade`, `/termos`, `/real`, `/real/usuarios/[id]`, `/real/tokens`, `/real/kill-switch`, `/real/divergencias`, `/real/restauracao` | Página fina dentro de `AdminShell` (entrada, "Acesso restrito" ou `AdminLayout`), menos `/termos` e `/privacidade`, que são públicas |
+
+### O que o código já garante e o redesenho precisa manter
+
+| Regra de produto | Onde está no código hoje |
+|---|---|
+| Tema escuro com contraste mínimo de 4,5:1 | `src/lib/theme/tokens.ts` (`colors`, `textPairs`, `contrastRatio`) e o bloco `:root` de `src/app/globals.css` nos dois apps; testes `apps/web/src/lib/shell.test.tsx`, `apps/web/src/features/real/components/base.test.tsx`, `apps/admin/src/lib/theme/tokens.test.ts` |
+| Cor nunca é o único sinal | `SimulatedBadge` (◇ SIMULADO), `RealBadge` (◆ REAL), marcas "⚠ Desatualizado", "≠ Fontes divergem", "? unknown" no scanner |
+| Aviso de dinheiro simulado | Etiqueta "MODO PAPER (simulado)" no cabeçalho do `AppShell`; `SimulatedBadge` nos blocos de P&L |
+| `unknown` visível, nunca zero | `features/scanner/MarketValueCell.tsx`, `RiskCell.tsx`, `pnl/SignedValue.tsx`, `pnl/PnlModeBlock.tsx` (atributo `data-status`) |
+| PAPER e REAL nunca somados | Blocos e cartões separados (`DashboardModeCards`, `PnlModeBlock`), testes de cada cartão |
+| Sem promessa de lucro | `src/content/prohibited-terms.json` e `prohibited-terms.test.ts` sobre o catálogo de textos |
+| Teclado e foco visível | `:focus-visible` com contorno de 3 px, link "Pular para o conteúdo", diálogos com trava de foco e retorno do foco |
+| 360 px sem rolagem lateral | `TableScroll` (`role="region"`, `aria-label`, `tabIndex=0`) em 27 lugares no web e 8 no admin; specs medem `scrollWidth - clientWidth` |
+| Segurança do navegador | CSP com nonce no `middleware.ts` de cada app; nenhum `NEXT_PUBLIC_*`; lista fechada de dependências de produção testada |
+
+Os limites técnicos do redesenho estão em [architecture.md](architecture.md#frontends-moldura-visual-e-travas-do-redesenho-2026-12-06)
+e os riscos em [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261206-frontend-redesign).

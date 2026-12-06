@@ -8,6 +8,7 @@ import { DashboardHeader } from '@/features/dashboard/DashboardHeader';
 import { DashboardModeCards } from '@/features/dashboard/DashboardModeCards';
 import { DashboardProvider } from '@/features/dashboard/DashboardProvider';
 import { DataNoticesBanner } from '@/features/dashboard/DataNoticesBanner';
+import { DASHBOARD_GRID_CLASSES } from '@/features/dashboard/layout';
 
 /**
  * S2 - Painel, route `/` (US5.3, US5.4; FR12.1, FR12.2; BR1.1, BR6.5). The first screen after the entry without a
@@ -25,11 +26,13 @@ export function DashboardScreen({ now, timeZone }: { now?: () => Date; timeZone?
   return (
     <AppShell current="dashboard" titleId="dashboard-title">
       <DashboardProvider now={now} timeZone={timeZone}>
-        <DashboardHeader />
-        <DataNoticesBanner />
-        <div className="dashboard-cards">
-          <BotsCard ref={firstCardTitle} />
-          <DashboardModeCards />
+        <div className="grid gap-6">
+          <DashboardHeader />
+          <DataNoticesBanner />
+          <div className={DASHBOARD_GRID_CLASSES} data-testid="dashboard-cards">
+            <BotsCard ref={firstCardTitle} />
+            <DashboardModeCards />
+          </div>
         </div>
       </DashboardProvider>
     </AppShell>
