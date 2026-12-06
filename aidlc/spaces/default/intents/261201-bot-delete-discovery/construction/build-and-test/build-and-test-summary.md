@@ -10,8 +10,8 @@ Fontes: `code-generation-plan.md` (com o `## Testing Contract`), `code-summary.m
 - **Testes: 0 falhas.** Backend 2.844 de unidade e 1.984 de integração; TxSigner 244 + 17; web 1.107 (97 suítes); admin 234 (22 suítes); contrato 30; ponta a ponta 79 specs no `smoke` (23,1 min) e 79 no `e2e` (22,7 min); cenários de carga offline 129 (local, nesta etapa).
 - **Cobertura: pisos cumpridos.** JaCoCo do `apps/api` e do `apps/txsigner`: "All coverage checks have been met." (mínimo de 0,80 de linhas; o log não imprime o percentual). `apps/web`: 94,15%. `apps/admin`: 89,42%.
 - **Defeito corrigido no caminho:** o run `47568686164` do `ad62117` (U5) falhou no `backend` com 2 falhas no `AdminBetaGoalsControllerIT`; a correção (só do teste) é o `9283e48`. Detalhes em `test-results.md`.
-- **Metas: a etapa não fecha com sucesso pelo predicado do Step 9.** 0 alvos `Not Met`, mas 32 `Unverified`: 29 dependem de etapas posteriores (`load-test`, implantação, observabilidade na nuvem, IaC, linha do `verify.sh`) e 3 são lacunas de teste da U5 (logs e `correlationId`), que só uma volta à Code Generation da U5 resolve.
-- **Rastreabilidade entre Units: FAIL** (`cross-unit-traceability.md`). Descobertos: `FR3.5` e `AC5.3.1` (amostra da CoinGecko, adiada para o fundador) e `NFR3`/`NFR5`, só porque o `traceability.json` da U2 aponta `NFR3.8` e `NFR5.7` para `DeletionAuditExecutor.java`, que a U3 renomeou para `BotRefusalAuditExecutor.java`. Nenhum código falta para esses dois NFRs.
+- **Metas: a etapa não fecha com sucesso pelo predicado do Step 9.** 0 alvos `Not Met`, mas 29 `Unverified`, todos com etapa dona posterior (`load-test`, implantação, observabilidade na nuvem, IaC, linha do `verify.sh`). As 3 lacunas de teste da U5 (logs e `correlationId`) foram fechadas pelo loop-back 1: `AdminDiscoveryLogsIT` no commit `182af9b`, com `ci` `47584708031` e `security` `47584708040` verdes (os jobs `smoke` e `sast (java-kotlin)` foram repetidos depois de um 429 do Maven Central, falha de infraestrutura).
+- **Rastreabilidade entre Units: FAIL só pela amostra da CoinGecko** (`cross-unit-traceability.md`). Descobertos: `FR3.5` e `AC5.3.1` (adiados para o fundador). O registro da U2 foi corrigido em 2026-12-06 (reabertura pedida na CI Pipeline, Q3): `NFR3` e `NFR5` passaram a cobertos.
 
 ## Pré-requisitos e execução
 
@@ -63,7 +63,7 @@ O piso é medido por parte, não por Unit (`team.md`). O piso do `apps/txsigner`
 
 ## Target Verification Matrix
 
-Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.**
+Total: **238 alvos**. **Met 208 · Not Met 0 · Unverified 29 · N/A 1.** (Primeira execução, antes do loop-back 1: Met 205, Unverified 32.)
 
 "CI" nas linhas abaixo é o run `ci` 47573254487 do `9283e48` (tentativa 1, os 7 jobs verdes); "CI backend" é o job `backend` desse run (`mvnw verify`: Surefire 2.844, Failsafe 1.984, 0 falhas). "CI security" é o run `security` 47573254361. Em "Actual", "verde" quer dizer que os testes citados em "Evidence" rodaram e passaram nesse run; os números de tempo foram lidos do log do job (`gh run view 47573254487 --log`).
 
@@ -303,7 +303,7 @@ Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.**
 | U5-NFR3.8 | U5 security-requirements.md | cada recusa → um `DEFAULT_FILTER_VERSION_REFUSED` | verde | CI backend: `DefaultFilterCreationIT` | build-and-test | Met |
 | U5-NFR3.9 | U5 security-requirements.md | metas sem endereço de carteira | verde no `9283e48` (falhou no `ad62117`, ver `test-results.md`) | CI backend: `AdminBetaGoalsControllerIT.theAnswerHasNoWalletAddress` | build-and-test | Met |
 | U5-NFR3.10 | U5 security-requirements.md | conta anonimizada fora das metas | verde no `9283e48` | CI backend: `FirstLoginIT`, `AdminBetaGoalsControllerIT.anAnonymizedAccountIsLeftOut` | build-and-test | Met |
-| U5-NFR3.11 | U5 security-requirements.md | logs da U5 sem carteira, sessão, `Authorization` ou chave da CoinGecko | sem teste de captura de log na Unit; as rotas do admin não rodam no `verify.sh` | U5 `traceability.json` ("sem teste de captura de log nesta Unit") | code-generation (`u5-admin-filter`): falta um teste | Unverified |
+| U5-NFR3.11 | U5 security-requirements.md | logs da U5 sem carteira, sessão, `Authorization` ou chave da CoinGecko | nenhuma linha capturada traz carteira, token de sessão, `Authorization`, `Bearer ` nem o nome da chave da CoinGecko | CI `47584708031` (`182af9b`) backend: `AdminDiscoveryLogsIT` (loop-back 1) | build-and-test | Met |
 | U5-NFR3.12 | U5 security-requirements.md | gravação da amostra nunca escreve a chave; Gitleaks varre a amostra | o comando nunca rodou; só o replay sintético foi testado | U5 `code-summary.md` (Pendências) | deployment-execution (gravação pelo fundador antes dos convites) | Unverified |
 | U5-NFR3.13 | U5 security-requirements.md | leituras fora da conta só pelo `administration` | verde, com `CrossTenantReadSample` | CI backend: `U5AdminFilterArchitectureTest` | build-and-test | Met |
 | U5-NFR3.14 | U5 security-requirements.md | 409 `IDEMPOTENCY_CONFLICT` no contrato C5 | verde | CI backend: `AdminOpenApiContractTest`; CI admin `check:api` | build-and-test | Met |
@@ -318,9 +318,9 @@ Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.**
 | U5-NFR4.10 | U5 scalability-requirements.md | primeira ordem PAPER por índice, sem `Seq Scan` | `paper_order_bot_created_idx` com 2.000 ordens | CI backend: `PaperFirstOrderIT` | build-and-test | Met |
 | U5-NFR4.11 | U5 scalability-requirements.md | histórico sem paginação até 1.000 versões | medido com 50 versões | CI backend: `AdminDiscoveryPerformanceIT` | feedback-optimization | Unverified |
 | U5-NFR4.12 | U5 scalability-requirements.md | duas criações paralelas: uma versão e um `FILTER_VERSION_CONFLICT` | verde | CI backend: `DefaultFilterCreationIT` | build-and-test | Met |
-| U5-NFR5.3 | U5 observability-requirements.md | log INFO da versão criada e da recusa, sem carteira | linhas no código; nenhum teste confere | U5 `traceability.json` | code-generation (`u5-admin-filter`): falta um teste | Unverified |
+| U5-NFR5.3 | U5 observability-requirements.md | log INFO da versão criada e da recusa, sem carteira | uma linha INFO exata por versão criada e por recusa, sem valores do corpo | CI `47584708031` (`182af9b`) backend: `AdminDiscoveryLogsIT` (loop-back 1) | build-and-test | Met |
 | U5-NFR5.4 | U5 observability-requirements.md | auditoria `DEFAULT_FILTER_VERSION_CREATED`/`REFUSED` com os detalhes | verde | CI backend: `DefaultFilterCreationIT` | build-and-test | Met |
-| U5-NFR5.5 | U5 observability-requirements.md | `correlationId` em toda resposta de erro e no log da recusa | nenhum teste da U5 confere o `correlationId` | `grep correlationId` nos ITs da U5: nenhum resultado | code-generation (`u5-admin-filter`): falta um teste | Unverified |
+| U5-NFR5.5 | U5 observability-requirements.md | `correlationId` em toda resposta de erro e no log da recusa | o `correlationId` do corpo (422, 409, 403) é o da requisição e o do MDC da linha de recusa; o 403 é rastreado pelo `REQUEST_FORBIDDEN` | CI `47584708031` (`182af9b`) backend: `AdminDiscoveryLogsIT` (loop-back 1) | build-and-test | Met |
 | U5-NFR6.1 | U5 tech-stack-decisions.md | telas M9 e metas acessíveis; 360 px no spec | Jest verde (`DefaultFilterPage.test.tsx`, `BetaGoalsPage.test.tsx`); 360 px não executado | CI admin; spec fora do `verify.sh` | ci-pipeline (spec `zz-admin-default-filter` no `verify.sh`) | Unverified |
 | U5-NFR7.1 | U5 reliability-requirements.md | metas com relógio injetável; testes com relógio fixo | verde | CI backend: `BetaGoalsCalculatorTest` | build-and-test | Met |
 | U5-NFR7.2 | U5 reliability-requirements.md | teste da amostra só com arquivo, igual no Linux e no Windows | replay verde na CI (Linux) e na Code Generation (Windows) | CI backend: `CoinGeckoSampleReplayTest` | build-and-test | Met |
@@ -339,15 +339,15 @@ Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.**
 
 | Dimensão | Situação | Motivo |
 |---|---|---|
-| Pronto para build | **Sim** | os 7 jobs do `ci` e os 4 do `security` verdes no `9283e48` |
+| Pronto para build | **Sim** | os 7 jobs do `ci` e os 4 do `security` verdes no `182af9b` (runs `47584708031` e `47584708040`, com os jobs afetados por 429 do Maven Central repetidos) |
 | Pronto para teste | **Sim, com uma lacuna** | todas as suítes da CI verdes; falta o spec `zz-admin-default-filter` na lista do `verify.sh` |
-| Pronto para implantação | **Não** | faltam os runs verdes do `load-test` (`u5`, `pnl-by-mode`, `real`) do mesmo SHA, exigidos pela regra de implantação; os testes da IaC; a amostra da CoinGecko (bloqueia os convites); e os três testes da U5 marcados como lacuna |
+| Pronto para implantação | **Não** | faltam os runs verdes do `load-test` (`u5`, `pnl-by-mode`, `real`) do mesmo SHA, exigidos pela regra de implantação; os testes da IaC; e a amostra da CoinGecko (bloqueia os convites) |
 
-**Predicado do Step 9:** a etapa falhou (32 `Unverified`, nenhum comando falhou e nenhum alvo `Not Met`). Pela escada de falhas:
+**Predicado do Step 9:** a etapa falhou de novo (29 `Unverified`, nenhum comando falhou e nenhum alvo `Not Met`). Pela escada de falhas:
 
-- **Rung 1 (dentro da etapa):** nada a corrigir aqui; os 29 alvos das etapas posteriores só têm prova fora deste ambiente.
-- **Rung 2 (classificação e impacto):** as três lacunas da U5 (U5-NFR3.11, U5-NFR5.3, U5-NFR5.5) têm causa no código de teste gerado. Conserto identificado: um teste de captura do appender nas rotas do admin (versão criada, recusa, metas), que confira a linha INFO da versão e a ausência de endereço de carteira, `Authorization`, token de sessão e chave da CoinGecko, e uma asserção do `correlationId` no corpo das recusas e no MDC do log em `AdminDiscoveryControllerIT` ou `DefaultFilterCreationIT`. Impacto estimado: 1 a 2 horas de trabalho, sem custo financeiro, risco baixo (só testes), mais um run do `ci` (~1 h). A correção do `traceability.json` da U2 (alvo de `NFR3.8` e `NFR5.7` para `apps/api/src/main/java/com/memetrade/bots/infra/BotRefusalAuditExecutor.java`) cabe na mesma volta.
-- **Rung 3 ou 4:** a escolha entre a volta à Code Generation da U5 e a pergunta ao fundador é do orquestrador (`Construction Autonomy Mode: autonomous`, nenhuma volta registrada). Esta etapa não registrou `## Loop-Back Log`.
+- **Rung 1 (dentro da etapa):** nada a corrigir aqui; os 29 alvos só têm prova fora deste ambiente.
+- **Rung 2 (classificação e impacto):** as três lacunas de teste da U5 foram fechadas pelo loop-back 1 (`test-results.md`, Loop-Back Log). Para os 29 restantes não existe conserto no código gerado nem numa dimensão trocável: dependem de runs do `load-test`, da implantação na mainnet, da observabilidade na nuvem, do Terraform e de ações do responsável (linha do `verify.sh`, amostra da CoinGecko). A correção do `traceability.json` da U2 (alvo de `NFR3.8` e `NFR5.7` para `apps/api/src/main/java/com/memetrade/bots/infra/BotRefusalAuditExecutor.java`) é um ajuste de registro que exige reabrir a U2.
+- **Rung 4:** sem conserto identificável no código, a decisão vai ao fundador (variante sem conserto: aceitar a falha registrada ou parar).
 
 ## Limitações e pendências
 

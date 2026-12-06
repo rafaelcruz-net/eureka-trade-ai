@@ -133,3 +133,5 @@ As outras camadas foram testadas depois de implementadas.
 - **Herdadas da revisão do Infrastructure Design:**
   - o portão de implantação pede dois runs do `load-test` (`pnl-by-mode` e `u5`), conforme o runbook;
   - as métricas só chegam ao CloudWatch pelo Observability Setup.
+
+**Correção do registro (CI Pipeline, Q3, 2026-12-05):** no `traceability.json`, o alvo de `NFR3.8` e `NFR5.7` passou de `bots/infra/DeletionAuditExecutor.java`, renomeado pela U3, para `bots/infra/BotRefusalAuditExecutor.java`, que faz o mesmo papel; sem mudança de código nem de teste, e o `sensor-traceability` de build-and-test deixou de apontar `NFR3` e `NFR5` como descobertos.

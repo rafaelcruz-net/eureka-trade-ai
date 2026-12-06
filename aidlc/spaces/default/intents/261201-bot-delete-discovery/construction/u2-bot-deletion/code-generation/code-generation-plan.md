@@ -219,7 +219,11 @@ Conversa: português (Brasil). Data: 2026-12-03. Estratégia `Standard`, escopo 
   - consulta só de leitura, obrigatória no smoke depois de voltar a U2, com resultado esperado de zero linhas: bot marcado fora de `DRAFT`/`VALIDATED`/`STOPPED` ou com posição PAPER aberta;
   - roteiro do ensaio;
   - portão de implantação com dois runs do `load-test` (`pnl-by-mode` e `u5`) do mesmo SHA.
-- [ ] **Step 26 — Registros.** `code-summary.md`, `traceability.json` (uma linha por AC, BR e NFR, no formato do verificador) e `source-manifest.json` desta Unit.
+- [x] **Step 26 — Registros.** `code-summary.md`, `traceability.json` (uma linha por AC, BR e NFR, no formato do verificador) e `source-manifest.json` desta Unit.
+
+### Correção do registro de rastreabilidade (CI Pipeline, Q3)
+
+- [x] **Passo final — Alvo de `NFR3.8` e `NFR5.7` no `traceability.json`.** Trocar, só no `traceability.json` desta Unit, o alvo de `NFR3.8` e de `NFR5.7` de `apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java`, que a U3 renomeou, para `apps/api/src/main/java/com/memetrade/bots/infra/BotRefusalAuditExecutor.java`, que existe e faz o mesmo papel. Rodar `aidlc engine sensor-traceability --stage build-and-test` e conferir que `NFR3` e `NFR5` deixam de aparecer descobertos. Sem mudança de código nem de teste; o `code-summary.md` ganha uma linha com a correção. (`construction/ci-pipeline/ci-pipeline-questions.md`, Q3; `construction/build-and-test/cross-unit-traceability.md`)
 
 ## Rastreabilidade das histórias
 

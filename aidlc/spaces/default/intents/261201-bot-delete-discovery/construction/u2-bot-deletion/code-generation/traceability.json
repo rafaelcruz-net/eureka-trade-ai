@@ -530,7 +530,7 @@
     {
       "id": "NFR3.8",
       "status": "OK",
-      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java",
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/BotRefusalAuditExecutor.java",
       "note": "fila assíncrona: desvio aprovado na Q2 do NFR Design"
     },
     {
@@ -622,7 +622,7 @@
     {
       "id": "NFR5.7",
       "status": "OK",
-      "target": "apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java"
+      "target": "apps/api/src/main/java/com/memetrade/bots/infra/BotRefusalAuditExecutor.java"
     },
     {
       "id": "NFR10.1",

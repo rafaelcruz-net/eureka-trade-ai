@@ -74,7 +74,9 @@ Nenhum piso foi baixado e nenhuma exclusão foi acrescentada.
 
 ## 5. Target Verification Matrix (final)
 
-Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.** Nenhum `Pending`.
+Total: **238 alvos**. **Met 208 · Not Met 0 · Unverified 29 · N/A 1.** Nenhum `Pending`. (Primeira execução, antes do loop-back 1: Met 205, Unverified 32.)
+
+Execução depois do loop-back 1, no `182af9b`: `ci` `47584708031` verde (os 7 jobs; o `smoke` falhou na primeira tentativa por `429 Too Many Requests` do Maven Central ao montar a imagem, antes de qualquer teste, e passou ao ser repetido; o `e2e` rodou depois com 79 specs) e `security` `47584708040` verde (o `sast (java-kotlin)` falhou no download do Maven pelo mesmo motivo e passou ao ser repetido). Verificação local do ponto de controle da U5: 79 specs, 21,8 min. Falha de infraestrutura registrada como defeito; o código não mudou para contorná-la (project.md, Corrections).
 
 "CI" nas linhas abaixo é o run `ci` 47573254487 do `9283e48` (tentativa 1, os 7 jobs verdes); "CI backend" é o job `backend` desse run (`mvnw verify`: Surefire 2.844, Failsafe 1.984, 0 falhas). "CI security" é o run `security` 47573254361. Em "Actual", "verde" quer dizer que os testes citados em "Evidence" rodaram e passaram nesse run; os números de tempo foram lidos do log do job (`gh run view 47573254487 --log`).
 
@@ -314,7 +316,7 @@ Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.** Nenhum
 | U5-NFR3.8 | U5 security-requirements.md | cada recusa → um `DEFAULT_FILTER_VERSION_REFUSED` | verde | CI backend: `DefaultFilterCreationIT` | build-and-test | Met |
 | U5-NFR3.9 | U5 security-requirements.md | metas sem endereço de carteira | verde no `9283e48` (falhou no `ad62117`, ver `test-results.md`) | CI backend: `AdminBetaGoalsControllerIT.theAnswerHasNoWalletAddress` | build-and-test | Met |
 | U5-NFR3.10 | U5 security-requirements.md | conta anonimizada fora das metas | verde no `9283e48` | CI backend: `FirstLoginIT`, `AdminBetaGoalsControllerIT.anAnonymizedAccountIsLeftOut` | build-and-test | Met |
-| U5-NFR3.11 | U5 security-requirements.md | logs da U5 sem carteira, sessão, `Authorization` ou chave da CoinGecko | sem teste de captura de log na Unit; as rotas do admin não rodam no `verify.sh` | U5 `traceability.json` ("sem teste de captura de log nesta Unit") | code-generation (`u5-admin-filter`): falta um teste | Unverified |
+| U5-NFR3.11 | U5 security-requirements.md | logs da U5 sem carteira, sessão, `Authorization` ou chave da CoinGecko | nenhuma linha capturada traz carteira, token de sessão, `Authorization`, `Bearer ` nem o nome da chave da CoinGecko | CI `47584708031` (`182af9b`) backend: `AdminDiscoveryLogsIT` (loop-back 1) | build-and-test | Met |
 | U5-NFR3.12 | U5 security-requirements.md | gravação da amostra nunca escreve a chave; Gitleaks varre a amostra | o comando nunca rodou; só o replay sintético foi testado | U5 `code-summary.md` (Pendências) | deployment-execution (gravação pelo fundador antes dos convites) | Unverified |
 | U5-NFR3.13 | U5 security-requirements.md | leituras fora da conta só pelo `administration` | verde, com `CrossTenantReadSample` | CI backend: `U5AdminFilterArchitectureTest` | build-and-test | Met |
 | U5-NFR3.14 | U5 security-requirements.md | 409 `IDEMPOTENCY_CONFLICT` no contrato C5 | verde | CI backend: `AdminOpenApiContractTest`; CI admin `check:api` | build-and-test | Met |
@@ -329,9 +331,9 @@ Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.** Nenhum
 | U5-NFR4.10 | U5 scalability-requirements.md | primeira ordem PAPER por índice, sem `Seq Scan` | `paper_order_bot_created_idx` com 2.000 ordens | CI backend: `PaperFirstOrderIT` | build-and-test | Met |
 | U5-NFR4.11 | U5 scalability-requirements.md | histórico sem paginação até 1.000 versões | medido com 50 versões | CI backend: `AdminDiscoveryPerformanceIT` | feedback-optimization | Unverified |
 | U5-NFR4.12 | U5 scalability-requirements.md | duas criações paralelas: uma versão e um `FILTER_VERSION_CONFLICT` | verde | CI backend: `DefaultFilterCreationIT` | build-and-test | Met |
-| U5-NFR5.3 | U5 observability-requirements.md | log INFO da versão criada e da recusa, sem carteira | linhas no código; nenhum teste confere | U5 `traceability.json` | code-generation (`u5-admin-filter`): falta um teste | Unverified |
+| U5-NFR5.3 | U5 observability-requirements.md | log INFO da versão criada e da recusa, sem carteira | uma linha INFO exata por versão criada e por recusa, sem valores do corpo | CI `47584708031` (`182af9b`) backend: `AdminDiscoveryLogsIT` (loop-back 1) | build-and-test | Met |
 | U5-NFR5.4 | U5 observability-requirements.md | auditoria `DEFAULT_FILTER_VERSION_CREATED`/`REFUSED` com os detalhes | verde | CI backend: `DefaultFilterCreationIT` | build-and-test | Met |
-| U5-NFR5.5 | U5 observability-requirements.md | `correlationId` em toda resposta de erro e no log da recusa | nenhum teste da U5 confere o `correlationId` | `grep correlationId` nos ITs da U5: nenhum resultado | code-generation (`u5-admin-filter`): falta um teste | Unverified |
+| U5-NFR5.5 | U5 observability-requirements.md | `correlationId` em toda resposta de erro e no log da recusa | o `correlationId` do corpo (422, 409, 403) é o da requisição e o do MDC da linha de recusa; o 403 é rastreado pelo `REQUEST_FORBIDDEN` | CI `47584708031` (`182af9b`) backend: `AdminDiscoveryLogsIT` (loop-back 1) | build-and-test | Met |
 | U5-NFR6.1 | U5 tech-stack-decisions.md | telas M9 e metas acessíveis; 360 px no spec | Jest verde (`DefaultFilterPage.test.tsx`, `BetaGoalsPage.test.tsx`); 360 px não executado | CI admin; spec fora do `verify.sh` | ci-pipeline (spec `zz-admin-default-filter` no `verify.sh`) | Unverified |
 | U5-NFR7.1 | U5 reliability-requirements.md | metas com relógio injetável; testes com relógio fixo | verde | CI backend: `BetaGoalsCalculatorTest` | build-and-test | Met |
 | U5-NFR7.2 | U5 reliability-requirements.md | teste da amostra só com arquivo, igual no Linux e no Windows | replay verde na CI (Linux) e na Code Generation (Windows) | CI backend: `CoinGeckoSampleReplayTest` | build-and-test | Met |
@@ -353,12 +355,15 @@ Total: **238 alvos**. **Met 205 · Not Met 0 · Unverified 32 · N/A 1.** Nenhum
 | performance-validation (15) | TGT-LOAD-GATE, U1-NFR4.1, U1-NFR4.2, U1-NFR4.11, U1-NFR4.13, U2-NFR4.1, U2-NFR4.2, U2-NFR4.7, U3-NFR4.1, U3-NFR4.2, U3-NFR4.3, U3-NFR4.10, U4-NFR4.5, U4-NFR4.9, U4-NFR4.17 | runs verdes do `load-test` (`u5`, `pnl-by-mode`, `real`) do SHA a implantar e os relatórios em `docs/perf/` |
 | deployment-execution (5) | TGT-COINGECKO, TGT-U4-FLAG-DEPLOY, TGT-ROLLBACK, U5-NFR3.12, U5-NFR10.6 | amostra da CoinGecko comitada com o teste verde; flag da U4 ligada em implantação separada; ensaio do rollback na janela pré-convites |
 | ci-pipeline (3) | TGT-E2E-ADMIN, U5-NFR6.1, U5-NFR8.2 | `e2e/zz-admin-default-filter` na lista do `verify.sh` e verde no `smoke` e no `e2e` |
-| code-generation `u5-admin-filter` (3) | U5-NFR3.11, U5-NFR5.3, U5-NFR5.5 | teste de captura de log das rotas do admin e asserção do `correlationId` |
 | feedback-optimization (3) | U4-NFR4.11, U5-NFR4.9, U5-NFR4.11 | medida de tamanho e de volume acima do beta antes de passar de 20 pessoas |
 | observability-setup (2) | TGT-ALERT-DELIVERY, TGT-OBS-CLOUD | alerta entregue ao fundador e métricas no CloudWatch |
 | environment-provisioning (1) | TGT-IAC | `terraform test`, `validate` e Checkov verdes |
 
-Pelo predicado do Step 9, a etapa falhou com esses 32 `Unverified`. O diagnóstico e o impacto estimado estão em `build-and-test-summary.md` (Avaliação de prontidão).
+Pelo predicado do Step 9, a etapa falhou com esses 29 `Unverified` (32 na primeira execução; as 3 metas da U5 foram fechadas pelo loop-back 1). Nenhum dos 29 tem conserto no código gerado; a decisão vai ao fundador (`build-and-test-summary.md`, Avaliação de prontidão).
+
+**Terceira execução (2026-12-06), depois da correção do registro da U2 (CI Pipeline, Q3):** a matriz não muda (Met 208, Not Met 0, Unverified 29, N/A 1); a rastreabilidade entre Units passa a ter só `FR3.5` e `AC5.3.1` descobertos. Ponto de controle da U2 verificado de novo com 79 specs (22,0 min); o código é o do `182af9b`, com `ci` e `security` verdes.
+
+**Decisão do fundador (2026-12-06, halt-and-ask sem conserto, voltas usadas 1 de 3): Accept failure.** A falha fica registrada aqui, e os 29 alvos `Unverified` seguem com as etapas donas da tabela acima. Nenhum alvo foi relaxado.
 
 ## Loop-Back Log
 

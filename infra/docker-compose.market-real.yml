@@ -1,0 +1,27 @@
+# Local environment with the real market source (261201-bot-delete-discovery, Environment Provisioning Q2): overrides
+# only the api and the worker of docker-compose.yml so the scanner reads CoinGecko instead of sim-a and sim-b. PAPER
+# only: the REAL flags keep their local defaults (off) and nothing here signs or sends a transaction.
+#
+#   docker compose -f docker-compose.yml -f infra/docker-compose.market-real.yml up -d
+#
+# Needs COINGECKO_API_KEY in the local .env (never committed). The defaults below fit a free Demo key
+# (api.coingecko.com, header x-cg-demo-api-key, low per-minute and monthly limits); a Pro key overrides the host, the
+# header and the limits through the same variables. docker-compose.yml, scripts/verify.sh and the CI keep the simulated
+# sources and never read this file.
+services:
+  api:
+    environment:
+      MARKET_SOURCES: coingecko
+      COINGECKO_BASE_URL: ${COINGECKO_BASE_URL:-https://api.coingecko.com/api/v3}
+      MEMETRADE_MARKET_COINGECKO_API_KEY_HEADER: ${COINGECKO_API_KEY_HEADER:-x-cg-demo-api-key}
+  worker:
+    environment:
+      MARKET_SOURCES: coingecko
+      COINGECKO_API_KEY: ${COINGECKO_API_KEY:?set COINGECKO_API_KEY in .env (a free Demo key works)}
+      COINGECKO_BASE_URL: ${COINGECKO_BASE_URL:-https://api.coingecko.com/api/v3}
+      MEMETRADE_MARKET_COINGECKO_API_KEY_HEADER: ${COINGECKO_API_KEY_HEADER:-x-cg-demo-api-key}
+      MEMETRADE_MARKET_COINGECKO_CALLS_PER_MINUTE: ${COINGECKO_CALLS_PER_MINUTE:-25}
+      MEMETRADE_MARKET_COINGECKO_MONTHLY_CALL_BUDGET: ${COINGECKO_MONTHLY_CALL_BUDGET:-10000}
+      MEMETRADE_MARKET_COINGECKO_DETAIL_CALLS_PER_MINUTE: ${COINGECKO_DETAIL_CALLS_PER_MINUTE:-2}
+      MEMETRADE_MARKET_COINGECKO_DISCOVERY_INTERVAL: ${COINGECKO_DISCOVERY_INTERVAL:-15m}
+      MARKET_COLLECTION_INTERVAL: ${MARKET_COLLECTION_INTERVAL:-60s}

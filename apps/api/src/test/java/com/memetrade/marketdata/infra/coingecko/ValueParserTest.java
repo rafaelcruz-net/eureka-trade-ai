@@ -161,8 +161,21 @@ class ValueParserTest {
     }
 
     @Test
+    void aRealCoinGeckoPriceWithMoreThanSixtyFourCharactersIsRoundedNotRefused() {
+        // Regression (261201-bot-delete-discovery, Environment Provisioning, defect D1): token_price answers with 60 to
+        // 70 digit texts, and the old 64-character cap turned these real prices into unknown.
+        String real = "0.00001473647815442747715344017190216336609458246873207903593771243";
+
+        MarketValue value = parser.amount(MarketField.PRICE, NODES.textNode(real), AT);
+
+        assertThat(real).hasSizeGreaterThan(64);
+        assertThat(known(value).value().toPlainString()).isEqualTo("0.000014736478154427");
+        assertThat(invalid).isEmpty();
+    }
+
+    @Test
     void aVeryLongNumberTextIsRefusedBeforeParsing() {
-        String longText = "1".repeat(65);
+        String longText = "1".repeat(ValueParser.MAX_NUMBER_TEXT + 1);
 
         assertThat(parser.amount(MarketField.PRICE, NODES.textNode(longText), AT))
                 .isEqualTo(MarketValue.Unknown.notProvided(SOURCE));

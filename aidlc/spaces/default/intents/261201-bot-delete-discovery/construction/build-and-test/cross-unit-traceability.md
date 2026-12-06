@@ -6,10 +6,11 @@ Fontes: a saída do sensor, que lê o `traceability.json` da Code Generation de 
 
 ## Veredito
 
-**FAIL** (`"pass": false`).
+**FAIL** (`"pass": false`), só pela amostra da CoinGecko.
 
-- IDs avaliados: **141** (54 `FR`, 76 `AC`, 11 grupos `NFRx`). Cobertos: **137**. Descobertos: **4**: `FR3.5`, `AC5.3.1`, `NFR3`, `NFR5`.
-- Motivo informado pelo sensor (texto literal): `u2-bot-deletion: NFR3.8: target file does not exist: apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java; u2-bot-deletion: NFR5.7: target file does not exist: apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java`.
+- **Execução atual (2026-12-06, depois da correção do registro da U2 pedida na CI Pipeline, Q3):** IDs avaliados **141**, cobertos **139**, descobertos **2**: `FR3.5` e `AC5.3.1`. `NFR3` e `NFR5` passaram a cobertos: o `traceability.json` da U2 aponta `NFR3.8` e `NFR5.7` para `apps/api/src/main/java/com/memetrade/bots/infra/BotRefusalAuditExecutor.java` (revisão da U2 READY, ponto de controle da U2 verificado com 79 specs).
+- Execução anterior (2026-12-05, `9283e48`): cobertos 137, descobertos 4 (`FR3.5`, `AC5.3.1`, `NFR3`, `NFR5`). Motivo informado pelo sensor naquela execução (texto literal): `u2-bot-deletion: NFR3.8: target file does not exist: apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java; u2-bot-deletion: NFR5.7: target file does not exist: apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java`.
+- Observação: a linha `BR1.6` do mesmo `traceability.json` da U2 ainda cita o nome antigo `DeletionAuditExecutor.java`; o sensor não a acusa (o FR é coberto pelas ACs) e ela ficou fora da correção aprovada.
 
 ## Elementos descobertos
 
@@ -17,8 +18,8 @@ Fontes: a saída do sensor, que lê o `traceability.json` da Code Generation de 
 |---|---|---|---|---|
 | `AC5.3.1` | `u5-admin-filter` | o `traceability.json` da U5 marca `Deferred`: a amostra real da CoinGecko não foi gravada e o `CoinGeckoSampleFilterTest` está em `apps/api/src/test/pending/coingecko/`, fora da compilação | pendência conhecida e aceita na Code Generation; bloqueia os convites (TGT-COINGECKO na matriz) | deployment-execution (o fundador roda `bash scripts/record-coingecko-sample.sh` e comita a amostra com o teste) |
 | `FR3.5` | `u5-admin-filter` | coberto por `AC5.3.1`, `AC5.3.2` e `AC5.3.3`; fica descoberto porque `AC5.3.1` não foi construído | consequência do item acima; `AC5.3.2` (alerta da U1) e `AC5.3.3` (métricas da U2) estão `N/A` com motivo | a mesma |
-| `NFR3` | `u2-bot-deletion` (`NFR3.8`) | o alvo `apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java` não existe | a U3 renomeou o arquivo para `BotRefusalAuditExecutor.java` (`git mv`, Step 8 da U3) e o `traceability.json` da U2 não foi atualizado. O comportamento existe e está testado (`BotRefusalAuditExecutorTest`, `BotDeletionAuditLimitIT`, verdes no `ci` 47573254487); é defeito do registro, não falta de código | code-generation `u2-bot-deletion` (corrigir o alvo no `traceability.json`) |
-| `NFR5` | `u2-bot-deletion` (`NFR5.7`) | o mesmo alvo inexistente | o mesmo diagnóstico; a métrica `bot_deletion_audit_failures` está em `BotRefusalAuditExecutor` e testada | a mesma |
+| `NFR3` (corrigido em 2026-12-06) | `u2-bot-deletion` (`NFR3.8`) | o alvo `apps/api/src/main/java/com/memetrade/bots/infra/DeletionAuditExecutor.java` não existia | a U3 renomeou o arquivo para `BotRefusalAuditExecutor.java` (`git mv`, Step 8 da U3) e o `traceability.json` da U2 não foi atualizado. O comportamento existe e está testado (`BotRefusalAuditExecutorTest`, `BotDeletionAuditLimitIT`, verdes no `ci` 47573254487); é defeito do registro, não falta de código | code-generation `u2-bot-deletion` (corrigir o alvo no `traceability.json`) |
+| `NFR5` (corrigido em 2026-12-06) | `u2-bot-deletion` (`NFR5.7`) | o mesmo alvo inexistente | o mesmo diagnóstico; a métrica `bot_deletion_audit_failures` está em `BotRefusalAuditExecutor` e testada | a mesma |
 
 ## Cobertura por ID
 

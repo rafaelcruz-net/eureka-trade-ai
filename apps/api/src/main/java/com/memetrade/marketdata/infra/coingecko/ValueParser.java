@@ -38,6 +38,9 @@ public final class ValueParser {
     private static final Logger log = LoggerFactory.getLogger(ValueParser.class);
 
     static final int MAX_TEXT = 64;
+    /** token_price answers with 60 to 70 digit texts; longer ones are refused before parsing. */
+    static final int MAX_NUMBER_TEXT = 128;
+
     static final int MAX_SCALE = 18;
     static final int MAX_PRECISION = 30;
     static final int MAX_INTEGER_DIGITS = 20;
@@ -123,7 +126,7 @@ public final class ValueParser {
         if (node.isTextual()) {
             String text = node.textValue().trim();
             if (text.isEmpty()
-                    || text.length() > MAX_TEXT
+                    || text.length() > MAX_NUMBER_TEXT
                     || !NUMBER.matcher(text).matches()) {
                 return null;
             }
