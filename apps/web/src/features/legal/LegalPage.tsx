@@ -1,5 +1,7 @@
 import Link from 'next/link';
 import { SessionSiteFooter } from '@/components/shell/SiteFooter';
+import { noticeClasses, pageTitleClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
 import {
   loadLegalPage,
   type LegalFetchSettings,
@@ -37,16 +39,30 @@ export function LegalPageView({
   requestedVersion?: string;
 }) {
   return (
-    <div className="legal-page" data-testid={`legal-page-${kind}`}>
-      <header className="legal-header">
-        <Link href="/" className="app-name" data-testid="legal-brand-link">
+    // 261206-frontend-redesign U2 (W13, W14; BR2.10): the header with the brand and "Entrar", the reading page and the
+    // footer, with the classes of the theme; from 320 px without sideways scroll.
+    <div className="flex min-h-screen flex-col" data-testid={`legal-page-${kind}`}>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 md:px-6">
+        <Link
+          href="/"
+          className="font-semibold text-foreground no-underline"
+          data-testid="legal-brand-link"
+        >
           {legalMessages.brand}
         </Link>
-        <Link href="/entrar" data-testid="legal-sign-in-link">
+        <Link
+          href="/entrar"
+          data-testid="legal-sign-in-link"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+        >
           {legalMessages.signIn}
         </Link>
       </header>
-      <main id="conteudo" aria-labelledby="legal-title">
+      <main
+        id="conteudo"
+        aria-labelledby="legal-title"
+        className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 [overflow-wrap:anywhere] md:px-6"
+      >
         <LegalContent kind={kind} data={data} requestedVersion={requestedVersion} />
       </main>
       <SessionSiteFooter />
@@ -69,10 +85,16 @@ function LegalContent({
       ? `${path}?versao=${encodeURIComponent(requestedVersion)}`
       : path;
     return (
-      <div className="notice notice-error" role="alert" data-testid="legal-error">
-        <h1 id="legal-title">{legalMessages.errorTitle}</h1>
+      <div
+        className={noticeClasses('destructive', 'max-w-[70ch]')}
+        role="alert"
+        data-testid="legal-error"
+      >
+        <h1 id="legal-title" className={pageTitleClasses}>
+          {legalMessages.errorTitle}
+        </h1>
         <p>{legalMessages.errorBody}</p>
-        <a className="button-link" href={retryHref} data-testid="legal-retry">
+        <a className={buttonVariants()} href={retryHref} data-testid="legal-retry">
           {legalMessages.retry}
         </a>
       </div>
@@ -80,8 +102,14 @@ function LegalContent({
   }
   if (data.state === 'not-found') {
     return (
-      <div className="notice notice-warning" role="alert" data-testid="legal-not-found">
-        <h1 id="legal-title">{legalMessages.notFoundTitle}</h1>
+      <div
+        className={noticeClasses('warning', 'max-w-[70ch]')}
+        role="alert"
+        data-testid="legal-not-found"
+      >
+        <h1 id="legal-title" className={pageTitleClasses}>
+          {legalMessages.notFoundTitle}
+        </h1>
         <p>{legalMessages.notFoundBody}</p>
         <a href={path} data-testid="legal-current-link">
           {legalMessages.seeCurrent}

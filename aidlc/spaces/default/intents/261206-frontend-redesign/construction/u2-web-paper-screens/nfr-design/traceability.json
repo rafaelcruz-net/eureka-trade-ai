@@ -1,0 +1,23 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-web-paper-screens",
+  "upstream_ids": [
+    "NFR2.1", "NFR3.7", "NFR3.8", "NFR4.6", "NFR5.1", "NFR6.2", "NFR7.3", "NFR8.2",
+    "NFR9.5", "NFR9.6", "NFR9.7", "NFR10.2", "NFR10.3"
+  ],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "security-design 4: DetailShortcuts and rewritten screens counted in the 80 percent Jest floor" },
+    { "id": "NFR3.7", "status": "OK", "target": "security-design 1, layers 2 and 3: ESLint and the zz-u2-screen-width spec over the 11 U2 routes" },
+    { "id": "NFR3.8", "status": "OK", "target": "security-design 1, layer 1: buildCsp Jest test unchanged" },
+    { "id": "NFR4.6", "status": "OK", "target": "security-design 2: closed list unchanged, stop and ask on a new package" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design 4: theme colors only and DetailShortcuts focus test" },
+    { "id": "NFR6.2", "status": "OK", "target": "performance-design 3 and security-design 1: TableScroll and the 360 px check of zz-u2-screen-width" },
+    { "id": "NFR7.3", "status": "OK", "target": "performance-design 2: U1 motion, reduced-motion scroll of the shortcuts, Jest test refusing duration classes over 200" },
+    { "id": "NFR8.2", "status": "OK", "target": "performance-design 4: Chromium specs plus manual check recorded in the Unit summary" },
+    { "id": "NFR9.5", "status": "OK", "target": "performance-design 1: U1 after table as the before of the 11 U2 routes" },
+    { "id": "NFR9.6", "status": "OK", "target": "performance-design 1: after table from the Dockerfile build stage and explanation over 20 percent" },
+    { "id": "NFR9.7", "status": "OK", "target": "performance-design 1 and security-design 2: no new production package" },
+    { "id": "NFR10.2", "status": "OK", "target": "security-design 3: separate mode Cards, REAL formatted only by money.ts" },
+    { "id": "NFR10.3", "status": "OK", "target": "security-design 5: frontend CI job (strict TypeScript, ESLint, Prettier) and contract CI job (check:api)" }
+  ]
+}

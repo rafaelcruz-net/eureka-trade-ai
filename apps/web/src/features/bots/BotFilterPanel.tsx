@@ -2,6 +2,7 @@
 
 import type { BotDetail } from '@/lib/api/guest-api';
 import { abbreviateMint } from '@/lib/format/format';
+import { subTitleClasses } from '@/components/screen-classes';
 import { botMessages } from '@/features/bots/messages';
 import { DefaultFilterView, FilterRuleList, kindOf } from '@/features/bots/SelectionStep';
 import type { FilterLoad } from '@/features/bots/useDefaultFilter';
@@ -24,8 +25,11 @@ export function BotFilterPanel({
 }) {
   const kind = kindOf(bot.tokenSelection);
   return (
-    <section aria-labelledby="bot-filter-title" data-testid="bot-filter">
-      <h2 id="bot-filter-title">{text.kinds[kind]}</h2>
+    // 261206-frontend-redesign U2 (W7; BR2.3): a block of the part "Filtros e último ciclo", so its title is an h3.
+    <section aria-labelledby="bot-filter-title" data-testid="bot-filter" className="grid gap-2">
+      <h3 id="bot-filter-title" className={subTitleClasses}>
+        {text.kinds[kind]}
+      </h3>
       {kind === 'DISCOVERY' && (
         <DefaultFilterView load={filter} onRetry={onRetry} testId="bot-filter-default" />
       )}
@@ -38,7 +42,10 @@ export function BotFilterPanel({
       {kind === 'TOKENS' && (
         <>
           <p>{text.chosenTokens}</p>
-          <ul data-testid="bot-filter-tokens">
+          <ul
+            data-testid="bot-filter-tokens"
+            className="my-0 grid list-disc gap-1 pl-5 font-mono text-sm"
+          >
             {(bot.tokenSelection.tokens ?? []).map((token) => (
               <li key={token.mint} title={token.mint}>
                 {abbreviateMint(token.mint)}

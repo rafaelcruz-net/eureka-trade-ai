@@ -27,6 +27,34 @@ import {
 } from '@/features/pnl/money-format';
 import { ProratedLines } from '@/features/pnl/ProratedLines';
 import { PnlBotNameCell } from '@/features/pnl/PnlDeletedRow';
+import {
+  definitionListClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+  signColorClasses,
+  subTitleClasses,
+  unknownValueClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+
+/**
+ * 261206-frontend-redesign U2 (W8; BR2.7, BR2.8): the block of /pnl is a Card of the theme; the compact block (inside a
+ * card of the dashboard) and the block of the bot (inside a part of the bot screen) are plain stacks.
+ */
+const BLOCK_CLASSES = 'grid min-w-0 gap-3 [overflow-wrap:anywhere]';
+const HEADING_ROW = 'flex flex-wrap items-center gap-2';
 
 /** The load of ONE block of C4: an UNAVAILABLE block or a failed route is an error with the code for the support. */
 export type BlockLoad<B> =
@@ -151,12 +179,13 @@ function Heading({
   innerRef?: RefObject<HTMLHeadingElement | null>;
 }) {
   const { innerRef, ...props } = rest;
+  // 261206-frontend-redesign U2 (W8): the title of a block with its badge on the same line, wrapping at 360 px.
   return level === 3 ? (
-    <h3 ref={innerRef} {...props}>
+    <h3 ref={innerRef} className={cn(subTitleClasses, HEADING_ROW)} {...props}>
       {children}
     </h3>
   ) : (
-    <h2 ref={innerRef} {...props}>
+    <h2 ref={innerRef} className={cn(sectionTitleClasses, HEADING_ROW)} {...props}>
       {children}
     </h2>
   );
@@ -166,8 +195,12 @@ function Heading({
 function Usd({ value, testId }: { value: string; testId: string }) {
   const sign = usdSign(value);
   return (
-    <span className={`money money-${sign}`} data-testid={testId} data-sign={sign}>
-      {formatUsd(value)} <span className="muted">({signWord(sign)})</span>
+    <span
+      className={cn('font-mono tabular-nums', signColorClasses(sign))}
+      data-testid={testId}
+      data-sign={sign}
+    >
+      {formatUsd(value)} <span className={mutedText}>({signWord(sign)})</span>
     </span>
   );
 }
@@ -176,8 +209,12 @@ function Usd({ value, testId }: { value: string; testId: string }) {
 function Sol({ value, testId }: { value: string; testId: string }) {
   const sign = solSign(value);
   return (
-    <span className={`money money-${sign}`} data-testid={testId} data-sign={sign}>
-      {formatSol(value)} <span className="muted">({signWord(sign)})</span>
+    <span
+      className={cn('font-mono tabular-nums', signColorClasses(sign))}
+      data-testid={testId}
+      data-sign={sign}
+    >
+      {formatSol(value)} <span className={mutedText}>({signWord(sign)})</span>
     </span>
   );
 }
@@ -185,7 +222,7 @@ function Sol({ value, testId }: { value: string; testId: string }) {
 function UsdAmount({ amount, testId }: { amount: PnlAmount; testId: string }) {
   if (amount.status === 'UNKNOWN') {
     return (
-      <span className="money money-unknown" data-testid={testId} data-status="UNKNOWN">
+      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
         {text.unknown(text.unknownReasons[amount.reason] ?? amount.reason)}
       </span>
     );
@@ -196,7 +233,7 @@ function UsdAmount({ amount, testId }: { amount: PnlAmount; testId: string }) {
 function SolAmount({ amount, testId }: { amount: LamportsAmount; testId: string }) {
   if (amount.status === 'UNKNOWN') {
     return (
-      <span className="money money-unknown" data-testid={testId} data-status="UNKNOWN">
+      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
         {text.unknown(text.unknownReasons[amount.reason] ?? amount.reason)}
       </span>
     );
@@ -216,7 +253,7 @@ function TotalValue({
 }) {
   if (amount.status === 'UNKNOWN') {
     return (
-      <span className="money money-unknown" data-testid={testId} data-status="UNKNOWN">
+      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
         {text.totalUnknown}
       </span>
     );
@@ -266,7 +303,7 @@ function FullBlock(props: FullProps) {
   }, [focusHeading]);
 
   return (
-    <section aria-labelledby={`${id}-title`} className="pnl-mode-block" data-testid={id}>
+    <section aria-labelledby={`${id}-title`} className={cardClasses} data-testid={id}>
       <Heading
         level={props.headingLevel ?? 2}
         id={`${id}-title`}
@@ -281,19 +318,24 @@ function FullBlock(props: FullProps) {
           <RealBadge testId={`${id}-badge`} />
         )}
       </Heading>
-      {period && <p className="muted">{period}</p>}
+      {period && <p className={mutedText}>{period}</p>}
       {load.kind === 'loading' && (
         <p role="status" aria-busy="true" data-testid={`${id}-loading`}>
           {messages.loading}
         </p>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid={`${id}-error`}>
+        <div role="alert" className={noticeClasses('destructive')} data-testid={`${id}-error`}>
           <p>{messages.error}</p>
-          <p className="muted" data-testid={`${id}-code`}>
+          <p className={mutedText} data-testid={`${id}-code`}>
             {text.supportCode(load.code)}
           </p>
-          <button type="button" className="secondary" data-testid={`${id}-retry`} onClick={onRetry}>
+          <button
+            type="button"
+            className={buttonVariants({ variant: 'outline' })}
+            data-testid={`${id}-retry`}
+            onClick={onRetry}
+          >
             {text.retry}
           </button>
         </div>
@@ -326,19 +368,19 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
   const unknown = block.total.status === 'UNKNOWN';
   return (
     <>
-      <p role="note" className="notice" data-testid={`${id}-disclaimer`}>
+      <p role="note" className={noticeClasses()} data-testid={`${id}-disclaimer`}>
         {block.disclaimer}
       </p>
       {unknown && (
-        <p role="note" className="notice notice-warning" data-testid={`${id}-partial`}>
+        <p role="note" className={noticeClasses('warning')} data-testid={`${id}-partial`}>
           {text.partial}
         </p>
       )}
-      <dl className="totals">
+      <dl className={definitionListClasses}>
         <dt>{text.PAPER.total}</dt>
         <dd aria-live="polite" aria-atomic="true" aria-label={text.PAPER.total}>
           {unknown ? (
-            <span className="money money-unknown" data-testid={`${id}-total`} data-status="UNKNOWN">
+            <span className={unknownValueClasses} data-testid={`${id}-total`} data-status="UNKNOWN">
               {text.totalUnknown}
             </span>
           ) : (
@@ -352,7 +394,7 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
         <dt>{text.unrealized}</dt>
         <dd>
           <UsdAmount amount={block.unrealized} testId={`${id}-unrealized`} />
-          <p className="muted">
+          <p className={mutedText}>
             {text.unrealizedNow(formatClock(new Date(block.unrealizedAsOf), zone))}
           </p>
         </dd>
@@ -362,32 +404,32 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
         </dd>
       </dl>
       <TableScroll label={`${text.bots}: ${text.PAPER.heading}`} testId={`${id}-bots-scroll`}>
-        <table data-testid={`${id}-bots`}>
-          <caption>{text.bots}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.bot}</th>
-              <th scope="col">{text.columns.status}</th>
-              <th scope="col">{text.columns.total}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table data-testid={`${id}-bots`}>
+          <TableCaption className="mt-0 mb-2 caption-top text-left">{text.bots}</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{text.columns.bot}</TableHead>
+              <TableHead scope="col">{text.columns.status}</TableHead>
+              <TableHead scope="col">{text.columns.total}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {block.bots.map((bot) => (
-              <tr key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
+              <TableRow key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
                 <PnlBotNameCell
                   name={bot.name}
                   deletedAt={bot.deletedAt}
                   timeZone={zone}
                   testId={`${id}-bot-name-${bot.botId}`}
                 />
-                <td>{text.botStatus[bot.botStatus] ?? bot.botStatus}</td>
-                <td>
+                <TableCell>{text.botStatus[bot.botStatus] ?? bot.botStatus}</TableCell>
+                <TableCell>
                   <UsdAmount amount={bot.total} testId={`${id}-bot-total-${bot.botId}`} />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </TableScroll>
     </>
   );
@@ -430,7 +472,7 @@ function RealEmpty({
         </Link>
       )}
       {realUnavailable.kind === 'reason' && realUnavailable.reason !== 'WALLET_INACTIVE' && (
-        <p className="muted" data-testid={`${testId}-reason`}>
+        <p className={mutedText} data-testid={`${testId}-reason`}>
           {modeStepMessages.reasons[realUnavailable.reason] ?? realUnavailable.reason}
         </p>
       )}
@@ -461,15 +503,15 @@ function RealContent({
   return (
     <>
       {unknown && (
-        <p role="note" className="notice notice-warning" data-testid={`${id}-partial`}>
+        <p role="note" className={noticeClasses('warning')} data-testid={`${id}-partial`}>
           {text.partial}
         </p>
       )}
-      <dl className="totals">
+      <dl className={definitionListClasses}>
         <dt>{text.REAL.total}</dt>
         <dd aria-live="polite" aria-atomic="true" aria-label={text.REAL.total}>
           {unknown ? (
-            <span className="money money-unknown" data-testid={`${id}-total`} data-status="UNKNOWN">
+            <span className={unknownValueClasses} data-testid={`${id}-total`} data-status="UNKNOWN">
               {text.totalUnknown}
             </span>
           ) : (
@@ -483,7 +525,7 @@ function RealContent({
         <dt>{text.unrealized}</dt>
         <dd>
           <SolAmount amount={block.unrealizedLamports} testId={`${id}-unrealized`} />
-          <p className="muted">
+          <p className={mutedText}>
             {text.unrealizedNow(formatClock(new Date(block.unrealizedAsOf), zone))}
           </p>
         </dd>
@@ -493,39 +535,39 @@ function RealContent({
         </dd>
       </dl>
       <TableScroll label={`${text.bots}: ${text.REAL.heading}`} testId={`${id}-bots-scroll`}>
-        <table data-testid={`${id}-bots`}>
-          <caption>{text.bots}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.bot}</th>
-              <th scope="col">{text.columns.status}</th>
-              <th scope="col">{text.columns.total}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table data-testid={`${id}-bots`}>
+          <TableCaption className="mt-0 mb-2 caption-top text-left">{text.bots}</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{text.columns.bot}</TableHead>
+              <TableHead scope="col">{text.columns.status}</TableHead>
+              <TableHead scope="col">{text.columns.total}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {block.bots.map((bot) => (
-              <tr key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
+              <TableRow key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
                 <PnlBotNameCell
                   name={bot.name}
                   deletedAt={bot.deletedAt}
                   timeZone={zone}
                   testId={`${id}-bot-name-${bot.botId}`}
                 />
-                <td>{text.botStatus[bot.botStatus] ?? bot.botStatus}</td>
-                <td>
+                <TableCell>{text.botStatus[bot.botStatus] ?? bot.botStatus}</TableCell>
+                <TableCell>
                   <SolAmount amount={bot.totalLamports} testId={`${id}-bot-total-${bot.botId}`} />
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </TableScroll>
       {block.bots.map((bot) =>
         bot.prorated && bot.prorated.count > 0 ? (
           <section
             key={`prorated-${bot.botId}`}
             aria-label={text.prorated.caption(bot.name)}
-            className="pnl-prorated"
+            className="grid gap-2 border-t border-border pt-3 [&_p]:my-0"
           >
             <p>
               <strong>{bot.name}</strong>
@@ -567,11 +609,15 @@ function UnownedLine({ unowned }: { unowned: RealModeBlock['unowned'] }) {
   }
   const id = 'pnl-block-REAL-nobot';
   return (
-    <section aria-labelledby={`${id}-title`} className="pnl-nobot" data-testid={id}>
+    <section
+      aria-labelledby={`${id}-title`}
+      className="grid gap-2 border-t border-border pt-3 [overflow-wrap:anywhere] [&_p]:my-0"
+      data-testid={id}
+    >
       <p id={`${id}-title`}>
-        <strong>{text.noBot}</strong> <span className="muted">{text.noBotIntro}</span>
+        <strong>{text.noBot}</strong> <span className={mutedText}>{text.noBotIntro}</span>
       </p>
-      <dl className="totals">
+      <dl className={definitionListClasses}>
         <dt>{text.realized}</dt>
         <dd>
           <Sol value={unowned.realizedLamports} testId={`${id}-realized`} />
@@ -604,11 +650,7 @@ function CompactBlock(props: CompactProps) {
   const id = `pnl-compact-${market}`;
   const messages = text.compact[market];
   return (
-    <section
-      aria-labelledby={`${id}-title`}
-      className="pnl-mode-block pnl-compact"
-      data-testid={id}
-    >
+    <section aria-labelledby={`${id}-title`} className={BLOCK_CLASSES} data-testid={id}>
       <Heading
         level={props.headingLevel ?? 3}
         id={`${id}-title`}
@@ -629,12 +671,17 @@ function CompactBlock(props: CompactProps) {
         </p>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid={`${id}-error`}>
+        <div role="alert" className={noticeClasses('destructive')} data-testid={`${id}-error`}>
           <p>{messages.error}</p>
-          <p className="muted" data-testid={`${id}-code`}>
+          <p className={mutedText} data-testid={`${id}-code`}>
             {text.supportCode(load.code)}
           </p>
-          <button type="button" className="secondary" data-testid={`${id}-retry`} onClick={onRetry}>
+          <button
+            type="button"
+            className={buttonVariants({ variant: 'outline' })}
+            data-testid={`${id}-retry`}
+            onClick={onRetry}
+          >
             {text.retry}
           </button>
         </div>
@@ -671,15 +718,15 @@ function CompactPaper({ block, announce }: { block: PaperModeBlock; announce: bo
   }
   return (
     <>
-      <p role="note" className="notice" data-testid={`${id}-disclaimer`}>
+      <p role="note" className={noticeClasses()} data-testid={`${id}-disclaimer`}>
         {block.disclaimer}
       </p>
       {block.total.status === 'UNKNOWN' && (
-        <p role="note" className="notice notice-warning" data-testid={`${id}-partial`}>
+        <p role="note" className={noticeClasses('warning')} data-testid={`${id}-partial`}>
           {text.partial}
         </p>
       )}
-      <dl className="totals">
+      <dl className={definitionListClasses}>
         <dt>{text.compact.PAPER.total}</dt>
         <dd
           aria-live={announce ? 'polite' : 'off'}
@@ -724,11 +771,11 @@ function CompactReal({
   return (
     <>
       {block.totalLamports.status === 'UNKNOWN' && (
-        <p role="note" className="notice notice-warning" data-testid={`${id}-partial`}>
+        <p role="note" className={noticeClasses('warning')} data-testid={`${id}-partial`}>
           {text.partial}
         </p>
       )}
-      <dl className="totals">
+      <dl className={definitionListClasses}>
         <dt>{text.compact.REAL.total}</dt>
         <dd
           aria-live={announce ? 'polite' : 'off'}
@@ -761,7 +808,7 @@ function BotBlock(props: BotProps) {
   const messages = text.bot[market];
   const totalLabel = props.totalLabel ?? messages.total;
   return (
-    <section aria-labelledby={`${id}-title`} className="pnl-mode-block pnl-bot" data-testid={id}>
+    <section aria-labelledby={`${id}-title`} className={BLOCK_CLASSES} data-testid={id}>
       <Heading
         level={props.headingLevel ?? 2}
         id={`${id}-title`}
@@ -783,15 +830,15 @@ function BotBlock(props: BotProps) {
         </p>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid={`${id}-error`}>
+        <div role="alert" className={noticeClasses('destructive')} data-testid={`${id}-error`}>
           <p>{text.bot.error}</p>
-          <p className="muted" data-testid={`${id}-code`}>
+          <p className={mutedText} data-testid={`${id}-code`}>
             {text.supportCode(load.code)}
           </p>
           {props.onRetry && (
             <button
               type="button"
-              className="secondary"
+              className={buttonVariants({ variant: 'outline' })}
               data-testid={`${id}-retry`}
               onClick={props.onRetry}
             >
@@ -803,13 +850,13 @@ function BotBlock(props: BotProps) {
       {load.kind === 'none' && (
         <p data-testid={`${id}-none`}>
           <span aria-hidden="true">{text.bot.noLine}</span>{' '}
-          <span className="muted">{text.bot.noLineHelp}</span>
+          <span className={mutedText}>{text.bot.noLineHelp}</span>
         </p>
       )}
       {load.kind === 'ready' && props.market === 'PAPER' && (
         <>
           {props.disclaimer && (
-            <p role="note" className="notice" data-testid={`${id}-disclaimer`}>
+            <p role="note" className={noticeClasses()} data-testid={`${id}-disclaimer`}>
               {props.disclaimer}
             </p>
           )}
@@ -841,7 +888,7 @@ function BotPaperTotals({
   totalLabel: string;
 }) {
   return (
-    <dl className="totals">
+    <dl className={definitionListClasses}>
       <dt>{totalLabel}</dt>
       <dd aria-live="polite" aria-atomic="true" aria-label={totalLabel}>
         <TotalValue market="PAPER" amount={line.total} testId={`${id}-total`} />
@@ -872,7 +919,7 @@ function BotRealTotals({
   totalLabel: string;
 }) {
   return (
-    <dl className="totals">
+    <dl className={definitionListClasses}>
       <dt>{totalLabel}</dt>
       <dd aria-live="polite" aria-atomic="true" aria-label={totalLabel}>
         <TotalValue market="REAL" amount={line.totalLamports} testId={`${id}-total`} />

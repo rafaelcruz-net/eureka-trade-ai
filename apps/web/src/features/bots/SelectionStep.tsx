@@ -3,6 +3,19 @@
 import { useState } from 'react';
 import type { DefaultFilterRule } from '@/lib/api/guest-api';
 import { formatDecimal } from '@/lib/format/format';
+import {
+  dividedListClasses,
+  fieldErrorText,
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+  noticeClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { cn } from '@/lib/utils';
 import { botMessages } from '@/features/bots/messages';
 import type { FilterLoad } from '@/features/bots/useDefaultFilter';
 import type { FieldErrors, SelectionDraft } from '@/features/bots/validation';
@@ -89,7 +102,7 @@ export function FilterRuleList({
     (a, b) => text.fieldOrder.indexOf(a.field) - text.fieldOrder.indexOf(b.field),
   );
   return (
-    <ul className="filter-rules" data-testid={testId}>
+    <ul className="my-0 grid list-disc gap-1 pl-5 text-sm" data-testid={testId}>
       {ordered.map((rule) => (
         <li key={`${rule.field}-${rule.operator}`} data-testid={`${testId}-${rule.field}`}>
           {text.rule(
@@ -123,11 +136,11 @@ export function DefaultFilterView({
   }
   if (load.kind === 'error') {
     return (
-      <div role="alert" className="notice notice-error" data-testid={`${testId}-error`}>
+      <div role="alert" className={noticeClasses('destructive')} data-testid={`${testId}-error`}>
         <p>{text.filterError}</p>
         <button
           type="button"
-          className="secondary"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
           data-testid={`${testId}-retry`}
           onClick={onRetry}
         >
@@ -169,15 +182,19 @@ export function SelectionStep({
   discoveryAvailable?: boolean;
 }) {
   return (
-    <div data-testid={`${idPrefix}-selection`}>
-      <fieldset>
-        <legend>{text.kindLegend}</legend>
+    <div className="grid gap-3" data-testid={`${idPrefix}-selection`}>
+      <fieldset className={fieldsetClasses}>
+        <legend className={legendClasses}>{text.kindLegend}</legend>
         {KINDS.map((kind) => {
           const id = `${idPrefix}-kind-${kind}`;
           const unavailable = kind === 'DISCOVERY' && !discoveryAvailable;
           return (
-            <div key={kind} className="field">
+            <div
+              key={kind}
+              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 [&>p]:col-start-2"
+            >
               <input
+                className={nativeControlClasses.radio}
                 type="radio"
                 id={id}
                 name={`${idPrefix}-kind`}
@@ -189,7 +206,7 @@ export function SelectionStep({
                 onChange={() => onChange(withKind(selection, kind))}
               />{' '}
               <label htmlFor={id}>{text.kinds[kind]}</label>
-              <p id={`${id}-help`} className="muted">
+              <p id={`${id}-help`} className={mutedText}>
                 {unavailable ? text.realUnavailable : text.kindHelp[kind]}
               </p>
             </div>
@@ -197,7 +214,7 @@ export function SelectionStep({
         })}
       </fieldset>
       {errors['tokenSelection.kind'] && (
-        <p className="field-error" data-testid={`${idPrefix}-kind-error`}>
+        <p className={fieldErrorText} data-testid={`${idPrefix}-kind-error`}>
           {errors['tokenSelection.kind']}
         </p>
       )}
@@ -239,11 +256,11 @@ function RulesEditor({
   const used = new Set(selection.rules.map((rule) => rule.field));
   const free = text.fieldOrder.find((field) => !used.has(field));
   return (
-    <fieldset data-testid={`${idPrefix}-rules`}>
-      <legend>{text.ownFilters}</legend>
-      <p className="muted">{text.rulesHelp}</p>
+    <fieldset className={fieldsetClasses} data-testid={`${idPrefix}-rules`}>
+      <legend className={legendClasses}>{text.ownFilters}</legend>
+      <p className={mutedText}>{text.rulesHelp}</p>
       {errors['tokenSelection.rules'] && (
-        <p className="field-error" data-testid={`${idPrefix}-rules-error`}>
+        <p className={fieldErrorText} data-testid={`${idPrefix}-rules-error`}>
           {errors['tokenSelection.rules']}
         </p>
       )}
@@ -253,9 +270,14 @@ function RulesEditor({
           errors[`tokenSelection.rules[${index}].field`] ??
           errors[`tokenSelection.rules[${index}].value`];
         return (
-          <div key={index} className="field" data-testid={base}>
+          <div
+            key={index}
+            className="grid max-w-md min-w-0 justify-items-start gap-2 rounded-md border border-border p-3 [&>input]:w-full [&>label]:text-sm [&>label]:font-medium [&>select]:w-full"
+            data-testid={base}
+          >
             <label htmlFor={`${base}-field`}>{botMessages.wizard.ruleField}</label>
             <select
+              className={nativeControlClasses.select}
               id={`${base}-field`}
               value={rule.field}
               data-testid={`${base}-field`}
@@ -271,6 +293,7 @@ function RulesEditor({
             </select>
             <label htmlFor={`${base}-operator`}>{botMessages.wizard.ruleOperator}</label>
             <select
+              className={nativeControlClasses.select}
               id={`${base}-operator`}
               value={rule.operator}
               data-testid={`${base}-operator`}
@@ -283,6 +306,7 @@ function RulesEditor({
             </select>
             <label htmlFor={`${base}-value`}>{botMessages.wizard.ruleValue}</label>
             <input
+              className={fieldInputClasses}
               id={`${base}-value`}
               inputMode="decimal"
               value={rule.value}
@@ -294,13 +318,13 @@ function RulesEditor({
               }
             />
             {fieldError && (
-              <p id={`${base}-error`} className="field-error" data-testid={`${base}-error`}>
+              <p id={`${base}-error`} className={fieldErrorText} data-testid={`${base}-error`}>
                 {fieldError}
               </p>
             )}
             <button
               type="button"
-              className="secondary"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               data-testid={`${base}-remove`}
               onClick={() =>
                 onChange({ ...selection, rules: selection.rules.filter((_, i) => i !== index) })
@@ -313,7 +337,7 @@ function RulesEditor({
       })}
       <button
         type="button"
-        className="secondary"
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
         data-testid={`${idPrefix}-add-rule`}
         disabled={selection.rules.length >= 5 || free === undefined}
         onClick={() =>
@@ -350,20 +374,25 @@ function TokensEditor({
 }) {
   const [mint, setMint] = useState('');
   return (
-    <fieldset data-testid={`${idPrefix}-tokens`}>
-      <legend>{text.chosenTokens}</legend>
+    <fieldset className={fieldsetClasses} data-testid={`${idPrefix}-tokens`}>
+      <legend className={legendClasses}>{text.chosenTokens}</legend>
       {errors['tokenSelection.tokens'] && (
-        <p className="field-error" data-testid={`${idPrefix}-tokens-error`}>
+        <p className={fieldErrorText} data-testid={`${idPrefix}-tokens-error`}>
           {errors['tokenSelection.tokens']}
         </p>
       )}
-      <ul>
+      <ul className={dividedListClasses}>
         {selection.tokens.map((token, index) => (
-          <li key={token.mint}>
-            <span data-testid={`${idPrefix}-token-${index}`}>{token.mint}</span>{' '}
+          <li key={token.mint} className="flex flex-wrap items-center gap-2 py-2">
+            <span
+              data-testid={`${idPrefix}-token-${index}`}
+              className="font-mono text-xs break-all"
+            >
+              {token.mint}
+            </span>{' '}
             <button
               type="button"
-              className="secondary"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               data-testid={`${idPrefix}-token-remove-${index}`}
               onClick={() =>
                 onChange({ ...selection, tokens: selection.tokens.filter((_, i) => i !== index) })
@@ -372,13 +401,17 @@ function TokensEditor({
               {botMessages.wizard.removeToken}
             </button>
             {errors[`tokenSelection.tokens[${index}].mint`] && (
-              <span className="field-error"> {errors[`tokenSelection.tokens[${index}].mint`]}</span>
+              <span className={fieldErrorText}>
+                {' '}
+                {errors[`tokenSelection.tokens[${index}].mint`]}
+              </span>
             )}
           </li>
         ))}
       </ul>
-      <label htmlFor={`${idPrefix}-mint`}>{botMessages.wizard.tokenMint}</label>
+      <Label htmlFor={`${idPrefix}-mint`}>{botMessages.wizard.tokenMint}</Label>
       <input
+        className={cn(fieldInputClasses, 'max-w-md')}
         id={`${idPrefix}-mint`}
         value={mint}
         data-testid={`${idPrefix}-mint`}
@@ -386,7 +419,7 @@ function TokensEditor({
       />
       <button
         type="button"
-        className="secondary"
+        className={buttonVariants({ variant: 'outline', size: 'sm' })}
         data-testid={`${idPrefix}-add-token`}
         disabled={mint.trim().length === 0 || selection.tokens.length >= 10}
         onClick={() => {

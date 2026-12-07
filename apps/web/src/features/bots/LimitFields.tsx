@@ -1,6 +1,15 @@
 'use client';
 
 import type { BotLimits } from '@/lib/api/guest-api';
+import {
+  fieldClasses,
+  fieldErrorText,
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+} from '@/components/screen-classes';
+import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 import { botMessages } from '@/features/bots/messages';
 import { Term } from '@/features/bots/Dialog';
 
@@ -52,8 +61,8 @@ export function LimitFields({
   onChange: (field: LimitField, value: string) => void;
 }) {
   return (
-    <fieldset data-testid={testId}>
-      <legend>{botMessages.wizard.limits}</legend>
+    <fieldset className={fieldsetClasses} data-testid={testId}>
+      <legend className={legendClasses}>{botMessages.wizard.limits}</legend>
       {FIELDS.map((field) => {
         const spec = botMessages.limitFields[field] as {
           label: string;
@@ -63,8 +72,8 @@ export function LimitFields({
         const id = `${testId}-${field}`;
         const error = errors[`${prefix}${field}`];
         return (
-          <div key={field} className="field">
-            <label htmlFor={id}>
+          <div key={field} className={cn(fieldClasses, 'max-w-md')}>
+            <label htmlFor={id} className="text-sm font-medium">
               {field === 'maxDrawdown' ? (
                 <Term
                   label={spec.label}
@@ -83,6 +92,7 @@ export function LimitFields({
               ({spec.unit})
             </label>
             <input
+              className={fieldInputClasses}
               id={id}
               inputMode="decimal"
               value={form[field]}
@@ -91,12 +101,12 @@ export function LimitFields({
               data-testid={id}
               onChange={(event) => onChange(field, event.target.value)}
             />
-            <p id={`${id}-help`} className="muted">
+            <p id={`${id}-help`} className={mutedText}>
               {spec.blocks}
               {defaults ? ` ${botMessages.wizard.defaultValue(defaults[field])}` : ''}
             </p>
             {error && (
-              <p id={`${id}-error`} className="field-error" data-testid={`${id}-error`}>
+              <p id={`${id}-error`} className={fieldErrorText} data-testid={`${id}-error`}>
                 {error}
               </p>
             )}

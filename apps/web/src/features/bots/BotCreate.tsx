@@ -7,6 +7,22 @@ import { ApiError } from '@/lib/api/client';
 import type { BotMarket, RealEligibility, StrategyTemplate } from '@/lib/api/guest-api';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
+import {
+  actionsClasses,
+  fieldClasses,
+  fieldErrorText,
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { cn } from '@/lib/utils';
 import { BotsShell } from '@/features/bots/BotsShell';
 import { isUnauthenticated } from '@/features/bots/errors';
 import { botMessages } from '@/features/bots/messages';
@@ -146,74 +162,110 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
     templates.find((template) => template.templateId === templateId)?.name ?? templateId;
 
   return (
+    // 261206-frontend-redesign U2 (W5; BR2.2, BR2.11): step 1 in a Card whose h2 is the progress in text of today
+    // ("Etapa 1 de 5: Modo e nome"); the radios stay native and the errors stay next to their field.
     <BotsShell title={text.title} testId="bot-create" tag={null}>
-      <p data-testid="bot-create-step">{modeStepMessages.stepIndicator}</p>
-      <form onSubmit={submit} data-testid="bot-create-form">
-        <ModeStep
-          value={market}
-          onChange={(next) => {
-            setMarket(next);
-            setRefusal(null);
-          }}
-          eligibility={eligibility}
-          onRetry={() => void readEligibility()}
-          timeZone={zone}
-        />
-        {refusal && (
-          <div
-            ref={refusalMessage}
-            tabIndex={-1}
-            role="alert"
-            className="notice notice-error"
-            data-testid="bot-create-refused"
-          >
-            <p>{refusal.message}</p>
-            <p className="muted">{modeStepMessages.supportCode(refusal.code)}</p>
-          </div>
-        )}
-        <fieldset>
-          <legend>{text.strategy}</legend>
-          {templates.map((template) => (
-            <div key={template.templateId}>
-              <input
-                type="radio"
-                id={`bot-create-${template.templateId}`}
-                name="template"
-                value={template.templateId}
-                checked={templateId === template.templateId}
-                data-testid={`bot-create-${template.templateId}`}
-                onChange={() => setTemplateId(template.templateId)}
-              />
-              <label htmlFor={`bot-create-${template.templateId}`}>{template.name}</label>
-              <p className="muted">{template.description}</p>
+      <CardSection aria-labelledby="bot-create-step" className="max-w-3xl">
+        <h2
+          id="bot-create-step"
+          tabIndex={-1}
+          className={sectionTitleClasses}
+          data-testid="bot-create-step"
+        >
+          {modeStepMessages.stepIndicator}
+        </h2>
+        <form onSubmit={submit} data-testid="bot-create-form" className="grid gap-4">
+          <ModeStep
+            value={market}
+            onChange={(next) => {
+              setMarket(next);
+              setRefusal(null);
+            }}
+            eligibility={eligibility}
+            onRetry={() => void readEligibility()}
+            timeZone={zone}
+          />
+          {refusal && (
+            <div
+              ref={refusalMessage}
+              tabIndex={-1}
+              role="alert"
+              className={noticeClasses('destructive')}
+              data-testid="bot-create-refused"
+            >
+              <p>{refusal.message}</p>
+              <p className={mutedText}>{modeStepMessages.supportCode(refusal.code)}</p>
             </div>
-          ))}
-        </fieldset>
-        <label htmlFor="bot-create-name">{text.name}</label>
-        <input
-          id="bot-create-name"
-          value={name}
-          maxLength={60}
-          aria-describedby="bot-create-name-help"
-          data-testid="bot-create-name"
-          onChange={(event) => setName(event.target.value)}
-        />
-        <p id="bot-create-name-help" className="muted">
-          {text.nameHelp}
-        </p>
-        {error && (
-          <p role="alert" className="field-error" data-testid="bot-create-error">
-            {error}
-          </p>
-        )}
-        <button ref={submitButton} type="submit" disabled={sending} data-testid="bot-create-submit">
-          {sending
-            ? text.creating
-            : market === 'REAL'
-              ? modeStepMessages.continueReal
-              : modeStepMessages.createPaper}
-        </button>
-      </form>
+          )}
+          <fieldset className={fieldsetClasses}>
+            <legend className={legendClasses}>{text.strategy}</legend>
+            {templates.map((template) => (
+              <div
+                key={template.templateId}
+                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 [&>p]:col-start-2"
+              >
+                <input
+                  type="radio"
+                  id={`bot-create-${template.templateId}`}
+                  name="template"
+                  value={template.templateId}
+                  checked={templateId === template.templateId}
+                  data-testid={`bot-create-${template.templateId}`}
+                  className={nativeControlClasses.radio}
+                  onChange={() => setTemplateId(template.templateId)}
+                />
+                <label
+                  htmlFor={`bot-create-${template.templateId}`}
+                  className="text-sm font-medium"
+                >
+                  {template.name}
+                </label>
+                <p className={mutedText}>{template.description}</p>
+              </div>
+            ))}
+          </fieldset>
+          <div className={cn(fieldClasses, 'max-w-md')}>
+            <Label htmlFor="bot-create-name">{text.name}</Label>
+            <Input
+              id="bot-create-name"
+              value={name}
+              maxLength={60}
+              aria-invalid={error === text.nameRequired ? true : undefined}
+              aria-describedby={`bot-create-name-help${error ? ' bot-create-error' : ''}`}
+              data-testid="bot-create-name"
+              onChange={(event) => setName(event.target.value)}
+            />
+            <p id="bot-create-name-help" className={mutedText}>
+              {text.nameHelp}
+            </p>
+            {error && (
+              <p
+                id="bot-create-error"
+                role="alert"
+                className={fieldErrorText}
+                data-testid="bot-create-error"
+              >
+                {error}
+              </p>
+            )}
+          </div>
+          <div className={actionsClasses}>
+            <button
+              ref={submitButton}
+              type="submit"
+              disabled={sending}
+              data-testid="bot-create-submit"
+              className={buttonVariants()}
+            >
+              {sending
+                ? text.creating
+                : market === 'REAL'
+                  ? modeStepMessages.continueReal
+                  : modeStepMessages.createPaper}
+            </button>
+          </div>
+        </form>
+      </CardSection>
       {confirming && (
         <RealConfirmDialog
           draft={{ name: name.trim(), templateName }}

@@ -88,6 +88,7 @@ Nenhum spec de ponta a ponta de hoje foi alterado.
 - **Rotas:** o build lista 22 rotas (as 20 de página mais `/_not-found` e `/api/health`); a tabela traz as 22.
 - **Links legais na barra lateral** e **`--warning`:** ver as decisões acima.
 - **Passo 16:** capturas pendentes (seção 7).
+- **Defeito D-U1-1, teste instável (aberto):** no run `47722627335` do `ci` (commit `36c5bb6`), o job `e2e` falhou uma vez em `e2e/zz-paper-real-unico/paper-real-unico.spec.ts` ("at 360 px neither /pnl nor /bots scrolls sideways"): `bots-list` não apareceu em 30 s em `/bots` a 360 px. O mesmo caso passou no `smoke` do mesmo commit e na nova execução só do `e2e`, que ficou verde. A U1 não muda `features/bots/BotList.tsx`; o run não guardou captura do `e2e`. Fica registrado como defeito (team.md: teste instável nunca é ignorado em silêncio) para investigar na U2, que migra a tela de bots.
 
 ## 5. Tamanho do JavaScript por rota ("First Load JS")
 

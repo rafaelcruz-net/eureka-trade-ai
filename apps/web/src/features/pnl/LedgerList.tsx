@@ -5,6 +5,17 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { LedgerEntry, PaperTrade } from '@/lib/api/guest-api';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
+import {
+  dividedListClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { SignedValue } from '@/features/pnl/SignedValue';
 import { TradeHypotheses } from '@/features/pnl/TradeHypotheses';
 
@@ -96,43 +107,56 @@ export function LedgerList({ botId, timeZone }: { botId?: string; timeZone?: str
   }
 
   return (
-    <section aria-labelledby="ledger-title" data-testid="ledger">
-      <h2 id="ledger-title">
-        {text.ledgerTitle} <span className="tag">{text.paperLabel}</span>
+    // 261206-frontend-redesign U2 (W8): the ledger in a Card of the theme, with the same groups and entries.
+    <section aria-labelledby="ledger-title" data-testid="ledger" className={cardClasses}>
+      <h2
+        id="ledger-title"
+        className={cn(sectionTitleClasses, 'flex flex-wrap items-center gap-2')}
+      >
+        {text.ledgerTitle} <Badge variant="state">{text.paperLabel}</Badge>
       </h2>
-      <p className="muted">{text.ledgerIntro}</p>
+      <p className={mutedText}>{text.ledgerIntro}</p>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="ledger-loading">
+        <p role="status" className="my-0 text-sm" data-testid="ledger-loading">
           {text.ledgerLoading}
         </p>
       )}
       {load.kind === 'error' && (
-        <p role="alert" className="notice notice-error" data-testid="ledger-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="ledger-error">
           {text.ledgerError}
         </p>
       )}
       {load.kind === 'ready' && load.entries.length === 0 && (
-        <p data-testid="ledger-empty">{text.ledgerEmpty}</p>
+        <p className="my-0 text-sm" data-testid="ledger-empty">
+          {text.ledgerEmpty}
+        </p>
       )}
       {load.kind === 'ready' && load.entries.length > 0 && (
-        <ol className="ledger-groups" data-testid="ledger-groups">
+        <ol
+          className={cn(dividedListClasses, '[overflow-wrap:anywhere]')}
+          data-testid="ledger-groups"
+        >
           {groups(load.entries).map((group) => {
             const hypotheses = group.orderId ? open[group.orderId] : undefined;
             const policy = group.entries.find(
               (entry) => entry.simulationPolicyVersion,
             )?.simulationPolicyVersion;
             return (
-              <li key={group.key} data-testid={`ledger-group-${group.key}`}>
-                <h3>
+              <li
+                key={group.key}
+                data-testid={`ledger-group-${group.key}`}
+                className="grid justify-items-start gap-2 py-3"
+              >
+                <h3 className={subTitleClasses}>
                   {group.orderId ? text.operation(abbreviateMint(group.orderId)) : text.noOperation}
                 </h3>
-                {policy && <p className="muted">{text.policy(policy)}</p>}
-                <ul>
+                {policy && <p className={mutedText}>{text.policy(policy)}</p>}
+                <ul className="my-0 grid list-none gap-1 p-0 text-sm">
                   {group.entries.map((entry) => (
                     <li key={entry.entryId} data-testid={`ledger-entry-${entry.entryId}`}>
                       <span>{text.entryTypes[entry.type] ?? entry.type}</span>{' '}
                       <SignedValue value={entry.amount} testId={`ledger-amount-${entry.entryId}`} />{' '}
-                      <span className="muted">{entry.asset}</span>{' '}
+                      <span className="text-muted-foreground">{entry.asset}</span>{' '}
                       <time dateTime={entry.createdAt}>
                         {formatInstant(entry.createdAt, timeZone)}
                       </time>
@@ -142,7 +166,7 @@ export function LedgerList({ botId, timeZone }: { botId?: string; timeZone?: str
                 {group.orderId && (
                   <button
                     type="button"
-                    className="secondary"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
                     aria-expanded={hypotheses !== undefined}
                     data-testid={`ledger-hypotheses-${group.key}`}
                     onClick={() => void toggle(group)}
@@ -150,9 +174,15 @@ export function LedgerList({ botId, timeZone }: { botId?: string; timeZone?: str
                     {hypotheses ? text.hideHypotheses : text.showHypotheses}
                   </button>
                 )}
-                {hypotheses?.kind === 'loading' && <p role="status">{text.hypothesesLoading}</p>}
+                {hypotheses?.kind === 'loading' && (
+                  <p role="status" className="my-0 text-sm">
+                    {text.hypothesesLoading}
+                  </p>
+                )}
                 {hypotheses?.kind === 'unavailable' && (
-                  <p role="alert">{text.hypothesesUnavailable}</p>
+                  <p role="alert" className={noticeClasses('destructive')}>
+                    {text.hypothesesUnavailable}
+                  </p>
                 )}
                 {hypotheses?.kind === 'ready' && (
                   <TradeHypotheses trade={hypotheses.trade} timeZone={timeZone} />
@@ -165,7 +195,7 @@ export function LedgerList({ botId, timeZone }: { botId?: string; timeZone?: str
       {load.kind === 'ready' && load.nextCursor && (
         <button
           type="button"
-          className="secondary"
+          className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
           data-testid="ledger-more"
           onClick={() => void fetchPage(load.nextCursor, load.entries)}
         >

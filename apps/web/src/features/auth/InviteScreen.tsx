@@ -20,9 +20,25 @@ import { watchWallets, type WalletPort } from '@/features/auth/wallets';
 import { LegalSummary } from '@/features/reacceptance/LegalSummary';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { TermsConsentBoxes } from '@/features/reacceptance/TermsConsentBoxes';
+import { Logo } from '@/components/shell/Logo';
+import {
+  mutedText,
+  noticeClasses,
+  pageTitleClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { cn } from '@/lib/utils';
 
 const text = messages.invite;
 const legalText = reacceptanceMessages.invite;
+/** 261206-frontend-redesign U2 (W11): a block of reading text inside the card, with its paragraphs spaced. */
+const READING_CLASSES =
+  'grid gap-2 text-sm leading-relaxed [&_[data-testid]]:grid [&_[data-testid]]:gap-2';
 
 export const PHANTOM_DOWNLOAD = 'https://phantom.app/download';
 export const SOLFLARE_DOWNLOAD = 'https://solflare.com/download';
@@ -200,81 +216,94 @@ export function InviteScreen({
   }
 
   return (
-    <main id="conteudo" aria-labelledby="invite-title">
-      <h1 id="invite-title" ref={heading} tabIndex={-1}>
-        {text.title}
-      </h1>
-      <p className="muted">{text.neverAskSecret}</p>
-      {load.kind === 'loading' && (
-        <p role="status" data-testid="invite-loading">
-          {text.loading}
-        </p>
-      )}
-      {load.kind === 'missing' && (
-        <form onSubmit={submitCode} data-testid="invite-code-form">
-          <label htmlFor="invite-code">{text.codeLabel}</label>
-          <p className="muted" id="invite-code-help">
-            {text.codeHelp}
+    // 261206-frontend-redesign U2 (W10, W11; BR2.9): a centered card like the one of the sign-in, with the same texts,
+    // states, roles and test ids; the code field has a visible label.
+    <main
+      id="conteudo"
+      aria-labelledby="invite-title"
+      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col justify-center px-4 py-10"
+    >
+      <Logo className="mb-6 self-center" />
+      <Card className="gap-4 p-6 md:p-6 [&_p]:my-0">
+        <h1 id="invite-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
+          {text.title}
+        </h1>
+        <p className={mutedText}>{text.neverAskSecret}</p>
+        {load.kind === 'loading' && (
+          <p role="status" className="text-sm" data-testid="invite-loading">
+            {text.loading}
           </p>
-          <input
-            id="invite-code"
-            type="text"
-            autoComplete="off"
-            aria-describedby="invite-code-help"
-            data-testid="invite-code-input"
-            value={typed}
-            onChange={(event) => setTyped(event.target.value)}
+        )}
+        {load.kind === 'missing' && (
+          <form onSubmit={submitCode} data-testid="invite-code-form" className="grid gap-2">
+            <Label htmlFor="invite-code">{text.codeLabel}</Label>
+            <p className={mutedText} id="invite-code-help">
+              {text.codeHelp}
+            </p>
+            <Input
+              id="invite-code"
+              type="text"
+              autoComplete="off"
+              aria-describedby="invite-code-help"
+              data-testid="invite-code-input"
+              value={typed}
+              onChange={(event) => setTyped(event.target.value)}
+            />
+            <button
+              type="submit"
+              data-testid="invite-code-submit"
+              className={cn(buttonVariants(), 'justify-self-start')}
+            >
+              {text.codeSubmit}
+            </button>
+          </form>
+        )}
+        {load.kind === 'notFound' && (
+          <p role="alert" className={noticeClasses('destructive')} data-testid="invite-not-found">
+            {text.notFound}
+          </p>
+        )}
+        {load.kind === 'rateLimited' && (
+          <p role="alert" className={noticeClasses('warning')} data-testid="invite-rate-limited">
+            {load.seconds ? text.rateLimited(load.seconds) : text.rateLimitedNoWait}
+          </p>
+        )}
+        {load.kind === 'error' && (
+          <div role="alert" className={noticeClasses('destructive')} data-testid="invite-error">
+            <h2 className={sectionTitleClasses}>{text.errorTitle}</h2>
+            <p>{text.errorBody}</p>
+            <button
+              type="button"
+              className={buttonVariants({ variant: 'outline' })}
+              data-testid="invite-retry"
+              onClick={() => void fetchInvite()}
+            >
+              {text.retry}
+            </button>
+          </div>
+        )}
+        {load.kind === 'invalid' && (
+          <div role="alert" className={noticeClasses('warning')} data-testid="invite-status">
+            <p>{text.status[load.status] ?? text.status.USED}</p>
+            <p>{text.askAnother}</p>
+          </div>
+        )}
+        {load.kind === 'ready' && (
+          <ReadyInvite
+            invite={load.invite}
+            legal={legal}
+            onRetryLegal={() => void fetchLegal()}
+            acceptance={acceptance}
+            wallets={wallets}
+            flow={flow}
+            termsChanged={termsChanged}
+            timeZone={timeZone}
+            onMark={mark}
+            onConnect={(wallet) => void connect(wallet)}
+            onRetry={() => setFlow({ kind: 'idle' })}
           />
-          <button type="submit" data-testid="invite-code-submit">
-            {text.codeSubmit}
-          </button>
-        </form>
-      )}
-      {load.kind === 'notFound' && (
-        <p role="alert" className="notice notice-error" data-testid="invite-not-found">
-          {text.notFound}
-        </p>
-      )}
-      {load.kind === 'rateLimited' && (
-        <p role="alert" className="notice notice-warning" data-testid="invite-rate-limited">
-          {load.seconds ? text.rateLimited(load.seconds) : text.rateLimitedNoWait}
-        </p>
-      )}
-      {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="invite-error">
-          <h2>{text.errorTitle}</h2>
-          <p>{text.errorBody}</p>
-          <button
-            type="button"
-            className="secondary"
-            data-testid="invite-retry"
-            onClick={() => void fetchInvite()}
-          >
-            {text.retry}
-          </button>
-        </div>
-      )}
-      {load.kind === 'invalid' && (
-        <div role="alert" className="notice notice-warning" data-testid="invite-status">
-          <p>{text.status[load.status] ?? text.status.USED}</p>
-          <p>{text.askAnother}</p>
-        </div>
-      )}
-      {load.kind === 'ready' && (
-        <ReadyInvite
-          invite={load.invite}
-          legal={legal}
-          onRetryLegal={() => void fetchLegal()}
-          acceptance={acceptance}
-          wallets={wallets}
-          flow={flow}
-          termsChanged={termsChanged}
-          timeZone={timeZone}
-          onMark={mark}
-          onConnect={(wallet) => void connect(wallet)}
-          onRetry={() => setFlow({ kind: 'idle' })}
-        />
-      )}
+        )}
+      </Card>
     </main>
   );
 }
@@ -300,13 +329,15 @@ function InviteLegal({ legal, onRetry }: { legal: Legal; onRetry: () => void }) 
   return (
     <div aria-live="polite" data-testid="invite-legal-state">
       {legal.kind === 'loading' ? (
-        <p data-testid="invite-legal-loading">{legalText.loading}</p>
+        <p className="text-sm" data-testid="invite-legal-loading">
+          {legalText.loading}
+        </p>
       ) : (
-        <div className="notice notice-error" data-testid="invite-legal-error">
+        <div className={noticeClasses('destructive')} data-testid="invite-legal-error">
           <p>{legalText.error}</p>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="invite-legal-retry"
             onClick={onRetry}
           >
@@ -349,22 +380,26 @@ function ReadyInvite({
   const busy = flow.kind === 'signing';
   return (
     <>
-      <p>{text.intro}</p>
-      <p className="muted" data-testid="invite-valid-until">
+      <p className="text-sm">{text.intro}</p>
+      <p className={mutedText} data-testid="invite-valid-until">
         {text.validUntil(formatInstant(invite.expiresAt, timeZone))}
       </p>
       {termsChanged && (
-        <p role="alert" className="notice notice-warning" data-testid="invite-terms-changed">
+        <p role="alert" className={noticeClasses('warning')} data-testid="invite-terms-changed">
           {text.termsChanged}
         </p>
       )}
       <InviteLegal legal={legal} onRetry={onRetryLegal} />
-      <section aria-labelledby="invite-terms-heading">
-        <h2 id="invite-terms-heading">{text.termsHeading(invite.termsVersion)}</h2>
+      <section aria-labelledby="invite-terms-heading" className={READING_CLASSES}>
+        <h2 id="invite-terms-heading" className={subTitleClasses}>
+          {text.termsHeading(invite.termsVersion)}
+        </h2>
         <Paragraphs value={invite.termsText} testId="invite-terms" />
       </section>
-      <section aria-labelledby="invite-risk-heading">
-        <h2 id="invite-risk-heading">{text.riskHeading}</h2>
+      <section aria-labelledby="invite-risk-heading" className={READING_CLASSES}>
+        <h2 id="invite-risk-heading" className={subTitleClasses}>
+          {text.riskHeading}
+        </h2>
         <Paragraphs value={invite.riskNoticeText} testId="invite-risk" />
       </section>
       <TermsConsentBoxes
@@ -377,7 +412,7 @@ function ReadyInvite({
       />
 
       {wallets.length === 0 ? (
-        <section role="status" className="notice" data-testid="invite-no-wallet">
+        <section role="status" className={noticeClasses()} data-testid="invite-no-wallet">
           <p>{text.noWallet}</p>
           <p>
             <a
@@ -396,27 +431,33 @@ function ReadyInvite({
               {text.installSolflare}
             </a>
           </p>
-          <p className="muted">{text.installHelp}</p>
+          <p className={mutedText}>{text.installHelp}</p>
         </section>
       ) : !accepted ? (
-        <div>
+        <div className="grid justify-items-start gap-2">
           <button
             type="button"
             disabled
             aria-describedby="invite-connect-reason"
             data-testid="invite-connect-disabled"
+            className={buttonVariants()}
           >
             {text.connectWallet}
           </button>
-          <p id="invite-connect-reason" data-testid="invite-connect-reason">
+          <p id="invite-connect-reason" data-testid="invite-connect-reason" className={mutedText}>
             {documentsReady ? text.connectUnavailable : reacceptanceMessages.waitDocuments}
           </p>
         </div>
       ) : (
-        <ul aria-label={text.connectWallet} data-testid="invite-wallet-list">
+        <ul
+          aria-label={text.connectWallet}
+          data-testid="invite-wallet-list"
+          className="my-0 grid list-none gap-2 p-0"
+        >
           {wallets.map((wallet) => (
             <li key={wallet.name}>
               <button
+                className={cn(buttonVariants({ size: 'lg' }), 'w-full')}
                 type="button"
                 data-testid={`invite-connect-${wallet.provider.toLowerCase()}`}
                 disabled={busy}
@@ -430,12 +471,12 @@ function ReadyInvite({
       )}
 
       {flow.kind === 'signing' && (
-        <p role="status" data-testid="invite-signing">
+        <p role="status" className="text-sm" data-testid="invite-signing">
           {text.signing}
         </p>
       )}
       {flow.kind === 'linked' && (
-        <div role="alert" className="notice notice-warning" data-testid="invite-wallet-linked">
+        <div role="alert" className={noticeClasses('warning')} data-testid="invite-wallet-linked">
           <p>{text.walletLinked}</p>
           <a href="/entrar" data-testid="invite-go-to-entry">
             {text.goToEntry}
@@ -443,15 +484,15 @@ function ReadyInvite({
         </div>
       )}
       {flow.kind === 'rejected' && (
-        <div role="alert" className="notice notice-error" data-testid="invite-rejected">
-          <h2>{text.rejectedTitle}</h2>
+        <div role="alert" className={noticeClasses('destructive')} data-testid="invite-rejected">
+          <h2 className={sectionTitleClasses}>{text.rejectedTitle}</h2>
           <p data-testid="invite-rejected-reason">
             {text.rejected[flow.key] ?? text.rejected.GENERIC}
           </p>
-          <p className="muted">{text.tryAgainHelp}</p>
+          <p className={mutedText}>{text.tryAgainHelp}</p>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="invite-try-again"
             onClick={onRetry}
           >

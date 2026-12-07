@@ -1,7 +1,25 @@
 'use client';
 
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  actionsClasses,
+  definitionListClasses,
+  fieldClasses,
+  fieldErrorText,
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/api/ApiProvider';
 import type {
   BotDetail,
@@ -47,6 +65,8 @@ import {
 } from '@/features/bots/RealDiscoveryAcceptance';
 
 const text = botMessages.wizard;
+/** 261206-frontend-redesign U2 (W6): the content of one step inside its Card. */
+const STEP_CLASSES = 'grid min-w-0 gap-4';
 const GLOSSARY: Record<string, string> = {
   takeProfitPct: botMessages.glossary.takeProfit,
   stopLossPct: botMessages.glossary.stopLoss,
@@ -159,6 +179,21 @@ export function BotWizard() {
     }
   }, [status, fetchDraft]);
 
+  // 261206-frontend-redesign U2 (BR2.2): a change of step (forward or back) puts the focus on the h2 of the step; the
+  // first step shown keeps the first focus on the h1 of the screen (BotsShell).
+  const stepTitle = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef<number | null>(null);
+  const loaded = load.kind === 'ready';
+  useEffect(() => {
+    if (!loaded) {
+      return;
+    }
+    if (shownStep.current !== null && shownStep.current !== step) {
+      stepTitle.current?.focus();
+    }
+    shownStep.current = step;
+  }, [loaded, step]);
+
   const realBot = load.kind === 'ready' && load.bot.market === 'REAL';
   const filter = useDefaultFilter(
     load.kind === 'ready' && step === 1 && selection.kind === 'DISCOVERY',
@@ -242,15 +277,18 @@ export function BotWizard() {
     return (
       <BotsShell title={text.title} testId="wizard">
         {load.kind === 'loading' ? (
-          <p role="status" data-testid="wizard-loading">
-            {text.loading}
-          </p>
+          <div className="grid max-w-3xl gap-2">
+            <p role="status" className="my-0 text-sm" data-testid="wizard-loading">
+              {text.loading}
+            </p>
+            <Skeleton className="h-40 w-full" />
+          </div>
         ) : (
-          <div role="alert" className="notice notice-error" data-testid="wizard-error">
+          <div role="alert" className={noticeClasses('destructive')} data-testid="wizard-error">
             <p>{text.loadError}</p>
             <button
               type="button"
-              className="secondary"
+              className={buttonVariants({ variant: 'outline' })}
               data-testid="wizard-retry"
               onClick={() => void fetchDraft()}
             >
@@ -281,224 +319,268 @@ export function BotWizard() {
         )
       }
     >
-      <p data-testid="wizard-step">{text.stepIndicator(step, steps[step - 1] as string)}</p>
-      <p data-testid="wizard-mode">{modeStepMessages.modeLine(realBot ? 'REAL' : 'SIMULADO')}</p>
-      <ol className="wizard-steps" aria-label={text.title}>
+      <p className={mutedText} data-testid="wizard-mode">
+        {modeStepMessages.modeLine(realBot ? 'REAL' : 'SIMULADO')}
+      </p>
+      <ol
+        className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-muted-foreground"
+        aria-label={text.title}
+      >
         {steps.map((name, index) => (
-          <li key={name} aria-current={index + 1 === step ? 'step' : undefined}>
+          <li
+            key={name}
+            aria-current={index + 1 === step ? 'step' : undefined}
+            className="aria-[current=step]:font-semibold aria-[current=step]:text-foreground"
+          >
             {index + 2}. {name}
           </li>
         ))}
       </ol>
       {notice && (
-        <p role="alert" className="notice" data-testid="wizard-notice">
+        <p role="alert" className={noticeClasses('warning')} data-testid="wizard-notice">
           {notice}
         </p>
       )}
-      {step === 1 && (
-        <section data-testid="wizard-step-1">
-          <h2>{template.name}</h2>
-          <p className="muted">{template.description}</p>
-          <fieldset>
-            <legend>{text.parameters}</legend>
-            {template.parameters.map((spec) => (
-              <ParameterField
-                key={spec.key}
-                spec={spec}
-                value={parameters[spec.key] ?? ''}
-                error={errors[`parameters.${spec.key}`]}
-                onChange={(value) => setParameters({ ...parameters, [spec.key]: value })}
+      {/* 261206-frontend-redesign U2 (W6; BR2.2): the step in a Card whose h2 is the progress in text of today; moving
+          forward or back puts the focus on it. */}
+      <CardSection aria-labelledby="wizard-step" className="max-w-3xl">
+        <h2
+          id="wizard-step"
+          ref={stepTitle}
+          tabIndex={-1}
+          className={sectionTitleClasses}
+          data-testid="wizard-step"
+        >
+          {text.stepIndicator(step, steps[step - 1] as string)}
+        </h2>
+        {step === 1 && (
+          <section className={STEP_CLASSES} data-testid="wizard-step-1">
+            <h3 className={subTitleClasses}>{template.name}</h3>
+            <p className={mutedText}>{template.description}</p>
+            <fieldset className={fieldsetClasses}>
+              <legend className={legendClasses}>{text.parameters}</legend>
+              {template.parameters.map((spec) => (
+                <ParameterField
+                  key={spec.key}
+                  spec={spec}
+                  value={parameters[spec.key] ?? ''}
+                  error={errors[`parameters.${spec.key}`]}
+                  onChange={(value) => setParameters({ ...parameters, [spec.key]: value })}
+                />
+              ))}
+            </fieldset>
+            <fieldset className={fieldsetClasses}>
+              <legend className={legendClasses}>{text.selection}</legend>
+              <SelectionStep
+                selection={selection}
+                errors={errors}
+                filter={filter.load}
+                onRetryFilter={filter.retry}
+                onChange={setSelection}
+                idPrefix="wizard"
               />
-            ))}
-          </fieldset>
-          <fieldset>
-            <legend>{text.selection}</legend>
-            <SelectionStep
-              selection={selection}
-              errors={errors}
-              filter={filter.load}
-              onRetryFilter={filter.retry}
-              onChange={setSelection}
-              idPrefix="wizard"
-            />
-          </fieldset>
-          {reason && (
-            <p className="muted" data-testid="wizard-next-reason">
-              {reason}
-            </p>
-          )}
-          <button
-            type="button"
-            disabled={busy || !ready}
-            data-testid="wizard-next-1"
-            onClick={() =>
-              void save(
-                2,
-                { step: 1, parameters, tokenSelection: selection as BotTokenSelection },
-                {
-                  ...validateParameters(template.parameters, parameters),
-                  ...validateSelection(selection),
-                },
-              )
-            }
-          >
-            {busy ? text.saving : text.next}
-          </button>
-        </section>
-      )}
-      {step === 2 && realBot && (
-        <RealBotLimitsStep
-          load={accountLimits}
-          busy={busy}
-          onRetry={() => void fetchAccountLimits()}
-          onBack={() => setStep(1)}
-          onContinue={() => void save(3, { step: 2 }, {})}
-        />
-      )}
-      {step === 2 && !realBot && (
-        <section data-testid="wizard-step-2">
-          <label htmlFor="wizard-balance">{text.balance} (USDC)</label>
-          <input
-            id="wizard-balance"
-            inputMode="decimal"
-            value={balance}
-            aria-describedby={`wizard-balance-help${errors.virtualBalance ? ' wizard-balance-error' : ''}`}
-            data-testid="wizard-balance"
-            onChange={(event) => changeBalance(event.target.value)}
-          />
-          <p id="wizard-balance-help" className="muted">
-            {text.balanceHelp('10.000')}
-          </p>
-          {errors.virtualBalance && (
-            <p id="wizard-balance-error" className="field-error" data-testid="wizard-balance-error">
-              {errors.virtualBalance}
-            </p>
-          )}
-          <LimitFields
-            form={limits}
-            defaults={
-              Object.keys(validateBalance(balance)).length === 0
-                ? toForm(defaultLimits(balance))
-                : undefined
-            }
-            errors={errors}
-            prefix="limits."
-            testId="wizard-limits"
-            onChange={(field, value) => {
-              setLimits({ ...limits, [field]: value });
-              setTouched(new Set(touched).add(field));
-            }}
-          />
-          <button
-            type="button"
-            className="secondary"
-            data-testid="wizard-back-2"
-            onClick={() => setStep(1)}
-          >
-            {text.back}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            data-testid="wizard-next-2"
-            onClick={() =>
-              void save(
-                3,
-                { step: 2, virtualBalance: balance, limits: fromForm(limits) },
-                { ...validateBalance(balance), ...prefixed(validateLimits(fromForm(limits))) },
-              )
-            }
-          >
-            {busy ? text.saving : text.next}
-          </button>
-        </section>
-      )}
-      {step === 3 && (
-        <section data-testid="wizard-step-3">
-          <h2>{text.review}</h2>
-          <dl className="hypotheses">
-            <dt>{botMessages.create_.strategy}</dt>
-            <dd>{template.name}</dd>
-            {template.parameters.map((spec) => (
-              <ReviewLine
-                key={spec.key}
-                label={`${spec.label} (${spec.unit})`}
-                value={parameters[spec.key] ?? ''}
-              />
-            ))}
-            {realBot ? (
-              <ReviewLine label={realLimitsMessages.title} value={realLimitsMessages.intro} />
-            ) : (
-              <>
-                <ReviewLine label={`${text.balance} (USDC)`} value={balance} />
-                {(Object.keys(limits) as (keyof LimitsForm)[]).map((field) => (
-                  <ReviewLine
-                    key={field}
-                    label={`${(botMessages.limitFields[field] as { label: string }).label}`}
-                    value={limits[field]}
-                  />
-                ))}
-              </>
+            </fieldset>
+            {reason && (
+              <p className={mutedText} data-testid="wizard-next-reason">
+                {reason}
+              </p>
             )}
-          </dl>
-          <p data-testid="wizard-hypotheses">{text.hypotheses}</p>
-          {asksAcceptance && (
-            <RealDiscoveryAcceptance idPrefix="wizard" accepted={accepted} onChange={setAccepted} />
-          )}
-          <button
-            type="button"
-            className="secondary"
-            data-testid="wizard-back-3"
-            onClick={() => setStep(2)}
-          >
-            {text.back}
-          </button>
-          <button
-            type="button"
-            disabled={busy || (asksAcceptance && !accepted)}
-            aria-describedby={
-              asksAcceptance && !accepted ? acceptanceReasonId('wizard') : undefined
-            }
-            data-testid="wizard-next-3"
-            onClick={() =>
-              void save(
-                4,
-                asksAcceptance ? { step: 3, realDiscoveryAccepted: true } : { step: 3 },
-                {},
-              )
-            }
-          >
-            {busy ? text.saving : text.next}
-          </button>
-        </section>
-      )}
-      {step === 4 && (
-        <section data-testid="wizard-step-4">
-          <p>{text.hypotheses}</p>
-          <button
-            type="button"
-            className="secondary"
-            data-testid="wizard-back-4"
-            onClick={() => setStep(3)}
-          >
-            {text.back}
-          </button>
-          <button
-            type="button"
-            disabled={busy}
-            data-testid="wizard-start"
-            onClick={() => void start()}
-          >
-            {busy
-              ? realBot
-                ? text.startingReal
-                : text.starting
-              : realBot
-                ? text.startReal
-                : text.start}
-          </button>
-        </section>
-      )}
+            <button
+              type="button"
+              className={cn(buttonVariants(), 'justify-self-start')}
+              disabled={busy || !ready}
+              data-testid="wizard-next-1"
+              onClick={() =>
+                void save(
+                  2,
+                  { step: 1, parameters, tokenSelection: selection as BotTokenSelection },
+                  {
+                    ...validateParameters(template.parameters, parameters),
+                    ...validateSelection(selection),
+                  },
+                )
+              }
+            >
+              {busy ? text.saving : text.next}
+            </button>
+          </section>
+        )}
+        {step === 2 && realBot && (
+          <RealBotLimitsStep
+            load={accountLimits}
+            busy={busy}
+            onRetry={() => void fetchAccountLimits()}
+            onBack={() => setStep(1)}
+            onContinue={() => void save(3, { step: 2 }, {})}
+          />
+        )}
+        {step === 2 && !realBot && (
+          <section className={STEP_CLASSES} data-testid="wizard-step-2">
+            <div className={cn(fieldClasses, 'max-w-md')}>
+              <Label htmlFor="wizard-balance">{text.balance} (USDC)</Label>
+              <Input
+                id="wizard-balance"
+                inputMode="decimal"
+                value={balance}
+                aria-invalid={errors.virtualBalance ? true : undefined}
+                aria-describedby={`wizard-balance-help${errors.virtualBalance ? ' wizard-balance-error' : ''}`}
+                data-testid="wizard-balance"
+                onChange={(event) => changeBalance(event.target.value)}
+              />
+              <p id="wizard-balance-help" className={mutedText}>
+                {text.balanceHelp('10.000')}
+              </p>
+              {errors.virtualBalance && (
+                <p
+                  id="wizard-balance-error"
+                  className={fieldErrorText}
+                  data-testid="wizard-balance-error"
+                >
+                  {errors.virtualBalance}
+                </p>
+              )}
+            </div>
+            <LimitFields
+              form={limits}
+              defaults={
+                Object.keys(validateBalance(balance)).length === 0
+                  ? toForm(defaultLimits(balance))
+                  : undefined
+              }
+              errors={errors}
+              prefix="limits."
+              testId="wizard-limits"
+              onChange={(field, value) => {
+                setLimits({ ...limits, [field]: value });
+                setTouched(new Set(touched).add(field));
+              }}
+            />
+            <div className={actionsClasses}>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="wizard-back-2"
+                onClick={() => setStep(1)}
+              >
+                {text.back}
+              </button>
+              <button
+                type="button"
+                className={buttonVariants()}
+                disabled={busy}
+                data-testid="wizard-next-2"
+                onClick={() =>
+                  void save(
+                    3,
+                    { step: 2, virtualBalance: balance, limits: fromForm(limits) },
+                    { ...validateBalance(balance), ...prefixed(validateLimits(fromForm(limits))) },
+                  )
+                }
+              >
+                {busy ? text.saving : text.next}
+              </button>
+            </div>
+          </section>
+        )}
+        {step === 3 && (
+          <section className={STEP_CLASSES} data-testid="wizard-step-3">
+            <h3 className={subTitleClasses}>{text.review}</h3>
+            <dl className={definitionListClasses}>
+              <dt>{botMessages.create_.strategy}</dt>
+              <dd>{template.name}</dd>
+              {template.parameters.map((spec) => (
+                <ReviewLine
+                  key={spec.key}
+                  label={`${spec.label} (${spec.unit})`}
+                  value={parameters[spec.key] ?? ''}
+                />
+              ))}
+              {realBot ? (
+                <ReviewLine label={realLimitsMessages.title} value={realLimitsMessages.intro} />
+              ) : (
+                <>
+                  <ReviewLine label={`${text.balance} (USDC)`} value={balance} />
+                  {(Object.keys(limits) as (keyof LimitsForm)[]).map((field) => (
+                    <ReviewLine
+                      key={field}
+                      label={`${(botMessages.limitFields[field] as { label: string }).label}`}
+                      value={limits[field]}
+                    />
+                  ))}
+                </>
+              )}
+            </dl>
+            <p className="my-0 text-sm" data-testid="wizard-hypotheses">
+              {text.hypotheses}
+            </p>
+            {asksAcceptance && (
+              <RealDiscoveryAcceptance
+                idPrefix="wizard"
+                accepted={accepted}
+                onChange={setAccepted}
+              />
+            )}
+            <div className={actionsClasses}>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="wizard-back-3"
+                onClick={() => setStep(2)}
+              >
+                {text.back}
+              </button>
+              <button
+                type="button"
+                className={buttonVariants()}
+                disabled={busy || (asksAcceptance && !accepted)}
+                aria-describedby={
+                  asksAcceptance && !accepted ? acceptanceReasonId('wizard') : undefined
+                }
+                data-testid="wizard-next-3"
+                onClick={() =>
+                  void save(
+                    4,
+                    asksAcceptance ? { step: 3, realDiscoveryAccepted: true } : { step: 3 },
+                    {},
+                  )
+                }
+              >
+                {busy ? text.saving : text.next}
+              </button>
+            </div>
+          </section>
+        )}
+        {step === 4 && (
+          <section className={STEP_CLASSES} data-testid="wizard-step-4">
+            <p className="my-0 text-sm">{text.hypotheses}</p>
+            <div className={actionsClasses}>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="wizard-back-4"
+                onClick={() => setStep(3)}
+              >
+                {text.back}
+              </button>
+              <button
+                type="button"
+                className={buttonVariants()}
+                disabled={busy}
+                data-testid="wizard-start"
+                onClick={() => void start()}
+              >
+                {busy
+                  ? realBot
+                    ? text.startingReal
+                    : text.starting
+                  : realBot
+                    ? text.startReal
+                    : text.start}
+              </button>
+            </div>
+          </section>
+        )}
+      </CardSection>
     </BotsShell>
   );
 }
@@ -549,8 +631,8 @@ function ParameterField({
 }) {
   const id = `wizard-param-${spec.key}`;
   return (
-    <div className="field">
-      <label htmlFor={id}>
+    <div className={cn(fieldClasses, 'max-w-md')}>
+      <label htmlFor={id} className="text-sm font-medium">
         {GLOSSARY[spec.key] ? (
           <Term
             label={spec.label}
@@ -562,7 +644,7 @@ function ParameterField({
         )}{' '}
         ({spec.unit})
       </label>
-      <input
+      <Input
         id={id}
         inputMode="decimal"
         value={value}
@@ -571,11 +653,11 @@ function ParameterField({
         data-testid={id}
         onChange={(event) => onChange(event.target.value)}
       />
-      <p id={`${id}-help`} className="muted">
+      <p id={`${id}-help`} className={mutedText}>
         {text.range(spec.min, spec.max, spec.step, spec.unit)}. {text.defaultValue(spec.default)}
       </p>
       {error && (
-        <p id={`${id}-error`} className="field-error" data-testid={`${id}-error`}>
+        <p id={`${id}-error`} className={fieldErrorText} data-testid={`${id}-error`}>
           {error}
         </p>
       )}

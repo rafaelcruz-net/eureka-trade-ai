@@ -1,9 +1,14 @@
 import type { DataRequestView } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
+import { definitionListClasses, subTitleClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { AccessSummaryView } from '@/features/data-requests/AccessSummaryView';
 
 const text = messages.dataRequests;
+/** u4-data-requests (NFR2.5): the texts keep their line breaks as plain text (the old `pre-wrap`). */
+export const PLAIN_TEXT = 'whitespace-pre-wrap [overflow-wrap:anywhere]';
 
 /**
  * u4-data-requests (BR4.4, US5.2): one request of the person. The response, the reason and the summary appear only once
@@ -22,13 +27,14 @@ export function DataRequestDetail({
   return (
     <section
       aria-labelledby="data-request-detail-title"
-      className="card"
+      // 261206-frontend-redesign U2 (W9): the detail as a bordered block inside the card of the section.
+      className="grid gap-3 rounded-lg border border-border p-4 [&_h4]:my-0 [&_h4]:text-sm [&_h4]:font-semibold [&_p]:my-0"
       data-testid="data-request-detail"
     >
-      <h3 id="data-request-detail-title" tabIndex={-1}>
+      <h3 id="data-request-detail-title" tabIndex={-1} className={subTitleClasses}>
         {text.detailTitle(text.types[request.type] ?? request.type)}
       </h3>
-      <dl>
+      <dl className={definitionListClasses}>
         <dt>{text.columns.status}</dt>
         <dd data-testid="data-request-detail-status">
           {text.status[request.status] ?? request.status}
@@ -42,7 +48,7 @@ export function DataRequestDetail({
       {request.status === 'DONE' && (
         <>
           <h4>{text.response}</h4>
-          <p className="pre-wrap" data-testid="data-request-detail-response">
+          <p className={PLAIN_TEXT} data-testid="data-request-detail-response">
             {request.response ?? text.noResponse}
           </p>
         </>
@@ -50,7 +56,7 @@ export function DataRequestDetail({
       {request.status === 'REFUSED' && (
         <>
           <h4>{text.refusalReason}</h4>
-          <p className="pre-wrap" data-testid="data-request-detail-reason">
+          <p className={PLAIN_TEXT} data-testid="data-request-detail-reason">
             {request.refusalReason}
           </p>
         </>
@@ -60,7 +66,7 @@ export function DataRequestDetail({
       )}
       <button
         type="button"
-        className="secondary"
+        className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
         data-testid="data-request-detail-close"
         onClick={onClose}
       >

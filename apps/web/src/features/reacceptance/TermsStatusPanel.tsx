@@ -2,6 +2,9 @@ import type { TermsStatus } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { reacceptanceHref } from '@/features/reacceptance/return-path';
+import { noticeClasses, sectionTitleClasses } from '@/components/screen-classes';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 const text = reacceptanceMessages.status;
 
@@ -20,18 +23,27 @@ export function TermsStatusPanel({
 }) {
   const upToDate = terms?.upToDate === true;
   return (
-    <section aria-labelledby="terms-status-heading" data-testid="terms-status-panel">
-      <h2 id="terms-status-heading">{text.heading}</h2>
+    // 261206-frontend-redesign U2 (W9): the situation of the terms in a Card of the Account.
+    <section
+      aria-labelledby="terms-status-heading"
+      data-testid="terms-status-panel"
+      className={cn(cardClasses, 'max-w-3xl [&_p]:my-0')}
+    >
+      <h2 id="terms-status-heading" className={sectionTitleClasses}>
+        {text.heading}
+      </h2>
       {terms && (
-        <p data-testid="terms-status-accepted">
+        <p data-testid="terms-status-accepted" className="text-sm">
           {text.accepted(terms.acceptedVersion, formatInstant(terms.acceptedAt, timeZone))}
         </p>
       )}
       {upToDate ? (
-        <p data-testid="terms-status-up-to-date">{text.upToDate}</p>
+        <p data-testid="terms-status-up-to-date" className="text-sm">
+          {text.upToDate}
+        </p>
       ) : (
         <>
-          <p className="notice notice-warning" data-testid="terms-status-outdated">
+          <p className={noticeClasses('warning')} data-testid="terms-status-outdated">
             {terms ? text.outdated(terms.currentVersion) : text.none}
           </p>
           <a href={reacceptanceHref('/conta')} data-testid="terms-status-accept-link">

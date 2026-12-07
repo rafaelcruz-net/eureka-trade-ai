@@ -5,6 +5,21 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { LastCycleField, LastCycleSelection } from '@/lib/api/guest-api';
 import { abbreviateMint, formatDecimal, formatInstant } from '@/lib/format/format';
 import { TableScroll } from '@/components/TableScroll';
+import {
+  mutedText,
+  noticeClasses,
+  subTitleClasses,
+  unknownValueClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useSession } from '@/features/auth/SessionProvider';
 import { isUnauthenticated } from '@/features/bots/errors';
 import { botMessages } from '@/features/bots/messages';
@@ -43,19 +58,30 @@ export function LastCycleTokens({ botId, timeZone }: { botId: string; timeZone: 
   }, [fetchCycle]);
 
   return (
-    <section aria-labelledby="bot-last-cycle-title" data-testid="bot-last-cycle">
-      <h2 id="bot-last-cycle-title">{text.lastCycleTitle}</h2>
+    // 261206-frontend-redesign U2 (W7; BR2.3): a block of the part "Filtros e último ciclo", so its title is an h3.
+    <section
+      aria-labelledby="bot-last-cycle-title"
+      data-testid="bot-last-cycle"
+      className="grid min-w-0 gap-3"
+    >
+      <h3 id="bot-last-cycle-title" className={subTitleClasses}>
+        {text.lastCycleTitle}
+      </h3>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="bot-last-cycle-loading">
+        <p role="status" className="my-0 text-sm" data-testid="bot-last-cycle-loading">
           {text.lastCycleLoading}
         </p>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="bot-last-cycle-error">
+        <div
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="bot-last-cycle-error"
+        >
           <p>{text.lastCycleError}</p>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="bot-last-cycle-retry"
             onClick={() => void fetchCycle()}
           >
@@ -76,33 +102,35 @@ function Cycle({ cycle, timeZone }: { cycle: LastCycleSelection; timeZone: strin
     cycle.outcome && cycle.outcome !== 'SELECTED' ? text.onlyExits[cycle.outcome] : null;
   return (
     <>
-      <p className="muted" data-testid="bot-last-cycle-at">
+      <p className={mutedText} data-testid="bot-last-cycle-at">
         {text.cycleAt(formatInstant(cycle.cycleAt, timeZone))}
       </p>
       {onlyExits && (
-        <p className="notice" data-testid="bot-last-cycle-only-exits">
+        <p className={noticeClasses()} data-testid="bot-last-cycle-only-exits">
           {onlyExits}
         </p>
       )}
       {cycle.tokens.length === 0 ? (
-        <p data-testid="bot-last-cycle-empty">{text.emptyCycle}</p>
+        <p className="my-0 text-sm" data-testid="bot-last-cycle-empty">
+          {text.emptyCycle}
+        </p>
       ) : (
         <TableScroll label={text.tableLabel} testId="bot-last-cycle-scroll">
-          <table data-testid="bot-last-cycle-table">
-            <thead>
-              <tr>
-                <th scope="col">{text.token}</th>
+          <Table data-testid="bot-last-cycle-table" className="min-w-[44rem]">
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{text.token}</TableHead>
                 {text.fieldOrder.map((field) => (
-                  <th key={field} scope="col" data-testid={`bot-last-cycle-head-${field}`}>
+                  <TableHead key={field} scope="col" data-testid={`bot-last-cycle-head-${field}`}>
                     {text.fields[field]} ({text.units[field]})
-                  </th>
+                  </TableHead>
                 ))}
-              </tr>
-            </thead>
-            <tbody>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {cycle.tokens.slice(0, 10).map((token) => (
-                <tr key={`${token.chain}:${token.mint}`} data-testid="bot-last-cycle-row">
-                  <th scope="row" title={token.mint}>
+                <TableRow key={`${token.chain}:${token.mint}`} data-testid="bot-last-cycle-row">
+                  <th scope="row" title={token.mint} className="px-3 py-2 text-left font-medium">
                     {token.symbol ? `${token.symbol} · ` : ''}
                     {abbreviateMint(token.mint)}
                   </th>
@@ -114,10 +142,10 @@ function Cycle({ cycle, timeZone }: { cycle: LastCycleSelection; timeZone: strin
                       testId={`bot-last-cycle-${token.mint}-${name}`}
                     />
                   ))}
-                </tr>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </TableScroll>
       )}
     </>
@@ -136,9 +164,9 @@ function FieldCell({
 }) {
   if (!field || field.status === 'UNKNOWN' || field.value === undefined) {
     return (
-      <td data-testid={testId}>
-        <span className="value-unknown">? {text.unknown}</span>
-      </td>
+      <TableCell data-testid={testId}>
+        <span className={unknownValueClasses}>? {text.unknown}</span>
+      </TableCell>
     );
   }
   const origin = [
@@ -148,9 +176,9 @@ function FieldCell({
     .filter((part): part is string => Boolean(part))
     .join(' · ');
   return (
-    <td data-testid={testId}>
-      <span>{formatDecimal(field.value)}</span>
-      {origin && <span className="muted"> ({origin})</span>}
-    </td>
+    <TableCell data-testid={testId}>
+      <span className="font-mono">{formatDecimal(field.value)}</span>
+      {origin && <span className="text-xs text-muted-foreground"> ({origin})</span>}
+    </TableCell>
   );
 }

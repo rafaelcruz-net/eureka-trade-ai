@@ -4,6 +4,12 @@
  * (the old colors are gone) and live in the `legacy` cascade layer declared by globals.css, so a utility class of a
  * migrated screen always wins over them. The rules of the shell, the dashboard, the scanner and the base dialogs left
  * with their migration (U1). This file leaves with the last migrated screen.
+ *
+ * 261206-frontend-redesign U2 (BR2.12, decision Q2): the PAPER screens (bots, P&L, account, invitation, new acceptance,
+ * terms and privacy) use only Tailwind classes now. The blocks that no file of src uses any more left with them (the
+ * P&L lines, filters and comparison, the wizard steps, the market terms, the legal pages, the data requests and the
+ * simulated badge). What stays is used by the REAL screens (U3), by U1 leftovers of the dashboard and scanner, and the
+ * browser defaults below, which the REAL screens still count on.
  */
 
 /* The browser defaults the reset of Tailwind takes away, which the old screens still count on. */
@@ -152,7 +158,7 @@ fieldset label {
   margin-left: 8px;
 }
 
-/* U7: P&L, ledger and reconciliation. Color always comes with a sign and a word (accessibility of the beta). */
+/* U7: a label in text next to a title. */
 .tag {
   display: inline-block;
   padding: 2px 8px;
@@ -162,197 +168,6 @@ fieldset label {
   font-weight: 600;
   color: var(--foreground);
   vertical-align: middle;
-}
-
-.money-unknown {
-  color: var(--unknown);
-  font-style: italic;
-}
-
-.totals,
-.hypotheses {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 6px 16px;
-}
-
-.ledger-groups > li {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border);
-}
-
-/* U5: market terms explained on hover and focus. */
-.term {
-  position: relative;
-  text-decoration: underline dotted;
-}
-
-.term-tip {
-  display: none;
-  position: absolute;
-  left: 0;
-  top: 100%;
-  z-index: 1;
-  width: 320px;
-  padding: 8px;
-  background: var(--popover);
-  border: 1px solid var(--border);
-}
-
-.term:hover .term-tip,
-.term:focus .term-tip {
-  display: block;
-}
-
-.wizard-steps {
-  display: flex;
-  gap: 16px;
-  list-style: none;
-  padding: 0;
-}
-
-/* ----- u1-legal-documents: /termos, /privacidade (BR1.11, BR1.13; 320 px and up, no sideways scroll) */
-.legal-page main {
-  max-width: 880px;
-  padding: 24px 16px;
-  overflow-wrap: anywhere;
-}
-
-.legal-header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--border);
-  background: var(--card);
-}
-
-.legal-document .notice {
-  margin: 12px 0;
-}
-
-.legal-document h2 {
-  margin-top: 32px;
-}
-
-.legal-document h2:focus {
-  outline: 3px solid var(--ring);
-  outline-offset: 4px;
-}
-
-.legal-toc {
-  margin: 24px 0;
-  padding: 12px 16px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-}
-
-.legal-toc-toggle {
-  display: none;
-}
-
-.legal-toc-title {
-  margin: 0 0 8px;
-  font-weight: 600;
-}
-
-.button-link {
-  display: inline-block;
-  padding: 8px 16px;
-  border-radius: 6px;
-  color: var(--background);
-  background: var(--primary);
-  text-decoration: none;
-}
-
-.retention-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.retention-table caption {
-  text-align: left;
-  margin-bottom: 8px;
-  color: var(--muted-foreground);
-}
-
-.retention-table th,
-.retention-table td {
-  padding: 8px;
-  border-bottom: 1px solid var(--border);
-  text-align: left;
-  vertical-align: top;
-}
-
-.legal-deployment dt {
-  font-weight: 600;
-  margin-top: 8px;
-}
-
-.legal-deployment dd {
-  margin: 4px 0 0;
-}
-
-.legal-skeleton span {
-  display: block;
-  height: 14px;
-  margin: 12px 0;
-  border-radius: 4px;
-  background: var(--popover);
-}
-
-@media (max-width: 767px) {
-  .legal-toc-toggle {
-    display: inline-block;
-  }
-
-  .legal-toc[data-open='false'] ol,
-  .legal-toc[data-open='false'] .legal-toc-title {
-    display: none;
-  }
-
-  .retention-table thead {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-
-  .retention-table tr,
-  .retention-table td {
-    display: block;
-  }
-
-  .retention-table tr {
-    border-bottom: 1px solid var(--border);
-    padding: 8px 0;
-  }
-
-  .retention-table td {
-    border: 0;
-    padding: 4px 0;
-  }
-
-  .retention-table td::before {
-    content: attr(data-label) ': ';
-    font-weight: 600;
-  }
-}
-
-/* u4-data-requests (NFR2.5): texts of a data subject request keep their line breaks as plain text. */
-.pre-wrap {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-
-.data-requests .card {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  margin: 16px 0;
-  padding: 16px;
 }
 
 /* 261113-trading-real-bot U6: the REAL screens (BR7.1, U6-NFR6.4 to U6-NFR6.6). Color never alone: every badge has text
@@ -424,30 +239,13 @@ fieldset label {
   }
 }
 
-/* 261121-paper-real-unico U1 (C17; BR9.1, BR9.3; NFR5.2, NFR6.1): the SIMULADO label is an outline without fill, with
-   text and an icon (color never alone). The two blocks of /pnl sit side by side from 768 px and stack below it; the
-   list of bots becomes stacked cards below 768 px; no horizontal scroll from 360 px. */
-.simulated-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 0 6px;
-  border: 1px solid var(--muted-foreground);
-  border-radius: 4px;
-  font-weight: 700;
-  font-size: 0.85em;
-}
-
 .pnl-modes {
+  /* 261121-paper-real-unico U1 (C17; BR9.1, BR9.3; NFR5.2, NFR6.1): the two blocks of the P&L inside the card of the
+     dashboard (U1) sit side by side from 768 px and stack below it; no horizontal scroll from 360 px. */
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
   gap: 16px;
   overflow-wrap: anywhere;
-}
-
-.pnl-mode-block table,
-.bot-cards {
-  max-width: 100%;
 }
 
 /* A grid item never grows past its column because of a wide child (min-width: auto would let it). */
@@ -455,163 +253,8 @@ fieldset label {
   min-width: 0;
 }
 
-.totals > dt,
-.totals > dd,
-.hypotheses > dt,
-.hypotheses > dd {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.ledger-groups {
-  overflow-wrap: anywhere;
-}
-
-.mode-step .mode-card[aria-disabled='true'] label {
-  opacity: 0.8;
-}
-
 @media (max-width: 767px) {
   .pnl-modes {
     grid-template-columns: 1fr;
-  }
-
-  .bot-cards {
-    display: grid;
-    gap: 8px;
-    padding: 0;
-    list-style: none;
-  }
-
-  .bot-card {
-    border: 1px solid var(--border);
-    padding: 8px;
-    overflow-wrap: anywhere;
-  }
-
-  /* The label and the value of each total stack, as the cards of the mockups (M4, M5). */
-  .totals,
-  .hypotheses {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2px;
-  }
-
-  .totals > dd,
-  .hypotheses > dd {
-    margin: 0 0 8px;
-  }
-}
-
-/* 261121-paper-real-unico U3 (BR10.1, BR9.3; NFR5.x, NFR6.x): one switch at 768 px for every new screen. Below it the
-   lines of the P&L and the prorated shares are cards with labels; from it, a table with a caption inside its own
-   TableScroll. The options of the filters are 44 px tall below 768 px. No horizontal page scroll from 360 px. */
-.mode-filter fieldset,
-.period-selector fieldset {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px 12px;
-  min-width: 0;
-}
-
-.mode-filter-options,
-.period-options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 16px;
-}
-
-.mode-filter-option,
-.period-option {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.mode-filter-option input:focus-visible,
-.period-option input:focus-visible,
-.pnl-line-card:focus-visible,
-.bot-pnl-lines tr:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
-}
-
-.period-range {
-  display: grid;
-  gap: 4px;
-  max-width: 320px;
-  margin-top: 8px;
-}
-
-.pnl-lines-cards {
-  display: none;
-  list-style: none;
-  padding: 0;
-}
-
-.pnl-line-card {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 8px;
-  overflow-wrap: anywhere;
-}
-
-.pnl-line-card dl {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 2px 8px;
-  margin: 0;
-}
-
-.pnl-line-card dd {
-  margin: 0;
-  min-width: 0;
-}
-
-.prorated-summary {
-  padding-left: 16px;
-}
-
-.pnl-nobot {
-  border-top: 1px solid var(--border);
-  margin-top: 12px;
-  padding-top: 8px;
-  overflow-wrap: anywhere;
-}
-
-.comparison-selects,
-.comparison-sides {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.comparison-selects select {
-  max-width: 100%;
-}
-
-@media (max-width: 767px) {
-  .mode-filter-options,
-  .period-options {
-    flex-direction: column;
-    gap: 0;
-  }
-
-  .mode-filter-option,
-  .period-option {
-    min-height: 44px;
-  }
-
-  .pnl-lines-table {
-    display: none;
-  }
-
-  .pnl-lines-cards {
-    display: grid;
-    gap: 8px;
-  }
-
-  .comparison-selects,
-  .comparison-sides {
-    grid-template-columns: minmax(0, 1fr);
   }
 }

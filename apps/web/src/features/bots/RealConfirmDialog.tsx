@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import type { RealIneligibilityReason } from '@/lib/api/guest-api';
+import { dialogActionsClasses, mutedText, noticeClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { Dialog } from '@/features/bots/Dialog';
 import { realConfirmMessages as text } from '@/features/bots/mode-messages';
 
@@ -92,45 +95,51 @@ export function RealConfirmDialog({
     >
       <p data-testid="real-confirm-summary">{text.summary(draft.name, draft.templateName)}</p>
       {cap && <p data-testid="real-confirm-cap">{text.capLine(cap)}</p>}
-      <div role="alert">
+      <div role="alert" className={noticeClasses('real', 'flex flex-row items-center gap-2')}>
         <input
           type="checkbox"
           id="real-confirm-check"
           checked={confirmed}
           disabled={sending}
           data-testid="real-confirm-check"
+          className={nativeControlClasses.checkbox}
           onChange={(event) => setConfirmed(event.target.checked)}
         />
-        <label htmlFor="real-confirm-check">{text.checkbox}</label>
+        <label htmlFor="real-confirm-check" className="font-medium">
+          {text.checkbox}
+        </label>
       </div>
       {phase.kind === 'technicalError' && (
-        <div className="notice notice-error" data-testid="real-confirm-error">
+        <div className={noticeClasses('destructive')} data-testid="real-confirm-error">
           <p>{text.technicalError}</p>
-          <p className="muted">{text.supportCode(phase.code)}</p>
+          <p className={mutedText}>{text.supportCode(phase.code)}</p>
         </div>
       )}
-      <p id="real-confirm-help" className="muted">
+      <p id="real-confirm-help" className={mutedText}>
         {text.checkboxHelp}
       </p>
-      <button
-        ref={cancel}
-        type="button"
-        className="secondary"
-        disabled={sending}
-        data-testid="real-confirm-cancel"
-        onClick={onClose}
-      >
-        {text.cancel}
-      </button>
-      <button
-        type="button"
-        disabled={!confirmed || sending}
-        aria-describedby="real-confirm-help"
-        data-testid="real-confirm-create"
-        onClick={() => void create()}
-      >
-        {sending ? text.creating : phase.kind === 'technicalError' ? text.retry : text.create}
-      </button>
+      <div className={dialogActionsClasses}>
+        <button
+          ref={cancel}
+          type="button"
+          className={buttonVariants({ variant: 'outline' })}
+          disabled={sending}
+          data-testid="real-confirm-cancel"
+          onClick={onClose}
+        >
+          {text.cancel}
+        </button>
+        <button
+          type="button"
+          className={buttonVariants()}
+          disabled={!confirmed || sending}
+          aria-describedby="real-confirm-help"
+          data-testid="real-confirm-create"
+          onClick={() => void create()}
+        >
+          {sending ? text.creating : phase.kind === 'technicalError' ? text.retry : text.create}
+        </button>
+      </div>
     </Dialog>
   );
 }

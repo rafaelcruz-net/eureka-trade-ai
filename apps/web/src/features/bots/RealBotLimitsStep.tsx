@@ -2,6 +2,14 @@
 
 import Link from 'next/link';
 import type { LimitLamports, LimitShare, RealAccountLimits } from '@/lib/api/guest-api';
+import {
+  actionsClasses,
+  definitionListClasses,
+  mutedText,
+  noticeClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
 import { formatSolCompact } from '@/features/real/money';
 import { realLimitsMessages as text } from '@/features/bots/mode-messages';
 
@@ -48,21 +56,21 @@ export function RealBotLimitsStep({
   const ready = load.kind === 'ready';
   const withoutCap = ready && load.limits.cap.status === 'UNKNOWN';
   return (
-    <section data-testid="real-limits">
-      <h2>{text.title}</h2>
-      <p className="muted">{text.intro}</p>
+    <section className="grid gap-3" data-testid="real-limits">
+      <h3 className={subTitleClasses}>{text.title}</h3>
+      <p className={mutedText}>{text.intro}</p>
       {load.kind === 'loading' && (
         <p role="status" aria-busy="true" data-testid="real-limits-loading">
           {text.loading}
         </p>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="real-limits-error">
+        <div role="alert" className={noticeClasses('destructive')} data-testid="real-limits-error">
           <p>{text.error}</p>
-          <p className="muted">{text.supportCode(load.code)}</p>
+          <p className={mutedText}>{text.supportCode(load.code)}</p>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="real-limits-retry"
             onClick={onRetry}
           >
@@ -72,7 +80,7 @@ export function RealBotLimitsStep({
       )}
       {ready && (
         <>
-          <dl className="hypotheses" data-testid="real-limits-values">
+          <dl className={definitionListClasses} data-testid="real-limits-values">
             <dt>{text.cap}</dt>
             <dd data-testid="real-limits-cap">{amountText(load.limits.cap, false)}</dd>
             <dt>{text.orderMax}</dt>
@@ -82,27 +90,35 @@ export function RealBotLimitsStep({
             <dt>{text.dailyLoss}</dt>
             <dd data-testid="real-limits-loss">{shareText(load.limits.dailyLoss)}</dd>
           </dl>
-          <p>
+          <p className="my-0">
             <Link href="/real" data-testid="real-limits-change">
               {withoutCap ? text.defineCap : text.change}
             </Link>
           </p>
         </>
       )}
-      <button type="button" className="secondary" data-testid="real-limits-back" onClick={onBack}>
-        {text.back}
-      </button>
-      <button
-        type="button"
-        disabled={!ready || busy}
-        aria-describedby={load.kind === 'loading' ? 'real-limits-wait' : undefined}
-        data-testid="real-limits-continue"
-        onClick={onContinue}
-      >
-        {text.continue}
-      </button>
+      <div className={actionsClasses}>
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="real-limits-back"
+          onClick={onBack}
+        >
+          {text.back}
+        </button>
+        <button
+          type="button"
+          className={buttonVariants()}
+          disabled={!ready || busy}
+          aria-describedby={load.kind === 'loading' ? 'real-limits-wait' : undefined}
+          data-testid="real-limits-continue"
+          onClick={onContinue}
+        >
+          {text.continue}
+        </button>
+      </div>
       {load.kind === 'loading' && (
-        <p id="real-limits-wait" className="visually-hidden">
+        <p id="real-limits-wait" className="sr-only">
           {text.loading}
         </p>
       )}

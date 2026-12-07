@@ -7,6 +7,17 @@ import type { Account } from '@/lib/api/guest-api';
 import { formatClock, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import { AppShell } from '@/components/shell/AppShell';
+import {
+  definitionListClasses,
+  mutedText,
+  noticeClasses,
+  pageTitleClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { TermsStatusPanel } from '@/features/reacceptance/TermsStatusPanel';
@@ -64,22 +75,27 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
   useEffect(() => heading.current?.focus(), []);
 
   return (
-    <AppShell current="account" titleId="account-title">
-      <h1 id="account-title" ref={heading} tabIndex={-1}>
+    // 261206-frontend-redesign U2 (W9; BR2.9, BR2.13): the same account in Cards of the theme; the forms of the data
+    // requests use Label and Input.
+    <AppShell current="account" titleId="account-title" className="grid content-start gap-4">
+      <h1 id="account-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
         {text.title}
       </h1>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="account-loading">
-          {text.loading}
-        </p>
+        <div className="grid gap-2">
+          <p role="status" className="my-0 text-sm" data-testid="account-loading">
+            {text.loading}
+          </p>
+          <Skeleton className="h-32 w-full max-w-3xl" />
+        </div>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="account-error">
-          <h2>{text.errorTitle}</h2>
+        <div role="alert" className={noticeClasses('destructive')} data-testid="account-error">
+          <h2 className={sectionTitleClasses}>{text.errorTitle}</h2>
           <p>{text.errorBody}</p>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="account-retry"
             onClick={() => void fetchAccount()}
           >
@@ -88,72 +104,80 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
         </div>
       )}
       {load.kind === 'ready' && (
-        <dl data-testid="account-details">
-          <dt>{text.wallet}</dt>
-          <dd>
-            <span data-testid="account-wallet">{load.account.walletAddressMasked}</span>
-            <p className="muted">{text.walletHelp}</p>
-          </dd>
-          <dt>{text.provider}</dt>
-          <dd data-testid="account-provider">
-            {text.providers[load.account.provider] ?? load.account.provider}
-          </dd>
-          <dt>{text.session}</dt>
-          <dd data-testid="account-session">
-            {text.sessionEnds(formatClock(new Date(load.account.sessionExpiresAt), timeZone))}
-          </dd>
-          <dt>{text.terms}</dt>
-          <dd>
-            {load.account.acceptedTerms ? (
-              <>
-                <span data-testid="account-terms-version">
-                  {text.termsVersion(load.account.acceptedTerms.version)}
-                </span>{' '}
-                <button
-                  type="button"
-                  className="secondary"
-                  aria-expanded={showTerms}
-                  aria-controls="account-terms-detail"
-                  data-testid="account-terms-toggle"
-                  onClick={() => setShowTerms((shown) => !shown)}
-                >
-                  {showTerms ? text.hideTerms : text.viewTerms}
-                </button>
-                {showTerms && (
-                  <div id="account-terms-detail" data-testid="account-terms-detail">
-                    <p data-testid="account-terms-accepted-at">
-                      {text.acceptedAt(
-                        formatInstant(load.account.acceptedTerms.acceptedAt, timeZone),
+        <Card className="max-w-3xl">
+          <dl data-testid="account-details" className={definitionListClasses}>
+            <dt>{text.wallet}</dt>
+            <dd>
+              <span data-testid="account-wallet" className="font-mono">
+                {load.account.walletAddressMasked}
+              </span>
+              <p className={mutedText}>{text.walletHelp}</p>
+            </dd>
+            <dt>{text.provider}</dt>
+            <dd data-testid="account-provider">
+              {text.providers[load.account.provider] ?? load.account.provider}
+            </dd>
+            <dt>{text.session}</dt>
+            <dd data-testid="account-session">
+              {text.sessionEnds(formatClock(new Date(load.account.sessionExpiresAt), timeZone))}
+            </dd>
+            <dt>{text.terms}</dt>
+            <dd>
+              {load.account.acceptedTerms ? (
+                <>
+                  <span data-testid="account-terms-version">
+                    {text.termsVersion(load.account.acceptedTerms.version)}
+                  </span>{' '}
+                  <button
+                    type="button"
+                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    aria-expanded={showTerms}
+                    aria-controls="account-terms-detail"
+                    data-testid="account-terms-toggle"
+                    onClick={() => setShowTerms((shown) => !shown)}
+                  >
+                    {showTerms ? text.hideTerms : text.viewTerms}
+                  </button>
+                  {showTerms && (
+                    <div
+                      id="account-terms-detail"
+                      data-testid="account-terms-detail"
+                      className="mt-3 grid max-w-[70ch] gap-2 text-sm [&_p]:my-0"
+                    >
+                      <p data-testid="account-terms-accepted-at">
+                        {text.acceptedAt(
+                          formatInstant(load.account.acceptedTerms.acceptedAt, timeZone),
+                        )}
+                      </p>
+                      <h2 className={subTitleClasses}>{text.termsTextHeading}</h2>
+                      {load.account.acceptedTerms.termsText ? (
+                        <Paragraphs
+                          value={load.account.acceptedTerms.termsText}
+                          testId="account-terms-text"
+                        />
+                      ) : (
+                        <p>{text.textUnavailable}</p>
                       )}
-                    </p>
-                    <h2>{text.termsTextHeading}</h2>
-                    {load.account.acceptedTerms.termsText ? (
-                      <Paragraphs
-                        value={load.account.acceptedTerms.termsText}
-                        testId="account-terms-text"
-                      />
-                    ) : (
-                      <p>{text.textUnavailable}</p>
-                    )}
-                    <h2>{text.riskTextHeading}</h2>
-                    {load.account.acceptedTerms.riskNoticeText ? (
-                      <Paragraphs
-                        value={load.account.acceptedTerms.riskNoticeText}
-                        testId="account-risk-text"
-                      />
-                    ) : (
-                      <p>{text.textUnavailable}</p>
-                    )}
-                  </div>
-                )}
-              </>
-            ) : (
-              <span data-testid="account-no-terms">{text.noTerms}</span>
-            )}
-          </dd>
-          <dt className="visually-hidden">{text.realMode}</dt>
-          <dd data-testid="account-real-mode">{text.realMode}</dd>
-        </dl>
+                      <h2 className={subTitleClasses}>{text.riskTextHeading}</h2>
+                      {load.account.acceptedTerms.riskNoticeText ? (
+                        <Paragraphs
+                          value={load.account.acceptedTerms.riskNoticeText}
+                          testId="account-risk-text"
+                        />
+                      ) : (
+                        <p>{text.textUnavailable}</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <span data-testid="account-no-terms">{text.noTerms}</span>
+              )}
+            </dd>
+            <dt className="sr-only">{text.realMode}</dt>
+            <dd data-testid="account-real-mode">{text.realMode}</dd>
+          </dl>
+        </Card>
       )}
       {/* u3-reacceptance (BR3.10): the situation before the current version and the way to the new acceptance. */}
       {load.kind === 'ready' && <TermsStatusPanel terms={load.account.terms} timeZone={timeZone} />}

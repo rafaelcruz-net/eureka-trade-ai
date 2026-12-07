@@ -1,5 +1,7 @@
 import type { LegalVersionRef } from '@/features/legal/legal-api';
 import { formatEffectiveDate, legalMessages } from '@/features/legal/messages';
+import { sectionTitleClasses } from '@/components/screen-classes';
+import { cn } from '@/lib/utils';
 
 /**
  * The history of the published versions (FR8.1, BR1.9, Could): newest first, each one a link to `?versao=`; the
@@ -18,9 +20,12 @@ export function VersionHistory({
     return null;
   }
   return (
+    // 261206-frontend-redesign U2 (W13, W14): the same list with the classes of the theme.
     <section aria-labelledby="legal-history-heading" data-testid="legal-history">
-      <h2 id="legal-history-heading">{legalMessages.historyHeading}</h2>
-      <ul>
+      <h2 id="legal-history-heading" className={cn(sectionTitleClasses, 'mt-4')}>
+        {legalMessages.historyHeading}
+      </h2>
+      <ul className="my-0 grid list-none gap-1 p-0 text-sm">
         {versions.map((ref) => (
           <li key={ref.version}>
             <a

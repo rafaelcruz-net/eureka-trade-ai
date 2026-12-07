@@ -1,5 +1,7 @@
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
+import { mutedText, subTitleClasses } from '@/components/screen-classes';
+import { cn } from '@/lib/utils';
 
 const text = reacceptanceMessages.summary;
 
@@ -7,13 +9,13 @@ const text = reacceptanceMessages.summary;
 function SummaryList({ items, testId }: { items: string[] | null; testId: string }) {
   if (!items || items.length === 0) {
     return (
-      <p className="muted" data-testid={testId}>
+      <p className={mutedText} data-testid={testId}>
         {text.unavailable}
       </p>
     );
   }
   return (
-    <ul data-testid={testId}>
+    <ul data-testid={testId} className="my-0 grid list-disc gap-1 pl-5 text-sm leading-relaxed">
       {items.map((item, index) => (
         <li key={index}>{item}</li>
       ))}
@@ -34,22 +36,31 @@ export function LegalSummary({
   idPrefix: string;
 }) {
   return (
-    <section aria-label={text.label} data-testid={`${idPrefix}-summary`}>
-      <h2 id={`${idPrefix}-terms-summary-heading`}>{text.termsHeading}</h2>
+    // 261206-frontend-redesign U2 (W11, W12; BR2.9): the summary as a reading block, at most about 70 characters wide.
+    <section
+      aria-label={text.label}
+      data-testid={`${idPrefix}-summary`}
+      className="grid max-w-[70ch] gap-2 rounded-lg border border-border bg-muted/40 p-4"
+    >
+      <h2 id={`${idPrefix}-terms-summary-heading`} className={subTitleClasses}>
+        {text.termsHeading}
+      </h2>
       <SummaryList items={documents.terms.summary ?? null} testId={`${idPrefix}-terms-summary`} />
-      <h2 id={`${idPrefix}-privacy-summary-heading`}>{text.privacyHeading}</h2>
+      <h2 id={`${idPrefix}-privacy-summary-heading`} className={cn(subTitleClasses, 'mt-2')}>
+        {text.privacyHeading}
+      </h2>
       {documents.privacy ? (
         <SummaryList
           items={documents.privacy.summary ?? null}
           testId={`${idPrefix}-privacy-summary`}
         />
       ) : (
-        <p className="muted" data-testid={`${idPrefix}-privacy-summary`}>
+        <p className={mutedText} data-testid={`${idPrefix}-privacy-summary`}>
           {text.privacyMissing}
         </p>
       )}
       <nav aria-label={text.linksLabel}>
-        <ul>
+        <ul className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
           <li>
             <a
               href="/termos"

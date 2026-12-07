@@ -6,6 +6,15 @@ import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { SessionSiteFooter } from '@/components/shell/SiteFooter';
+import {
+  mutedText,
+  noticeClasses,
+  pageTitleClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { LegalSummary } from '@/features/reacceptance/LegalSummary';
@@ -119,71 +128,84 @@ export function ReacceptanceScreen({
     view.kind === 'ready' || view.kind === 'submitting' ? text.bothRequired : text.waitDocuments;
 
   return (
-    <div className="reacceptance-page" data-testid="reacceptance-page">
-      <main id="conteudo" aria-labelledby="reacceptance-title">
-        <h1 id="reacceptance-title" ref={heading} tabIndex={-1}>
-          {text.title}
-        </h1>
-        <p>{text.intro}</p>
-        <p className="muted" data-testid="reacceptance-bots-note">
-          {text.botsKeepRunning}
-        </p>
-        {documents && (
-          <p className="muted" data-testid="reacceptance-version">
-            {text.version(documents.version)}
+    // 261206-frontend-redesign U2 (W12; BR2.9, BR2.11): a reading card with the summary, the two native boxes and the
+    // button at the end of the content; the order of the keyboard is today's (links, boxes, button).
+    <div className="flex min-h-screen flex-col" data-testid="reacceptance-page">
+      <main
+        id="conteudo"
+        aria-labelledby="reacceptance-title"
+        className="mx-auto w-full max-w-3xl flex-1 px-4 py-10"
+      >
+        <Card className="gap-4 p-6 md:p-6 [&_p]:my-0">
+          <h1 id="reacceptance-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
+            {text.title}
+          </h1>
+          <p className="max-w-[70ch] text-sm leading-relaxed">{text.intro}</p>
+          <p className={mutedText} data-testid="reacceptance-bots-note">
+            {text.botsKeepRunning}
           </p>
-        )}
-        <div aria-live="polite" data-testid="reacceptance-live">
-          {view.kind === 'loading' && <p data-testid="reacceptance-loading">{text.loading}</p>}
-          {view.kind === 'submitting' && (
-            <p data-testid="reacceptance-submitting">{text.submitting}</p>
-          )}
-          {notice === 'outdated' && (
-            <p className="notice notice-warning" data-testid="reacceptance-outdated">
-              {text.outdated}
+          {documents && (
+            <p className={mutedText} data-testid="reacceptance-version">
+              {text.version(documents.version)}
             </p>
           )}
-          {notice === 'failed' && (
-            <p className="notice notice-error" data-testid="reacceptance-failed">
-              {text.failed}
-            </p>
-          )}
-        </div>
-        {view.kind === 'error' && (
-          <div className="notice notice-error" data-testid="reacceptance-error">
-            <h2>{text.errorTitle}</h2>
-            <p>{text.errorBody}</p>
-            <button
-              type="button"
-              className="secondary"
-              data-testid="reacceptance-retry"
-              onClick={() => void loadDocuments()}
-            >
-              {text.retry}
-            </button>
+          <div aria-live="polite" data-testid="reacceptance-live" className="grid gap-2 text-sm">
+            {view.kind === 'loading' && <p data-testid="reacceptance-loading">{text.loading}</p>}
+            {view.kind === 'submitting' && (
+              <p data-testid="reacceptance-submitting">{text.submitting}</p>
+            )}
+            {notice === 'outdated' && (
+              <p className={noticeClasses('warning')} data-testid="reacceptance-outdated">
+                {text.outdated}
+              </p>
+            )}
+            {notice === 'failed' && (
+              <p className={noticeClasses('destructive')} data-testid="reacceptance-failed">
+                {text.failed}
+              </p>
+            )}
           </div>
-        )}
-        {documents && <LegalSummary documents={documents} idPrefix="reacceptance" />}
-        <TermsConsentBoxes
-          idPrefix="reacceptance"
-          consent={consent}
-          disabled={boxesDisabled}
-          onChange={setConsent}
-        />
-        <button
-          type="button"
-          data-testid="reacceptance-accept"
-          disabled={!canAccept}
-          aria-describedby={canAccept ? undefined : 'reacceptance-accept-reason'}
-          onClick={() => void accept()}
-        >
-          {text.accept}
-        </button>
-        {!canAccept && (
-          <p id="reacceptance-accept-reason" data-testid="reacceptance-accept-reason">
-            {reason}
-          </p>
-        )}
+          {view.kind === 'error' && (
+            <div className={noticeClasses('destructive')} data-testid="reacceptance-error">
+              <h2 className={sectionTitleClasses}>{text.errorTitle}</h2>
+              <p>{text.errorBody}</p>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="reacceptance-retry"
+                onClick={() => void loadDocuments()}
+              >
+                {text.retry}
+              </button>
+            </div>
+          )}
+          {documents && <LegalSummary documents={documents} idPrefix="reacceptance" />}
+          <TermsConsentBoxes
+            idPrefix="reacceptance"
+            consent={consent}
+            disabled={boxesDisabled}
+            onChange={setConsent}
+          />
+          <button
+            type="button"
+            data-testid="reacceptance-accept"
+            disabled={!canAccept}
+            aria-describedby={canAccept ? undefined : 'reacceptance-accept-reason'}
+            className={cn(buttonVariants({ size: 'lg' }), 'justify-self-start')}
+            onClick={() => void accept()}
+          >
+            {text.accept}
+          </button>
+          {!canAccept && (
+            <p
+              id="reacceptance-accept-reason"
+              data-testid="reacceptance-accept-reason"
+              className={mutedText}
+            >
+              {reason}
+            </p>
+          )}
+        </Card>
       </main>
       <SessionSiteFooter />
     </div>

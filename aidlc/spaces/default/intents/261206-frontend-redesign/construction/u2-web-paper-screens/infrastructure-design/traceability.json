@@ -1,0 +1,15 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-web-paper-screens",
+  "upstream_ids": ["NFR2.1", "NFR3.7", "NFR3.8", "NFR4.6", "NFR6.2", "NFR7.3", "NFR9.6", "NFR10.3"],
+  "coverage": [
+    { "id": "NFR2.1", "status": "OK", "target": "frontend CI job runs Jest with the 80 percent floor over the U2 screens (cicd-pipeline)" },
+    { "id": "NFR3.7", "status": "OK", "target": "verify.sh smoke and e2e jobs run zz-u2-screen-width at the end of the list once the owner adds it (cicd-pipeline, Q1)" },
+    { "id": "NFR3.8", "status": "OK", "target": "frontend CI job runs the buildCsp Jest test unchanged (cicd-pipeline)" },
+    { "id": "NFR4.6", "status": "OK", "target": "web image build with the unchanged lockfile and closed list (infrastructure-specification)" },
+    { "id": "NFR6.2", "status": "OK", "target": "verify.sh runs today's width specs and zz-u2-screen-width (infrastructure-specification)" },
+    { "id": "NFR7.3", "status": "OK", "target": "frontend CI job runs the Jest duration test (cicd-pipeline)" },
+    { "id": "NFR9.6", "status": "OK", "target": "next build of the Dockerfile build stage measured in the Unit summary (monitoring-design)" },
+    { "id": "NFR10.3", "status": "OK", "target": "frontend and contract CI jobs unchanged (cicd-pipeline)" }
+  ]
+}

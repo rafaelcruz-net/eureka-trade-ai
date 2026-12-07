@@ -86,10 +86,21 @@ export function Term({
   explanation: string;
   testId: string;
 }) {
+  // 261206-frontend-redesign U2 (BR2.12, BR2.16): the same term and its own tip with Tailwind classes; the tip shows on
+  // hover and on focus, and the global focus outline stays visible on the term.
   return (
-    <span className="term" tabIndex={0} aria-describedby={`${testId}-tip`} data-testid={testId}>
+    <span
+      className="group relative cursor-help underline decoration-dotted underline-offset-4"
+      tabIndex={0}
+      aria-describedby={`${testId}-tip`}
+      data-testid={testId}
+    >
       {label}
-      <span role="tooltip" id={`${testId}-tip`} className="term-tip">
+      <span
+        role="tooltip"
+        id={`${testId}-tip`}
+        className="absolute top-full left-0 z-10 hidden w-[min(20rem,calc(100vw-2rem))] rounded-md border border-border bg-popover p-2 text-sm font-normal text-popover-foreground no-underline shadow-md group-hover:block group-focus:block"
+      >
         {explanation}
       </span>
     </span>

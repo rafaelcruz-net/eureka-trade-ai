@@ -6,6 +6,12 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { DataRequestType, DataRequestView } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
+import { fieldErrorText, mutedText, subTitleClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { cn } from '@/lib/utils';
 
 const text = messages.dataRequests;
 const COUNTER = new Intl.NumberFormat('pt-BR');
@@ -90,10 +96,18 @@ export function DataRequestForm({
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} data-testid="data-request-form">
-      <h3>{text.formTitle}</h3>
-      <label htmlFor="data-request-type">{text.typeLabel}</label>
+    // 261206-frontend-redesign U2 (W9; BR2.9, BR2.11): visible labels, the native select (driven by the tests) and the
+    // text area with the look of the theme; the counter and the errors stay next to the field.
+    <form
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      data-testid="data-request-form"
+      className="grid max-w-xl gap-2 [&_p]:my-0"
+    >
+      <h3 className={subTitleClasses}>{text.formTitle}</h3>
+      <Label htmlFor="data-request-type">{text.typeLabel}</Label>
       <select
+        className={nativeControlClasses.select}
         id="data-request-type"
         value={type}
         aria-invalid={invalidField === 'type' || undefined}
@@ -106,9 +120,14 @@ export function DataRequestForm({
           </option>
         ))}
       </select>
-      <label htmlFor="data-request-details">{text.detailsLabel}</label>
-      <p id="data-request-details-help">{text.detailsHelp}</p>
+      <Label htmlFor="data-request-details" className="mt-2">
+        {text.detailsLabel}
+      </Label>
+      <p id="data-request-details-help" className={mutedText}>
+        {text.detailsHelp}
+      </p>
       <textarea
+        className={cn(fieldInputClasses, 'h-auto min-h-28 py-2')}
         id="data-request-details"
         rows={5}
         value={details}
@@ -120,17 +139,22 @@ export function DataRequestForm({
       <p
         id="data-request-counter"
         data-testid="data-request-counter"
-        className={tooLong ? 'field-error' : undefined}
+        className={tooLong ? fieldErrorText : mutedText}
       >
         {text.counter(COUNTER.format(used))}
       </p>
-      <button type="submit" disabled={submitting} data-testid="data-request-submit">
+      <button
+        type="submit"
+        disabled={submitting}
+        data-testid="data-request-submit"
+        className={cn(buttonVariants(), 'justify-self-start')}
+      >
         {submitting ? text.submitting : text.submit}
       </button>
-      <div aria-live="polite" data-testid="data-request-messages">
+      <div aria-live="polite" data-testid="data-request-messages" className="text-sm">
         {outcome.kind === 'created' && <p data-testid="data-request-created">{outcome.message}</p>}
         {outcome.kind === 'error' && (
-          <p className="field-error" data-testid="data-request-error">
+          <p className={fieldErrorText} data-testid="data-request-error">
             {outcome.message}
           </p>
         )}

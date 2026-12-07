@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { fieldsetClasses, legendClasses } from '@/components/screen-classes';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { botListModeMessages as text } from '@/features/bots/mode-messages';
 
 export type BotModeFilterValue = 'ALL' | 'PAPER' | 'REAL';
@@ -42,13 +44,18 @@ export function BotModeFilter({
   }, []);
 
   const showCount = value !== 'ALL' && matchingCount !== undefined && totalCount !== undefined;
+  // 261206-frontend-redesign U2 (W4; BR2.11): the same three native radios with the look of native-controls; each
+  // option is 44 px tall below 768 px (touch target) and they sit in one row from it.
   return (
-    <div className="mode-filter" data-testid="bots-mode-filter">
-      <fieldset>
-        <legend>{text.filter.legend}</legend>
-        <div className="mode-filter-options">
+    <div className="grid gap-1" data-testid="bots-mode-filter">
+      <fieldset className={fieldsetClasses}>
+        <legend className={legendClasses}>{text.filter.legend}</legend>
+        <div className="flex flex-col md:flex-row md:flex-wrap md:gap-x-6 md:gap-y-2">
           {BOT_MODE_FILTER_VALUES.map((option) => (
-            <label key={option} className="mode-filter-option">
+            <label
+              key={option}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-0"
+            >
               <input
                 ref={option === value ? checked : undefined}
                 type="radio"
@@ -56,6 +63,7 @@ export function BotModeFilter({
                 value={option}
                 checked={option === value}
                 data-testid={`bots-mode-filter-${option}`}
+                className={nativeControlClasses.radio}
                 onChange={() => onChange(option)}
               />{' '}
               {text.filter[option]}
@@ -63,7 +71,12 @@ export function BotModeFilter({
           ))}
         </div>
       </fieldset>
-      <p aria-live="polite" aria-atomic="true" data-testid="bots-shown">
+      <p
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="bots-shown"
+        className="my-0 min-h-5 text-sm text-muted-foreground"
+      >
         {showCount ? text.shown(matchingCount, totalCount) : ''}
       </p>
     </div>

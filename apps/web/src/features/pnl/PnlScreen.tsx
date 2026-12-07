@@ -9,6 +9,24 @@ import { abbreviateMint, formatClock, formatDecimal } from '@/lib/format/format'
 import { messages } from '@/lib/i18n/messages';
 import { AppShell } from '@/components/shell/AppShell';
 import { TableScroll } from '@/components/TableScroll';
+import {
+  definitionListClasses,
+  mutedText,
+  noticeClasses,
+  pageTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
+import { buttonVariants } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCaption,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { failureCode, paperLoad, realLoad } from '@/features/pnl/by-mode';
@@ -193,13 +211,18 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
   const periodLine =
     period.kind === 'ALL' ? modeMessages.sinceStart : periodText.options[period.kind];
   return (
-    <AppShell current="pnl" titleId="pnl-title">
-      <h1 id="pnl-title" tabIndex={-1} data-testid="pnl-title">
+    // 261206-frontend-redesign U2 (W8; BR2.7): the blocks Simulado (US$) and Real (SOL) are two Cards, side by side from
+    // 1280 px and stacked below it, never added; the rest of the screen keeps its order.
+    <AppShell current="pnl" titleId="pnl-title" className="grid content-start gap-4">
+      <h1 id="pnl-title" tabIndex={-1} data-testid="pnl-title" className={pageTitleClasses}>
         {modeMessages.title}
       </h1>
-      <p className="muted">{modeMessages.intro}</p>
+      <p className={mutedText}>{modeMessages.intro}</p>
       <PeriodSelector value={period} onChange={applyPeriod} timeZone={zone} now={clock} />
-      <div className="pnl-modes" data-testid="pnl-modes">
+      <div
+        className="grid grid-cols-[minmax(0,1fr)] gap-4 [overflow-wrap:anywhere] xl:grid-cols-[repeat(2,minmax(0,1fr))] [&>*]:min-w-0"
+        data-testid="pnl-modes"
+      >
         <PnlModeBlock
           market="PAPER"
           load={state.paper}
@@ -247,27 +270,35 @@ function TokensSection({
   onRetry: () => void;
 }) {
   return (
-    <section aria-labelledby="pnl-paper-section" className="pnl-by-token">
-      <h3 id="pnl-paper-section" data-testid="pnl-paper-section">
+    <section
+      aria-labelledby="pnl-paper-section"
+      className="grid min-w-0 gap-3 border-t border-border pt-3"
+    >
+      <h3 id="pnl-paper-section" data-testid="pnl-paper-section" className={subTitleClasses}>
         {periodText.byToken}
       </h3>
       {!concrete && (
-        <p className="muted" data-testid="pnl-by-token-note">
+        <p className={mutedText} data-testid="pnl-by-token-note">
           {periodText.byTokenNote}
         </p>
       )}
       {concrete && state.kind === 'loading' && (
-        <p role="status" data-testid="pnl-loading">
+        <p role="status" className="my-0 text-sm" data-testid="pnl-loading">
           {text.loading}
         </p>
       )}
       {concrete && state.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="pnl-error">
+        <div role="alert" className={noticeClasses('destructive')} data-testid="pnl-error">
           <p>{text.error}</p>
-          <p className="muted" data-testid="pnl-error-code">
+          <p className={mutedText} data-testid="pnl-error-code">
             {modeMessages.supportCode(state.code)}
           </p>
-          <button type="button" className="secondary" data-testid="pnl-retry" onClick={onRetry}>
+          <button
+            type="button"
+            className={buttonVariants({ variant: 'outline' })}
+            data-testid="pnl-retry"
+            onClick={onRetry}
+          >
             {text.retry}
           </button>
         </div>
@@ -280,20 +311,26 @@ function TokensSection({
 function Report({ report, timeZone }: { report: PnlReport; timeZone: string }) {
   if (report.empty) {
     return (
-      <p className="notice" data-testid="pnl-empty">
+      <p className={noticeClasses()} data-testid="pnl-empty">
         {text.empty}
       </p>
     );
   }
   return (
-    <section aria-labelledby="pnl-totals-title" data-testid="pnl-report">
-      <h4 id="pnl-totals-title">{text.totalsCaption}</h4>
+    <section
+      aria-labelledby="pnl-totals-title"
+      data-testid="pnl-report"
+      className="grid min-w-0 gap-3"
+    >
+      <h4 id="pnl-totals-title" className="my-0 text-sm font-semibold">
+        {text.totalsCaption}
+      </h4>
       {report.partial && (
-        <p role="note" className="notice notice-warning" data-testid="pnl-partial">
+        <p role="note" className={noticeClasses('warning')} data-testid="pnl-partial">
           {text.partial}
         </p>
       )}
-      <dl className="totals">
+      <dl className={definitionListClasses}>
         <dt>{text.realized}</dt>
         <dd>
           <SignedValue value={report.realized} testId="pnl-total-realized" />
@@ -301,64 +338,67 @@ function Report({ report, timeZone }: { report: PnlReport; timeZone: string }) {
         <dt>
           {text.unrealized}
           {report.partial && (
-            <span className="tag" data-testid="pnl-partial-tag">
+            <Badge variant="state" data-testid="pnl-partial-tag">
               {' '}
               {text.partialTag}
-            </span>
+            </Badge>
           )}
         </dt>
         <dd>
           <PnlAmountView amount={report.unrealized} testId="pnl-total-unrealized" />
-          <p className="muted" data-testid="pnl-unrealized-now">
+          <p className={mutedText} data-testid="pnl-unrealized-now">
             {text.unrealizedNow(formatClock(new Date(report.unrealizedAsOf), timeZone))}
           </p>
         </dd>
         <dt>{text.fees}</dt>
         <dd data-testid="pnl-total-fees">
-          {formatDecimal(report.fees)} <span className="muted">({text.feesPaid})</span>
+          {formatDecimal(report.fees)}{' '}
+          <span className="text-muted-foreground">({text.feesPaid})</span>
         </dd>
       </dl>
       <TableScroll label={text.byTokenCaption} testId="pnl-lines-scroll">
-        <table data-testid="pnl-lines">
-          <caption>{text.byTokenCaption}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.token}</th>
-              <th scope="col">{text.columns.realized}</th>
-              <th scope="col">{text.columns.unrealized}</th>
-              <th scope="col">{text.columns.fees}</th>
-              <th scope="col">{text.columns.mark}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table data-testid="pnl-lines" className="min-w-[40rem]">
+          <TableCaption className="mt-0 mb-2 caption-top px-3 pt-2 text-left">
+            {text.byTokenCaption}
+          </TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{text.columns.token}</TableHead>
+              <TableHead scope="col">{text.columns.realized}</TableHead>
+              <TableHead scope="col">{text.columns.unrealized}</TableHead>
+              <TableHead scope="col">{text.columns.fees}</TableHead>
+              <TableHead scope="col">{text.columns.mark}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {report.byToken.map((line) => (
-              <tr key={`${line.chain}-${line.mint}`} data-testid={`pnl-line-${line.mint}`}>
-                <th scope="row" title={line.mint}>
+              <TableRow key={`${line.chain}-${line.mint}`} data-testid={`pnl-line-${line.mint}`}>
+                <th scope="row" title={line.mint} className="px-3 py-2 text-left font-medium">
                   {abbreviateMint(line.mint)}
                 </th>
-                <td>
+                <TableCell>
                   <SignedValue value={line.realized} testId={`pnl-line-realized-${line.mint}`} />
-                </td>
-                <td>
+                </TableCell>
+                <TableCell>
                   <PnlAmountView
                     amount={line.unrealized}
                     testId={`pnl-line-unrealized-${line.mint}`}
                   />
-                </td>
-                <td>{formatDecimal(line.fees)}</td>
-                <td data-testid={`pnl-line-mark-${line.mint}`}>
-                  {line.noLiquidity && <span className="tag">{text.noLiquidity}</span>}{' '}
+                </TableCell>
+                <TableCell className="font-mono">{formatDecimal(line.fees)}</TableCell>
+                <TableCell data-testid={`pnl-line-mark-${line.mint}`}>
+                  {line.noLiquidity && <Badge variant="state">{text.noLiquidity}</Badge>}{' '}
                   {line.mark.status === 'KNOWN'
                     ? text.markAt(
                         `${formatDecimal(line.mark.value)} (${line.mark.source.name})`,
                         formatClock(new Date(line.mark.observedAt), timeZone),
                       )
                     : text.markUnknown}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </TableScroll>
     </section>
   );

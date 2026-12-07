@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-web-paper-screens",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10"],
+  "coverage": [
+    { "id": "NFR1", "status": "N/A", "target": "functional: specs unchanged are rule BR2.14 of the functional design, verified by verify.sh" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.7, NFR3.8" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.6" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.1" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.2" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.3" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.2" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.5, NFR9.6, NFR9.7" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.2, NFR10.3" }
+  ]
+}

@@ -6,6 +6,21 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { RealBotPnlLineItem } from '@/lib/api/guest-api';
 import { abbreviateMint, formatDayTime } from '@/lib/format/format';
 import { TableScroll } from '@/components/TableScroll';
+import {
+  mutedText,
+  noticeClasses,
+  plainTableClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+import {
+  lineCardClasses,
+  lineCardListClasses,
+  lineCardsClasses,
+  lineTableClasses,
+} from '@/features/pnl/line-classes';
 import { failureCode } from '@/features/pnl/by-mode';
 import { modeMessages } from '@/features/pnl/mode-messages';
 import { formatSol, formatSolAmount } from '@/features/pnl/money-format';
@@ -162,23 +177,34 @@ export function BotPnlLines({
   const { phase, items } = state;
   const showLines = phase !== 'loading' && phase !== 'error' && phase !== 'empty';
   return (
-    <section aria-labelledby="bot-lines-title" className="bot-pnl-lines" data-testid="bot-lines">
-      <h2 id="bot-lines-title">{text.heading}</h2>
+    // 261206-frontend-redesign U2 (W7, W8; BR2.8): the same lines; cards below 768 px and the table from it.
+    <section
+      aria-labelledby="bot-lines-title"
+      className="grid min-w-0 gap-3 [overflow-wrap:anywhere]"
+      data-testid="bot-lines"
+    >
+      <h2 id="bot-lines-title" className={sectionTitleClasses}>
+        {text.heading}
+      </h2>
       {phase === 'loading' && (
-        <p role="status" data-testid="bot-lines-loading">
+        <p role="status" className="my-0 text-sm" data-testid="bot-lines-loading">
           {text.loading}
         </p>
       )}
-      {phase === 'empty' && <p data-testid="bot-lines-empty">{text.empty}</p>}
+      {phase === 'empty' && (
+        <p className="my-0 text-sm" data-testid="bot-lines-empty">
+          {text.empty}
+        </p>
+      )}
       {phase === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="bot-lines-error">
+        <div role="alert" className={noticeClasses('destructive')} data-testid="bot-lines-error">
           <p>{text.error}</p>
-          <p className="muted" data-testid="bot-lines-code">
+          <p className={mutedText} data-testid="bot-lines-code">
             {modeMessages.supportCode(state.code ?? '')}
           </p>
           <button
             type="button"
-            className="secondary"
+            className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
             data-testid="bot-lines-retry"
             onClick={() => void read(null)}
           >
@@ -188,16 +214,16 @@ export function BotPnlLines({
       )}
       {showLines && (
         <>
-          <ul className="pnl-lines-cards" data-testid="bot-lines-cards">
+          <ul className={lineCardsClasses} data-testid="bot-lines-cards">
             {items.map((line, index) => (
               <li
                 key={index}
                 ref={index === state.firstNewIndex ? firstNewCard : undefined}
                 tabIndex={-1}
-                className="pnl-line-card"
+                className={lineCardClasses}
                 data-testid={`bot-lines-card-${index}`}
               >
-                <dl>
+                <dl className={lineCardListClasses}>
                   <dt>{text.columns.date}</dt>
                   <dd>{formatDayTime(line.at, timeZone)}</dd>
                   <dt>{text.columns.side}</dt>
@@ -216,9 +242,9 @@ export function BotPnlLines({
               </li>
             ))}
           </ul>
-          <div className="pnl-lines-table">
+          <div className={lineTableClasses}>
             <TableScroll label={caption} testId="bot-lines-scroll">
-              <table data-testid="bot-lines-table">
+              <Table data-testid="bot-lines-table" className={plainTableClasses}>
                 <caption>{caption}</caption>
                 <thead>
                   <tr>
@@ -249,18 +275,22 @@ export function BotPnlLines({
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </Table>
             </TableScroll>
           </div>
         </>
       )}
       {phase === 'moreError' && (
-        <div role="alert" className="notice notice-error" data-testid="bot-lines-more-error">
+        <div
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="bot-lines-more-error"
+        >
           <p>{text.moreError}</p>
-          <p className="muted">{modeMessages.supportCode(state.code ?? '')}</p>
+          <p className={mutedText}>{modeMessages.supportCode(state.code ?? '')}</p>
           <button
             type="button"
-            className="secondary"
+            className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
             data-testid="bot-lines-more-retry"
             onClick={() => void read(state.nextCursor)}
           >
@@ -269,11 +299,11 @@ export function BotPnlLines({
         </div>
       )}
       {phase === 'cursorStale' && (
-        <div role="alert" className="notice" data-testid="bot-lines-stale">
+        <div role="alert" className={noticeClasses('warning')} data-testid="bot-lines-stale">
           <p>{text.stale}</p>
           <button
             type="button"
-            className="secondary"
+            className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
             data-testid="bot-lines-reload"
             onClick={() => void read(null)}
           >
@@ -284,7 +314,7 @@ export function BotPnlLines({
       {(phase === 'ready' || phase === 'loadingMore') && state.nextCursor !== null && (
         <button
           type="button"
-          className="secondary"
+          className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
           disabled={phase === 'loadingMore'}
           aria-busy={phase === 'loadingMore'}
           data-testid="bot-lines-more"

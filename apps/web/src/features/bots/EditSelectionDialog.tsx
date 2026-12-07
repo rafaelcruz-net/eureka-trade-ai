@@ -5,6 +5,8 @@ import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { BotDetail, BotState, BotTokenSelection } from '@/lib/api/guest-api';
 import { useSession } from '@/features/auth/SessionProvider';
+import { dialogActionsClasses, mutedText, noticeClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/features/bots/Dialog';
 import { fieldErrorsOf, isUnauthenticated } from '@/features/bots/errors';
 import { botMessages } from '@/features/bots/messages';
@@ -44,11 +46,11 @@ export const EditSelectionButton = forwardRef<
   }
   const editable = selectionEditable(state);
   return (
-    <span className="edit-selection">
+    <span className="inline-flex flex-wrap items-center gap-2">
       <button
         ref={ref}
         type="button"
-        className="secondary"
+        className={buttonVariants({ variant: 'outline' })}
         disabled={busy || !editable}
         aria-describedby={editable ? undefined : 'bot-edit-selection-blocked'}
         data-testid="bot-edit-selection"
@@ -59,7 +61,7 @@ export const EditSelectionButton = forwardRef<
       {!editable && (
         <span
           id="bot-edit-selection-blocked"
-          className="muted"
+          className="text-sm text-muted-foreground"
           data-testid="bot-edit-selection-blocked"
         >
           {' '}
@@ -157,7 +159,7 @@ export function EditSelectionDialog({
     >
       <p>{text.editIntro}</p>
       {notice && (
-        <p role="alert" className="notice notice-error" data-testid="bot-selection-notice">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bot-selection-notice">
           {notice}
         </p>
       )}
@@ -170,7 +172,7 @@ export function EditSelectionDialog({
         idPrefix="bot-selection"
       />
       {reason && (
-        <p className="muted" data-testid="bot-selection-reason">
+        <p className={mutedText} data-testid="bot-selection-reason">
           {reason}
         </p>
       )}
@@ -181,25 +183,28 @@ export function EditSelectionDialog({
           onChange={setAccepted}
         />
       )}
-      <button
-        type="button"
-        className="secondary"
-        data-testid="bot-selection-cancel"
-        onClick={onCancel}
-      >
-        {text.editCancel}
-      </button>
-      <button
-        type="button"
-        disabled={saving || !ready || (asksAcceptance && !accepted)}
-        aria-describedby={
-          asksAcceptance && !accepted ? acceptanceReasonId('bot-selection') : undefined
-        }
-        data-testid="bot-selection-save"
-        onClick={() => void save()}
-      >
-        {saving ? botMessages.wizard.saving : text.editSave}
-      </button>
+      <div className={dialogActionsClasses}>
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="bot-selection-cancel"
+          onClick={onCancel}
+        >
+          {text.editCancel}
+        </button>
+        <button
+          type="button"
+          className={buttonVariants()}
+          disabled={saving || !ready || (asksAcceptance && !accepted)}
+          aria-describedby={
+            asksAcceptance && !accepted ? acceptanceReasonId('bot-selection') : undefined
+          }
+          data-testid="bot-selection-save"
+          onClick={() => void save()}
+        >
+          {saving ? botMessages.wizard.saving : text.editSave}
+        </button>
+      </div>
     </Dialog>
   );
 }

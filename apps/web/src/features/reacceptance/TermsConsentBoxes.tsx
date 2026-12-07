@@ -1,6 +1,11 @@
 'use client';
 
+import { fieldsetClasses, mutedText } from '@/components/screen-classes';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
+
+/** A box and its label on one line; the label wraps next to the box at 360 px. */
+const BOX_ROW = 'flex items-start gap-2 text-sm [&>input]:mt-0.5';
 
 export interface Consent {
   /** "Li e aceito os termos de uso (e a política de privacidade)". */
@@ -38,13 +43,17 @@ export function TermsConsentBoxes({
   const termsId = `${idPrefix}-accept-terms`;
   const riskId = `${idPrefix}-accept-risk`;
   return (
+    // 261206-frontend-redesign U2 (W11, W12; BR2.11): the two native boxes with the look of native-controls and their
+    // visible labels; the legend stays for screen readers only.
     <fieldset
       data-testid={`${idPrefix}-consent`}
       aria-describedby={help ? `${idPrefix}-consent-help` : undefined}
+      className={fieldsetClasses}
     >
-      <legend className="visually-hidden">{reacceptanceMessages.consent.legend}</legend>
-      <div>
+      <legend className="sr-only">{reacceptanceMessages.consent.legend}</legend>
+      <div className={BOX_ROW}>
         <input
+          className={nativeControlClasses.checkbox}
           id={termsId}
           type="checkbox"
           data-testid={termsId}
@@ -54,8 +63,9 @@ export function TermsConsentBoxes({
         />
         <label htmlFor={termsId}>{labels.terms}</label>
       </div>
-      <div>
+      <div className={BOX_ROW}>
         <input
+          className={nativeControlClasses.checkbox}
           id={riskId}
           type="checkbox"
           data-testid={riskId}
@@ -66,7 +76,7 @@ export function TermsConsentBoxes({
         <label htmlFor={riskId}>{labels.risk}</label>
       </div>
       {help ? (
-        <p className="muted" id={`${idPrefix}-consent-help`}>
+        <p className={mutedText} id={`${idPrefix}-consent-help`}>
           {help}
         </p>
       ) : null}

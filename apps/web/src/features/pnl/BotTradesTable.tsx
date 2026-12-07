@@ -6,6 +6,10 @@ import type { PaperTrade } from '@/lib/api/guest-api';
 import { formatDecimal, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import { TableScroll } from '@/components/TableScroll';
+import { noticeClasses, plainTableClasses, subTitleClasses } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
+import { Table } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 const text = messages.pnl;
 
@@ -39,27 +43,37 @@ export function BotTradesTable({ botId, timeZone }: { botId: string; timeZone?: 
   }, [fetchTrades]);
 
   return (
-    <section aria-labelledby={`trades-title-${botId}`} data-testid="bot-trades">
-      <h2 id={`trades-title-${botId}`}>
-        {text.tradesTitle} <span className="tag">{text.paperLabel}</span>
-      </h2>
+    // 261206-frontend-redesign U2 (W7): a block of the part "Atividade" of the bot screen, so its title is an h3.
+    <section
+      aria-labelledby={`trades-title-${botId}`}
+      data-testid="bot-trades"
+      className="grid min-w-0 gap-2"
+    >
+      <h3
+        id={`trades-title-${botId}`}
+        className={cn(subTitleClasses, 'flex flex-wrap items-center gap-2')}
+      >
+        {text.tradesTitle} <Badge variant="state">{text.paperLabel}</Badge>
+      </h3>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="bot-trades-loading">
+        <p role="status" className="my-0 text-sm" data-testid="bot-trades-loading">
           {text.tradesLoading}
         </p>
       )}
       {load.kind === 'error' && (
-        <p role="alert" className="notice notice-error" data-testid="bot-trades-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bot-trades-error">
           {text.tradesError}
         </p>
       )}
       {load.kind === 'ready' && load.trades.length === 0 && (
-        <p data-testid="bot-trades-empty">{text.tradesEmpty}</p>
+        <p className="my-0 text-sm" data-testid="bot-trades-empty">
+          {text.tradesEmpty}
+        </p>
       )}
       {load.kind === 'ready' && load.trades.length > 0 && (
         <TableScroll label={text.tradesTitle} testId="bot-trades-scroll">
-          <table data-testid="bot-trades-table">
-            <caption className="visually-hidden">{text.tradesTitle}</caption>
+          <Table data-testid="bot-trades-table" className={cn(plainTableClasses, 'min-w-[56rem]')}>
+            <caption className="sr-only">{text.tradesTitle}</caption>
             <thead>
               <tr>
                 <th scope="col">{text.tradeColumns.time}</th>
@@ -81,7 +95,7 @@ export function BotTradesTable({ botId, timeZone }: { botId: string; timeZone?: 
                   <td>
                     {text.statuses[trade.status] ?? trade.status}
                     {trade.notFilledReason && (
-                      <span className="muted">
+                      <span className="text-muted-foreground">
                         {' '}
                         ({text.notFilledReasons[trade.notFilledReason] ?? trade.notFilledReason})
                       </span>
@@ -98,7 +112,7 @@ export function BotTradesTable({ botId, timeZone }: { botId: string; timeZone?: 
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </TableScroll>
       )}
     </section>

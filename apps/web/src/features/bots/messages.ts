@@ -326,4 +326,20 @@ export const botMessages = {
     confirm: 'Salvar nova versão',
     cancel: 'Cancelar',
   },
+  // 261206-frontend-redesign U2 (W4; BR2.1): the headers of the table of the bot list and the name of its region.
+  listTable: {
+    region: 'Lista de bots',
+    name: 'Nome',
+    state: 'Estado',
+    actions: 'Ações',
+  },
+  // 261206-frontend-redesign U2 (W7; BR2.3, BR2.4): the parts of the bot screen and the bar of shortcuts to them.
+  detailParts: {
+    nav: 'Partes do bot',
+    summary: 'Resumo',
+    filters: 'Filtros e último ciclo',
+    result: 'Resultado',
+    limits: 'Limites e uso',
+    activity: 'Atividade',
+  },
 } as const;

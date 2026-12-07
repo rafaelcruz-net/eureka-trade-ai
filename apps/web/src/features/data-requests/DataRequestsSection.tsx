@@ -5,6 +5,10 @@ import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { DataRequestView } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
+import { noticeClasses, sectionTitleClasses, subTitleClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { DataRequestDetail } from '@/features/data-requests/DataRequestDetail';
 import { DataRequestForm } from '@/features/data-requests/DataRequestForm';
 import { DataRequestList } from '@/features/data-requests/DataRequestList';
@@ -65,34 +69,41 @@ export function DataRequestsSection({
       : null;
 
   return (
+    // 261206-frontend-redesign U2 (W9; BR2.9): the section in a Card of the theme, its form and list inside it.
     <section
       aria-labelledby="data-requests-title"
-      className="data-requests"
+      className={cn(cardClasses, 'max-w-3xl')}
       data-testid="data-requests-section"
     >
-      <h2 id="data-requests-title">{text.title}</h2>
-      <p>{text.intro}</p>
+      <h2 id="data-requests-title" className={sectionTitleClasses}>
+        {text.title}
+      </h2>
+      <p className="my-0 text-sm">{text.intro}</p>
       <DataRequestForm
         timeZone={timeZone}
         onCreated={created}
         onSessionEnded={onSessionEnded}
         newKey={newKey}
       />
-      <h3>{text.listTitle}</h3>
+      <h3 className={subTitleClasses}>{text.listTitle}</h3>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="data-requests-loading">
+        <p role="status" className="my-0 text-sm" data-testid="data-requests-loading">
           {text.loading}
         </p>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="data-requests-error">
+        <div
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="data-requests-error"
+        >
           <p>
             <strong>{text.errorTitle}</strong>
           </p>
           <p>{text.errorBody}</p>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="data-requests-retry"
             onClick={() => void fetchRequests()}
           >

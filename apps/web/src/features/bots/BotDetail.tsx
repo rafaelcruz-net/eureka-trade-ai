@@ -2,7 +2,20 @@
 
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  actionsClasses,
+  dialogActionsClasses,
+  dividedListClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type {
@@ -47,8 +60,11 @@ import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
 import { RealCloseDialog } from '@/features/bots/RealCloseDialog';
 import { deletionMessages } from '@/features/bots/deletion-messages';
 import { handOverUndo } from '@/features/bots/deletion-state';
+import { DetailShortcuts } from '@/features/bots/DetailShortcuts';
 
 const text = botMessages.detail;
+/** 261206-frontend-redesign U2 (W7): a block inside a part of the bot screen, under its h3. */
+const BLOCK_CLASSES = 'grid min-w-0 gap-2';
 
 type Load =
   | { kind: 'loading' }
@@ -216,19 +232,23 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
     return (
       <BotsShell title={botMessages.listTitle} testId="bot">
         {load.kind === 'loading' && (
-          <p role="status" data-testid="bot-loading">
-            {text.loading}
-          </p>
+          <div className="grid gap-2">
+            <p role="status" className="my-0 text-sm" data-testid="bot-loading">
+              {text.loading}
+            </p>
+            <Skeleton className="h-24 w-full" />
+            <Skeleton className="h-40 w-full" />
+          </div>
         )}
         {/* 261121-paper-real-unico U3 (BR8.2, AC3.10.3): only the sentence and the way back, no data at all.
             261201-bot-delete-discovery U2 (M11, BR7.4): the same screen for a deleted bot. */}
         {load.kind === 'not-found' && <BotNotFound />}
         {load.kind === 'error' && (
-          <div role="alert" className="notice notice-error" data-testid="bot-error">
+          <div role="alert" className={noticeClasses('destructive')} data-testid="bot-error">
             <p>{text.error}</p>
             <button
               type="button"
-              className="secondary"
+              className={buttonVariants({ variant: 'outline' })}
               data-testid="bot-retry"
               onClick={() => void fetchBot()}
             >
@@ -253,125 +273,166 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   ) : (
     <SimulatedBadge testId="bot-mode-badge" />
   );
+  // 261206-frontend-redesign U2 (W7; BR2.3, BR2.4; decision Q1): one page, no tabs. The header keeps the state and the
+  // controls of today; below it the bar of shortcuts; then the parts, each in a Card with an h2 the shortcut focuses,
+  // in today's order and with today's conditions. A part shows when at least one of its items shows.
+  const usageVisible = !real && state !== 'DRAFT' && state !== 'VALIDATED';
+  const parts = {
+    summary: true,
+    filters: true,
+    result: botPnl !== null || real,
+    limits: Boolean(bot.limits) || usageVisible,
+    activity: true,
+  };
+  const shortcuts = (Object.keys(parts) as (keyof typeof parts)[])
+    .filter((part) => parts[part])
+    .map((part) => ({ id: partId(part), label: botMessages.detailParts[part] }));
   return (
     <BotsShell title={bot.name} testId="bot" tag={badge}>
-      <section aria-label={text.state} data-testid="bot-header">
-        <p data-testid="bot-mode-line">
-          {modeText.modeLine(modeText.modes[bot.market] ?? bot.market)}
-        </p>
-        <p>
-          {text.state}: <strong data-testid="bot-state">{stateText(state)}</strong>
+      <section aria-label={text.state} data-testid="bot-header" className="grid gap-3">
+        <p className="my-0 [overflow-wrap:anywhere]">
+          {text.state}:{' '}
+          <strong data-testid="bot-state" className="font-semibold">
+            {stateText(state)}
+          </strong>
           {reasons.length > 0 && (
             <span data-testid="bot-reasons">: {reasonsText(reasons).join('; ')}</span>
           )}
-          {restart && <span data-testid="bot-restart"> ({restart})</span>}
+          {restart && (
+            <span data-testid="bot-restart" className="text-muted-foreground">
+              {' '}
+              ({restart})
+            </span>
+          )}
         </p>
         {state === 'VALIDATED' && (
-          <p>
-            <Link href={`/bots/new/${bot.botId}`} data-testid="bot-open-wizard">
+          <p className="my-0">
+            <Link
+              href={`/bots/new/${bot.botId}`}
+              data-testid="bot-open-wizard"
+              className={buttonVariants({ variant: 'outline' })}
+            >
               {botMessages.resumeDraft}
             </Link>
           </p>
         )}
+        <div data-testid="bot-controls" className={actionsClasses}>
+          {commands.map((command) => (
+            <button
+              key={command}
+              ref={command === 'stop' ? stopButton : undefined}
+              type="button"
+              className={buttonVariants(command === 'stop' ? { variant: 'outline' } : {})}
+              disabled={busy}
+              data-testid={`bot-${command}`}
+              onClick={() => (command === 'stop' ? setDialog('stop') : void run(command))}
+            >
+              {busy ? text.working : commandLabel(command)}
+            </button>
+          ))}
+          {limitsEditable && (
+            <button
+              ref={limitsButton}
+              type="button"
+              className={buttonVariants({ variant: 'outline' })}
+              disabled={busy}
+              data-testid="bot-edit-limits"
+              onClick={() => setDialog('limits')}
+            >
+              {text.editLimits}
+            </button>
+          )}
+          <EditSelectionButton
+            ref={selectionButton}
+            state={state}
+            busy={busy}
+            onOpen={() => setDialog('selection')}
+          />
+          <button
+            ref={deleteButton}
+            type="button"
+            className={buttonVariants({ variant: 'ghost' })}
+            disabled={busy}
+            data-testid="bot-delete"
+            onClick={() => setDialog('delete')}
+          >
+            {deletionMessages.action}
+          </button>
+        </div>
       </section>
-      {notice && (
-        <p role="alert" className="notice notice-error" data-testid="bot-notice">
-          {notice}
+      <DetailShortcuts items={shortcuts} />
+      <DetailPartCard part="summary">
+        <p data-testid="bot-mode-line" className="my-0 text-sm">
+          {modeText.modeLine(modeText.modes[bot.market] ?? bot.market)}
         </p>
-      )}
-      {state === 'PAUSED' && positions.length > 0 && (
-        <p className="notice" data-testid="bot-paused-positions">
-          {text.pausedPositions}
-        </p>
-      )}
-      <div data-testid="bot-controls">
-        {commands.map((command) => (
-          <button
-            key={command}
-            ref={command === 'stop' ? stopButton : undefined}
-            type="button"
-            className={command === 'stop' ? 'secondary' : undefined}
-            disabled={busy}
-            data-testid={`bot-${command}`}
-            onClick={() => (command === 'stop' ? setDialog('stop') : void run(command))}
-          >
-            {busy ? text.working : commandLabel(command)}
-          </button>
-        ))}
-        {limitsEditable && (
-          <button
-            ref={limitsButton}
-            type="button"
-            className="secondary"
-            disabled={busy}
-            data-testid="bot-edit-limits"
-            onClick={() => setDialog('limits')}
-          >
-            {text.editLimits}
-          </button>
+        {notice && (
+          <p role="alert" className={noticeClasses('destructive')} data-testid="bot-notice">
+            {notice}
+          </p>
         )}
-        <EditSelectionButton
-          ref={selectionButton}
-          state={state}
-          busy={busy}
-          onOpen={() => setDialog('selection')}
-        />
-        <button
-          ref={deleteButton}
-          type="button"
-          className="secondary"
-          disabled={busy}
-          data-testid="bot-delete"
-          onClick={() => setDialog('delete')}
-        >
-          {deletionMessages.action}
-        </button>
-      </div>
-      <BotFilterPanel bot={bot} filter={filter.load} onRetry={filter.retry} />
-      {state !== 'DRAFT' && (
-        <LastCycleTokens key={`cycle-${revision}`} botId={botId} timeZone={zone} />
+        {state === 'PAUSED' && positions.length > 0 && (
+          <p className={noticeClasses('warning')} data-testid="bot-paused-positions">
+            {text.pausedPositions}
+          </p>
+        )}
+      </DetailPartCard>
+      <DetailPartCard part="filters">
+        <BotFilterPanel bot={bot} filter={filter.load} onRetry={filter.retry} />
+        {state !== 'DRAFT' && (
+          <LastCycleTokens key={`cycle-${revision}`} botId={botId} timeZone={zone} />
+        )}
+      </DetailPartCard>
+      {parts.result && (
+        <DetailPartCard part="result">
+          {botPnl && botPnl.market === 'PAPER' && (
+            <PnlModeBlock
+              variant="bot"
+              market="PAPER"
+              heading={modeText.pnlHeading}
+              testId="bot-pnl"
+              load={botPnl.load}
+              disclaimer={botPnl.disclaimer}
+              onRetry={() => void fetchBotPnl('PAPER')}
+            >
+              <p className={mutedText}>{modeText.sinceStart}</p>
+            </PnlModeBlock>
+          )}
+          {botPnl && botPnl.market === 'REAL' && (
+            <PnlModeBlock
+              variant="bot"
+              market="REAL"
+              heading={modeText.pnlHeading}
+              testId="bot-pnl"
+              load={botPnl.load}
+              onRetry={() => void fetchBotPnl('REAL')}
+            >
+              <p className={mutedText}>{modeText.sinceStart}</p>
+            </PnlModeBlock>
+          )}
+          {real && (
+            <BotPnlLines
+              botId={bot.botId}
+              botName={bot.name}
+              timeZone={zone}
+              onNotFound={() => setLoad({ kind: 'not-found' })}
+            />
+          )}
+        </DetailPartCard>
       )}
-      {botPnl && botPnl.market === 'PAPER' && (
-        <PnlModeBlock
-          variant="bot"
-          market="PAPER"
-          heading={modeText.pnlHeading}
-          testId="bot-pnl"
-          load={botPnl.load}
-          disclaimer={botPnl.disclaimer}
-          onRetry={() => void fetchBotPnl('PAPER')}
-        >
-          <p className="muted">{modeText.sinceStart}</p>
-        </PnlModeBlock>
+      {parts.limits && (
+        <DetailPartCard part="limits">
+          {bot.limits && <LimitsInUse limits={bot.limits} version={bot.limitsVersion} />}
+          {usageVisible && (
+            <DayUsagePanel key={`usage-${revision}`} botId={botId} limits={bot.limits} />
+          )}
+        </DetailPartCard>
       )}
-      {botPnl && botPnl.market === 'REAL' && (
-        <PnlModeBlock
-          variant="bot"
-          market="REAL"
-          heading={modeText.pnlHeading}
-          testId="bot-pnl"
-          load={botPnl.load}
-          onRetry={() => void fetchBotPnl('REAL')}
-        >
-          <p className="muted">{modeText.sinceStart}</p>
-        </PnlModeBlock>
-      )}
-      {real && (
-        <BotPnlLines
-          botId={bot.botId}
-          botName={bot.name}
-          timeZone={zone}
-          onNotFound={() => setLoad({ kind: 'not-found' })}
-        />
-      )}
-      {bot.limits && <LimitsInUse limits={bot.limits} version={bot.limitsVersion} />}
-      {!real && state !== 'DRAFT' && state !== 'VALIDATED' && (
-        <DayUsagePanel key={`usage-${revision}`} botId={botId} limits={bot.limits} />
-      )}
-      {!real && <StaleDataNotice key={`stale-${revision}`} botId={botId} timeZone={zone} />}
-      {!real && <TradesPanel key={`trades-${revision}`} bot={bot} timeZone={zone} />}
-      {!real && <RejectionsPanel botId={botId} timeZone={zone} />}
-      <DecisionsList key={`decisions-${revision}`} botId={botId} timeZone={zone} />
+      <DetailPartCard part="activity">
+        {!real && <StaleDataNotice key={`stale-${revision}`} botId={botId} timeZone={zone} />}
+        {!real && <TradesPanel key={`trades-${revision}`} bot={bot} timeZone={zone} />}
+        {!real && <RejectionsPanel botId={botId} timeZone={zone} />}
+        <DecisionsList key={`decisions-${revision}`} botId={botId} timeZone={zone} />
+      </DetailPartCard>
       {dialog === 'stop' && (
         <StopConfirmDialog
           positions={positions}
@@ -436,6 +497,30 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   );
 }
 
+type DetailPartKey = keyof typeof botMessages.detailParts & DetailPartName;
+type DetailPartName = 'summary' | 'filters' | 'result' | 'limits' | 'activity';
+
+/** The id of the h2 of a part, the target of its shortcut. */
+function partId(part: DetailPartName): string {
+  return `bot-part-${part}`;
+}
+
+/**
+ * 261206-frontend-redesign U2 (W7; BR2.3, BR2.4): one part of the bot screen, a Card named by its h2. The h2 takes the
+ * focus from its shortcut (tabIndex -1) and keeps the global focus outline; scroll-mt leaves room above it.
+ */
+function DetailPartCard({ part, children }: { part: DetailPartKey; children: ReactNode }) {
+  const id = partId(part);
+  return (
+    <CardSection aria-labelledby={id} data-testid={`bot-part-card-${part}`}>
+      <h2 id={id} tabIndex={-1} className={cn(sectionTitleClasses, 'scroll-mt-20')}>
+        {botMessages.detailParts[part]}
+      </h2>
+      {children}
+    </CardSection>
+  );
+}
+
 function commandLabel(command: BotCommand): string {
   switch (command) {
     case 'pause':
@@ -456,17 +541,19 @@ function isOpen(line: PnlTokenLine): boolean {
 
 function LimitsInUse({ limits, version }: { limits: BotLimits; version?: number }) {
   return (
-    <section aria-labelledby="bot-limits-title" data-testid="bot-limits">
-      <h2 id="bot-limits-title">{text.limits}</h2>
-      {version !== undefined && <p className="muted">{text.limitsVersion(version)}</p>}
-      <dl>
+    <section aria-labelledby="bot-limits-title" data-testid="bot-limits" className={BLOCK_CLASSES}>
+      <h3 id="bot-limits-title" className={subTitleClasses}>
+        {text.limits}
+      </h3>
+      {version !== undefined && <p className={mutedText}>{text.limitsVersion(version)}</p>}
+      <dl className="my-0 grid gap-2 text-sm sm:grid-cols-2">
         {(Object.keys(limits) as (keyof BotLimits)[]).map((field) => {
           const spec = botMessages.limitFields[field] as { label: string; unit: string };
           const value = limits[field];
           return (
-            <div key={field}>
-              <dt>{spec.label}</dt>
-              <dd data-testid={`bot-limit-${field}`}>
+            <div key={field} className="grid min-w-0 gap-0.5">
+              <dt className="text-muted-foreground">{spec.label}</dt>
+              <dd data-testid={`bot-limit-${field}`} className="m-0 font-mono tabular-nums">
                 {typeof value === 'string' ? formatDecimal(value) : value} {spec.unit}
               </dd>
             </div>
@@ -490,17 +577,25 @@ function DayUsagePanel({ botId, limits }: { botId: string; limits?: BotLimits })
   }, [api, botId]);
 
   return (
-    <section aria-labelledby="bot-usage-title" data-testid="bot-day-usage">
-      <h2 id="bot-usage-title">{text.dayUsage}</h2>
+    <section
+      aria-labelledby="bot-usage-title"
+      data-testid="bot-day-usage"
+      className={BLOCK_CLASSES}
+    >
+      <h3 id="bot-usage-title" className={subTitleClasses}>
+        {text.dayUsage}
+      </h3>
       {usage === 'unavailable' && (
-        <p data-testid="bot-day-usage-unavailable">{text.dayUsageUnavailable}</p>
+        <p data-testid="bot-day-usage-unavailable" className={mutedText}>
+          {text.dayUsageUnavailable}
+        </p>
       )}
       {usage && usage !== 'unavailable' && limits && (
         <>
-          <p data-testid="bot-day-exposure">
+          <p data-testid="bot-day-exposure" className="my-0 text-sm tabular-nums">
             {text.exposure(formatDecimal(usage.exposure), formatDecimal(limits.maxTotalExposure))}
           </p>
-          <p data-testid="bot-day-loss">
+          <p data-testid="bot-day-loss" className="my-0 text-sm tabular-nums">
             {text.dayLoss(formatDecimal(usage.dayLoss), formatDecimal(limits.maxDailyLoss))}
           </p>
         </>
@@ -533,7 +628,7 @@ function StaleDataNotice({ botId, timeZone }: { botId: string; timeZone: string 
     .sort()
     .pop();
   return (
-    <p role="status" className="notice" data-testid="bot-stale">
+    <p role="status" className={noticeClasses('warning')} data-testid="bot-stale">
       {observed ? text.stale(formatInstant(observed, timeZone)) : text.staleUnknownTime}
     </p>
   );
@@ -560,10 +655,10 @@ function TradesPanel({ bot, timeZone }: { bot: BotDetailData; timeZone: string }
   const tokens = bot.tokenSelection.tokens ?? [];
   const rules = bot.tokenSelection.rules ?? [];
   return (
-    <section data-testid="bot-no-trades">
-      <p>{text.noTrades}</p>
-      <h2>{text.rulesInUse}</h2>
-      <ul data-testid="bot-rules">
+    <section data-testid="bot-no-trades" className={BLOCK_CLASSES}>
+      <p className="my-0 text-sm">{text.noTrades}</p>
+      <h3 className={subTitleClasses}>{text.rulesInUse}</h3>
+      <ul data-testid="bot-rules" className="my-0 grid list-disc gap-1 pl-5 text-sm">
         {tokens.map((token) => (
           <li key={token.mint}>{abbreviateMint(token.mint)}</li>
         ))}
@@ -611,29 +706,44 @@ function RejectionsPanel({ botId, timeZone }: { botId: string; timeZone: string 
   }
 
   return (
-    <section aria-labelledby="bot-rejections-title" data-testid="bot-rejections">
-      <h2 id="bot-rejections-title">{text.rejections}</h2>
+    <section
+      aria-labelledby="bot-rejections-title"
+      data-testid="bot-rejections"
+      className={BLOCK_CLASSES}
+    >
+      <h3 id="bot-rejections-title" className={subTitleClasses}>
+        {text.rejections}
+      </h3>
       {state.kind === 'closed' && (
         <button
           type="button"
-          className="secondary"
+          className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'justify-self-start')}
           data-testid="bot-rejections-open"
           onClick={() => void open()}
         >
           {text.showRejections}
         </button>
       )}
-      {state.kind === 'loading' && <p role="status">{botMessages.loading}</p>}
+      {state.kind === 'loading' && (
+        <p role="status" className="my-0 text-sm">
+          {botMessages.loading}
+        </p>
+      )}
       {state.kind === 'error' && (
-        <p role="alert" className="notice notice-error" data-testid="bot-rejections-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bot-rejections-error">
           {text.rejectionsError}
         </p>
       )}
       {state.kind === 'ready' && state.items.length === 0 && (
-        <p data-testid="bot-rejections-empty">{text.noRejections}</p>
+        <p data-testid="bot-rejections-empty" className="my-0 text-sm">
+          {text.noRejections}
+        </p>
       )}
       {state.kind === 'ready' && state.items.length > 0 && (
-        <ul data-testid="bot-rejections-list">
+        <ul
+          data-testid="bot-rejections-list"
+          className={cn(dividedListClasses, 'text-sm [&>li]:py-2')}
+        >
           {state.items.map((rejection) => (
             <li key={rejection.decisionId} data-testid={`bot-rejection-${rejection.decisionId}`}>
               {formatInstant(rejection.evaluatedAt, timeZone)}:{' '}
@@ -675,27 +785,44 @@ function DecisionsList({ botId, timeZone }: { botId: string; timeZone: string })
   }, [fetchPage]);
 
   return (
-    <section aria-labelledby="bot-decisions-title" data-testid="bot-decisions">
-      <h2 id="bot-decisions-title">{text.decisions}</h2>
+    <section
+      aria-labelledby="bot-decisions-title"
+      data-testid="bot-decisions"
+      className={BLOCK_CLASSES}
+    >
+      <h3 id="bot-decisions-title" className={subTitleClasses}>
+        {text.decisions}
+      </h3>
       {state === 'error' && (
-        <p role="alert" className="notice notice-error" data-testid="bot-decisions-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bot-decisions-error">
           {text.decisionsError}
         </p>
       )}
       {state === 'ready' && items.length === 0 && (
-        <p data-testid="bot-decisions-empty">{text.noDecisions}</p>
+        <p data-testid="bot-decisions-empty" className="my-0 text-sm">
+          {text.noDecisions}
+        </p>
       )}
-      <ol data-testid="bot-decisions-list">
+      <ol data-testid="bot-decisions-list" className={cn(dividedListClasses, 'text-sm')}>
         {items.map((decision) => (
-          <li key={decision.decisionId} data-testid={`bot-decision-${decision.decisionId}`}>
+          <li
+            key={decision.decisionId}
+            data-testid={`bot-decision-${decision.decisionId}`}
+            className="grid gap-1 py-3 [overflow-wrap:anywhere] [&_p]:my-0"
+          >
             <p>
-              <strong>{text.actions[decision.action] ?? decision.action}</strong> —{' '}
-              {formatInstant(decision.createdAt, timeZone)}
+              <strong className="font-semibold">
+                {text.actions[decision.action] ?? decision.action}
+              </strong>{' '}
+              —{' '}
+              <span className="text-muted-foreground tabular-nums">
+                {formatInstant(decision.createdAt, timeZone)}
+              </span>
               {decision.tokenMint && <> — {abbreviateMint(decision.tokenMint)}</>}
             </p>
             <p>{decision.summary}</p>
             {decision.factors.length > 0 && (
-              <ul>
+              <ul className="my-0 grid list-disc gap-0.5 pl-5 text-muted-foreground">
                 {decision.factors.map((factor, index) => (
                   <li key={`${factor.name}-${index}`}>
                     {factor.label ?? factor.name}:{' '}
@@ -716,7 +843,7 @@ function DecisionsList({ botId, timeZone }: { botId: string; timeZone: string })
       {state === 'ready' && cursor && (
         <button
           type="button"
-          className="secondary"
+          className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
           data-testid="bot-decisions-more"
           onClick={() => void fetchPage(cursor)}
         >
@@ -751,18 +878,33 @@ function StopConfirmDialog({
       {positions.length === 0 ? (
         <p data-testid="bot-stop-no-positions">{dialogText.noPositions}</p>
       ) : (
-        <ul data-testid="bot-stop-positions">
+        <ul
+          data-testid="bot-stop-positions"
+          className="my-0 grid list-disc gap-1 pl-5 font-mono text-sm"
+        >
           {positions.map((line) => (
             <li key={line.mint}>{abbreviateMint(line.mint)}</li>
           ))}
         </ul>
       )}
-      <button type="button" className="secondary" data-testid="bot-stop-cancel" onClick={onCancel}>
-        {dialogText.cancel}
-      </button>
-      <button type="button" data-testid="bot-stop-confirm" onClick={onConfirm}>
-        {dialogText.confirm}
-      </button>
+      <div className={dialogActionsClasses}>
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="bot-stop-cancel"
+          onClick={onCancel}
+        >
+          {dialogText.cancel}
+        </button>
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'destructive' })}
+          data-testid="bot-stop-confirm"
+          onClick={onConfirm}
+        >
+          {dialogText.confirm}
+        </button>
+      </div>
     </Dialog>
   );
 }
@@ -820,7 +962,7 @@ function LimitsEditDialog({
     >
       <p>{dialogText.intro}</p>
       {notice && (
-        <p role="alert" className="notice notice-error" data-testid="bot-limits-notice">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bot-limits-notice">
           {notice}
         </p>
       )}
@@ -830,22 +972,25 @@ function LimitsEditDialog({
         testId="bot-limits-form"
         onChange={(field, value) => setForm({ ...form, [field]: value })}
       />
-      <button
-        type="button"
-        className="secondary"
-        data-testid="bot-limits-cancel"
-        onClick={onCancel}
-      >
-        {dialogText.cancel}
-      </button>
-      <button
-        type="button"
-        disabled={saving}
-        data-testid="bot-limits-save"
-        onClick={() => void save()}
-      >
-        {saving ? botMessages.wizard.saving : dialogText.confirm}
-      </button>
+      <div className={dialogActionsClasses}>
+        <button
+          type="button"
+          className={buttonVariants({ variant: 'outline' })}
+          data-testid="bot-limits-cancel"
+          onClick={onCancel}
+        >
+          {dialogText.cancel}
+        </button>
+        <button
+          type="button"
+          className={buttonVariants()}
+          disabled={saving}
+          data-testid="bot-limits-save"
+          onClick={() => void save()}
+        >
+          {saving ? botMessages.wizard.saving : dialogText.confirm}
+        </button>
+      </div>
     </Dialog>
   );
 }

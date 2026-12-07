@@ -3,6 +3,8 @@
 import { useSession } from '@/features/auth/SessionProvider';
 import { DpoEmail } from '@/features/legal/DeploymentFields';
 import { legalMessages } from '@/features/legal/messages';
+import { mutedText } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
 
 /**
  * "Fazer um pedido" (FR2.4, BR1.12): with a session it leads to the Account (where requests are made), without one to
@@ -13,15 +15,16 @@ export function RequestButton({ dpoEmail }: { dpoEmail: string | null }) {
   const { status } = useSession();
   const signedIn = status === 'authenticated';
   return (
-    <div className="legal-request" data-testid="legal-request">
+    // 261206-frontend-redesign U2 (W14): the link with the look of the primary Button of the theme.
+    <div className="grid justify-items-start gap-2" data-testid="legal-request">
       <a
-        className="button-link"
+        className={buttonVariants()}
         href={signedIn ? '/conta' : '/entrar'}
         data-testid="legal-request-button"
       >
         {legalMessages.requestButton}
       </a>
-      <p className="note">
+      <p className={mutedText}>
         {signedIn ? legalMessages.requestWithSession : legalMessages.requestWithoutSession}
       </p>
       <p data-testid="legal-request-email">

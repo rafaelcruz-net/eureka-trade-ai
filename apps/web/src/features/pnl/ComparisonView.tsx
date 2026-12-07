@@ -16,6 +16,17 @@ import { modeMessages } from '@/features/pnl/mode-messages';
 import type { AppliedPeriod } from '@/features/pnl/PeriodSelector';
 import { PnlModeBlock } from '@/features/pnl/PnlModeBlock';
 import {
+  fieldClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { cn } from '@/lib/utils';
+import {
   compareReducer,
   INITIAL_COMPARE,
   type CompareSideLoad,
@@ -23,6 +34,8 @@ import {
 
 const text = modeMessages.compare;
 const PAGE = 50;
+/** 261206-frontend-redesign U2 (W8): two columns from 768 px, one below it, each shrinkable. */
+const TWO_COLUMNS = 'grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[repeat(2,minmax(0,1fr))]';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** BR5.6: the pair of the comparison, from `?comparar=<paper>,<real>`; either may still be missing. */
@@ -281,11 +294,12 @@ export function ComparisonView({
   const nameOf = (botId: string | null, fallback: string) =>
     list.find((bot) => bot.botId === botId)?.name ?? fallback;
   return (
-    <section className="comparison" data-testid="compare">
+    // 261206-frontend-redesign U2 (W8): the comparison in a Card of the theme; the selects stay native.
+    <section className={cardClasses} data-testid="compare">
       <button
         ref={button}
         type="button"
-        className="secondary"
+        className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
         aria-expanded={open}
         aria-controls={regionId}
         data-testid="compare-toggle"
@@ -293,29 +307,42 @@ export function ComparisonView({
       >
         {open ? text.close : text.open}
       </button>
-      <div id={regionId} role="region" aria-labelledby={`${regionId}-title`} hidden={!open}>
+      <div
+        id={regionId}
+        role="region"
+        aria-labelledby={`${regionId}-title`}
+        hidden={!open}
+        className="grid min-w-0 gap-3"
+      >
         {open && (
           <>
-            <h2 id={`${regionId}-title`}>{text.heading}</h2>
+            <h2 id={`${regionId}-title`} className={sectionTitleClasses}>
+              {text.heading}
+            </h2>
             {bots.kind === 'loading' && (
-              <p role="status" data-testid="compare-bots-loading">
+              <p role="status" className="my-0 text-sm" data-testid="compare-bots-loading">
                 {text.loadingBots}
               </p>
             )}
             {bots.kind === 'error' && (
-              <p role="alert" className="notice notice-error" data-testid="compare-bots-error">
+              <p
+                role="alert"
+                className={noticeClasses('destructive')}
+                data-testid="compare-bots-error"
+              >
                 {text.botsError}
               </p>
             )}
             {bots.kind === 'ready' && !anyPair && (
-              <p className="notice" data-testid="compare-no-pair">
+              <p className={noticeClasses()} data-testid="compare-no-pair">
                 {text.noPair}
               </p>
             )}
-            <div className="comparison-selects">
-              <div>
-                <label htmlFor={`${regionId}-paper`}>{text.paperSelect}</label>
+            <div className={TWO_COLUMNS}>
+              <div className={fieldClasses}>
+                <Label htmlFor={`${regionId}-paper`}>{text.paperSelect}</Label>
                 <select
+                  className={nativeControlClasses.select}
                   id={`${regionId}-paper`}
                   ref={paperSelect}
                   value={current.paperBotId ?? ''}
@@ -330,9 +357,10 @@ export function ComparisonView({
                   ))}
                 </select>
               </div>
-              <div>
-                <label htmlFor={`${regionId}-real`}>{text.realSelect}</label>
+              <div className={fieldClasses}>
+                <Label htmlFor={`${regionId}-real`}>{text.realSelect}</Label>
                 <select
+                  className={nativeControlClasses.select}
                   id={`${regionId}-real`}
                   ref={realSelect}
                   value={current.realBotId ?? ''}
@@ -351,7 +379,7 @@ export function ComparisonView({
                   ))}
                 </select>
                 {current.paperBotId === null && (
-                  <p className="muted" id={`${regionId}-real-help`}>
+                  <p className={mutedText} id={`${regionId}-real-help`}>
                     {text.choosePaperFirst}
                   </p>
                 )}
@@ -360,19 +388,23 @@ export function ComparisonView({
             {state.problem?.kind === 'templateMismatch' && (
               <p
                 role="alert"
-                className="notice notice-error"
+                className={noticeClasses('destructive')}
                 data-testid="compare-template-mismatch"
               >
                 {text.templateMismatch}
               </p>
             )}
             {state.problem?.kind === 'error' && (
-              <div role="alert" className="notice notice-error" data-testid="compare-error">
+              <div
+                role="alert"
+                className={noticeClasses('destructive')}
+                data-testid="compare-error"
+              >
                 <p>{text.error}</p>
-                <p className="muted">{modeMessages.supportCode(state.problem.code)}</p>
+                <p className={mutedText}>{modeMessages.supportCode(state.problem.code)}</p>
               </div>
             )}
-            <div className="comparison-sides" data-testid="compare-sides">
+            <div className={TWO_COLUMNS} data-testid="compare-sides">
               <ComparisonSide
                 market="PAPER"
                 load={state.paper}
@@ -397,7 +429,7 @@ export function ComparisonView({
               />
             </div>
             {(state.paper.kind === 'ready' || state.real.kind === 'ready') && (
-              <p className="muted" data-testid="compare-currencies">
+              <p className={mutedText} data-testid="compare-currencies">
                 {text.currencies}
               </p>
             )}
@@ -427,7 +459,7 @@ function ComparisonSide({
   }
   if (load.kind === 'notFound') {
     return (
-      <p role="alert" className="notice notice-error" data-testid={`${testId}-not-found`}>
+      <p role="alert" className={noticeClasses('destructive')} data-testid={`${testId}-not-found`}>
         {text.notFound}
       </p>
     );
@@ -454,7 +486,7 @@ function ComparisonSide({
         }
       >
         {side && (
-          <p className="muted" data-testid={`${testId}-created`}>
+          <p className={mutedText} data-testid={`${testId}-created`}>
             {text.createdAt(formatDayMonth(side.createdAt, timeZone))}
           </p>
         )}
@@ -481,7 +513,7 @@ function ComparisonSide({
       }
     >
       {side && (
-        <p className="muted" data-testid={`${testId}-created`}>
+        <p className={mutedText} data-testid={`${testId}-created`}>
           {text.createdAt(formatDayMonth(side.createdAt, timeZone))}
         </p>
       )}

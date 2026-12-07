@@ -1,7 +1,9 @@
 import { formatInstant } from '@/lib/format/format';
+import { Badge } from '@/components/ui/badge';
 import { deletionMessages } from '@/features/bots/deletion-messages';
 
 const text = deletionMessages.pnl;
+const NAME_CELL = 'px-3 py-2 text-left align-middle font-medium [overflow-wrap:anywhere]';
 
 /**
  * 261201-bot-delete-discovery U2, M8 (BR6.1; AC3.1.1, AC3.1.4; interaction-spec.md C8): the name cell of a bot in the
@@ -19,19 +21,27 @@ export function PnlBotNameCell({
   timeZone?: string;
   testId: string;
 }) {
+  // 261206-frontend-redesign U2 (W8; BR2.7): the row header with the look of the Table cells; "Excluído" with its date
+  // is a Badge of the theme, in text.
   if (!deletedAt) {
     return (
-      <th scope="row" data-testid={testId}>
+      <th scope="row" data-testid={testId} className={NAME_CELL}>
         {name}
       </th>
     );
   }
   return (
-    <th scope="row" data-testid={testId} data-deleted="true" aria-label={text.accessibleName(name)}>
+    <th
+      scope="row"
+      data-testid={testId}
+      data-deleted="true"
+      aria-label={text.accessibleName(name)}
+      className={NAME_CELL}
+    >
       {name}{' '}
-      <span className="muted" data-testid={`${testId}-deleted`}>
+      <Badge variant="state" className="ml-1 font-normal" data-testid={`${testId}-deleted`}>
         {text.deleted(formatInstant(deletedAt, timeZone))}
-      </span>
+      </Badge>
     </th>
   );
 }

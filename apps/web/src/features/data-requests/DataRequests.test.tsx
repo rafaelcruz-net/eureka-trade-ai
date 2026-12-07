@@ -339,7 +339,9 @@ describe('list and detail of the requests (T5, BR4.4)', () => {
     const shown = screen.getByTestId('data-request-detail-response');
     expect(shown.textContent).toBe(hostile);
     expect(shown.querySelector('script')).toBeNull();
-    expect(shown).toHaveClass('pre-wrap');
+    // 261206-frontend-redesign U2 (adjusted test): the old `pre-wrap` of legacy.css is the Tailwind class now; the same
+    // behaviour, the line breaks kept as plain text.
+    expect(shown).toHaveClass('whitespace-pre-wrap');
   });
 
   it('shows the reason of a refusal and no summary', () => {

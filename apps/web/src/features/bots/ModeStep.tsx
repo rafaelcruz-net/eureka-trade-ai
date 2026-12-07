@@ -6,6 +6,15 @@ import type { BotMarket, RealEligibility } from '@/lib/api/guest-api';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { modeStepMessages as text } from '@/features/bots/mode-messages';
+import { fieldsetClasses, legendClasses, mutedText } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { cn } from '@/lib/utils';
+
+/** 261206-frontend-redesign U2 (W5): one option of the mode; an unavailable REAL keeps its place, dimmed. */
+const MODE_CARD =
+  'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 rounded-md border border-border p-3 [&>div]:col-start-2 [&>p]:col-start-2 aria-disabled:[&>label]:opacity-80';
+const MODE_LABEL = 'inline-flex flex-wrap items-center gap-2 text-sm font-medium';
 
 /** The REAL eligibility as the screen loads it (C2). */
 export type EligibilityLoad =
@@ -75,10 +84,12 @@ export function ModeStep({
   }
 
   return (
-    <fieldset className="mode-step" data-testid="mode-step">
-      <legend>{text.legend}</legend>
-      <div className="mode-card" data-testid="mode-card-PAPER">
+    // 261206-frontend-redesign U2 (W5; BR2.11): the two native radios, each in a bordered option of the theme.
+    <fieldset className={fieldsetClasses} data-testid="mode-step">
+      <legend className={legendClasses}>{text.legend}</legend>
+      <div className={MODE_CARD} data-testid="mode-card-PAPER">
         <input
+          className={nativeControlClasses.radio}
           type="radio"
           id="mode-PAPER"
           name="mode"
@@ -88,19 +99,20 @@ export function ModeStep({
           data-testid="mode-PAPER"
           onChange={() => onChange('PAPER')}
         />
-        <label htmlFor="mode-PAPER">
+        <label htmlFor="mode-PAPER" className={MODE_LABEL}>
           <SimulatedBadge testId="mode-PAPER-badge" /> {text.paper}
         </label>
-        <p id="mode-PAPER-help" className="muted">
+        <p id="mode-PAPER-help" className={mutedText}>
           {text.paperHelp}
         </p>
       </div>
       <div
-        className="mode-card"
+        className={MODE_CARD}
         data-testid="mode-card-REAL"
         aria-disabled={!available || undefined}
       >
         <input
+          className={nativeControlClasses.radio}
           type="radio"
           id="mode-REAL"
           name="mode"
@@ -121,10 +133,10 @@ export function ModeStep({
             }
           }}
         />
-        <label htmlFor="mode-REAL">
+        <label htmlFor="mode-REAL" className={MODE_LABEL}>
           <RealBadge testId="mode-REAL-badge" /> {text.real}
         </label>
-        <div id="mode-REAL-help" className="muted">
+        <div id="mode-REAL-help" className={cn(mutedText, 'grid gap-1 [&_p]:my-0')}>
           {eligibility.kind === 'loading' && (
             <p role="status" aria-busy="true" data-testid="mode-REAL-loading">
               {text.loading}
@@ -136,7 +148,7 @@ export function ModeStep({
               <p>{text.supportCode(eligibility.code)}</p>
               <button
                 type="button"
-                className="secondary"
+                className={buttonVariants({ variant: 'outline', size: 'sm' })}
                 data-testid="mode-REAL-retry"
                 onClick={onRetry}
               >
@@ -158,7 +170,7 @@ export function ModeStep({
           )}
         </div>
       </div>
-      <p aria-live="polite" className="visually-hidden" data-testid="mode-live">
+      <p aria-live="polite" className="sr-only" data-testid="mode-live">
         {unavailableReason ? text.unavailable(unavailableReason) : ''}
       </p>
     </fieldset>

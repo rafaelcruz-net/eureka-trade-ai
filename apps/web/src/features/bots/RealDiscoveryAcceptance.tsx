@@ -1,6 +1,8 @@
 'use client';
 
 import { ApiError } from '@/lib/api/client';
+import { mutedText, noticeClasses } from '@/components/screen-classes';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { botMessages } from '@/features/bots/messages';
 
 const text = botMessages.discovery;
@@ -40,17 +42,18 @@ export function RealDiscoveryAcceptance({
 }) {
   const boxId = `${idPrefix}-real-accept`;
   return (
-    <div className="real-discovery-acceptance" data-testid={`${idPrefix}-real-acceptance`}>
-      <p className="notice notice-warning" data-testid={`${idPrefix}-real-warning`}>
+    <div className="grid gap-2" data-testid={`${idPrefix}-real-acceptance`}>
+      <p className={noticeClasses('warning', 'block')} data-testid={`${idPrefix}-real-warning`}>
         <span aria-hidden="true">! </span>
         {text.realWarning}
       </p>
-      <p className="field">
+      <p className="my-0 flex items-center gap-2 text-sm">
         <input
           id={boxId}
           type="checkbox"
           checked={accepted}
           data-testid={boxId}
+          className={nativeControlClasses.checkbox}
           onChange={(event) => onChange(event.target.checked)}
         />{' '}
         <label htmlFor={boxId}>{text.realAccept}</label>
@@ -58,7 +61,7 @@ export function RealDiscoveryAcceptance({
       {!accepted && (
         <p
           id={acceptanceReasonId(idPrefix)}
-          className="muted"
+          className={mutedText}
           data-testid={`${idPrefix}-real-accept-reason`}
         >
           {text.realAcceptNeeded}

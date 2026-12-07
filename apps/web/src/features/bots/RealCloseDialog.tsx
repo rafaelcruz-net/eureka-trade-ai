@@ -5,9 +5,22 @@ import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { CloseRequest, CloseRequestPreview } from '@/lib/api/guest-api';
 import { TableScroll } from '@/components/TableScroll';
+import { dialogActionsClasses, noticeClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { Dialog } from '@/features/bots/Dialog';
 import { closeMessages as text } from '@/features/bots/close-messages';
 import { formatBaseUnitsText } from '@/features/real/money';
+
+/** 261206-frontend-redesign U2 (BR2.5): a mint address in the mono font, breaking anywhere at 360 px. */
+const MINT_CELL = 'font-mono text-xs break-all';
 
 /** What the dialog is showing: the request not made yet, the request on its way, or the request followed. */
 type Phase =
@@ -177,23 +190,23 @@ export function RealCloseDialog({
         <>
           <p data-testid="real-close-intro">{text.intro}</p>
           {pending === null && <PreviewList preview={preview} />}
-          <p className="notice" data-testid="real-close-warning">
+          <p className={noticeClasses('warning')} data-testid="real-close-warning">
             {text.warning}
           </p>
         </>
       )}
       {phase.kind === 'intro' && phase.error && (
-        <p role="alert" className="notice notice-error" data-testid="real-close-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="real-close-error">
           {phase.error}
         </p>
       )}
       {phase.kind === 'tracking' && (
         <Tracking request={phase.request} readError={phase.readError} />
       )}
-      <div className="dialog-actions">
+      <div className={dialogActionsClasses}>
         <button
           type="button"
-          className="secondary"
+          className={buttonVariants({ variant: 'outline' })}
           data-testid="real-close-close"
           disabled={requesting}
           onClick={onClose}
@@ -203,6 +216,7 @@ export function RealCloseDialog({
         {phase.kind !== 'tracking' && (
           <button
             type="button"
+            className={buttonVariants()}
             data-testid="real-close-request"
             disabled={requesting || pending !== null}
             aria-busy={requesting}
@@ -212,14 +226,19 @@ export function RealCloseDialog({
           </button>
         )}
         {phase.kind === 'tracking' && phase.request.status === 'PARTIALLY_FAILED' && (
-          <button type="button" data-testid="real-close-retry" onClick={() => void request()}>
+          <button
+            type="button"
+            className={buttonVariants()}
+            data-testid="real-close-retry"
+            onClick={() => void request()}
+          >
             {text.retry}
           </button>
         )}
         {phase.kind === 'tracking' && phase.request.status === 'COMPLETED' && onDeleteBot && (
           <button
             type="button"
-            className="danger"
+            className={buttonVariants({ variant: 'destructive' })}
             data-testid="real-close-delete"
             onClick={onDeleteBot}
           >
@@ -245,7 +264,7 @@ function PreviewList({ preview }: { preview: Preview | null }) {
   }
   if (preview.kind === 'failed') {
     return (
-      <p className="notice notice-error" data-testid="real-close-preview-error">
+      <p className={noticeClasses('destructive')} data-testid="real-close-preview-error">
         {preview.error}
       </p>
     );
@@ -257,26 +276,26 @@ function PreviewList({ preview }: { preview: Preview | null }) {
     <>
       <p>{text.previewIntro}</p>
       <TableScroll label={text.previewLabel} testId="real-close-preview">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.token}</th>
-              <th scope="col">{text.columns.quantity}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{text.columns.token}</TableHead>
+              <TableHead scope="col">{text.columns.quantity}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {preview.positions.map((position) => (
-              <tr key={position.mint} data-testid="real-close-preview-position">
-                <td className="mono">{position.mint}</td>
-                <td data-testid="real-close-preview-quantity">
+              <TableRow key={position.mint} data-testid="real-close-preview-position">
+                <TableCell className={MINT_CELL}>{position.mint}</TableCell>
+                <TableCell data-testid="real-close-preview-quantity">
                   {position.availableBaseUnits === '0'
                     ? text.previewInSale
                     : formatBaseUnitsText(position.availableBaseUnits)}
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </TableScroll>
     </>
   );
@@ -290,40 +309,42 @@ function Tracking({ request, readError }: { request: CloseRequest; readError?: b
         {text.requestStatuses[request.status] ?? request.status}
       </p>
       {disabled && (
-        <p className="notice" data-testid="real-close-real-disabled">
+        <p className={noticeClasses('warning')} data-testid="real-close-real-disabled">
           {text.realDisabled}
         </p>
       )}
       {readError && (
-        <p className="notice notice-error" data-testid="real-close-read-error">
+        <p className={noticeClasses('destructive')} data-testid="real-close-read-error">
           {text.readFailed}
         </p>
       )}
       <TableScroll label={text.tableLabel} testId="real-close-table">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.token}</th>
-              <th scope="col">{text.columns.quantity}</th>
-              <th scope="col">{text.columns.situation}</th>
-              <th scope="col">{text.columns.reason}</th>
-            </tr>
-          </thead>
-          <tbody>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead scope="col">{text.columns.token}</TableHead>
+              <TableHead scope="col">{text.columns.quantity}</TableHead>
+              <TableHead scope="col">{text.columns.situation}</TableHead>
+              <TableHead scope="col">{text.columns.reason}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {request.positions.map((position) => (
-              <tr key={position.mint} data-testid="real-close-position">
-                <td className="mono">{position.mint}</td>
-                <td data-testid="real-close-position-quantity">
+              <TableRow key={position.mint} data-testid="real-close-position">
+                <TableCell className={MINT_CELL}>{position.mint}</TableCell>
+                <TableCell data-testid="real-close-position-quantity">
                   {formatBaseUnitsText(position.plannedBaseUnits)}
-                </td>
-                <td data-testid="real-close-position-status">
+                </TableCell>
+                <TableCell data-testid="real-close-position-status">
                   {text.statuses[position.status] ?? position.status}
-                </td>
-                <td data-testid="real-close-position-reason">{reasonText(position)}</td>
-              </tr>
+                </TableCell>
+                <TableCell data-testid="real-close-position-reason">
+                  {reasonText(position)}
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </TableScroll>
     </>
   );

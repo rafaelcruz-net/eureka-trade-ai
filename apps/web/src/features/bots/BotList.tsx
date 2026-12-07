@@ -15,6 +15,30 @@ import type {
   PnlAmount,
   PnlByMode,
 } from '@/lib/api/guest-api';
+import { Inbox, Trash2 } from 'lucide-react';
+import { TableScroll } from '@/components/TableScroll';
+import {
+  actionsClasses,
+  fieldClasses,
+  mutedText,
+  noticeClasses,
+  signColorClasses,
+  unknownValueClasses,
+} from '@/components/screen-classes';
+import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Button, buttonVariants } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { Skeleton } from '@/components/ui/skeleton';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
 import { deletionMessages } from '@/features/bots/deletion-messages';
 import { forgetDeleted, takePendingUndo, type PendingUndo } from '@/features/bots/deletion-state';
@@ -242,11 +266,14 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
   // (C7) and the filter only, never the current page; absent (an api before the U4) or false, the list is today's.
   const ownQuantityVisible = page?.realOwnQuantitySell === true && mode !== 'PAPER';
   const hasBots = totalCount !== null && totalCount > 0;
+  // 261206-frontend-redesign U2 (W4; BR2.1, BR2.11, BR2.13): the same screen with the look of the theme: the bots in a
+  // Table inside its TableScroll, the native radios and select of today, the notices as Alert, a decorative Skeleton
+  // next to the loading status of today.
   return (
     <BotsShell title={listText.title} testId="bots" tag={null}>
-      <p className="muted">{text.listIntro}</p>
-      <p>
-        <Link href="/bots/new" data-testid="bots-create">
+      <p className={mutedText}>{text.listIntro}</p>
+      <p className="my-0">
+        <Link href="/bots/new" data-testid="bots-create" className={buttonVariants()}>
           {text.create}
         </Link>
       </p>
@@ -260,27 +287,30 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
           autoFocus
         />
       )}
-      <label htmlFor="bots-filter">{text.stateFilter}</label>
-      <select
-        id="bots-filter"
-        value={filter}
-        data-testid="bots-filter"
-        onChange={(event) => setFilter(event.target.value as BotState | '')}
-      >
-        <option value="">{text.allStates}</option>
-        {STATES.map((state) => (
-          <option key={state} value={state}>
-            {stateText(state)}
-          </option>
-        ))}
-      </select>
+      <div className={cn(fieldClasses, 'max-w-xs')}>
+        <Label htmlFor="bots-filter">{text.stateFilter}</Label>
+        <select
+          id="bots-filter"
+          value={filter}
+          data-testid="bots-filter"
+          className={nativeControlClasses.select}
+          onChange={(event) => setFilter(event.target.value as BotState | '')}
+        >
+          <option value="">{text.allStates}</option>
+          {STATES.map((state) => (
+            <option key={state} value={state}>
+              {stateText(state)}
+            </option>
+          ))}
+        </select>
+      </div>
       {notice && (
-        <p role="alert" className="notice notice-error" data-testid="bots-notice">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bots-notice">
           {notice}
         </p>
       )}
       {deletedNotice && (
-        <p role="status" className="notice" data-testid="bots-deleted-notice">
+        <p role="status" className={noticeClasses()} data-testid="bots-deleted-notice">
           {deletedNotice}
         </p>
       )}
@@ -306,53 +336,67 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
         />
       )}
       {load.kind === 'loading' && (
-        <p role="status" data-testid="bots-loading">
-          {text.loading}
-        </p>
+        <div className="grid gap-2">
+          <p role="status" className="my-0 text-sm" data-testid="bots-loading">
+            {text.loading}
+          </p>
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+        </div>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className="notice notice-error" data-testid="bots-error">
-          <p>{text.error}</p>
-          <button
-            type="button"
-            className="secondary"
-            data-testid="bots-retry"
-            onClick={() => void fetchList()}
-          >
-            {text.retry}
-          </button>
-        </div>
+        <Alert role="alert" variant="destructive" data-testid="bots-error">
+          <AlertDescription className="text-card-foreground">
+            <p>{text.error}</p>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="bots-retry"
+              onClick={() => void fetchList()}
+            >
+              {text.retry}
+            </Button>
+          </AlertDescription>
+        </Alert>
       )}
       {page && (
         <>
-          <p data-testid="bots-counter">{text.activeCounter(page.activeCount, page.activeLimit)}</p>
+          <p className="my-0 text-sm tabular-nums" data-testid="bots-counter">
+            {text.activeCounter(page.activeCount, page.activeLimit)}
+          </p>
           {simulatedVisible && (
-            <p role="note" className="notice" data-testid="bots-disclaimer">
-              {listText.disclaimer}
-            </p>
+            <Alert role="note" data-testid="bots-disclaimer">
+              <AlertDescription className="text-card-foreground">
+                {listText.disclaimer}
+              </AlertDescription>
+            </Alert>
           )}
           {ownQuantityVisible && (
-            <p
+            <Alert
               role="status"
               aria-label={listText.ownQuantityNotice}
-              className="notice"
               data-testid="bots-own-quantity-notice"
             >
-              {listText.ownQuantityNotice}
-            </p>
+              <AlertDescription className="text-card-foreground">
+                {listText.ownQuantityNotice}
+              </AlertDescription>
+            </Alert>
           )}
           {pnl.kind === 'failed' && page.items.length > 0 && (
-            <p className="notice" data-testid="bots-pnl-failed">
-              {listText.pnlUnavailable}{' '}
-              <button
-                type="button"
-                className="secondary"
-                data-testid="bots-pnl-retry"
-                onClick={() => void fetchPnl()}
-              >
-                {text.retry}
-              </button>
-            </p>
+            <Alert variant="warning" data-testid="bots-pnl-failed">
+              <AlertDescription className="flex flex-wrap items-center gap-2 text-card-foreground">
+                {listText.pnlUnavailable}{' '}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-testid="bots-pnl-retry"
+                  onClick={() => void fetchPnl()}
+                >
+                  {text.retry}
+                </Button>
+              </AlertDescription>
+            </Alert>
           )}
           {page.items.length === 0 ? (
             <EmptyList
@@ -362,18 +406,31 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
               onShowAll={showAll}
             />
           ) : (
-            <ul data-testid="bots-list" className="bot-cards">
-              {page.items.map((bot) => (
-                <BotRow
-                  key={bot.botId}
-                  bot={bot}
-                  zone={zone}
-                  pnl={pnlOf(bot, byMode)}
-                  onCommand={(command) => void run(bot, command)}
-                  onDelete={(opener) => setDeleting({ bot, opener })}
-                />
-              ))}
-            </ul>
+            <TableScroll label={text.listTable.region} testId="bots-list-scroll">
+              <Table data-testid="bots-list" className="min-w-[48rem]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead scope="col">{text.listTable.name}</TableHead>
+                    <TableHead scope="col">{listText.modeColumn}</TableHead>
+                    <TableHead scope="col">{text.listTable.state}</TableHead>
+                    <TableHead scope="col">{listText.pnlColumn}</TableHead>
+                    <TableHead scope="col">{text.listTable.actions}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {page.items.map((bot) => (
+                    <BotRow
+                      key={bot.botId}
+                      bot={bot}
+                      zone={zone}
+                      pnl={pnlOf(bot, byMode)}
+                      onCommand={(command) => void run(bot, command)}
+                      onDelete={(opener) => setDeleting({ bot, opener })}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            </TableScroll>
           )}
         </>
       )}
@@ -399,9 +456,12 @@ function EmptyList({
   const none = totalCount === 0 || (totalCount === undefined && mode === 'ALL' && !filtered);
   if (none) {
     return (
-      <div data-testid="bots-empty">
-        <p>{text.empty}</p>
-        <Link href="/bots/new" data-testid="bots-create-first">
+      <div data-testid="bots-empty" className={EMPTY_CLASSES}>
+        <p className="my-0 flex items-center gap-2">
+          <Inbox aria-hidden="true" className="size-4 text-muted-foreground" />
+          {text.empty}
+        </p>
+        <Link href="/bots/new" data-testid="bots-create-first" className={buttonVariants()}>
           {text.createFirst}
         </Link>
       </div>
@@ -409,20 +469,24 @@ function EmptyList({
   }
   if (mode === 'ALL') {
     return (
-      <p data-testid="bots-empty-state" className="notice">
+      <p data-testid="bots-empty-state" className={noticeClasses()}>
         {listText.emptyState}
       </p>
     );
   }
   return (
-    <div data-testid="bots-empty-mode">
-      <p>{mode === 'REAL' ? listText.emptyReal : listText.emptyPaper}</p>
-      <button type="button" className="secondary" data-testid="bots-show-all" onClick={onShowAll}>
+    <div data-testid="bots-empty-mode" className={EMPTY_CLASSES}>
+      <p className="my-0">{mode === 'REAL' ? listText.emptyReal : listText.emptyPaper}</p>
+      <Button type="button" variant="outline" data-testid="bots-show-all" onClick={onShowAll}>
         {listText.showAll}
-      </button>
+      </Button>
     </div>
   );
 }
+
+/** The empty states of the list: a dashed card with the text and the main action (BR2.13). */
+const EMPTY_CLASSES =
+  'grid justify-items-start gap-3 rounded-lg border border-dashed border-border bg-card px-4 py-6 text-sm';
 
 /** The P&L of one line, as the list shows it: a draft has none, a failed block or route is unavailable. */
 type LinePnl =
@@ -465,7 +529,7 @@ function LinePnlView({ pnl, botId }: { pnl: LinePnl; botId: string }) {
   }
   if (pnl.amount.status === 'UNKNOWN') {
     return (
-      <span data-testid={testId} data-status="UNKNOWN">
+      <span data-testid={testId} data-status="UNKNOWN" className={unknownValueClasses}>
         {modeMessages.unknown(modeMessages.unknownReasons[pnl.amount.reason] ?? pnl.amount.reason)}
       </span>
     );
@@ -475,9 +539,13 @@ function LinePnlView({ pnl, botId }: { pnl: LinePnl; botId: string }) {
   const word =
     sign === 'gain' ? modeMessages.gain : sign === 'loss' ? modeMessages.loss : modeMessages.zero;
   return (
-    <span className={`money money-${sign}`} data-testid={testId} data-sign={sign}>
+    <span
+      className={cn('font-mono tabular-nums', signColorClasses(sign))}
+      data-testid={testId}
+      data-sign={sign}
+    >
       {pnl.kind === 'usd' ? formatUsd(value) : formatSol(value)}{' '}
-      <span className="muted">({word})</span>
+      <span className="font-sans text-muted-foreground">({word})</span>
     </span>
   );
 }
@@ -497,55 +565,73 @@ function BotRow({
 }) {
   const restart = resumesAtText(bot.resumesAt, zone);
   const wizard = isWizardState(bot.state);
+  // 261206-frontend-redesign U2 (BR2.1): one row of the Table per bot, with the cells of today's line: the column
+  // headers carry "Modo" and "P&L", so the cells keep only their values; every data-testid and data-* stays.
   return (
-    <li data-testid={`bots-row-${bot.botId}`} className="bot-card">
-      <strong>{bot.name}</strong>{' '}
-      <span data-testid={`bots-mode-${bot.botId}`}>
-        {listText.modeColumn}:{' '}
-        {bot.market === 'REAL' ? (
-          <RealBadge testId={`bots-mode-badge-${bot.botId}`} />
-        ) : (
-          <SimulatedBadge testId={`bots-mode-badge-${bot.botId}`} />
-        )}
-      </span>{' '}
-      <span>
-        {listText.pnlColumn}: <LinePnlView pnl={pnl} botId={bot.botId} />
-      </span>{' '}
-      — <span data-testid={`bots-state-${bot.botId}`}>{stateText(bot.state)}</span>
-      {bot.pauseReasons.length > 0 && (
-        <span data-testid={`bots-reasons-${bot.botId}`}>
-          : {reasonsText(bot.pauseReasons).join('; ')}
+    <TableRow data-testid={`bots-row-${bot.botId}`}>
+      <TableCell className="font-medium [overflow-wrap:anywhere]">{bot.name}</TableCell>
+      <TableCell>
+        <span data-testid={`bots-mode-${bot.botId}`}>
+          {bot.market === 'REAL' ? (
+            <RealBadge testId={`bots-mode-badge-${bot.botId}`} />
+          ) : (
+            <SimulatedBadge testId={`bots-mode-badge-${bot.botId}`} />
+          )}
         </span>
-      )}
-      {restart && <span data-testid={`bots-restart-${bot.botId}`}> ({restart})</span>}{' '}
-      <Link
-        href={wizard ? `/bots/new/${bot.botId}` : `/bots/${bot.botId}`}
-        data-testid={`bots-open-${bot.botId}`}
-      >
-        {wizard ? text.resumeDraft : text.open}
-      </Link>
-      {validCommands(bot.state)
-        .filter((command) => QUICK.includes(command))
-        .map((command) => (
-          <button
-            key={command}
-            type="button"
-            className="secondary"
-            data-testid={`bots-${command}-${bot.botId}`}
-            onClick={() => onCommand(command)}
+      </TableCell>
+      <TableCell className="[overflow-wrap:anywhere]">
+        <span data-testid={`bots-state-${bot.botId}`}>{stateText(bot.state)}</span>
+        {bot.pauseReasons.length > 0 && (
+          <span data-testid={`bots-reasons-${bot.botId}`} className="text-muted-foreground">
+            : {reasonsText(bot.pauseReasons).join('; ')}
+          </span>
+        )}
+        {restart && (
+          <span data-testid={`bots-restart-${bot.botId}`} className="text-muted-foreground">
+            {' '}
+            ({restart})
+          </span>
+        )}
+      </TableCell>
+      <TableCell>
+        <LinePnlView pnl={pnl} botId={bot.botId} />
+      </TableCell>
+      <TableCell>
+        <div className={actionsClasses}>
+          <Link
+            href={wizard ? `/bots/new/${bot.botId}` : `/bots/${bot.botId}`}
+            data-testid={`bots-open-${bot.botId}`}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            {command === 'pause' ? botMessages.detail.pause : botMessages.detail.resume}
-          </button>
-        ))}{' '}
-      <button
-        type="button"
-        className="secondary"
-        aria-label={deletionMessages.actionLabel(bot.name)}
-        data-testid={`bots-delete-${bot.botId}`}
-        onClick={(event) => onDelete(event.currentTarget)}
-      >
-        {deletionMessages.action}
-      </button>
-    </li>
+            {wizard ? text.resumeDraft : text.open}
+          </Link>
+          {validCommands(bot.state)
+            .filter((command) => QUICK.includes(command))
+            .map((command) => (
+              <Button
+                key={command}
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid={`bots-${command}-${bot.botId}`}
+                onClick={() => onCommand(command)}
+              >
+                {command === 'pause' ? botMessages.detail.pause : botMessages.detail.resume}
+              </Button>
+            ))}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={deletionMessages.actionLabel(bot.name)}
+            data-testid={`bots-delete-${bot.botId}`}
+            onClick={(event) => onDelete(event.currentTarget)}
+          >
+            <Trash2 aria-hidden="true" />
+            {deletionMessages.action}
+          </Button>
+        </div>
+      </TableCell>
+    </TableRow>
   );
 }

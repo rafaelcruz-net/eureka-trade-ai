@@ -1,6 +1,17 @@
 'use client';
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  fieldErrorText,
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { cn } from '@/lib/utils';
 import { modeMessages } from '@/features/pnl/mode-messages';
 import { addDays, todayIn, toUtcPeriod, type UtcPeriod } from '@/features/pnl/period';
 
@@ -214,13 +225,19 @@ export function PeriodSelector({
 
   const helpId = 'pnl-period-help';
   return (
-    <form className="period-selector" data-testid="pnl-period" onSubmit={apply} noValidate>
-      <fieldset>
-        <legend>{text.legend}</legend>
-        <div className="period-options">
+    // 261206-frontend-redesign U2 (W8; BR2.11): the same native radios and date fields with the look of the theme; each
+    // option is 44 px tall below 768 px and they sit in one row from it.
+    <form className="grid gap-1" data-testid="pnl-period" onSubmit={apply} noValidate>
+      <fieldset className={fieldsetClasses}>
+        <legend className={legendClasses}>{text.legend}</legend>
+        <div className="flex flex-col md:flex-row md:flex-wrap md:gap-x-6 md:gap-y-2">
           {PERIOD_KINDS.map((kind) => (
-            <label key={kind} className="period-option">
+            <label
+              key={kind}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-0"
+            >
               <input
+                className={nativeControlClasses.radio}
                 type="radio"
                 name="pnl-period"
                 value={kind}
@@ -233,12 +250,13 @@ export function PeriodSelector({
           ))}
         </div>
         {selected === 'RANGE' && (
-          <div className="period-range" data-testid="pnl-period-range">
-            <p className="muted" id={helpId}>
+          <div className="grid max-w-xs gap-1.5" data-testid="pnl-period-range">
+            <p className={mutedText} id={helpId}>
               {text.help(timeZone)}
             </p>
-            <label htmlFor="pnl-from">{text.from}</label>
+            <Label htmlFor="pnl-from">{text.from}</Label>
             <input
+              className={fieldInputClasses}
               id="pnl-from"
               ref={fromInput}
               type="date"
@@ -251,15 +269,16 @@ export function PeriodSelector({
             {errors.from && (
               <p
                 role="alert"
-                className="field-error"
+                className={fieldErrorText}
                 id="pnl-from-error"
                 data-testid="pnl-from-error"
               >
                 {text.errors[errors.from]}
               </p>
             )}
-            <label htmlFor="pnl-to">{text.to}</label>
+            <Label htmlFor="pnl-to">{text.to}</Label>
             <input
+              className={fieldInputClasses}
               id="pnl-to"
               ref={toInput}
               type="date"
@@ -270,17 +289,31 @@ export function PeriodSelector({
               onChange={(event) => setDraftTo(event.target.value)}
             />
             {errors.to && (
-              <p role="alert" className="field-error" id="pnl-to-error" data-testid="pnl-to-error">
+              <p
+                role="alert"
+                className={fieldErrorText}
+                id="pnl-to-error"
+                data-testid="pnl-to-error"
+              >
                 {text.errors[errors.to]}
               </p>
             )}
-            <button type="submit" data-testid="pnl-apply">
+            <button
+              type="submit"
+              data-testid="pnl-apply"
+              className={cn(buttonVariants(), 'mt-1 justify-self-start')}
+            >
               {text.apply}
             </button>
           </div>
         )}
       </fieldset>
-      <p aria-live="polite" aria-atomic="true" data-testid="pnl-period-showing">
+      <p
+        aria-live="polite"
+        aria-atomic="true"
+        data-testid="pnl-period-showing"
+        className="my-0 text-sm text-muted-foreground"
+      >
         {periodShowing(value, timeZone)}
       </p>
     </form>

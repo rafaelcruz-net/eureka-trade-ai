@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { DeletionKind, DeletionResult } from '@/lib/api/guest-api';
+import { dialogActionsClasses, mutedText, noticeClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
 import { Dialog } from '@/features/bots/Dialog';
 import { deletionMessages as text } from '@/features/bots/deletion-messages';
 import { rememberDeleted, wasDeleted } from '@/features/bots/deletion-state';
@@ -118,23 +120,29 @@ export function DeleteBotDialog({
         returnFocusTo={returnFocusTo}
       >
         <p data-testid="bot-delete-refused">{refusalText(bot, phase.refusal)}</p>
-        <div className="dialog-actions">
+        <div className={dialogActionsClasses}>
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             data-testid="bot-delete-close"
             onClick={onClose}
           >
             {text.close}
           </button>
           {onStop && canStop(phase.refusal) && (
-            <button type="button" data-testid="bot-delete-stop" onClick={onStop}>
+            <button
+              type="button"
+              className={buttonVariants()}
+              data-testid="bot-delete-stop"
+              onClick={onStop}
+            >
               {text.refused.stop}
             </button>
           )}
           {onClosePositions && closeAction(bot, phase.refusal) && (
             <button
               type="button"
+              className={buttonVariants()}
               data-testid="bot-delete-close-positions"
               onClick={onClosePositions}
             >
@@ -162,18 +170,18 @@ export function DeleteBotDialog({
           <p data-testid="bot-delete-body">
             {text.mark.body(bot.name, text.modes[bot.market] ?? bot.market)}
           </p>
-          <p className="muted">{text.mark.undoHint}</p>
+          <p className={mutedText}>{text.mark.undoHint}</p>
         </>
       )}
       {error && (
-        <p role="alert" className="notice notice-error" data-testid="bot-delete-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="bot-delete-error">
           {error}
         </p>
       )}
-      <div className="dialog-actions">
+      <div className={dialogActionsClasses}>
         <button
           type="button"
-          className="secondary"
+          className={buttonVariants({ variant: 'outline' })}
           data-testid="bot-delete-cancel"
           disabled={deleting}
           onClick={onClose}
@@ -182,7 +190,7 @@ export function DeleteBotDialog({
         </button>
         <button
           type="button"
-          className="danger"
+          className={buttonVariants({ variant: 'destructive' })}
           data-testid="bot-delete-confirm"
           disabled={deleting}
           aria-busy={deleting}

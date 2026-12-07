@@ -5,6 +5,16 @@ import { useId, useState } from 'react';
 import type { RealBotPnlLine } from '@/lib/api/guest-api';
 import { abbreviateMint, formatDayTime } from '@/lib/format/format';
 import { TableScroll } from '@/components/TableScroll';
+import { plainTableClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
+import {
+  lineCardClasses,
+  lineCardListClasses,
+  lineCardsClasses,
+  lineTableClasses,
+} from '@/features/pnl/line-classes';
 import { modeMessages } from '@/features/pnl/mode-messages';
 import { formatSol, formatSolAmount } from '@/features/pnl/money-format';
 
@@ -46,8 +56,9 @@ export function ProratedLines({
   const lines = prorated.lines.slice(0, SHOWN);
   const testId = `prorated-${botId}`;
   return (
-    <div className="prorated-lines" data-testid={testId}>
-      <ul className="prorated-summary" data-testid={`${testId}-summary`}>
+    // 261206-frontend-redesign U2 (W8): the same shares with the classes of the theme; cards below 768 px, a table from it.
+    <div className="grid min-w-0 gap-2" data-testid={testId}>
+      <ul className="my-0 grid list-disc gap-1 pl-5 text-sm" data-testid={`${testId}-summary`}>
         {prorated.summary.map((item) => (
           <li key={item.origin} data-testid={`${testId}-summary-${item.origin}`}>
             {text.includes(formatSol(item.realizedLamports), originText(item.origin))}
@@ -56,26 +67,26 @@ export function ProratedLines({
       </ul>
       <button
         type="button"
-        className="secondary"
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'justify-self-start')}
         aria-expanded={expanded}
         aria-controls={listId}
         data-testid={`${testId}-toggle`}
         onClick={() => setExpanded((value) => !value)}
       >
         {expanded ? text.hide(prorated.count) : text.show(prorated.count)}
-        <span className="visually-hidden">{text.ofBot(botName)}</span>
+        <span className="sr-only">{text.ofBot(botName)}</span>
       </button>
       <div id={listId} hidden={!expanded} data-testid={`${testId}-list`}>
         {expanded && (
           <>
-            <ul className="pnl-lines-cards" data-testid={`${testId}-cards`}>
+            <ul className={lineCardsClasses} data-testid={`${testId}-cards`}>
               {lines.map((line, index) => (
                 <li
                   key={`${line.at}-${index}`}
-                  className="pnl-line-card"
+                  className={lineCardClasses}
                   data-testid={`${testId}-card-${index}`}
                 >
-                  <dl>
+                  <dl className={lineCardListClasses}>
                     <dt>{text.columns.date}</dt>
                     <dd>{formatDayTime(line.at, timeZone)}</dd>
                     <dt>{text.columns.token}</dt>
@@ -94,9 +105,9 @@ export function ProratedLines({
                 </li>
               ))}
             </ul>
-            <div className="pnl-lines-table">
+            <div className={lineTableClasses}>
               <TableScroll label={text.caption(botName)} testId={`${testId}-scroll`}>
-                <table data-testid={`${testId}-table`}>
+                <Table data-testid={`${testId}-table`} className={plainTableClasses}>
                   <caption>{text.caption(botName)}</caption>
                   <thead>
                     <tr>
@@ -122,7 +133,7 @@ export function ProratedLines({
                       </tr>
                     ))}
                   </tbody>
-                </table>
+                </Table>
               </TableScroll>
             </div>
             {prorated.count > SHOWN && (

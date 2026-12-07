@@ -1,6 +1,8 @@
 import type { AccessSummary } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
+import { definitionListClasses, subTitleClasses } from '@/components/screen-classes';
+import { cn } from '@/lib/utils';
 
 const text = messages.dataRequests;
 const COUNT = new Intl.NumberFormat('pt-BR');
@@ -17,9 +19,16 @@ export function AccessSummaryView({
   timeZone?: string;
 }) {
   return (
-    <section aria-labelledby="access-summary-title" data-testid="access-summary">
-      <h3 id="access-summary-title">{text.summary.title}</h3>
-      <dl>
+    // 261206-frontend-redesign U2 (W9): the same summary with the label and value pairs of the theme.
+    <section
+      aria-labelledby="access-summary-title"
+      data-testid="access-summary"
+      className="grid gap-2"
+    >
+      <h3 id="access-summary-title" className={subTitleClasses}>
+        {text.summary.title}
+      </h3>
+      <dl className={cn(definitionListClasses, 'text-sm [&_ul]:my-0 [&_ul]:pl-5')}>
         <dt>{text.summary.wallet}</dt>
         <dd data-testid="access-summary-wallet">{summary.walletMasked}</dd>
         <dt>{text.summary.provider}</dt>

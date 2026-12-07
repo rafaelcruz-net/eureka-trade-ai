@@ -6,6 +6,10 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { ReconciliationResult } from '@/lib/api/guest-api';
 import { formatClock, formatDecimal } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
+import { noticeClasses, sectionTitleClasses, subTitleClasses } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 
 const text = messages.pnl;
 
@@ -55,22 +59,29 @@ export function ReconciliationPanel({ botId, timeZone }: { botId?: string; timeZ
   }
 
   return (
-    <section aria-labelledby="reconciliation-title" data-testid="reconciliation">
-      <h2 id="reconciliation-title">{text.reconciliationTitle}</h2>
+    // 261206-frontend-redesign U2 (W8): the reconciliation in a Card of the theme.
+    <section
+      aria-labelledby="reconciliation-title"
+      data-testid="reconciliation"
+      className={cardClasses}
+    >
+      <h2 id="reconciliation-title" className={sectionTitleClasses}>
+        {text.reconciliationTitle}
+      </h2>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="reconciliation-loading">
+        <p role="status" className="my-0 text-sm" data-testid="reconciliation-loading">
           {text.reconciliationLoading}
         </p>
       )}
       {load.kind === 'error' && (
-        <p role="alert" className="notice notice-error" data-testid="reconciliation-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="reconciliation-error">
           {text.reconciliationError}
         </p>
       )}
       {load.kind === 'ready' && <Result result={load.result} timeZone={timeZone} />}
       <button
         type="button"
-        className="secondary"
+        className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
         data-testid="reconciliation-check-now"
         disabled={checking}
         onClick={() => void checkNow()}
@@ -78,7 +89,7 @@ export function ReconciliationPanel({ botId, timeZone }: { botId?: string; timeZ
         {checking ? text.checking : text.checkNow}
       </button>
       {checkMessage && (
-        <p role="status" data-testid="reconciliation-check-message">
+        <p role="status" className="my-0 text-sm" data-testid="reconciliation-check-message">
           {checkMessage}
         </p>
       )}
@@ -89,10 +100,14 @@ export function ReconciliationPanel({ botId, timeZone }: { botId?: string; timeZ
 function Result({ result, timeZone }: { result: ReconciliationResult; timeZone?: string }) {
   if (result.status === 'DIVERGENT') {
     return (
-      <div role="alert" className="notice notice-error" data-testid="reconciliation-divergent">
-        <h3>{text.divergent(result.divergenceCount)}</h3>
+      <div
+        role="alert"
+        className={noticeClasses('destructive')}
+        data-testid="reconciliation-divergent"
+      >
+        <h3 className={subTitleClasses}>{text.divergent(result.divergenceCount)}</h3>
         <p>{text.divergentHelp}</p>
-        <ul data-testid="reconciliation-divergences">
+        <ul data-testid="reconciliation-divergences" className="my-0 grid list-disc gap-1 pl-5">
           {result.divergences.map((divergence, index) => (
             <li
               key={`${divergence.kind}-${divergence.orderId ?? divergence.entryId ?? divergence.positionId ?? index}`}
@@ -109,10 +124,14 @@ function Result({ result, timeZone }: { result: ReconciliationResult; timeZone?:
     );
   }
   if (result.status === 'PENDING') {
-    return <p data-testid="reconciliation-pending">{text.reconciliationPending}</p>;
+    return (
+      <p className="my-0 text-sm" data-testid="reconciliation-pending">
+        {text.reconciliationPending}
+      </p>
+    );
   }
   return (
-    <p className="notice" data-testid="reconciliation-ok">
+    <p className={noticeClasses('default', 'block')} data-testid="reconciliation-ok">
       <span aria-hidden="true">✓ </span>
       {result.checkedAt
         ? text.reconciled(formatClock(new Date(result.checkedAt), timeZone))
