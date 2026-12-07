@@ -54,7 +54,7 @@ export function MarketValueCell({
 
   return (
     <span
-      className="value-cell relative inline-flex flex-wrap items-center justify-end gap-1 rounded-sm tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="value-cell relative inline-flex flex-wrap items-center justify-end gap-1 rounded-sm tabular-nums"
       tabIndex={0}
       data-testid={testId}
       data-status={value.status}

@@ -31,7 +31,8 @@ describe('the cells of the scanner with the new look', () => {
     expect(tip).not.toBeVisible();
     fireEvent.focus(cell);
     expect(tip).toBeVisible();
-    expect(cell).toHaveClass('focus-visible:ring-2');
+    // The global :focus-visible outline (AX-3) stays: the keyboard spec reads outlineStyle on this cell.
+    expect(cell).not.toHaveClass('outline-none');
   });
 
   it('marks a stale value in text, next to the value', () => {

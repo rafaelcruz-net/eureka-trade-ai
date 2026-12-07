@@ -30,7 +30,7 @@ export function RiskCell({ risk, testId }: { risk: RiskSummary; testId: string }
   const reason = text.riskReason[risk.reason] ?? risk.reason;
   return (
     <span
-      className="value-cell relative inline-flex rounded-sm text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="value-cell relative inline-flex rounded-sm text-muted-foreground"
       tabIndex={0}
       data-testid={testId}
       data-status="UNAVAILABLE"
