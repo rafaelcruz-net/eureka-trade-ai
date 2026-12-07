@@ -119,6 +119,7 @@ Antes do commit, acrescentar ao fim da lista do `playwright test` no `scripts/ve
 - **Tabela de pedidos de dados:** entrou num `TableScroll` (`data-requests-scroll`, id novo), para a conta não rolar de lado em 360 px.
 - **`playwright test --list`:** rodado pelo binário do `node_modules/.bin` do app; o comando com `pnpm exec` não acha o binário nesta máquina.
 - **Passo 14:** capturas e conferência à mão pendentes (seção 9).
+- **Defeito D-U2-1, corrigido:** no run do `ci` do commit `293ea3b`, o spec novo `zz-u2-screen-width` falhou no job `smoke` porque `/conta` rolava 141 px para o lado em 360 px. O DOM gravado no trace, medido em 360 px no Chromium, mostrou a causa: o texto `sr-only` "Ver detalhes" do cabeçalho da tabela de pedidos tem posição absoluta, e o `TableScroll` (U1) não era um bloco posicionado, então o texto escapava da rolagem da região e alargava a página. A correção põe `relative` no `TableScroll`, e o mesmo DOM passa a 0 px de rolagem. O teste de regressão é o `src/components/TableScroll.test.tsx` (classe `relative` na região), além do próprio spec de ponta a ponta.
 
 ## 9. Evidências do ponto de controle
 

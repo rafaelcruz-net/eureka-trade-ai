@@ -16,8 +16,10 @@ export function TableScroll({
 }) {
   return (
     <div
-      // 261206-frontend-redesign U1 (BR1.23): the same region with the classes of the theme.
-      className="table-scroll max-w-full overflow-x-auto rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      // 261206-frontend-redesign U1 (BR1.23): the same region with the classes of the theme. `relative` makes the region
+      // the containing block of an `sr-only` text inside the table (absolute), which otherwise escaped the scroll and
+      // widened the page at 360 px (U2, /conta).
+      className="table-scroll relative max-w-full overflow-x-auto rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
       role="region"
       aria-label={label}
       tabIndex={0}
