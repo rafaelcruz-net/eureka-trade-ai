@@ -106,20 +106,124 @@ describe('lint of the REAL folders', () => {
     expect(rules(storage)).toContain('no-restricted-globals');
   });
 
+  // 261206-frontend-redesign U4 (NFR3.9, BR4.5; AC5.1.3): the admin gets the same guard as apps/web: no `style`
+  // property on an element or a component, and no markup built from text, anywhere in src.
+  it.each([
+    ['a style on an element', 'src/features/invites/sample.tsx', 'react/forbid-dom-props'],
+    [
+      'a style on an element of the UI kit',
+      'src/components/ui/sample.tsx',
+      'react/forbid-dom-props',
+    ],
+  ])('refuses %s (%s)', (_name, file, rule) => {
+    const code = 'export const C = () => <div style={{ color: "red" }}>x</div>;\n';
+
+    expect(rules(lint(file, code))).toContain(rule);
+  });
+
+  it('refuses a style on a component anywhere in src', () => {
+    const code =
+      'const Box = (p: { children?: unknown }) => <div>{String(p.children)}</div>;\n' +
+      'export const C = () => <Box style={{ color: "red" }}>x</Box>;\n';
+
+    expect(rules(lint('src/features/layout/sample.tsx', code))).toContain(
+      'react/forbid-component-props',
+    );
+  });
+
+  it('refuses dangerouslySetInnerHTML in the shell and the UI kit', () => {
+    const code =
+      'export const C = ({ t }: { t: string }) => <p dangerouslySetInnerHTML={{ __html: t }} />;\n';
+
+    expect(rules(lint('src/components/ui/sample.tsx', code))).toContain('react/no-danger');
+    expect(rules(lint('src/app/sample.tsx', code))).toContain('react/no-danger');
+  });
+
+  it('accepts a className, the way every component gets its look', () => {
+    const code = 'export const C = () => <div className="bg-card text-foreground">x</div>;\n';
+
+    expect(rules(lint('src/components/ui/sample.tsx', code))).toEqual([]);
+  });
+
   it('the dependencies of the app are the allowed list: no Solana SDK nor transaction library (U6-NFR1.3)', () => {
     const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
       dependencies: Record<string, string>;
     };
 
+    // 261206-frontend-redesign U4 (team.md "Lista fechada de dependências", NFR4.7, NFR4.8, BR4.4): the UI packages
+    // the admin uses enter by their exact name, the same versions as apps/web. No get-nonce: the admin has no
+    // NonceProvider, because its CSP accepts inline style (BR4.6).
     expect(Object.keys(manifest.dependencies).sort()).toEqual([
+      '@radix-ui/react-alert-dialog',
+      '@radix-ui/react-dialog',
+      '@radix-ui/react-label',
+      '@radix-ui/react-separator',
+      '@radix-ui/react-slot',
       '@solana/wallet-standard-features',
       '@wallet-standard/app',
       '@wallet-standard/base',
       '@wallet-standard/features',
+      'class-variance-authority',
+      'clsx',
+      'lucide-react',
       'next',
       'react',
       'react-dom',
+      'tailwind-merge',
     ]);
+  });
+
+  it('the UI packages have the exact versions of apps/web (NFR4.7)', () => {
+    const read = (path: string) =>
+      JSON.parse(readFileSync(path, 'utf8')) as {
+        dependencies: Record<string, string>;
+        devDependencies: Record<string, string>;
+      };
+    const admin = read(join(ROOT, 'package.json'));
+    const web = read(join(ROOT, '..', 'web', 'package.json'));
+
+    for (const name of Object.keys(admin.dependencies)) {
+      expect([name, admin.dependencies[name]]).toEqual([name, web.dependencies[name]]);
+    }
+    for (const name of ['tailwindcss', '@tailwindcss/postcss']) {
+      expect([name, admin.devDependencies[name]]).toEqual([name, web.devDependencies[name]]);
+    }
+  });
+
+  it('build-only packages stay in devDependencies with exact versions (NFR4.9, BR4.2)', () => {
+    const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+      pnpm: { overrides: Record<string, string> };
+    };
+
+    expect(manifest.dependencies).not.toHaveProperty('tailwindcss');
+    expect(manifest.dependencies).not.toHaveProperty('@tailwindcss/postcss');
+    expect(manifest.devDependencies.tailwindcss).toMatch(/^4\.\d+\.\d+$/);
+    expect(manifest.devDependencies['@tailwindcss/postcss']).toBe(
+      manifest.devDependencies.tailwindcss,
+    );
+    expect(manifest.pnpm.overrides.postcss).toBe('8.5.28');
+    for (const version of Object.values(manifest.dependencies)) {
+      expect(version).toMatch(/^\d+\.\d+\.\d+$/);
+    }
+  });
+
+  it('the closed list still refuses the Solana SDK and the transaction libraries (NFR4.8)', () => {
+    const manifest = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as {
+      dependencies: Record<string, string>;
+      devDependencies: Record<string, string>;
+    };
+    const all = [...Object.keys(manifest.dependencies), ...Object.keys(manifest.devDependencies)];
+
+    for (const forbidden of [
+      '@solana/web3.js',
+      '@solana/kit',
+      '@solana/spl-token',
+      '@coral-xyz/anchor',
+    ]) {
+      expect(all).not.toContain(forbidden);
+    }
   });
 
   it('no source of the app reads a NEXT_PUBLIC_* variable, and the REAL code sends no transaction (U6-NFR1.5)', () => {

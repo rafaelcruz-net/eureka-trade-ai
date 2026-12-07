@@ -1,6 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { bodyText, noticeClasses } from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
 import { useAdminAction } from '@/features/real/hooks/useAdminAction';
 import { adminRealMessages as text } from '@/features/real/messages';
@@ -27,20 +30,23 @@ export function RealRestoreScreen() {
 
   return (
     <RealSection title={copy.title} testId="admin-real-restore">
-      <p>{copy.intro}</p>
-      <button
-        ref={opener}
-        type="button"
-        onClick={() => setOpen(true)}
-        data-testid="admin-real-restore-confirm"
-      >
-        {copy.confirm}
-      </button>
-      {notice && (
-        <p role="status" data-testid="admin-real-restore-notice">
-          {notice}
-        </p>
-      )}
+      <Card className="max-w-2xl">
+        <p className={bodyText}>{copy.intro}</p>
+        <Button
+          ref={opener}
+          type="button"
+          className="w-fit"
+          onClick={() => setOpen(true)}
+          data-testid="admin-real-restore-confirm"
+        >
+          {copy.confirm}
+        </Button>
+        {notice && (
+          <p role="status" className={noticeClasses()} data-testid="admin-real-restore-notice">
+            {notice}
+          </p>
+        )}
+      </Card>
       {open && (
         <AdminActionDialog
           title={copy.confirmTitle}

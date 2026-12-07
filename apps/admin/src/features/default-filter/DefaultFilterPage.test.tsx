@@ -270,6 +270,33 @@ describe('default filter screen M9 (BR6.1 to BR6.3, BR6.5)', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  // 261206-frontend-redesign U4 (BR4.11; AC4.2.2): the floor of each field is help text linked by aria-describedby; an
+  // error comes after it, in the same description.
+  it('links the floor of each field as its help text, and the error after it', async () => {
+    renderPage(fakeAdminApi({ listDefaultFilterVersions: jest.fn(async () => HISTORY) }));
+
+    const liquidity = await screen.findByLabelText(text.fields.LIQUIDITY);
+    expect(liquidity).toHaveAttribute('aria-describedby', 'default-filter-help-LIQUIDITY');
+    expect(liquidity).toHaveAccessibleDescription(text.floor('10000'));
+    expect(screen.getByLabelText(text.fields.HOLDERS)).toHaveAccessibleDescription(
+      text.floor('50'),
+    );
+    expect(screen.getByTestId('default-filter-help-RISK_SCORE')).toHaveTextContent(
+      text.ceiling(String(HISTORY.riskBandLimit.mediumMax)),
+    );
+
+    await type('LIQUIDITY', '9999');
+    await userEvent.click(screen.getByTestId('default-filter-save'));
+
+    expect(screen.getByLabelText(text.fields.LIQUIDITY)).toHaveAttribute(
+      'aria-describedby',
+      'default-filter-help-LIQUIDITY default-filter-error-LIQUIDITY',
+    );
+    expect(screen.getByLabelText(text.fields.LIQUIDITY)).toHaveAccessibleDescription(
+      `${text.floor('10000')} ${text.belowMinimum('10000')}`,
+    );
+  });
+
   it('says every state in text: the version in force, the fixed note and the server refusals', async () => {
     renderPage(
       fakeAdminApi({

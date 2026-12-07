@@ -1,3 +1,5 @@
+import { mutedText } from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
 import { DpoEmail } from '@/features/legal/DeploymentFields';
 import { legalMessages } from '@/features/legal/messages';
 
@@ -14,15 +16,16 @@ export function RequestButton({
   guestAppOrigin: string;
 }) {
   return (
-    <div className="legal-request" data-testid="legal-request">
+    // 261206-frontend-redesign U4 (A17): the link with the look of the primary Button of the theme, as in apps/web.
+    <div className="grid justify-items-start gap-2" data-testid="legal-request">
       <a
-        className="button-link"
+        className={buttonVariants()}
         href={`${guestAppOrigin.replace(/\/+$/, '')}/entrar`}
         data-testid="legal-request-button"
       >
         {legalMessages.requestButton}
       </a>
-      <p className="legal-note">{legalMessages.requestGuestApp}</p>
+      <p className={mutedText}>{legalMessages.requestGuestApp}</p>
       <p data-testid="legal-request-email">
         {legalMessages.requestByEmail} <DpoEmail email={dpoEmail} testId="legal-request-dpo" />
       </p>

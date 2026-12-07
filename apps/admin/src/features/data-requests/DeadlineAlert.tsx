@@ -16,7 +16,7 @@ export function daysUntil(dueAt: string, now: number): number {
 export function DeadlineAlert({ request, now }: { request: AdminDataRequest; now: number }) {
   if (request.overdue) {
     return (
-      <span className="deadline-alert deadline-alert-overdue" data-testid="deadline-alert">
+      <span className="font-semibold text-destructive" data-testid="deadline-alert">
         <span aria-hidden="true">⚠ </span>
         {text.overdue}
       </span>
@@ -24,7 +24,7 @@ export function DeadlineAlert({ request, now }: { request: AdminDataRequest; now
   }
   if (request.dueSoon) {
     return (
-      <span className="deadline-alert" data-testid="deadline-alert">
+      <span className="font-semibold text-warning" data-testid="deadline-alert">
         <span aria-hidden="true">⏰ </span>
         {text.dueIn(daysUntil(request.dueAt, now))}
       </span>

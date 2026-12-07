@@ -1,7 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  bulletListClasses,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  screenHeaderClasses,
+  unknownValueClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
+import { cn } from '@/lib/utils';
 import type {
   CountMapPart,
   CountPart,
@@ -44,32 +57,34 @@ export function SystemStatusPage({ timeZone = browserTimeZone() }: { timeZone?: 
   }, [load]);
 
   return (
-    <section aria-labelledby="status-title" data-testid="system-status">
-      <h1 id="status-title">{text.title}</h1>
-      <button
-        type="button"
-        className="secondary"
-        data-testid="system-status-refresh"
-        onClick={() => void load()}
-      >
-        {text.refresh}
-      </button>
+    <section aria-labelledby="status-title" className={pageClasses} data-testid="system-status">
+      <div className={screenHeaderClasses}>
+        <h1 id="status-title" className={pageTitleClasses}>
+          {text.title}
+        </h1>
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="system-status-refresh"
+          onClick={() => void load()}
+        >
+          {text.refresh}
+        </Button>
+      </div>
       {failed ? (
-        <p role="alert" className="field-error" data-testid="system-status-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="system-status-error">
           {text.error}
         </p>
       ) : null}
       {!status && !failed ? (
-        <p role="status" data-testid="system-status-loading">
-          {text.loading}
-        </p>
+        <LoadingState testId="system-status-loading">{text.loading}</LoadingState>
       ) : null}
       {status ? (
         <>
-          <p data-testid="system-status-updated">
+          <p className={mutedText} data-testid="system-status-updated">
             {text.updated(time(status.generatedAt, timeZone))}
           </p>
-          <dl className="status-grid">
+          <dl className="my-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-4">
             <Item label={text.guests} part={status.guestCount} testId="status-guests">
               {(value: number) => count(value)}
             </Item>
@@ -86,7 +101,7 @@ export function SystemStatusPage({ timeZone = browserTimeZone() }: { timeZone?: 
             </Item>
             <Item label={text.sources} part={status.sources} testId="status-sources">
               {(value: NonNullable<SourcesPart['value']>) => (
-                <ul>
+                <ul className={bulletListClasses}>
                   {value.map((source) => (
                     <li key={source.sourceId} data-testid={`status-source-${source.sourceId}`}>
                       {source.name}
@@ -141,14 +156,20 @@ function Item<T>({
   children: (value: T) => ReactNode;
 }) {
   const known = part.status === 'OK' && part.value !== undefined && part.value !== null;
+  // 261206-frontend-redesign U4 (BR4.13; AC4.3.2): the element that carries data-state stays a plain <div> with the
+  // classes of the Card, never a Radix component (which would write its own data-state).
   return (
-    <div data-testid={testId} data-state={known ? 'known' : 'unknown'}>
-      <dt>{label}</dt>
-      <dd>
+    <div
+      className={cn(cardClasses, 'gap-1')}
+      data-testid={testId}
+      data-state={known ? 'known' : 'unknown'}
+    >
+      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dd className="m-0 text-base font-medium">
         {known ? (
           children(part.value as T)
         ) : (
-          <span className="unknown">
+          <span className={unknownValueClasses}>
             <span aria-hidden="true">? </span>
             {text.unknown} ({text.unknownReason[part.reason ?? 'UNAVAILABLE']})
           </span>

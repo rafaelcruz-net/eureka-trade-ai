@@ -16,7 +16,12 @@ export function TableScroll({
 }) {
   return (
     <div
-      className="table-scroll"
+      // 261206-frontend-redesign U4 (BR4.10): the same region with the classes of the theme, as in apps/web. `relative`
+      // makes the region the containing block of an `sr-only` text inside the table (absolute), which otherwise escaped
+      // the scroll and widened the page at 360 px (defect D-U2-1 of the web). A long list scrolls inside the region up to
+      // 70% of the screen height, and the header of its table stays fixed while it scrolls (BR4.10: `sticky top-0` on
+      // the thead of each dense table, denseTableClasses).
+      className="relative max-h-[70dvh] max-w-full overflow-x-auto overflow-y-auto rounded-lg border border-border outline-none focus-visible:ring-2 focus-visible:ring-ring"
       role="region"
       aria-label={label}
       tabIndex={0}

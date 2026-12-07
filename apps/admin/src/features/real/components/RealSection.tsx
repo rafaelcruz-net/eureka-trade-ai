@@ -2,8 +2,18 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import {
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+} from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import type { AdminRealError } from '@/features/real/errors';
 import { adminRealMessages as text } from '@/features/real/messages';
+import { useCurrentPath } from '@/features/layout/AdminNav';
 
 /** BR9.1: the parts of the REAL section; "Kill switch REAL" is apart from the "Kill switch" of the PAPER (BR9.4). */
 const LINKS: ReadonlyArray<[string, string, string]> = [
@@ -14,18 +24,24 @@ const LINKS: ReadonlyArray<[string, string, string]> = [
   ['/real/restauracao', text.sections.restore, 'admin-real-nav-restore'],
 ];
 
-/** The REAL label: text and icon, never the color alone (BR7.1). */
+/**
+ * The REAL label: text and icon, never the color alone (BR7.1). 261206-frontend-redesign U4: the `real` Badge of the UI
+ * kit (dark text on the amber of the theme), with the same text and test id.
+ */
 export function RealLabel() {
   return (
-    <span className="real-badge" data-testid="admin-real-badge">
+    <Badge variant="real" data-testid="admin-real-badge">
       <span aria-hidden="true">◆</span> {text.badge}
-    </span>
+    </Badge>
   );
 }
 
 /**
  * 261113-trading-real-bot U6 (A1, BR9.1): the frame of every screen of the REAL section: the title with the REAL label
  * and the navigation of its parts.
+ *
+ * 261206-frontend-redesign U4 (BR4.7, BR4.10): the title and the navigation of the parts with the look of the theme;
+ * the navigation is a row of tabs that wraps at 360 px, with `aria-current` on the part of the current route.
  */
 export function RealSection({
   title,
@@ -36,19 +52,36 @@ export function RealSection({
   testId: string;
   children: ReactNode;
 }) {
+  const pathname = useCurrentPath();
   return (
-    <section aria-labelledby={`${testId}-title`} data-testid={testId}>
-      <h1 id={`${testId}-title`}>
+    <section aria-labelledby={`${testId}-title`} className={pageClasses} data-testid={testId}>
+      <h1
+        id={`${testId}-title`}
+        className={cn(pageTitleClasses, 'flex flex-wrap items-center gap-2')}
+      >
         {title} <RealLabel />
       </h1>
-      <nav aria-label={text.nav} data-testid="admin-real-nav">
-        {LINKS.map(([href, label, id]) => (
-          <span key={href}>
-            <Link href={href} data-testid={id}>
-              {label}
-            </Link>{' '}
-          </span>
-        ))}
+      <nav aria-label={text.nav} className="border-b border-border" data-testid="admin-real-nav">
+        <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+          {LINKS.map(([href, label, id]) => {
+            const active = pathname === href;
+            return (
+              <li key={href}>
+                <Link
+                  href={href}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn(
+                    '-mb-px flex min-h-10 items-center border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground no-underline transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                    active && 'border-real text-foreground',
+                  )}
+                  data-testid={id}
+                >
+                  {label}
+                </Link>{' '}
+              </li>
+            );
+          })}
+        </ul>
       </nav>
       {children}
     </section>
@@ -68,13 +101,13 @@ export function RealLoadError({
   testId: string;
 }) {
   return (
-    <div role="alert" data-testid={testId}>
+    <div role="alert" className={noticeClasses('destructive')} data-testid={testId}>
       <p>{message}</p>
       <p>{error.text}</p>
-      {error.correlationId && <p className="muted">{text.supportCode(error.correlationId)}</p>}
-      <button type="button" onClick={onRetry} data-testid={`${testId}-retry`}>
+      {error.correlationId && <p className={mutedText}>{text.supportCode(error.correlationId)}</p>}
+      <Button type="button" size="sm" onClick={onRetry} data-testid={`${testId}-retry`}>
         {text.retry}
-      </button>
+      </Button>
     </div>
   );
 }

@@ -1,7 +1,12 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import { bodyText, mutedText, plainTextClasses } from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
+import { cn } from '@/lib/utils';
 import type { RealAdminKillSwitch } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { useAdminAction } from '@/features/real/hooks/useAdminAction';
@@ -36,8 +41,10 @@ export function RealKillSwitchScreen({ timeZone }: { timeZone?: string }) {
 
   return (
     <RealSection title={copy.title} testId="admin-real-kill-switch">
-      <p className="note">{copy.separate}</p>
-      {load.kind === 'loading' && !shown && <p role="status">{text.loading}</p>}
+      <p className={mutedText}>{copy.separate}</p>
+      {load.kind === 'loading' && !shown && (
+        <LoadingState testId="admin-real-kill-switch-loading">{text.loading}</LoadingState>
+      )}
       {load.kind === 'error' && !shown && (
         <RealLoadError
           error={load.error}
@@ -47,25 +54,37 @@ export function RealKillSwitchScreen({ timeZone }: { timeZone?: string }) {
         />
       )}
       {shown && (
-        <>
-          <p role="status" data-testid="admin-real-kill-switch-state">
+        // 261206-frontend-redesign U4 (BR4.12; AC4.3.1): the state in text (and icon) at the top of a Card with the side
+        // of its tone; today's confirmation dialog, without a new step.
+        <Card
+          className={cn('max-w-2xl border-l-4', active ? 'border-l-destructive' : 'border-l-gain')}
+        >
+          <p
+            role="status"
+            className="my-0 text-lg font-semibold"
+            data-testid="admin-real-kill-switch-state"
+          >
             <span aria-hidden="true">{active ? '⛔ ' : '○ '}</span>
             {active ? copy.on : copy.off} · {active ? copy.onEffect : copy.offEffect}
           </p>
-          {active && shown.activatedAt && <p>{copy.since(dateTime(shown.activatedAt, zone))}</p>}
-          {shown.reason && <p>{shown.reason}</p>}
-          {typeof shown.cancelledOrders === 'number' && shown.cancelledOrders > 0 && (
-            <p>{copy.cancelled(shown.cancelledOrders)}</p>
+          {active && shown.activatedAt && (
+            <p className={mutedText}>{copy.since(dateTime(shown.activatedAt, zone))}</p>
           )}
-          <button
+          {shown.reason && <p className={cn(bodyText, plainTextClasses)}>{shown.reason}</p>}
+          {typeof shown.cancelledOrders === 'number' && shown.cancelledOrders > 0 && (
+            <p className={bodyText}>{copy.cancelled(shown.cancelledOrders)}</p>
+          )}
+          <Button
             ref={opener}
             type="button"
+            variant={active ? 'default' : 'destructive'}
+            className="w-fit"
             onClick={() => setOpen(true)}
             data-testid="admin-real-kill-switch-toggle"
           >
             {active ? copy.deactivate : copy.activate}
-          </button>
-        </>
+          </Button>
+        </Card>
       )}
       {open && (
         <AdminActionDialog

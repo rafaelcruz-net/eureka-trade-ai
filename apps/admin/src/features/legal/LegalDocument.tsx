@@ -1,6 +1,16 @@
 'use client';
 
 import { useState, type MouseEvent, type ReactNode } from 'react';
+import {
+  mutedText,
+  noticeClasses,
+  pageTitleClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+  textLinkClasses,
+} from '@/components/screen-classes';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import { DeploymentFields, DpoEmail } from '@/features/legal/DeploymentFields';
 import type { LegalDocuments, LegalText } from '@/features/legal/legal-api';
 import {
@@ -10,6 +20,15 @@ import {
   type LegalKind,
 } from '@/features/legal/messages';
 import { RetentionTable } from '@/features/legal/RetentionTable';
+
+/**
+ * 261206-frontend-redesign U4 (A16, A17; BR4.15), the reading column of the legal pages of apps/web (U2): one column of
+ * about 70 characters below 1280 px; from it, the text column and the side column of the contents (the only nav child),
+ * which spans every row of the text. The rows have no gap of their own; each child keeps its space with a bottom margin.
+ */
+const ARTICLE_CLASSES =
+  'grid min-w-0 max-w-[70ch] gap-x-12 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:mb-5 [&_p]:my-0 [&_section]:grid [&_section]:gap-3 xl:max-w-none xl:grid-cols-[minmax(0,70ch)_16rem] xl:[&>:not(nav)]:col-start-1';
+const SECTION_TITLE = cn(sectionTitleClasses, 'mt-4');
 
 /**
  * One legal page of the administrator app (T1 and T2 of the mockups, BR1.13 to BR1.15), the same document as in the
@@ -32,36 +51,34 @@ export function LegalDocument({
 }) {
   const text = kind === 'terms' ? document.terms : document.privacy;
   return (
-    <article className="legal-document" data-testid="legal-document">
-      <h1 id="legal-title" data-testid="legal-title">
+    // A reading column of about 70 characters; from 1280 px the contents sit in a side column that stays in view while
+    // the text scrolls, and below it they stay above the sections (the DOM order does not change).
+    <article className={ARTICLE_CLASSES} data-testid="legal-document">
+      <h1 id="legal-title" data-testid="legal-title" className={pageTitleClasses}>
         {legalMessages.title[kind]}
       </h1>
-      <p data-testid="legal-version">
+      <p data-testid="legal-version" className={mutedText}>
         {legalMessages.version(document.version, formatEffectiveDate(document.effectiveAt))}
         {document.provisional ? ` ${legalMessages.provisional}` : ''}
       </p>
       {!isCurrent && (
         <p
-          className="legal-notice legal-notice-warning"
+          className={noticeClasses('warning', 'block')}
           role="note"
           data-testid="legal-old-version-banner"
         >
           {legalMessages.notCurrent}{' '}
-          <a href={LEGAL_PATH[kind]} data-testid="legal-current-link">
+          <a href={LEGAL_PATH[kind]} className={textLinkClasses} data-testid="legal-current-link">
             {legalMessages.seeCurrent}
           </a>
         </p>
       )}
       {!document.publishable && (
-        <p
-          className="legal-notice legal-notice-warning"
-          role="note"
-          data-testid="legal-not-publishable"
-        >
+        <p className={noticeClasses('warning')} role="note" data-testid="legal-not-publishable">
           {legalMessages.notPublishable}
         </p>
       )}
-      <p className="legal-notice" role="note" data-testid="legal-paper-notice">
+      <p className={noticeClasses()} role="note" data-testid="legal-paper-notice">
         {legalMessages.paperNotice}
       </p>
       {text ? (
@@ -73,11 +90,15 @@ export function LegalDocument({
       {kind === 'privacy' && text && (
         <>
           <section aria-labelledby="legal-retention-heading" data-testid="legal-retention">
-            <h2 id="legal-retention-heading">{legalMessages.retentionHeading}</h2>
+            <h2 id="legal-retention-heading" className={SECTION_TITLE}>
+              {legalMessages.retentionHeading}
+            </h2>
             <RetentionTable items={document.retention} />
           </section>
           <section aria-labelledby="legal-deployment-heading">
-            <h2 id="legal-deployment-heading">{legalMessages.deploymentHeading}</h2>
+            <h2 id="legal-deployment-heading" className={SECTION_TITLE}>
+              {legalMessages.deploymentHeading}
+            </h2>
             <DeploymentFields
               storageLocation={document.deployment.storageLocation}
               internationalTransfer={document.deployment.internationalTransfer}
@@ -88,7 +109,9 @@ export function LegalDocument({
       )}
       {kind === 'privacy' && requestSlot && (
         <section aria-labelledby="legal-request-heading">
-          <h2 id="legal-request-heading">{legalMessages.requestHeading}</h2>
+          <h2 id="legal-request-heading" className={SECTION_TITLE}>
+            {legalMessages.requestHeading}
+          </h2>
           {requestSlot}
         </section>
       )}
@@ -102,8 +125,10 @@ function LegalTextBody({ text }: { text: LegalText }) {
     <>
       {text.summary && text.summary.length > 0 && (
         <section aria-labelledby="legal-summary-heading" data-testid="legal-summary">
-          <h2 id="legal-summary-heading">{legalMessages.summaryHeading}</h2>
-          <ul>
+          <h2 id="legal-summary-heading" className={SECTION_TITLE}>
+            {legalMessages.summaryHeading}
+          </h2>
+          <ul className="my-0 grid list-disc gap-1 pl-5">
             {text.summary.map((topic) => (
               <li key={topic}>{topic}</li>
             ))}
@@ -113,7 +138,14 @@ function LegalTextBody({ text }: { text: LegalText }) {
       {text.sections.length > 1 && <TableOfContents text={text} />}
       {text.sections.map((section) => (
         <section key={section.id} aria-labelledby={section.id} data-testid="legal-section">
-          <h2 id={section.id} tabIndex={-1}>
+          <h2
+            id={section.id}
+            tabIndex={-1}
+            className={cn(
+              SECTION_TITLE,
+              'scroll-mt-6 focus:outline-2 focus:outline-offset-4 focus:outline-ring',
+            )}
+          >
             {section.title}
           </h2>
           {section.paragraphs.map((paragraph, index) => (
@@ -140,15 +172,20 @@ function TableOfContents({ text }: { text: LegalText }) {
   }
 
   return (
+    // Below 768 px it starts collapsed behind the toggle, as today; from 1280 px it is the side column, sticky while the
+    // text scrolls.
     <nav
       aria-label={legalMessages.tocLabel}
-      className="legal-toc"
+      className="group grid gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm xl:sticky xl:top-6 xl:col-start-2 xl:row-span-[99] xl:row-start-1 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"
       data-open={open ? 'true' : 'false'}
       data-testid="legal-toc"
     >
       <button
         type="button"
-        className="secondary legal-toc-toggle"
+        className={cn(
+          buttonVariants({ variant: 'outline', size: 'sm' }),
+          'justify-self-start md:hidden',
+        )}
         aria-expanded={open}
         aria-controls="legal-toc-list"
         data-testid="legal-toc-toggle"
@@ -156,12 +193,18 @@ function TableOfContents({ text }: { text: LegalText }) {
       >
         {open ? legalMessages.tocToggleClose : legalMessages.tocToggleOpen}
       </button>
-      <p className="legal-toc-title">{legalMessages.tocLabel}</p>
-      <ol id="legal-toc-list">
+      <p className="my-0 font-semibold max-md:group-data-[open=false]:hidden">
+        {legalMessages.tocLabel}
+      </p>
+      <ol
+        id="legal-toc-list"
+        className="my-0 grid list-decimal gap-1 pl-5 max-md:group-data-[open=false]:hidden"
+      >
         {text.sections.map((section) => (
           <li key={section.id}>
             <a
               href={`#${section.id}`}
+              className={textLinkClasses}
               data-testid={`legal-toc-link-${section.id}`}
               onClick={(event) => focusSection(event, section.id)}
             >
@@ -177,10 +220,12 @@ function TableOfContents({ text }: { text: LegalText }) {
 function RiskNotice({ text }: { text: LegalText }) {
   return (
     <section aria-labelledby="legal-risk-heading" data-testid="legal-risk-notice">
-      <h2 id="legal-risk-heading">{legalMessages.riskNoticeHeading}</h2>
+      <h2 id="legal-risk-heading" className={SECTION_TITLE}>
+        {legalMessages.riskNoticeHeading}
+      </h2>
       {text.sections.map((section) => (
-        <div key={section.id}>
-          {text.sections.length > 1 && <h3>{section.title}</h3>}
+        <div key={section.id} className="grid gap-3">
+          {text.sections.length > 1 && <h3 className={subTitleClasses}>{section.title}</h3>}
           {section.paragraphs.map((paragraph, index) => (
             <p key={`${section.id}-${index}`}>{paragraph}</p>
           ))}
@@ -193,7 +238,7 @@ function RiskNotice({ text }: { text: LegalText }) {
 function MissingPolicy({ dpoEmail }: { dpoEmail: string | null }) {
   return (
     <section data-testid="legal-privacy-missing">
-      <p className="legal-notice legal-notice-warning">{legalMessages.privacyMissing}</p>
+      <p className={noticeClasses('warning')}>{legalMessages.privacyMissing}</p>
       <p>
         {legalMessages.deployment.dpoEmail}:{' '}
         <DpoEmail email={dpoEmail} testId="legal-missing-dpo" />

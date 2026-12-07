@@ -1,6 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  denseTableClasses,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  plainTextClasses,
+} from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { FeedbackItem } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -41,45 +53,62 @@ export function FeedbackListPage({ timeZone = browserTimeZone() }: { timeZone?: 
   }, [load]);
 
   return (
-    <section aria-labelledby="feedback-title" data-testid="feedback-page">
-      <h1 id="feedback-title">{text.title}</h1>
+    <section aria-labelledby="feedback-title" className={pageClasses} data-testid="feedback-page">
+      <h1 id="feedback-title" className={pageTitleClasses}>
+        {text.title}
+      </h1>
       {failed ? (
-        <p role="alert" className="field-error" data-testid="feedback-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="feedback-error">
           {text.error}
         </p>
       ) : null}
       {items === null && !failed ? (
-        <p role="status" data-testid="feedback-loading">
-          {text.loading}
-        </p>
+        <LoadingState testId="feedback-loading">{text.loading}</LoadingState>
       ) : null}
       {items !== null && items.length === 0 ? (
-        <p data-testid="feedback-empty">{text.empty}</p>
+        <p className={mutedText} data-testid="feedback-empty">
+          {text.empty}
+        </p>
       ) : null}
       {items !== null && items.length > 0 ? (
-        <ol className="feedback-list" data-testid="feedback-list">
-          {items.map((item) => (
-            <li key={item.feedbackId} data-testid={`feedback-item-${item.feedbackId}`}>
-              <p className="meta">
-                {text.tenant(item.tenantName)} · {text.screen(item.screen)} ·{' '}
-                {text.at(dateTime(item.createdAt, timeZone))}
-              </p>
-              <p className="plain-text" data-testid="feedback-text">
-                {item.text}
-              </p>
-            </li>
-          ))}
-        </ol>
+        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region with a fixed header,
+        // newest first; the comment stays plain text with its line breaks (BR6.6).
+        <TableScroll label={text.title} testId="feedback-scroll">
+          <Table className={denseTableClasses} data-testid="feedback-list">
+            <thead>
+              <tr>
+                <th scope="col">{text.columns.origin}</th>
+                <th scope="col">{text.columns.comment}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.feedbackId} data-testid={`feedback-item-${item.feedbackId}`}>
+                  <td className="min-w-40 text-muted-foreground">
+                    {text.tenant(item.tenantName)} · {text.screen(item.screen)} ·{' '}
+                    {text.at(dateTime(item.createdAt, timeZone))}
+                  </td>
+                  <td className="min-w-64">
+                    <p className={plainTextClasses} data-testid="feedback-text">
+                      {item.text}
+                    </p>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       ) : null}
       {next ? (
-        <button
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          className="w-fit"
           data-testid="feedback-more"
           onClick={() => void load(next)}
         >
           {text.more}
-        </button>
+        </Button>
       ) : null}
     </section>
   );

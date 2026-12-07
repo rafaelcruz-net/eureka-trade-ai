@@ -2,7 +2,27 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  actionsClasses,
+  definitionListClasses,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  plainTextClasses,
+  sectionTitleClasses,
+  textareaClasses,
+  textLinkClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Card, CardSection } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { ApiError } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { AdminDataRequest, DataRequestTransition } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -121,26 +141,25 @@ export function AdminDataRequestDetail({
   }
 
   if (load.kind === 'loading') {
-    return (
-      <p role="status" data-testid="data-request-loading">
-        {text.detailLoading}
-      </p>
-    );
+    return <LoadingState testId="data-request-loading">{text.detailLoading}</LoadingState>;
   }
   if (load.kind === 'error') {
     return (
-      <div role="alert" data-testid="data-request-error">
-        <p className="field-error">{load.notFound ? text.notFound : text.detailError}</p>
-        <button
+      <div role="alert" className={noticeClasses('destructive')} data-testid="data-request-error">
+        <p>{load.notFound ? text.notFound : text.detailError}</p>
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          size="sm"
           data-testid="data-request-retry"
           onClick={() => void fetchRequest()}
         >
           {text.retry}
-        </button>
+        </Button>
         <p>
-          <Link href="/pedidos">{text.back}</Link>
+          <Link href="/pedidos" className={textLinkClasses}>
+            {text.back}
+          </Link>
         </p>
       </div>
     );
@@ -156,48 +175,59 @@ export function AdminDataRequestDetail({
   const canRefuse = request.status === 'IN_PROGRESS' || request.status === 'AWAITING_VERIFICATION';
 
   return (
-    <section aria-labelledby="data-request-title" data-testid="data-request-detail">
-      <p>
-        <Link href="/pedidos" data-testid="data-request-back">
+    <section
+      aria-labelledby="data-request-title"
+      className={pageClasses}
+      data-testid="data-request-detail"
+    >
+      <p className="my-0">
+        <Link href="/pedidos" className={textLinkClasses} data-testid="data-request-back">
           {text.back}
         </Link>
       </p>
-      <h1 id="data-request-title" ref={heading} tabIndex={-1}>
+      {/* The focus comes here when the request opens; the global outline of the base layer shows it. */}
+      <h1 id="data-request-title" className={pageTitleClasses} ref={heading} tabIndex={-1}>
         {text.detailTitle(text.types[request.type] ?? request.type)}
       </h1>
-      <dl>
-        <dt>{text.columns.status}</dt>
-        <dd data-testid="data-request-status">
-          {text.status[request.status] ?? request.status}{' '}
-          <DeadlineAlert request={request} now={now()} />
-        </dd>
-        <dt>{text.columns.origin}</dt>
-        <dd>{text.origins[request.origin] ?? request.origin}</dd>
-        <dt>{text.columns.receivedAt}</dt>
-        <dd>{dateTime(request.receivedAt, timeZone)}</dd>
-        <dt>{text.columns.dueAt}</dt>
-        <dd>{dateTime(request.dueAt, timeZone)}</dd>
-        <dt>{text.account}</dt>
-        <dd data-testid="data-request-account">
-          <AccountState userId={request.userId} anonymized={request.accountAnonymized} />
-        </dd>
-        {request.contact ? (
-          <>
-            <dt>{text.contact}</dt>
-            <dd data-testid="data-request-contact">{request.contact}</dd>
-          </>
-        ) : null}
-        {request.identityVerified ? (
-          <>
-            <dt className="visually-hidden">{text.identityVerified}</dt>
-            <dd data-testid="data-request-verified">{text.identityVerified}</dd>
-          </>
-        ) : null}
-      </dl>
-      <h2>{text.details}</h2>
-      <p className="pre-wrap" data-testid="data-request-details">
-        {request.details}
-      </p>
+      <Card>
+        <dl className={definitionListClasses}>
+          <dt>{text.columns.status}</dt>
+          <dd data-testid="data-request-status">
+            {text.status[request.status] ?? request.status}{' '}
+            <DeadlineAlert request={request} now={now()} />
+          </dd>
+          <dt>{text.columns.origin}</dt>
+          <dd>{text.origins[request.origin] ?? request.origin}</dd>
+          <dt>{text.columns.receivedAt}</dt>
+          <dd>{dateTime(request.receivedAt, timeZone)}</dd>
+          <dt>{text.columns.dueAt}</dt>
+          <dd>{dateTime(request.dueAt, timeZone)}</dd>
+          <dt>{text.account}</dt>
+          <dd data-testid="data-request-account">
+            <AccountState userId={request.userId} anonymized={request.accountAnonymized} />
+          </dd>
+          {request.contact ? (
+            <>
+              <dt>{text.contact}</dt>
+              <dd data-testid="data-request-contact">{request.contact}</dd>
+            </>
+          ) : null}
+          {request.identityVerified ? (
+            <>
+              <dt className="sr-only">{text.identityVerified}</dt>
+              <dd data-testid="data-request-verified">{text.identityVerified}</dd>
+            </>
+          ) : null}
+        </dl>
+      </Card>
+      <CardSection aria-labelledby="data-request-details-title">
+        <h2 id="data-request-details-title" className={sectionTitleClasses}>
+          {text.details}
+        </h2>
+        <p className={cn(plainTextClasses, 'text-sm')} data-testid="data-request-details">
+          {request.details}
+        </p>
+      </CardSection>
       {needsVerification(request) ? (
         <VerificationPanel request={request} timeZone={timeZone} onChanged={show} newKey={newKey} />
       ) : null}
@@ -218,57 +248,74 @@ export function AdminDataRequestDetail({
         />
       ) : null}
       {open ? (
-        <div data-testid="data-request-actions">
-          <h2>{text.templates}</h2>
-          <button
-            type="button"
-            className="secondary"
-            data-testid="data-request-template-correction"
-            onClick={() => setResponse(text.templateText.CORRECTION)}
-          >
-            {text.templateCorrection}
-          </button>{' '}
-          <button
-            type="button"
-            className="secondary"
-            data-testid="data-request-template-identity"
-            onClick={() => setReason(text.templateText.IDENTITY)}
-          >
-            {text.templateIdentity}
-          </button>{' '}
-          <button
-            type="button"
-            className="secondary"
-            data-testid="data-request-template-wallet"
-            onClick={() => setReason(text.templateText.WALLET)}
-          >
-            {text.templateWallet}
-          </button>
-          <label htmlFor="data-request-response">{text.response}</label>
-          <p id="data-request-response-help">{text.responseHelp}</p>
-          <textarea
-            id="data-request-response"
-            rows={6}
-            value={response}
-            aria-describedby="data-request-response-help"
-            data-testid="data-request-response"
-            onChange={(event) => setResponse(event.target.value)}
-          />
-          <label htmlFor="data-request-reason">{text.refusalReason}</label>
-          <p id="data-request-reason-help">{text.refusalHelp}</p>
-          <textarea
-            id="data-request-reason"
-            rows={3}
-            value={reason}
-            aria-describedby="data-request-reason-help"
-            data-testid="data-request-reason"
-            onChange={(event) => setReason(event.target.value)}
-          />
+        <Card className="gap-4" data-testid="data-request-actions">
+          <h2 className={sectionTitleClasses}>{text.templates}</h2>
+          <div className={actionsClasses}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="data-request-template-correction"
+              onClick={() => setResponse(text.templateText.CORRECTION)}
+            >
+              {text.templateCorrection}
+            </Button>{' '}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="data-request-template-identity"
+              onClick={() => setReason(text.templateText.IDENTITY)}
+            >
+              {text.templateIdentity}
+            </Button>{' '}
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="data-request-template-wallet"
+              onClick={() => setReason(text.templateText.WALLET)}
+            >
+              {text.templateWallet}
+            </Button>
+          </div>
+          <div className={fieldClasses}>
+            <Label htmlFor="data-request-response">{text.response}</Label>
+            <p id="data-request-response-help" className={mutedText}>
+              {text.responseHelp}
+            </p>
+            <textarea
+              id="data-request-response"
+              rows={6}
+              className={textareaClasses}
+              value={response}
+              aria-describedby="data-request-response-help"
+              data-testid="data-request-response"
+              onChange={(event) => setResponse(event.target.value)}
+            />
+          </div>
+          <div className={fieldClasses}>
+            <Label htmlFor="data-request-reason">{text.refusalReason}</Label>
+            <p id="data-request-reason-help" className={mutedText}>
+              {text.refusalHelp}
+            </p>
+            <textarea
+              id="data-request-reason"
+              rows={3}
+              className={textareaClasses}
+              value={reason}
+              aria-describedby="data-request-reason-help"
+              data-testid="data-request-reason"
+              onChange={(event) => setReason(event.target.value)}
+            />
+          </div>
           {request.type === 'ACCESS' && canFinish ? (
-            <p>
+            <p className="my-0 flex items-center gap-2 text-sm">
+              {/* BR4.14: the native checkbox the tests drive. */}
               <input
                 id="data-request-release"
                 type="checkbox"
+                className={nativeControlClasses.checkbox}
                 checked={release}
                 data-testid="data-request-release"
                 onChange={(event) => setRelease(event.target.checked)}
@@ -276,7 +323,7 @@ export function AdminDataRequestDetail({
               <label htmlFor="data-request-release">{text.releaseSummary}</label>
             </p>
           ) : null}
-          <div className="dialog-actions">
+          <div className={actionsClasses}>
             <AnonymizeAccountButton
               request={request}
               newKey={newKey}
@@ -289,55 +336,61 @@ export function AdminDataRequestDetail({
               }}
             />
             {canStart ? (
-              <button
+              <Button
                 type="button"
                 disabled={busy}
                 data-testid="data-request-start"
                 onClick={() => void transition('IN_PROGRESS')}
               >
                 {busy ? text.saving : text.start}
-              </button>
+              </Button>
             ) : null}
             {canFinish ? (
-              <button
+              <Button
                 type="button"
                 disabled={busy}
                 data-testid="data-request-done"
                 onClick={() => void transition('DONE')}
               >
                 {busy ? text.saving : text.done}
-              </button>
+              </Button>
             ) : null}
             {canRefuse ? (
-              <button
+              <Button
                 type="button"
-                className="secondary"
+                variant="outline"
                 disabled={busy}
                 data-testid="data-request-refuse"
                 onClick={() => void transition('REFUSED')}
               >
                 {text.refuse}
-              </button>
+              </Button>
             ) : null}
           </div>
-        </div>
+        </Card>
       ) : (
         <>
           {request.response ? (
-            <>
-              <h2>{text.response}</h2>
-              <p className="pre-wrap" data-testid="data-request-final-response">
+            <Card className="gap-2">
+              <h2 className={sectionTitleClasses}>{text.response}</h2>
+              <p
+                className={cn(plainTextClasses, 'text-sm')}
+                data-testid="data-request-final-response"
+              >
                 {request.response}
               </p>
-            </>
+            </Card>
           ) : null}
           {request.refusalReason ? (
-            <>
-              <h2>{text.refusalReason}</h2>
-              <p className="pre-wrap" data-testid="data-request-final-reason">
+            <Card className="gap-2">
+              <h2 className={sectionTitleClasses}>{text.refusalReason}</h2>
+              <p
+                className={cn(plainTextClasses, 'text-sm')}
+                data-testid="data-request-final-reason"
+              >
                 {request.refusalReason}
               </p>
-            </>
+            </Card>
           ) : null}
         </>
       )}
@@ -345,9 +398,13 @@ export function AdminDataRequestDetail({
         <ReplyToContact request={request} timeZone={timeZone} onChanged={show} newKey={newKey} />
       ) : null}
       <div aria-live="polite" data-testid="data-request-messages">
-        {note ? <p data-testid="data-request-note">{note}</p> : null}
+        {note ? (
+          <p className={noticeClasses()} data-testid="data-request-note">
+            {note}
+          </p>
+        ) : null}
         {error ? (
-          <p className="field-error" data-testid="data-request-action-error">
+          <p className={fieldErrorText} data-testid="data-request-action-error">
             {error}
           </p>
         ) : null}

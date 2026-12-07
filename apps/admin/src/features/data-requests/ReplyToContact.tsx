@@ -1,7 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  actionsClasses,
+  fieldErrorText,
+  mutedText,
+  plainTextClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
+import { cn } from '@/lib/utils';
 import type { AdminDataRequest } from '@/lib/api/admin-api';
 import { dateTime } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
@@ -59,42 +69,56 @@ export function ReplyToContact({
   }
 
   return (
-    <section aria-labelledby="reply-title" data-testid="reply-to-contact">
-      <h2 id="reply-title">{text.reply.title}</h2>
-      <p>{text.reply.intro}</p>
-      <p className="pre-wrap" data-testid="reply-text">
+    <CardSection aria-labelledby="reply-title" data-testid="reply-to-contact">
+      <h2 id="reply-title" className={sectionTitleClasses}>
+        {text.reply.title}
+      </h2>
+      <p className={mutedText}>{text.reply.intro}</p>
+      <p
+        className={cn(
+          plainTextClasses,
+          'rounded-md border border-border bg-background p-3 text-sm',
+        )}
+        data-testid="reply-text"
+      >
         {reply}
       </p>
-      <button
-        type="button"
-        className="secondary"
-        data-testid="reply-copy"
-        onClick={() => void copy()}
-      >
-        {text.reply.copy}
-      </button>
-      {request.replySentAt ? (
-        <p data-testid="reply-sent-at">
-          {text.reply.sentAt(dateTime(request.replySentAt, timeZone))}
-        </p>
-      ) : (
-        <button
+      <div className={actionsClasses}>
+        <Button
           type="button"
-          disabled={busy}
-          data-testid="reply-mark-sent"
-          onClick={() => void markSent()}
+          variant="outline"
+          data-testid="reply-copy"
+          onClick={() => void copy()}
         >
-          {text.reply.markSent}
-        </button>
-      )}
+          {text.reply.copy}
+        </Button>
+        {request.replySentAt ? (
+          <p className={mutedText} data-testid="reply-sent-at">
+            {text.reply.sentAt(dateTime(request.replySentAt, timeZone))}
+          </p>
+        ) : (
+          <Button
+            type="button"
+            disabled={busy}
+            data-testid="reply-mark-sent"
+            onClick={() => void markSent()}
+          >
+            {text.reply.markSent}
+          </Button>
+        )}
+      </div>
       <div aria-live="polite">
-        {note ? <p data-testid="reply-note">{note}</p> : null}
+        {note ? (
+          <p className={mutedText} data-testid="reply-note">
+            {note}
+          </p>
+        ) : null}
         {error ? (
-          <p className="field-error" data-testid="reply-error">
+          <p className={fieldErrorText} data-testid="reply-error">
             {error}
           </p>
         ) : null}
       </div>
-    </section>
+    </CardSection>
   );
 }

@@ -83,6 +83,32 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
     expect(screen.getByTestId('status-bots')).toHaveAttribute('data-state', 'known');
   });
 
+  // 261206-frontend-redesign U4 (BR4.13; AC4.3.2): the state cards are plain elements, never Radix components, so the
+  // data-state the u8 smoke reads is always the known/unknown of the screen.
+  it('keeps data-state="known|unknown" on a plain <div> card, never a Radix component', async () => {
+    renderStatus(
+      fakeAdminApi({
+        getSystemStatus: jest.fn(async () => ({
+          ...STATUS,
+          guestCount: { status: 'UNKNOWN' as const, reason: 'TIMEOUT' as const },
+        })),
+      }),
+    );
+
+    const guests = await screen.findByTestId('status-guests');
+    const bots = screen.getByTestId('status-bots');
+    for (const [card, state] of [
+      [guests, 'unknown'],
+      [bots, 'known'],
+    ] as const) {
+      expect(card.tagName).toBe('DIV');
+      expect(card).toHaveAttribute('data-state', state);
+      expect(card).not.toHaveAttribute('data-slot');
+      expect(card).not.toHaveAttribute('role');
+      expect(card).toHaveClass('bg-card', 'rounded-lg');
+    }
+  });
+
   it('shows an error state different from loading and from unknown, and reloads', async () => {
     const api = fakeAdminApi({
       getSystemStatus: jest

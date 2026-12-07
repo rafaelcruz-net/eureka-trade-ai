@@ -2,10 +2,31 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@/components/Dialog';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  bodyText,
+  bulletListClasses,
+  denseTableClasses,
+  dialogActionsClasses,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Card, cardClasses } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Table } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { useFailure } from '@/features/auth/use-failure';
 import {
   FIELDS,
+  MINIMUMS,
   check,
   loosens,
   rulesOf,
@@ -161,65 +182,82 @@ export function DefaultFilterPage({ timeZone = browserTimeZone() }: { timeZone?:
   }
 
   return (
-    <section aria-labelledby="default-filter-title" data-testid="default-filter-page">
-      <h1 id="default-filter-title">{text.title}</h1>
+    <section
+      aria-labelledby="default-filter-title"
+      className={pageClasses}
+      data-testid="default-filter-page"
+    >
+      <h1 id="default-filter-title" className={pageTitleClasses}>
+        {text.title}
+      </h1>
       {load === 'loading' ? (
-        <p role="status" data-testid="default-filter-loading">
-          {text.loading}
-        </p>
+        <LoadingState testId="default-filter-loading">{text.loading}</LoadingState>
       ) : null}
       {load === 'error' ? (
-        <div role="alert" data-testid="default-filter-error">
-          <p className="field-error">{text.error}</p>
-          <button
+        <div
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="default-filter-error"
+        >
+          <p>{text.error}</p>
+          <Button
             type="button"
+            size="sm"
             data-testid="default-filter-retry"
             onClick={() => void reload(false)}
           >
             {text.retry}
-          </button>
+          </Button>
         </div>
       ) : null}
       {load === 'ready' && (!history || history.versions.length === 0) ? (
-        <p data-testid="default-filter-empty">{text.empty}</p>
+        <p className={mutedText} data-testid="default-filter-empty">
+          {text.empty}
+        </p>
       ) : null}
       {load === 'ready' && history && current && values ? (
         <>
           <CurrentVersion version={current} />
-          <p className="notice" data-testid="default-filter-next-cycle">
+          <p className={noticeClasses('warning')} data-testid="default-filter-next-cycle">
             {text.nextCycle}
           </p>
-          <form
-            className="filter-form"
-            noValidate
-            onSubmit={onSubmit}
-            data-testid="default-filter-form"
-          >
-            <h2>{text.formTitle}</h2>
-            {FIELDS.map((field) => (
-              <FieldInput
-                key={field}
-                field={field}
-                value={values[field]}
-                problem={problems[field]}
-                onChange={(value) => setValues({ ...values, [field]: value })}
-              />
-            ))}
-            <button
-              type="submit"
-              ref={saveButton}
-              disabled={saving}
-              data-testid="default-filter-save"
+          {/* 261206-frontend-redesign U4 (BR4.11; AC4.2.2): the form of the new version and, from 1280 px, the history
+              beside it (below 1280 px, after the form). */}
+          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <form
+              className={cn(cardClasses, 'gap-4')}
+              noValidate
+              onSubmit={onSubmit}
+              data-testid="default-filter-form"
             >
-              {saving ? text.saving : text.save}
-            </button>
-            {message ? (
-              <p role="status" data-testid="default-filter-message">
-                {message}
-              </p>
-            ) : null}
-          </form>
-          <History history={history} timeZone={timeZone} />
+              <h2 className={sectionTitleClasses}>{text.formTitle}</h2>
+              {FIELDS.map((field) => (
+                <FieldInput
+                  key={field}
+                  field={field}
+                  value={values[field]}
+                  problem={problems[field]}
+                  riskMax={history.riskBandLimit.mediumMax}
+                  onChange={(value) => setValues({ ...values, [field]: value })}
+                />
+              ))}
+              <Button
+                type="submit"
+                ref={saveButton}
+                className="w-fit"
+                disabled={saving}
+                data-testid="default-filter-save"
+              >
+                {saving ? text.saving : text.save}
+              </Button>
+              {message ? (
+                <p role="status" className={bodyText} data-testid="default-filter-message">
+                  {message}
+                </p>
+              ) : null}
+            </form>
+            <History history={history} timeZone={timeZone} />
+          </div>
         </>
       ) : null}
       {confirmation ? (
@@ -282,34 +320,47 @@ function problemText(problem: Problem): string {
   }
 }
 
+/** BR4.11: the floor of a field (its fixed minimum, or the risk maximum read from the server), as help text. */
+export function floorText(field: Field, riskMax: number): string {
+  return field === 'RISK_SCORE' ? text.ceiling(String(riskMax)) : text.floor(MINIMUMS[field]);
+}
+
 function FieldInput({
   field,
   value,
   problem,
+  riskMax,
   onChange,
 }: {
   field: Field;
   value: string;
   problem: Problem | undefined;
+  riskMax: number;
   onChange: (value: string) => void;
 }) {
   const id = `default-filter-input-${field}`;
+  const helpId = `default-filter-help-${field}`;
   const errorId = `default-filter-error-${field}`;
+  // 261206-frontend-redesign U4 (BR4.11; AC4.2.2): the floor is help text linked to the field by aria-describedby,
+  // and the error, when there is one, comes after it.
   return (
-    <div>
-      <label htmlFor={id}>{text.fields[field]}</label>
-      <input
+    <div className={fieldClasses}>
+      <Label htmlFor={id}>{text.fields[field]}</Label>
+      <Input
         id={id}
         name={field}
         inputMode={field === 'LIQUIDITY' || field === 'VOLUME_24H' ? 'decimal' : 'numeric'}
         value={value}
         aria-invalid={problem ? true : undefined}
-        aria-describedby={problem ? errorId : undefined}
+        aria-describedby={problem ? `${helpId} ${errorId}` : helpId}
         data-testid={id}
         onChange={(event) => onChange(event.target.value)}
       />
+      <p id={helpId} className={mutedText} data-testid={helpId}>
+        {floorText(field, riskMax)}
+      </p>
       {problem ? (
-        <p id={errorId} className="field-error" data-testid={errorId}>
+        <p id={errorId} className={fieldErrorText} data-testid={errorId}>
           {problemText(problem)}
         </p>
       ) : null}
@@ -319,9 +370,9 @@ function FieldInput({
 
 function CurrentVersion({ version }: { version: DefaultFilterVersion }) {
   return (
-    <div className="filter-current" data-testid="default-filter-current">
-      <h2>{text.currentTitle(version.version)}</h2>
-      <ul>
+    <Card className="gap-2" data-testid="default-filter-current">
+      <h2 className={sectionTitleClasses}>{text.currentTitle(version.version)}</h2>
+      <ul className={bulletListClasses}>
         {version.rules.map((rule) => (
           <li key={rule.field} data-testid={`default-filter-current-${rule.field}`}>
             {text.rule(
@@ -332,20 +383,24 @@ function CurrentVersion({ version }: { version: DefaultFilterVersion }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
   );
 }
 
 /** BR6.1: every version, newest first, with what changed from the version before it. */
 function History({ history, timeZone }: { history: DefaultFilterHistory; timeZone: string }) {
   return (
-    <section aria-labelledby="default-filter-history-title">
-      <h2 id="default-filter-history-title">{text.historyTitle}</h2>
+    <section aria-labelledby="default-filter-history-title" className="grid min-w-0 gap-3">
+      <h2 id="default-filter-history-title" className={sectionTitleClasses}>
+        {text.historyTitle}
+      </h2>
       {history.versions.length <= 1 ? (
-        <p data-testid="default-filter-history-empty">{text.historyEmpty}</p>
+        <p className={mutedText} data-testid="default-filter-history-empty">
+          {text.historyEmpty}
+        </p>
       ) : null}
       <TableScroll label={text.historyRegion} testId="default-filter-history">
-        <table>
+        <Table className={denseTableClasses}>
           <thead>
             <tr>
               <th scope="col">{text.columns.version}</th>
@@ -366,14 +421,14 @@ function History({ history, timeZone }: { history: DefaultFilterHistory; timeZon
                     {version.version}
                     {version.version === history.current ? ` (${text.current})` : ''}
                   </td>
-                  <td>{dateTime(version.createdAt, timeZone)}</td>
+                  <td className="whitespace-nowrap">{dateTime(version.createdAt, timeZone)}</td>
                   <td>{text.author(version.createdBy)}</td>
-                  <td>{changes(version, previous)}</td>
+                  <td className="min-w-48">{changes(version, previous)}</td>
                 </tr>
               );
             })}
           </tbody>
-        </table>
+        </Table>
       </TableScroll>
     </section>
   );
@@ -415,20 +470,28 @@ function ConfirmDialog({
       returnFocusTo={returnFocusTo}
     >
       {confirmation.changed ? (
-        <p role="alert" data-testid="default-filter-dialog-changed">
+        <p
+          role="alert"
+          className={noticeClasses('warning')}
+          data-testid="default-filter-dialog-changed"
+        >
           {text.dialog.changed}
         </p>
       ) : null}
-      {confirmation.state === 'loading' ? <p role="status">{text.dialog.loading}</p> : null}
+      {confirmation.state === 'loading' ? (
+        <p role="status" className={mutedText}>
+          {text.dialog.loading}
+        </p>
+      ) : null}
       {confirmation.state === 'error' ? (
-        <p role="alert" className="field-error" data-testid="default-filter-dialog-error">
+        <p role="alert" className={fieldErrorText} data-testid="default-filter-dialog-error">
           {text.dialog.error}
         </p>
       ) : null}
       {confirmation.state === 'ready' ? (
         <>
-          <p>{text.dialog.intro}</p>
-          <ul>
+          <p className={bodyText}>{text.dialog.intro}</p>
+          <ul className={bulletListClasses}>
             <li data-testid="default-filter-dialog-paper">
               {text.dialog.paper(count(confirmation.affected.paper))}
             </li>
@@ -436,29 +499,31 @@ function ConfirmDialog({
               {text.dialog.real(count(confirmation.affected.real))}
             </li>
           </ul>
-          <p className="notice">{text.nextCycle}</p>
+          <p className={noticeClasses('warning')}>{text.nextCycle}</p>
         </>
       ) : null}
-      <button
-        type="button"
-        disabled={confirmation.state !== 'ready' || saving}
-        data-testid="default-filter-dialog-confirm"
-        onClick={() => {
-          if (confirmation.state === 'ready') {
-            onConfirm(confirmation.affected);
-          }
-        }}
-      >
-        {text.dialog.confirm}
-      </button>{' '}
-      <button
-        type="button"
-        className="secondary"
-        data-testid="default-filter-dialog-cancel"
-        onClick={onCancel}
-      >
-        {text.dialog.cancel}
-      </button>
+      <div className={dialogActionsClasses}>
+        <Button
+          type="button"
+          disabled={confirmation.state !== 'ready' || saving}
+          data-testid="default-filter-dialog-confirm"
+          onClick={() => {
+            if (confirmation.state === 'ready') {
+              onConfirm(confirmation.affected);
+            }
+          }}
+        >
+          {text.dialog.confirm}
+        </Button>{' '}
+        <Button
+          type="button"
+          variant="outline"
+          data-testid="default-filter-dialog-cancel"
+          onClick={onCancel}
+        >
+          {text.dialog.cancel}
+        </Button>
+      </div>
     </Dialog>
   );
 }

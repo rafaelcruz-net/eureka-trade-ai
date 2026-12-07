@@ -2,7 +2,9 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { AdminApi, RealAdminDivergence, RealAdminUser } from '@/lib/api/admin-api';
 import { ApiError } from '@/lib/api/client';
 import { tokenStore } from '@/lib/auth/token-store';
-import { colors, contrastRatio } from '@/lib/theme/tokens';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { contrastRatio, themeColors } from '@/lib/theme/contrast';
 import { fakeAdminApi, Providers } from '@/test-support';
 import {
   AdminActionDialog,
@@ -144,7 +146,10 @@ describe('AdminActionDialog', () => {
   it('is a modal with the first focus on "Cancelar" (U6-NFR6.2)', () => {
     render(<Harness onSubmit={jest.fn()} />);
 
-    expect(screen.getByRole('alertdialog')).toHaveAttribute('open');
+    // 261206-frontend-redesign U4 (BR4.9): the Radix AlertDialog marks an open modal with data-state="open" (the
+    // native <dialog> had the `open` attribute).
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('data-state', 'open');
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByTestId('d-cancel')).toHaveFocus();
   });
 
@@ -479,7 +484,13 @@ describe('A1 safety', () => {
   });
 
   it('the REAL label keeps 4.5:1 on its amber (U6-NFR6.4)', () => {
-    expect(contrastRatio(colors.background, colors.real)).toBeGreaterThanOrEqual(4.5);
+    // 261206-frontend-redesign U4 (BR4.1): the colors come from theme.css, which replaced tokens.ts.
+    const colors = themeColors(
+      readFileSync(join(__dirname, '..', '..', 'app', 'theme.css'), 'utf8'),
+    );
+    expect(
+      contrastRatio(colors.background as string, colors.real as string),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it('Esc closes the dialog without any call and the focus goes back', async () => {

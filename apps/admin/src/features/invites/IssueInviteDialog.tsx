@@ -2,6 +2,18 @@
 
 import { useEffect, useState } from 'react';
 import { Dialog } from '@/components/Dialog';
+import {
+  bodyText,
+  dialogActionsClasses,
+  fieldClasses,
+  fieldErrorText,
+  formClasses,
+  mutedText,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Invite, TenantOption } from '@/lib/api/admin-api';
@@ -101,77 +113,91 @@ export function IssueInviteDialog({
       returnFocusTo={returnFocusTo}
     >
       {issued ? (
-        <>
-          <p role="status" data-testid="issue-invite-issued">
+        <div className={formClasses}>
+          <p role="status" className={bodyText} data-testid="issue-invite-issued">
             {text.issued}
           </p>
-          <label htmlFor="issue-invite-link">{text.code}</label>
-          <input id="issue-invite-link" readOnly value={link} data-testid="issue-invite-link" />
-          <div className="dialog-actions">
-            <button type="button" data-testid="issue-invite-copy" onClick={() => void copy()}>
+          <div className={fieldClasses}>
+            <Label htmlFor="issue-invite-link">{text.code}</Label>
+            <Input id="issue-invite-link" readOnly value={link} data-testid="issue-invite-link" />
+          </div>
+          <div className={dialogActionsClasses}>
+            <Button type="button" data-testid="issue-invite-copy" onClick={() => void copy()}>
               {text.copyLink}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="secondary"
+              variant="outline"
               data-testid="issue-invite-close"
               onClick={onClose}
             >
               {text.close}
-            </button>
+            </Button>
           </div>
-          {copied ? <p data-testid="issue-invite-copied">{copied}</p> : null}
-        </>
+          {copied ? (
+            <p className={mutedText} data-testid="issue-invite-copied">
+              {copied}
+            </p>
+          ) : null}
+        </div>
       ) : (
-        <>
-          <label htmlFor="issue-invite-tenant">{text.tenant}</label>
-          <select
-            id="issue-invite-tenant"
-            value={tenantId}
-            data-testid="issue-invite-tenant"
-            onChange={(event) => setTenantId(event.target.value)}
-          >
-            <option value="">{text.tenantPlaceholder}</option>
-            {(tenants ?? []).map((tenant) => (
-              <option key={tenant.tenantId} value={tenant.tenantId}>
-                {tenant.name}
-              </option>
-            ))}
-          </select>
-          <label htmlFor="issue-invite-hours">{text.validity}</label>
-          <input
-            id="issue-invite-hours"
-            inputMode="numeric"
-            value={hours}
-            aria-describedby="issue-invite-hours-help"
-            data-testid="issue-invite-hours"
-            onChange={(event) => setHours(event.target.value)}
-          />
-          <p id="issue-invite-hours-help">{text.validityHelp}</p>
+        <div className={formClasses}>
+          <div className={fieldClasses}>
+            <Label htmlFor="issue-invite-tenant">{text.tenant}</Label>
+            {/* BR4.14: the native <select> that u8-admin-feedback drives with selectOption. */}
+            <select
+              id="issue-invite-tenant"
+              className={nativeControlClasses.select}
+              value={tenantId}
+              data-testid="issue-invite-tenant"
+              onChange={(event) => setTenantId(event.target.value)}
+            >
+              <option value="">{text.tenantPlaceholder}</option>
+              {(tenants ?? []).map((tenant) => (
+                <option key={tenant.tenantId} value={tenant.tenantId}>
+                  {tenant.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className={fieldClasses}>
+            <Label htmlFor="issue-invite-hours">{text.validity}</Label>
+            <Input
+              id="issue-invite-hours"
+              inputMode="numeric"
+              value={hours}
+              aria-describedby="issue-invite-hours-help"
+              data-testid="issue-invite-hours"
+              onChange={(event) => setHours(event.target.value)}
+            />
+            <p id="issue-invite-hours-help" className={mutedText}>
+              {text.validityHelp}
+            </p>
+          </div>
           {error ? (
-            <p role="alert" className="field-error" data-testid="issue-invite-error">
+            <p role="alert" className={fieldErrorText} data-testid="issue-invite-error">
               {error}
             </p>
           ) : null}
-          <div className="dialog-actions">
-            <button
+          <div className={dialogActionsClasses}>
+            <Button
               type="button"
               disabled={sending}
               data-testid="issue-invite-submit"
               onClick={() => void submit()}
             >
               {sending ? text.submitting : text.submit}
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="secondary"
+              variant="outline"
               data-testid="issue-invite-cancel"
               onClick={onClose}
             >
               {text.cancel}
-            </button>
+            </Button>
           </div>
-        </>
+        </div>
       )}
     </Dialog>
   );

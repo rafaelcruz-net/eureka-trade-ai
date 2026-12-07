@@ -20,6 +20,10 @@ export const messages = {
     noPersonalData:
       'Sem acesso a ledger, operações ou carteira completa dos convidados. Os pedidos LGPD mostram só o necessário para o atendimento.',
     loading: 'Carregando…',
+    // 261206-frontend-redesign U4 (BR4.7): the label of the area in the top bar, beside the name of the app, and the
+    // button that opens the navigation in a side panel below 1280 px.
+    area: 'Administração',
+    menu: 'Menu',
   },
   banner: {
     on: 'Kill switch ACIONADO: nenhum bot opera enquanto ele estiver ligado.',
@@ -181,6 +185,8 @@ export const messages = {
     tenant: (name: string) => `Tenant: ${name}`,
     screen: (screen: string) => `Tela ${screen}`,
     at: (when: string) => `em ${when}`,
+    // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the comments.
+    columns: { origin: 'Origem', comment: 'Comentário' },
   },
   // u4-data-requests (T6, T6a, T6b, T6c): the data subject requests.
   /** 261201-bot-delete-discovery U5 (M9; BR6.1 to BR6.3, BR6.5). */
@@ -206,6 +212,9 @@ export const messages = {
     invalidNumber: 'Use um número sem sinal, com ponto para as casas decimais.',
     wholeNumber: 'Use um número inteiro.',
     belowMinimum: (minimum: string) => `O mínimo é ${minimum}.`,
+    // 261206-frontend-redesign U4 (BR4.11; AC4.2.2): the floor of each field, as help text linked to it.
+    floor: (minimum: string) => `Piso: ${minimum}.`,
+    ceiling: (maximum: string) => `Teto: ${maximum}, o limite da faixa média dos pesos ativos.`,
     aboveMaximum: (maximum: string) =>
       `O máximo é ${maximum}, o limite da faixa média dos pesos ativos.`,
     save: 'Salvar nova versão',

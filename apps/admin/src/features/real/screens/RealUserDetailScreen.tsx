@@ -1,6 +1,24 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  actionsClasses,
+  definitionListClasses,
+  denseTableClasses,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { RealAdminReleaseRequest, RealAdminUser } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -27,7 +45,9 @@ export function RealUserDetailScreen({ userId, timeZone }: { userId: string; tim
   const { load, reload } = useAdminLoad(useCallback(() => api.getRealUser(userId), [api, userId]));
   return (
     <RealSection title={copy.title} testId="admin-real-detail">
-      {load.kind === 'loading' && <p role="status">{text.loading}</p>}
+      {load.kind === 'loading' && (
+        <LoadingState testId="admin-real-detail-loading">{text.loading}</LoadingState>
+      )}
       {load.kind === 'error' && (
         <RealLoadError
           error={load.error}
@@ -102,70 +122,89 @@ function Detail({
 
   return (
     <>
-      <dl data-testid="admin-real-detail-data">
-        <dt>{copy.mainWallet}</dt>
-        <dd data-testid="admin-real-detail-main">{user.mainWalletShort ?? text.noData}</dd>
-        <dt>{copy.botWallet}</dt>
-        <dd>{abbreviate(user.botWalletAddress)}</dd>
-        <dt>{copy.mode}</dt>
-        <dd>{text.modes[user.mode ?? ''] ?? user.mode ?? text.noData}</dd>
-        <dt>{copy.cap}</dt>
-        <dd data-testid="admin-real-detail-cap">{solText(user.capLamports)}</dd>
-        <dt>{copy.balance}</dt>
-        <dd>{solText(user.balance?.totalLamports)}</dd>
-        <dt>{copy.release}</dt>
-        <dd data-testid="admin-real-detail-release">
-          {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
-          {user.release?.effectiveAt ? ` · ${dateTime(user.release.effectiveAt, zone)}` : ''}
-        </dd>
-        <dt>{copy.pauses}</dt>
-        <dd>
-          {user.pausedReasons && user.pausedReasons.length > 0
-            ? user.pausedReasons.join(', ')
-            : copy.noPauses}
-        </dd>
-      </dl>
-      <h2>{copy.orders}</h2>
+      <Card>
+        <dl className={definitionListClasses} data-testid="admin-real-detail-data">
+          <dt>{copy.mainWallet}</dt>
+          <dd data-testid="admin-real-detail-main">{user.mainWalletShort ?? text.noData}</dd>
+          <dt>{copy.botWallet}</dt>
+          <dd>{abbreviate(user.botWalletAddress)}</dd>
+          <dt>{copy.mode}</dt>
+          <dd>{text.modes[user.mode ?? ''] ?? user.mode ?? text.noData}</dd>
+          <dt>{copy.cap}</dt>
+          <dd data-testid="admin-real-detail-cap">{solText(user.capLamports)}</dd>
+          <dt>{copy.balance}</dt>
+          <dd>{solText(user.balance?.totalLamports)}</dd>
+          <dt>{copy.release}</dt>
+          <dd data-testid="admin-real-detail-release">
+            {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+            {user.release?.effectiveAt ? ` · ${dateTime(user.release.effectiveAt, zone)}` : ''}
+          </dd>
+          <dt>{copy.pauses}</dt>
+          <dd>
+            {user.pausedReasons && user.pausedReasons.length > 0
+              ? user.pausedReasons.join(', ')
+              : copy.noPauses}
+          </dd>
+        </dl>
+      </Card>
+      <h2 className={sectionTitleClasses}>{copy.orders}</h2>
       {(user.recentOrders ?? []).length === 0 ? (
-        <p>{copy.noOrders}</p>
+        <p className={mutedText}>{copy.noOrders}</p>
       ) : (
-        <ul data-testid="admin-real-detail-orders">
-          {(user.recentOrders ?? []).map((order) => (
-            <li key={order.realOrderId}>
-              {order.createdAt ? dateTime(order.createdAt, zone) : text.noData} · {order.side} ·{' '}
-              {abbreviate(order.mint)} · {order.state}
-            </li>
-          ))}
-        </ul>
+        // 261206-frontend-redesign U4 (BR4.10): a dense table in its own scroll region, with a fixed header.
+        <TableScroll label={copy.orders} testId="admin-real-detail-orders-scroll">
+          <Table className={denseTableClasses} data-testid="admin-real-detail-orders">
+            <thead>
+              <tr>
+                <th scope="col">{copy.orderColumns.createdAt}</th>
+                <th scope="col">{copy.orderColumns.side}</th>
+                <th scope="col">{copy.orderColumns.token}</th>
+                <th scope="col">{copy.orderColumns.state}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(user.recentOrders ?? []).map((order) => (
+                <tr key={order.realOrderId}>
+                  <td className="whitespace-nowrap">
+                    {order.createdAt ? dateTime(order.createdAt, zone) : text.noData}
+                  </td>
+                  <td>{order.side}</td>
+                  <td className="font-mono">{abbreviate(order.mint)}</td>
+                  <td>{order.state}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       )}
-      <h2>{copy.actions}</h2>
-      <p>
-        <button
+      <h2 className={sectionTitleClasses}>{copy.actions}</h2>
+      <p className={actionsClasses}>
+        <Button
           type="button"
           onClick={(event) => open('release', event)}
           data-testid="admin-real-release"
         >
           {copy.releaseAction}
-        </button>{' '}
-        <button
+        </Button>{' '}
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
           onClick={(event) => open('revoke', event)}
           data-testid="admin-real-revoke"
         >
           {copy.revokeAction}
-        </button>{' '}
-        <button
+        </Button>{' '}
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
           onClick={(event) => open('cap', event)}
           data-testid="admin-real-cap"
         >
           {copy.capAction}
-        </button>
+        </Button>
       </p>
       {notice && (
-        <p role="status" data-testid="admin-real-detail-notice">
+        <p role="status" className={noticeClasses()} data-testid="admin-real-detail-notice">
           {notice}
         </p>
       )}
@@ -179,10 +218,12 @@ function Detail({
           onClose={close}
           onSubmit={(reason) => void release.submit({ network, reason }).then(finished)}
         >
-          <p>
-            <label htmlFor="admin-real-network">{copy.network}</label>{' '}
+          <p className={fieldClasses}>
+            <Label htmlFor="admin-real-network">{copy.network}</Label>{' '}
+            {/* BR4.14: the native <select> that real-ui drives with selectOption. */}
             <select
               id="admin-real-network"
+              className={nativeControlClasses.select}
               value={network}
               onChange={(event) => setNetwork(event.target.value as Network)}
               data-testid="admin-real-network"
@@ -223,9 +264,9 @@ function Detail({
             void lower.submit({ capLamports: parsedCap.lamports.toString(), reason }).then(finished)
           }
         >
-          <p>
-            <label htmlFor="admin-real-cap-input">{copy.capLabel}</label>{' '}
-            <input
+          <p className={fieldClasses}>
+            <Label htmlFor="admin-real-cap-input">{copy.capLabel}</Label>{' '}
+            <Input
               id="admin-real-cap-input"
               inputMode="decimal"
               value={cap}
@@ -233,7 +274,11 @@ function Detail({
               data-testid="admin-real-cap-input"
             />
           </p>
-          {cap !== '' && !capReady && <p role="alert">{copy.capInvalid}</p>}
+          {cap !== '' && !capReady && (
+            <p role="alert" className={fieldErrorText}>
+              {copy.capInvalid}
+            </p>
+          )}
         </AdminActionDialog>
       )}
     </>

@@ -1,0 +1,18 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-admin",
+  "upstream_ids": ["NFR2.2", "NFR3.9", "NFR3.10", "NFR4.7", "NFR4.9", "NFR5.2", "NFR6.3", "NFR7.4", "NFR9.9", "NFR9.11", "NFR10.4"],
+  "coverage": [
+    { "id": "NFR2.2", "status": "OK", "target": "admin CI job runs Jest with the 80 percent floor (cicd-pipeline)" },
+    { "id": "NFR3.9", "status": "OK", "target": "admin CI job runs ESLint without style and dangerouslySetInnerHTML (cicd-pipeline)" },
+    { "id": "NFR3.10", "status": "OK", "target": "admin middleware unchanged (infrastructure-specification)" },
+    { "id": "NFR4.7", "status": "OK", "target": "admin image build installs the UI packages from the frozen lockfile (infrastructure-specification)" },
+    { "id": "NFR4.9", "status": "OK", "target": "postcss.config.mjs and build tools in the admin image build (infrastructure-specification)" },
+    { "id": "NFR5.2", "status": "OK", "target": "theme parity in the admin and frontend CI jobs (cicd-pipeline)" },
+    { "id": "NFR6.3", "status": "OK", "target": "verify.sh runs u4-admin-width after u8-admin-feedback once the owner adds it (cicd-pipeline, Q1)" },
+    { "id": "NFR7.4", "status": "OK", "target": "admin CI job runs the Jest duration test (cicd-pipeline)" },
+    { "id": "NFR9.9", "status": "OK", "target": "next build of the admin Dockerfile build stage in the Unit summary (monitoring-design)" },
+    { "id": "NFR9.11", "status": "OK", "target": "fonts downloaded once in the admin image build (infrastructure-specification)" },
+    { "id": "NFR10.4", "status": "OK", "target": "admin CI job with strict TypeScript, ESLint, Prettier and check:api (cicd-pipeline)" }
+  ]
+}

@@ -1,3 +1,5 @@
+import { definitionListClasses, textLinkClasses } from '@/components/screen-classes';
+import { cn } from '@/lib/utils';
 import { legalMessages } from '@/features/legal/messages';
 
 const labels = legalMessages.deployment;
@@ -13,7 +15,8 @@ export function DeploymentFields({
   dpoEmail: string | null;
 }) {
   return (
-    <dl className="legal-deployment" data-testid="legal-deployment">
+    // 261206-frontend-redesign U4 (A17): the label and value pairs of the theme, as in apps/web.
+    <dl className={definitionListClasses} data-testid="legal-deployment">
       <dt>{labels.storageLocation}</dt>
       <dd data-testid="legal-deployment-storage">{storageLocation ?? legalMessages.toBeDefined}</dd>
       <dt>{labels.internationalTransfer}</dt>
@@ -34,7 +37,7 @@ export function DpoEmail({ email, testId }: { email: string | null; testId?: str
     return <span data-testid={testId}>{legalMessages.toBeDefined}</span>;
   }
   return (
-    <a href={`mailto:${email}`} className="legal-email" data-testid={testId}>
+    <a href={`mailto:${email}`} className={cn(textLinkClasses, 'break-all')} data-testid={testId}>
       {email}
     </a>
   );

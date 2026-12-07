@@ -2,6 +2,19 @@
 
 import { useState } from 'react';
 import { Dialog } from '@/components/Dialog';
+import {
+  bodyText,
+  bulletListClasses,
+  dialogActionsClasses,
+  fieldClasses,
+  fieldErrorText,
+  formClasses,
+  mutedText,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import type { AdminDataRequest, AnonymizationResult } from '@/lib/api/admin-api';
 import { useApi } from '@/lib/api/ApiProvider';
 import { messages } from '@/lib/i18n/messages';
@@ -65,60 +78,66 @@ export function AnonymizeAccountDialog({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
     >
-      <p>{text.intro}</p>
-      <h3>{text.removedTitle}</h3>
-      <ul data-testid="anonymize-dialog-removed">
+      <p className={bodyText}>{text.intro}</p>
+      <h3 className={subTitleClasses}>{text.removedTitle}</h3>
+      <ul className={bulletListClasses} data-testid="anonymize-dialog-removed">
         {text.removed.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <h3>{text.keptTitle}</h3>
-      <ul data-testid="anonymize-dialog-kept">
+      <h3 className={subTitleClasses}>{text.keptTitle}</h3>
+      <ul className={bulletListClasses} data-testid="anonymize-dialog-kept">
         {text.kept.map((item) => (
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <form onSubmit={(event) => void submit(event)} noValidate>
-        <label htmlFor="anonymize-dialog-confirmation">{text.confirmLabel}</label>
-        <input
-          id="anonymize-dialog-confirmation"
-          type="text"
-          autoComplete="off"
-          spellCheck={false}
-          value={typed}
-          data-testid="anonymize-dialog-confirmation"
-          onChange={(event) => setTyped(event.target.value)}
-        />
-        {!ready ? (
-          <p id="anonymize-dialog-reason" data-testid="anonymize-dialog-reason">
-            {text.disabledReason}
-          </p>
-        ) : null}
+      <form className={formClasses} onSubmit={(event) => void submit(event)} noValidate>
+        <div className={fieldClasses}>
+          <Label htmlFor="anonymize-dialog-confirmation">{text.confirmLabel}</Label>
+          <Input
+            id="anonymize-dialog-confirmation"
+            type="text"
+            autoComplete="off"
+            spellCheck={false}
+            value={typed}
+            data-testid="anonymize-dialog-confirmation"
+            onChange={(event) => setTyped(event.target.value)}
+          />
+          {!ready ? (
+            <p
+              id="anonymize-dialog-reason"
+              className={mutedText}
+              data-testid="anonymize-dialog-reason"
+            >
+              {text.disabledReason}
+            </p>
+          ) : null}
+        </div>
         <div aria-live="polite" data-testid="anonymize-dialog-messages">
           {error ? (
-            <p className="field-error" data-testid="anonymize-dialog-error">
+            <p className={fieldErrorText} data-testid="anonymize-dialog-error">
               <span aria-hidden="true">⚠</span> {error}
             </p>
           ) : null}
         </div>
-        <div className="dialog-actions">
-          <button
+        <div className={dialogActionsClasses}>
+          <Button
             type="submit"
-            className="danger"
+            variant="destructive"
             disabled={!ready || sending}
             aria-describedby={!ready ? 'anonymize-dialog-reason' : undefined}
             data-testid="anonymize-dialog-submit"
           >
             {sending ? text.submitting : text.submit}
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
             data-testid="anonymize-dialog-cancel"
             onClick={onClose}
           >
             {text.cancel}
-          </button>
+          </Button>
         </div>
       </form>
     </Dialog>

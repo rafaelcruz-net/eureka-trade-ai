@@ -1,6 +1,19 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  denseTableClasses,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  plainTextClasses,
+} from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { useAdminAction } from '@/features/real/hooks/useAdminAction';
@@ -50,8 +63,8 @@ export function RealTokensScreen({ timeZone }: { timeZone?: string }) {
 
   return (
     <RealSection title={copy.title} testId="admin-real-tokens">
-      <p>
-        <button
+      <p className="my-0">
+        <Button
           type="button"
           onClick={(event) => {
             opener.current = event.currentTarget;
@@ -60,9 +73,11 @@ export function RealTokensScreen({ timeZone }: { timeZone?: string }) {
           data-testid="admin-real-token-block"
         >
           {copy.block}
-        </button>
+        </Button>
       </p>
-      {load.kind === 'loading' && <p role="status">{text.loading}</p>}
+      {load.kind === 'loading' && (
+        <LoadingState testId="admin-real-tokens-loading">{text.loading}</LoadingState>
+      )}
       {load.kind === 'error' && (
         <RealLoadError
           error={load.error}
@@ -72,31 +87,49 @@ export function RealTokensScreen({ timeZone }: { timeZone?: string }) {
         />
       )}
       {load.kind === 'ready' && (load.data.items ?? []).length === 0 && (
-        <p data-testid="admin-real-tokens-empty">{copy.empty}</p>
+        <p className={mutedText} data-testid="admin-real-tokens-empty">
+          {copy.empty}
+        </p>
       )}
       {load.kind === 'ready' && (load.data.items ?? []).length > 0 && (
-        <ul data-testid="admin-real-tokens-list">
-          {(load.data.items ?? []).map((token) => (
-            <li key={token.mint} data-testid={`admin-real-token-${token.mint}`}>
-              <span className="mono">{abbreviate(token.mint)}</span> · {copy.reason}:{' '}
-              {token.reason ?? text.noData}
-              {token.blockedAt
-                ? ` · ${copy.blockedAt} ${dateTime(token.blockedAt, zone)}`
-                : ''}{' '}
-              <button
-                type="button"
-                className="secondary"
-                onClick={(event) => {
-                  opener.current = event.currentTarget;
-                  setDialog({ kind: 'unblock', mint: token.mint ?? '' });
-                }}
-                data-testid={`admin-real-token-unblock-${token.mint}`}
-              >
-                {copy.unblock}
-              </button>
-            </li>
-          ))}
-        </ul>
+        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
+        <TableScroll label={copy.title} testId="admin-real-tokens-scroll">
+          <Table className={denseTableClasses} data-testid="admin-real-tokens-list">
+            <thead>
+              <tr>
+                <th scope="col">{copy.columns.token}</th>
+                <th scope="col">{copy.columns.reason}</th>
+                <th scope="col">{copy.columns.blockedAt}</th>
+                <th scope="col">{copy.columns.actions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(load.data.items ?? []).map((token) => (
+                <tr key={token.mint} data-testid={`admin-real-token-${token.mint}`}>
+                  <td className="font-mono">{abbreviate(token.mint)}</td>
+                  <td className={plainTextClasses}>{token.reason ?? text.noData}</td>
+                  <td className="whitespace-nowrap">
+                    {token.blockedAt ? dateTime(token.blockedAt, zone) : text.noData}
+                  </td>
+                  <td>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={(event) => {
+                        opener.current = event.currentTarget;
+                        setDialog({ kind: 'unblock', mint: token.mint ?? '' });
+                      }}
+                      data-testid={`admin-real-token-unblock-${token.mint}`}
+                    >
+                      {copy.unblock}
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       )}
       {dialog?.kind === 'block' && (
         <AdminActionDialog
@@ -109,17 +142,22 @@ export function RealTokensScreen({ timeZone }: { timeZone?: string }) {
           onClose={close}
           onSubmit={(reason) => void block.submit({ mint: mint.trim(), reason }).then(finished)}
         >
-          <p>
-            <label htmlFor="admin-real-token-mint">{copy.mintLabel}</label>{' '}
-            <input
+          <p className={fieldClasses}>
+            <Label htmlFor="admin-real-token-mint">{copy.mintLabel}</Label>{' '}
+            <Input
               id="admin-real-token-mint"
+              className="font-mono"
               value={mint}
               autoComplete="off"
               onChange={(event) => setMint(event.target.value)}
               data-testid="admin-real-token-mint"
             />
           </p>
-          {mint !== '' && !MINT.test(mint.trim()) && <p role="alert">{copy.mintInvalid}</p>}
+          {mint !== '' && !MINT.test(mint.trim()) && (
+            <p role="alert" className={fieldErrorText}>
+              {copy.mintInvalid}
+            </p>
+          )}
         </AdminActionDialog>
       )}
       {dialog?.kind === 'unblock' && (

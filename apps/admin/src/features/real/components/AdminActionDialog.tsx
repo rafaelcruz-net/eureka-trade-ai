@@ -1,6 +1,16 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { Button } from '@/components/ui/button';
+import {
+  dialogActionsClasses,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  noticeClasses,
+  textareaClasses,
+} from '@/components/screen-classes';
 import { codePoints } from '@/lib/format';
 import type { AdminActionState } from '@/features/real/hooks/useAdminAction';
 import { adminRealMessages as text } from '@/features/real/messages';
@@ -22,10 +32,13 @@ export function reasonProblem(reason: string): string | null {
 
 /**
  * 261113-trading-real-bot U6 (BR9.2, BR9.3; U6-NFR1.11, U6-NFR6.2, U6-NFR3.3): every action of the REAL section goes
- * through this native `<dialog>`: the effect in text, the fields of the action, a reason of 1 to 500 characters checked
- * before sending, and the confirmation. The first focus is "Cancelar"; Esc closes without effect and the focus returns
- * to the opener. While sending, "Confirmar" is disabled; a refusal of the server is shown in text with the id for
- * support.
+ * through this dialog: the effect in text, the fields of the action, a reason of 1 to 500 characters checked before
+ * sending, and the confirmation. The first focus is "Cancelar"; Esc closes without effect and the focus returns to the
+ * opener. While sending, "Confirmar" is disabled; a refusal of the server is shown in text with the id for support.
+ *
+ * 261206-frontend-redesign U4 (BR4.9, decision Q1): the same props, title, role, texts and data-testid, with the Radix
+ * AlertDialog (role="alertdialog") inside in place of the native <dialog>. The title is the accessible name; a click
+ * outside never closes it; Esc while sending does nothing, as before.
  */
 export function AdminActionDialog<R>({
   title,
@@ -52,7 +65,6 @@ export function AdminActionDialog<R>({
   ready?: boolean;
   children?: ReactNode;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const cancel = useRef<HTMLButtonElement>(null);
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
@@ -60,107 +72,107 @@ export function AdminActionDialog<R>({
   const problem = reasonRequired ? reasonProblem(reason) : null;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  const sendingRef = useRef(sending);
+  sendingRef.current = sending;
 
+  // The screens unmount the dialog when it closes; the focus goes back at once to the opener, as before.
   useEffect(() => {
-    const element = dialog.current;
-    if (element && !element.open) {
-      element.showModal();
-    }
-    cancel.current?.focus();
     const origin = returnFocusTo;
-    return () => {
-      if (element?.open) {
-        element.close();
-      }
-      origin?.focus();
-    };
+    return () => origin?.focus();
   }, [returnFocusTo]);
 
   function close() {
-    if (!sending) {
+    if (!sendingRef.current) {
       closeRef.current();
     }
   }
 
   return (
-    <dialog
-      ref={dialog}
-      role="alertdialog"
-      aria-modal="true"
-      aria-labelledby={`${testId}-title`}
-      className="dialog"
-      data-testid={testId}
-      onCancel={(event) => {
-        event.preventDefault();
-        close();
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Escape') {
+    <AlertDialog open>
+      <AlertDialogContent
+        portal={false}
+        aria-modal="true"
+        aria-describedby={`${testId}-effect`}
+        data-testid={testId}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          cancel.current?.focus();
+        }}
+        // The focus already went back on unmount (above).
+        onCloseAutoFocus={(event) => event.preventDefault()}
+        onEscapeKeyDown={(event) => {
           event.preventDefault();
           close();
-        }
-      }}
-    >
-      <h2 id={`${testId}-title`}>{title}</h2>
-      <p data-testid={`${testId}-effect`}>{effect}</p>
-      {children}
-      {reasonRequired && (
-        <p>
-          <label htmlFor={`${testId}-reason`}>{text.reason.label}</label>
-          <br />
-          <textarea
-            id={`${testId}-reason`}
-            value={reason}
-            rows={3}
-            aria-invalid={touched && problem ? true : undefined}
-            aria-describedby={`${testId}-reason-count`}
-            onChange={(event) => setReason(event.target.value)}
-            data-testid={`${testId}-reason`}
-          />
-          <br />
-          <span id={`${testId}-reason-count`} className="muted">
-            {text.reason.count(reasonLength(reason))}
-          </span>
+        }}
+      >
+        <AlertDialogTitle>{title}</AlertDialogTitle>
+        <p id={`${testId}-effect`} className="my-0 text-sm" data-testid={`${testId}-effect`}>
+          {effect}
         </p>
-      )}
-      {touched && problem && (
-        <p role="alert" data-testid={`${testId}-reason-error`}>
-          {problem}
+        {children}
+        {reasonRequired && (
+          <p className={fieldClasses}>
+            <label htmlFor={`${testId}-reason`} className="text-sm font-medium">
+              {text.reason.label}
+            </label>
+            <textarea
+              id={`${testId}-reason`}
+              value={reason}
+              rows={3}
+              className={textareaClasses}
+              aria-invalid={touched && problem ? true : undefined}
+              aria-describedby={`${testId}-reason-count`}
+              onChange={(event) => setReason(event.target.value)}
+              data-testid={`${testId}-reason`}
+            />
+            <span id={`${testId}-reason-count`} className={mutedText}>
+              {text.reason.count(reasonLength(reason))}
+            </span>
+          </p>
+        )}
+        {touched && problem && (
+          <p role="alert" className={fieldErrorText} data-testid={`${testId}-reason-error`}>
+            {problem}
+          </p>
+        )}
+        {state.kind === 'error' && (
+          <div
+            role="alert"
+            className={noticeClasses('destructive')}
+            data-testid={`${testId}-error`}
+          >
+            <p>{state.error.text}</p>
+            {state.error.correlationId && (
+              <p className={mutedText}>{text.supportCode(state.error.correlationId)}</p>
+            )}
+          </div>
+        )}
+        <p className={dialogActionsClasses}>
+          <Button
+            ref={cancel}
+            type="button"
+            variant="outline"
+            disabled={sending}
+            onClick={close}
+            data-testid={`${testId}-cancel`}
+          >
+            {text.cancel}
+          </Button>{' '}
+          <Button
+            type="button"
+            disabled={sending || !ready}
+            onClick={() => {
+              setTouched(true);
+              if (!problem) {
+                onSubmit(reason.trim());
+              }
+            }}
+            data-testid={`${testId}-submit`}
+          >
+            {sending ? text.sending : state.kind === 'error' ? text.retry : text.confirm}
+          </Button>
         </p>
-      )}
-      {state.kind === 'error' && (
-        <div role="alert" data-testid={`${testId}-error`}>
-          <p>{state.error.text}</p>
-          {state.error.correlationId && (
-            <p className="muted">{text.supportCode(state.error.correlationId)}</p>
-          )}
-        </div>
-      )}
-      <p>
-        <button
-          ref={cancel}
-          type="button"
-          className="secondary"
-          disabled={sending}
-          onClick={close}
-          data-testid={`${testId}-cancel`}
-        >
-          {text.cancel}
-        </button>{' '}
-        <button
-          type="button"
-          disabled={sending || !ready}
-          onClick={() => {
-            setTouched(true);
-            if (!problem) {
-              onSubmit(reason.trim());
-            }
-          }}
-          data-testid={`${testId}-submit`}
-        >
-          {sending ? text.sending : state.kind === 'error' ? text.retry : text.confirm}
-        </button>
-      </p>
-    </dialog>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

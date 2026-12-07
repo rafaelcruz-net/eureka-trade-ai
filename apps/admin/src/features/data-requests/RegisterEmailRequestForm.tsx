@@ -2,7 +2,22 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import {
+  fieldClasses,
+  fieldErrorText,
+  formClasses,
+  mutedText,
+  pageClasses,
+  pageTitleClasses,
+  textareaClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
 import { ApiError } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { DataRequestType } from '@/lib/api/admin-api';
 import { codePoints, count } from '@/lib/format';
@@ -107,78 +122,101 @@ export function RegisterEmailRequestForm({
   }
 
   return (
-    <form noValidate onSubmit={(event) => void submit(event)} data-testid="register-form">
-      <h1>{text.form.title}</h1>
-      <label htmlFor="register-type">{text.form.type}</label>
-      <select
-        id="register-type"
-        value={type}
-        data-testid="register-type"
-        onChange={(event) => setType(event.target.value as DataRequestType)}
-      >
-        {TYPES.map((option) => (
-          <option key={option} value={option}>
-            {text.types[option]}
-          </option>
-        ))}
-      </select>
-      <FieldMessage field="type" errors={errors} />
-      <label htmlFor="register-details">{text.form.details}</label>
-      <textarea
-        id="register-details"
-        rows={6}
-        value={details}
-        aria-describedby="register-details-counter"
-        aria-invalid={errors.details ? true : undefined}
-        data-testid="register-details"
-        onChange={(event) => setDetails(event.target.value)}
-      />
-      <p id="register-details-counter" data-testid="register-counter">
-        {text.form.counter(count(codePoints(details)))}
-      </p>
-      <FieldMessage field="details" errors={errors} />
-      <label htmlFor="register-contact">{text.form.contact}</label>
-      <input
-        id="register-contact"
-        type="email"
-        value={contact}
-        aria-invalid={errors.contact ? true : undefined}
-        data-testid="register-contact"
-        onChange={(event) => setContact(event.target.value)}
-      />
-      <FieldMessage field="contact" errors={errors} />
-      <label htmlFor="register-received-at">{text.form.receivedAt}</label>
-      <input
-        id="register-received-at"
-        type="datetime-local"
-        value={receivedAt}
-        aria-invalid={errors.receivedAt ? true : undefined}
-        data-testid="register-received-at"
-        onChange={(event) => setReceivedAt(event.target.value)}
-      />
-      <FieldMessage field="receivedAt" errors={errors} />
-      <label htmlFor="register-user-id">{text.form.userId}</label>
-      <p id="register-user-id-help">{text.form.userIdHelp}</p>
-      <input
-        id="register-user-id"
-        type="text"
-        value={userId}
-        aria-describedby="register-user-id-help"
-        aria-invalid={errors.userId ? true : undefined}
-        data-testid="register-user-id"
-        onChange={(event) => setUserId(event.target.value)}
-      />
-      <FieldMessage field="userId" errors={errors} />
-      <button type="submit" disabled={busy} data-testid="register-submit">
-        {busy ? text.form.submitting : text.form.submit}
-      </button>
-      <div aria-live="polite">
-        {failure ? (
-          <p className="field-error" data-testid="register-error">
-            {failure}
+    // 261206-frontend-redesign U4 (BR4.14; A8): the same form in a Card, every field with its visible Label; the type
+    // stays the native <select> the tests drive.
+    <form
+      noValidate
+      onSubmit={(event) => void submit(event)}
+      className={pageClasses}
+      data-testid="register-form"
+    >
+      <h1 className={pageTitleClasses}>{text.form.title}</h1>
+      <Card className={cn(formClasses, 'max-w-2xl')}>
+        <div className={fieldClasses}>
+          <Label htmlFor="register-type">{text.form.type}</Label>
+          <select
+            id="register-type"
+            className={nativeControlClasses.select}
+            value={type}
+            data-testid="register-type"
+            onChange={(event) => setType(event.target.value as DataRequestType)}
+          >
+            {TYPES.map((option) => (
+              <option key={option} value={option}>
+                {text.types[option]}
+              </option>
+            ))}
+          </select>
+          <FieldMessage field="type" errors={errors} />
+        </div>
+        <div className={fieldClasses}>
+          <Label htmlFor="register-details">{text.form.details}</Label>
+          <textarea
+            id="register-details"
+            rows={6}
+            className={textareaClasses}
+            value={details}
+            aria-describedby="register-details-counter"
+            aria-invalid={errors.details ? true : undefined}
+            data-testid="register-details"
+            onChange={(event) => setDetails(event.target.value)}
+          />
+          <p id="register-details-counter" className={mutedText} data-testid="register-counter">
+            {text.form.counter(count(codePoints(details)))}
           </p>
-        ) : null}
-      </div>
+          <FieldMessage field="details" errors={errors} />
+        </div>
+        <div className={fieldClasses}>
+          <Label htmlFor="register-contact">{text.form.contact}</Label>
+          <Input
+            id="register-contact"
+            type="email"
+            value={contact}
+            aria-invalid={errors.contact ? true : undefined}
+            data-testid="register-contact"
+            onChange={(event) => setContact(event.target.value)}
+          />
+          <FieldMessage field="contact" errors={errors} />
+        </div>
+        <div className={fieldClasses}>
+          <Label htmlFor="register-received-at">{text.form.receivedAt}</Label>
+          <Input
+            id="register-received-at"
+            type="datetime-local"
+            value={receivedAt}
+            aria-invalid={errors.receivedAt ? true : undefined}
+            data-testid="register-received-at"
+            onChange={(event) => setReceivedAt(event.target.value)}
+          />
+          <FieldMessage field="receivedAt" errors={errors} />
+        </div>
+        <div className={fieldClasses}>
+          <Label htmlFor="register-user-id">{text.form.userId}</Label>
+          <p id="register-user-id-help" className={mutedText}>
+            {text.form.userIdHelp}
+          </p>
+          <Input
+            id="register-user-id"
+            type="text"
+            value={userId}
+            aria-describedby="register-user-id-help"
+            aria-invalid={errors.userId ? true : undefined}
+            data-testid="register-user-id"
+            onChange={(event) => setUserId(event.target.value)}
+          />
+          <FieldMessage field="userId" errors={errors} />
+        </div>
+        <Button type="submit" className="w-fit" disabled={busy} data-testid="register-submit">
+          {busy ? text.form.submitting : text.form.submit}
+        </Button>
+        <div aria-live="polite">
+          {failure ? (
+            <p className={fieldErrorText} data-testid="register-error">
+              {failure}
+            </p>
+          ) : null}
+        </div>
+      </Card>
     </form>
   );
 }
@@ -186,7 +224,7 @@ export function RegisterEmailRequestForm({
 function FieldMessage({ field, errors }: { field: Field; errors: Partial<Record<Field, string>> }) {
   const message = errors[field];
   return message ? (
-    <p className="field-error" data-testid={`register-${field}-error`}>
+    <p className={fieldErrorText} data-testid={`register-${field}-error`}>
       {message}
     </p>
   ) : null;

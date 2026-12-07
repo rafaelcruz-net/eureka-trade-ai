@@ -1,6 +1,18 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  denseTableClasses,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  screenHeaderClasses,
+} from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Invite } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -58,78 +70,87 @@ export function InvitesPage({
   }
 
   return (
-    <section aria-labelledby="invites-title" data-testid="invites-page">
-      <h1 id="invites-title">{text.title}</h1>
-      <button
-        type="button"
-        data-testid="invites-issue"
-        onClick={(event) => {
-          opener.current = event.currentTarget;
-          setIssuing(true);
-        }}
-      >
-        {text.issue}
-      </button>
+    <section aria-labelledby="invites-title" className={pageClasses} data-testid="invites-page">
+      <div className={screenHeaderClasses}>
+        <h1 id="invites-title" className={pageTitleClasses}>
+          {text.title}
+        </h1>
+        <Button
+          type="button"
+          data-testid="invites-issue"
+          onClick={(event) => {
+            opener.current = event.currentTarget;
+            setIssuing(true);
+          }}
+        >
+          {text.issue}
+        </Button>
+      </div>
       {failed ? (
-        <p role="alert" className="field-error" data-testid="invites-error">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="invites-error">
           {text.error}
         </p>
       ) : null}
       {items === null && !failed ? (
-        <p role="status" data-testid="invites-loading">
-          {text.loading}
-        </p>
+        <LoadingState testId="invites-loading">{text.loading}</LoadingState>
       ) : null}
       {items !== null && items.length === 0 ? (
-        <p data-testid="invites-empty">{text.empty}</p>
+        <p className={mutedText} data-testid="invites-empty">
+          {text.empty}
+        </p>
       ) : null}
       {items !== null && items.length > 0 ? (
-        <table data-testid="invites-table">
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.status}</th>
-              <th scope="col">{text.columns.suffix}</th>
-              <th scope="col">{text.columns.expires}</th>
-              <th scope="col">{text.columns.created}</th>
-              <th scope="col">{text.columns.actions}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((invite) => (
-              <tr key={invite.inviteId} data-testid={`invite-row-${invite.inviteId}`}>
-                <td data-testid="invite-status">{text.status[invite.status]}</td>
-                <td>…{invite.codeSuffix}</td>
-                <td>{dateTime(invite.expiresAt, timeZone)}</td>
-                <td>{dateTime(invite.createdAt, timeZone)}</td>
-                <td>
-                  {invite.status === 'PENDING' ? (
-                    <button
-                      type="button"
-                      className="secondary"
-                      data-testid={`invite-revoke-${invite.inviteId}`}
-                      onClick={(event) => {
-                        opener.current = event.currentTarget;
-                        setRevoking(invite);
-                      }}
-                    >
-                      {text.revoke}
-                    </button>
-                  ) : null}
-                </td>
+        // 261206-frontend-redesign U4 (BR4.10): a dense table in its own scroll region, with a fixed header.
+        <TableScroll label={text.title} testId="invites-scroll">
+          <Table className={denseTableClasses} data-testid="invites-table">
+            <thead>
+              <tr>
+                <th scope="col">{text.columns.status}</th>
+                <th scope="col">{text.columns.suffix}</th>
+                <th scope="col">{text.columns.expires}</th>
+                <th scope="col">{text.columns.created}</th>
+                <th scope="col">{text.columns.actions}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((invite) => (
+                <tr key={invite.inviteId} data-testid={`invite-row-${invite.inviteId}`}>
+                  <td data-testid="invite-status">{text.status[invite.status]}</td>
+                  <td className="font-mono">…{invite.codeSuffix}</td>
+                  <td className="whitespace-nowrap">{dateTime(invite.expiresAt, timeZone)}</td>
+                  <td className="whitespace-nowrap">{dateTime(invite.createdAt, timeZone)}</td>
+                  <td>
+                    {invite.status === 'PENDING' ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        data-testid={`invite-revoke-${invite.inviteId}`}
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
+                          setRevoking(invite);
+                        }}
+                      >
+                        {text.revoke}
+                      </Button>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       ) : null}
       {next ? (
-        <button
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          className="w-fit"
           data-testid="invites-more"
           onClick={() => void load(next)}
         >
           {text.more}
-        </button>
+        </Button>
       ) : null}
       {issuing ? (
         <IssueInviteDialog

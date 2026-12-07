@@ -1,6 +1,11 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import { bulletListClasses, denseTableClasses, mutedText } from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { RealAdminDivergence } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -66,7 +71,9 @@ export function RealDivergencesScreen({ timeZone }: { timeZone?: string }) {
 
   return (
     <RealSection title={copy.title} testId="admin-real-divergences">
-      {load.kind === 'loading' && <p role="status">{text.loading}</p>}
+      {load.kind === 'loading' && (
+        <LoadingState testId="admin-real-divergences-loading">{text.loading}</LoadingState>
+      )}
       {load.kind === 'error' && (
         <RealLoadError
           error={load.error}
@@ -76,37 +83,59 @@ export function RealDivergencesScreen({ timeZone }: { timeZone?: string }) {
         />
       )}
       {load.kind === 'ready' && (load.data.items ?? []).length === 0 && (
-        <p data-testid="admin-real-divergences-empty">{copy.empty}</p>
+        <p className={mutedText} data-testid="admin-real-divergences-empty">
+          {copy.empty}
+        </p>
       )}
       {load.kind === 'ready' && (load.data.items ?? []).length > 0 && (
-        <ul data-testid="admin-real-divergences-list">
-          {(load.data.items ?? []).map((divergence) => (
-            <li
-              key={divergence.divergenceId}
-              data-testid={`admin-real-divergence-${divergence.divergenceId}`}
-            >
-              <strong>{copy.states[divergence.state ?? ''] ?? divergence.state}</strong> ·{' '}
-              {copy.wallet} {abbreviate(divergence.botWalletId)}
-              {divergence.openedAt
-                ? ` · ${copy.openedAt} ${dateTime(divergence.openedAt, zone)}`
-                : ''}{' '}
-              · {copy.measure}:{' '}
-              {compensationItems(divergence).map(itemText).join('; ') || text.noData}{' '}
-              {divergence.state === 'OPEN' && (
-                <button
-                  type="button"
-                  onClick={(event) => {
-                    opener.current = event.currentTarget;
-                    setTarget(divergence);
-                  }}
-                  data-testid={`admin-real-divergence-compensate-${divergence.divergenceId}`}
+        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
+        <TableScroll label={copy.title} testId="admin-real-divergences-scroll">
+          <Table className={denseTableClasses} data-testid="admin-real-divergences-list">
+            <thead>
+              <tr>
+                <th scope="col">{copy.columns.state}</th>
+                <th scope="col">{copy.columns.wallet}</th>
+                <th scope="col">{copy.columns.openedAt}</th>
+                <th scope="col">{copy.columns.measure}</th>
+                <th scope="col">{copy.columns.actions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(load.data.items ?? []).map((divergence) => (
+                <tr
+                  key={divergence.divergenceId}
+                  data-testid={`admin-real-divergence-${divergence.divergenceId}`}
                 >
-                  {copy.compensate}
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
+                  <td>
+                    <strong>{copy.states[divergence.state ?? ''] ?? divergence.state}</strong>
+                  </td>
+                  <td className="font-mono">{abbreviate(divergence.botWalletId)}</td>
+                  <td className="whitespace-nowrap">
+                    {divergence.openedAt ? dateTime(divergence.openedAt, zone) : text.noData}
+                  </td>
+                  <td className="min-w-48">
+                    {compensationItems(divergence).map(itemText).join('; ') || text.noData}
+                  </td>
+                  <td>
+                    {divergence.state === 'OPEN' && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
+                          setTarget(divergence);
+                        }}
+                        data-testid={`admin-real-divergence-compensate-${divergence.divergenceId}`}
+                      >
+                        {copy.compensate}
+                      </Button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       )}
       {target && (
         <AdminActionDialog
@@ -131,7 +160,7 @@ export function RealDivergencesScreen({ timeZone }: { timeZone?: string }) {
               })
           }
         >
-          <ul data-testid="admin-real-compensation-items">
+          <ul className={bulletListClasses} data-testid="admin-real-compensation-items">
             {items.map((item) => (
               <li key={item.asset}>{itemText(item)}</li>
             ))}

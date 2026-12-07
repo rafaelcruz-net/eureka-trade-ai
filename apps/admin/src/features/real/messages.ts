@@ -86,6 +86,8 @@ export const adminRealMessages = {
     noPauses: 'Nenhuma',
     orders: 'Ordens recentes',
     noOrders: 'Nenhuma ordem.',
+    // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the recent orders.
+    orderColumns: { createdAt: 'Data e hora', side: 'Lado', token: 'Token', state: 'Estado' },
     actions: 'Ações',
     releaseAction: 'Liberar',
     releaseTitle: 'Liberar o REAL',
@@ -118,6 +120,8 @@ export const adminRealMessages = {
       `O token ${mint} volta a poder ser comprado pelas carteiras do bot.`,
     reason: 'Motivo',
     blockedAt: 'Bloqueado em',
+    // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the blocked tokens.
+    columns: { token: 'Token', reason: 'Motivo', blockedAt: 'Bloqueado em', actions: 'Ações' },
   },
   killSwitch: {
     title: 'Kill switch REAL',
@@ -150,6 +154,14 @@ export const adminRealMessages = {
     compensateTitle: 'Lançamento compensatório',
     compensateEffect:
       'Os valores vêm da medida da última reconciliação; a próxima reconciliação decide se a divergência se resolve.',
+    // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the divergences.
+    columns: {
+      state: 'Situação',
+      wallet: 'Carteira do bot',
+      openedAt: 'Aberta em',
+      measure: 'Medida (rede menos registro)',
+      actions: 'Ações',
+    },
   },
   restore: {
     title: 'REAL · Restauração',

@@ -1,7 +1,7 @@
 /**
  * @jest-environment node
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   TEXT_PAIRS,
@@ -14,7 +14,7 @@ import {
 /**
  * 261206-frontend-redesign U1 (BR1.1 to BR1.3, BR1.22; contract C1; US1.1, AC5.1.4): theme.css is the single theme of
  * the app. Its text pairs keep 4.5:1, the border of a field and the focus ring keep 3:1 on every surface, it carries
- * every variable of C1 and the reduced-motion rule, and it stays equal to the theme of apps/admin once U4 adds it.
+ * every variable of C1 and the reduced-motion rule, and it stays equal to the theme of apps/admin (U4).
  */
 const THEME_PATH = join(__dirname, 'theme.css');
 const ADMIN_THEME_PATH = join(__dirname, '..', '..', '..', 'admin', 'src', 'app', 'theme.css');
@@ -90,14 +90,10 @@ describe('the theme file (C1)', () => {
     expect(normalizeLineEndings('a\r\nb\n')).toBe('a\nb\n');
   });
 
-  // BR1.3: the parity with apps/admin turns on when U4 creates its theme.css; until then it is an explicit pending case.
-  if (existsSync(ADMIN_THEME_PATH)) {
-    it('is equal to the theme of apps/admin (line endings normalized)', () => {
-      expect(normalizeLineEndings(readFileSync(ADMIN_THEME_PATH, 'utf8'))).toBe(
-        normalizeLineEndings(CSS),
-      );
-    });
-  } else {
-    it.todo('liga na U4: theme.css igual ao do apps/admin');
-  }
+  // BR1.3, BR4.1: U4 created the theme.css of apps/admin, so the parity is a real case in both apps.
+  it('is equal to the theme of apps/admin (line endings normalized)', () => {
+    expect(normalizeLineEndings(readFileSync(ADMIN_THEME_PATH, 'utf8'))).toBe(
+      normalizeLineEndings(CSS),
+    );
+  });
 });

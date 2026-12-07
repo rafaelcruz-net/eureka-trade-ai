@@ -1,6 +1,15 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import {
+  bodyText,
+  fieldErrorText,
+  mutedText,
+  noticeClasses,
+  pageTitleClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
 import { messages } from '@/lib/i18n/messages';
 import { useSession } from '@/features/auth/AdminSessionProvider';
@@ -43,38 +52,48 @@ export function AdminSignIn({ walletsSource = watchWallets }: { walletsSource?: 
   }
 
   return (
-    <main id="conteudo" className="sign-in" data-testid="admin-sign-in">
-      <h1>{text.title}</h1>
-      <p>{text.intro}</p>
-      <p className="notice">{text.neverAskSecret}</p>
-      {wallets.length === 0 ? (
-        <p data-testid="admin-sign-in-no-wallet">{text.noWallet}</p>
-      ) : (
-        <ul className="wallets">
-          {wallets.map((wallet) => (
-            <li key={wallet.name}>
-              <button
-                type="button"
-                disabled={busy}
-                data-testid={`admin-sign-in-connect-${wallet.provider.toLowerCase()}`}
-                onClick={() => void enter(wallet)}
-              >
-                {text.connectWith(wallet.name)}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-      {busy ? (
-        <p role="status" data-testid="admin-sign-in-signing">
-          {text.signing}
-        </p>
-      ) : null}
-      {reason ? (
-        <p role="alert" className="field-error" data-testid="admin-sign-in-error">
-          {reason}
-        </p>
-      ) : null}
+    // 261206-frontend-redesign U4 (BR4.8): the same entry, texts and test ids, in a centered Card of the theme.
+    <main
+      id="conteudo"
+      className="flex min-h-screen items-start justify-center px-4 py-10 md:items-center"
+      data-testid="admin-sign-in"
+    >
+      <Card className="w-full max-w-md">
+        <h1 className={pageTitleClasses}>{text.title}</h1>
+        <p className={bodyText}>{text.intro}</p>
+        <p className={noticeClasses('warning')}>{text.neverAskSecret}</p>
+        {wallets.length === 0 ? (
+          <p className={mutedText} data-testid="admin-sign-in-no-wallet">
+            {text.noWallet}
+          </p>
+        ) : (
+          <ul className="m-0 grid list-none gap-2 p-0">
+            {wallets.map((wallet) => (
+              <li key={wallet.name}>
+                <Button
+                  type="button"
+                  className="w-full"
+                  disabled={busy}
+                  data-testid={`admin-sign-in-connect-${wallet.provider.toLowerCase()}`}
+                  onClick={() => void enter(wallet)}
+                >
+                  {text.connectWith(wallet.name)}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {busy ? (
+          <p role="status" className={mutedText} data-testid="admin-sign-in-signing">
+            {text.signing}
+          </p>
+        ) : null}
+        {reason ? (
+          <p role="alert" className={fieldErrorText} data-testid="admin-sign-in-error">
+            {reason}
+          </p>
+        ) : null}
+      </Card>
     </main>
   );
 }

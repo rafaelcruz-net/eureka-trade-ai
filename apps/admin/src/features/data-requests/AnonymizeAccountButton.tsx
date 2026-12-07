@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
+import { Button } from '@/components/ui/button';
 import type { AdminDataRequest, AnonymizationResult } from '@/lib/api/admin-api';
 import { messages } from '@/lib/i18n/messages';
 import { AnonymizeAccountDialog } from '@/features/data-requests/AnonymizeAccountDialog';
@@ -39,15 +40,15 @@ export function AnonymizeAccountButton({
   }
   return (
     <>
-      <button
+      <Button
         ref={button}
         type="button"
-        className="danger"
+        variant="destructive"
         data-testid="anonymize-open"
         onClick={() => setOpen(true)}
       >
         {text.open}
-      </button>
+      </Button>
       {open ? (
         <AnonymizeAccountDialog
           request={request}

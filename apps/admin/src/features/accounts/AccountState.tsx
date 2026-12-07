@@ -21,10 +21,14 @@ export function AccountState({
   }
   if (anonymized) {
     return (
-      <span className="account-anonymized" data-testid={`${testId}-anonymized`}>
+      <span className="font-semibold whitespace-nowrap" data-testid={`${testId}-anonymized`}>
         <span aria-hidden="true">⊘</span> {text.accountAnonymized}
       </span>
     );
   }
-  return <span data-testid={testId}>{userId}</span>;
+  return (
+    <span className="font-mono text-xs [overflow-wrap:anywhere]" data-testid={testId}>
+      {userId}
+    </span>
+  );
 }

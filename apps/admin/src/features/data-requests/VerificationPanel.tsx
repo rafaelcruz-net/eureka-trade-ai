@@ -1,7 +1,21 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  bodyText,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  plainTextClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+  textareaClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
 import { useApi } from '@/lib/api/ApiProvider';
+import { cn } from '@/lib/utils';
 import type { AdminDataRequest } from '@/lib/api/admin-api';
 import { dateTime } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
@@ -87,67 +101,83 @@ export function VerificationPanel({
   }
 
   return (
-    <section aria-labelledby="verification-title" data-testid="verification-panel">
-      <h2 id="verification-title">{text.verification.title}</h2>
-      <p>{text.verification.intro}</p>
+    <CardSection aria-labelledby="verification-title" data-testid="verification-panel">
+      <h2 id="verification-title" className={sectionTitleClasses}>
+        {text.verification.title}
+      </h2>
+      <p className={mutedText}>{text.verification.intro}</p>
       {!verification && request.status === 'RECEIVED' ? (
-        <button
+        <Button
           type="button"
+          className="w-fit"
           disabled={busy}
           data-testid="verification-start"
           onClick={() => void start()}
         >
           {text.verification.start}
-        </button>
+        </Button>
       ) : null}
       {verification ? (
         <>
-          <p data-testid="verification-state">
+          <p className={bodyText} data-testid="verification-state">
             {text.verification.states[verification.state] ?? verification.state} ·{' '}
             {text.verification.expiresAt(dateTime(verification.expiresAt, timeZone))}
           </p>
-          <h3>{text.verification.message}</h3>
-          <p className="pre-wrap" data-testid="verification-message">
+          <h3 className={subTitleClasses}>{text.verification.message}</h3>
+          <p
+            className={cn(
+              plainTextClasses,
+              'rounded-md border border-border bg-background p-3 font-mono text-xs',
+            )}
+            data-testid="verification-message"
+          >
             {verification.message}
           </p>
-          <button
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
+            className="w-fit"
             data-testid="verification-copy"
             onClick={() => void copy()}
           >
             {text.verification.copy}
-          </button>
+          </Button>
           {verification.state === 'PENDING' && request.status === 'AWAITING_VERIFICATION' ? (
-            <div>
-              <label htmlFor="verification-signature">{text.verification.signature}</label>
+            <div className={fieldClasses}>
+              <Label htmlFor="verification-signature">{text.verification.signature}</Label>
               <textarea
                 id="verification-signature"
                 rows={3}
+                className={textareaClasses}
                 value={signature}
                 data-testid="verification-signature"
                 onChange={(event) => setSignature(event.target.value)}
               />
-              <button
+              <Button
                 type="button"
+                className="w-fit"
                 disabled={busy}
                 data-testid="verification-check"
                 onClick={() => void check()}
               >
                 {busy ? text.verification.checking : text.verification.check}
-              </button>
+              </Button>
             </div>
           ) : null}
         </>
       ) : null}
       <div aria-live="polite" data-testid="verification-messages">
-        {note ? <p data-testid="verification-note">{note}</p> : null}
+        {note ? (
+          <p className={mutedText} data-testid="verification-note">
+            {note}
+          </p>
+        ) : null}
         {error ? (
-          <p className="field-error" data-testid="verification-error">
+          <p className={fieldErrorText} data-testid="verification-error">
             {error}
           </p>
         ) : null}
       </div>
-    </section>
+    </CardSection>
   );
 }

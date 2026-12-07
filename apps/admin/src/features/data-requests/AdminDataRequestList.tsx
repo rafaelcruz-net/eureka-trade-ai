@@ -2,7 +2,24 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  denseTableClasses,
+  fieldClasses,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  screenHeaderClasses,
+  textLinkClasses,
+} from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
+import { cn } from '@/lib/utils';
 import type { AdminDataRequest, DataRequestStatus } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
@@ -69,106 +86,130 @@ export function AdminDataRequestList({
   const moment = now();
 
   return (
-    <section aria-labelledby="data-requests-title" data-testid="data-requests-page">
-      <h1 id="data-requests-title">{text.title}</h1>
-      <p>
-        <Link href="/pedidos/novo" data-testid="data-requests-register">
-          {text.register}
-        </Link>
-      </p>
-      <label htmlFor="data-requests-filter">{text.filterLabel}</label>
-      <select
-        id="data-requests-filter"
-        value={status}
-        data-testid="data-requests-filter"
-        onChange={(event) => setStatus(event.target.value as DataRequestStatus | '')}
-      >
-        <option value="">{text.filterAll}</option>
-        {STATUSES.map((option) => (
-          <option key={option} value={option}>
-            {text.status[option]}
-          </option>
-        ))}
-      </select>
+    <section
+      aria-labelledby="data-requests-title"
+      className={pageClasses}
+      data-testid="data-requests-page"
+    >
+      <div className={screenHeaderClasses}>
+        <h1 id="data-requests-title" className={pageTitleClasses}>
+          {text.title}
+        </h1>
+        <p className="my-0">
+          <Button asChild variant="outline">
+            <Link href="/pedidos/novo" data-testid="data-requests-register">
+              {text.register}
+            </Link>
+          </Button>
+        </p>
+      </div>
+      <div className={cn(fieldClasses, 'max-w-xs')}>
+        <Label htmlFor="data-requests-filter">{text.filterLabel}</Label>
+        {/* BR4.14: the native <select> the tests drive with selectOptions. */}
+        <select
+          id="data-requests-filter"
+          className={nativeControlClasses.select}
+          value={status}
+          data-testid="data-requests-filter"
+          onChange={(event) => setStatus(event.target.value as DataRequestStatus | '')}
+        >
+          <option value="">{text.filterAll}</option>
+          {STATUSES.map((option) => (
+            <option key={option} value={option}>
+              {text.status[option]}
+            </option>
+          ))}
+        </select>
+      </div>
       {failed ? (
-        <div role="alert" data-testid="data-requests-error">
-          <p className="field-error">{text.error}</p>
-          <button
+        <div
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="data-requests-error"
+        >
+          <p>{text.error}</p>
+          <Button
             type="button"
-            className="secondary"
+            variant="outline"
+            size="sm"
             data-testid="data-requests-retry"
             onClick={() => void load(null)}
           >
             {text.retry}
-          </button>
+          </Button>
         </div>
       ) : null}
       {items === null && !failed ? (
-        <p role="status" data-testid="data-requests-loading">
-          {text.loading}
-        </p>
+        <LoadingState testId="data-requests-loading">{text.loading}</LoadingState>
       ) : null}
       {items !== null && items.length === 0 ? (
-        <p data-testid="data-requests-empty">{text.empty}</p>
+        <p className={mutedText} data-testid="data-requests-empty">
+          {text.empty}
+        </p>
       ) : null}
       {items !== null && items.length > 0 ? (
-        <table data-testid="data-requests-table">
-          <thead>
-            <tr>
-              <th scope="col">{text.columns.type}</th>
-              <th scope="col">{text.columns.origin}</th>
-              <th scope="col">{text.columns.account}</th>
-              <th scope="col">{text.columns.receivedAt}</th>
-              <th scope="col">{text.columns.dueAt}</th>
-              <th scope="col">{text.columns.status}</th>
-              <th scope="col">{text.columns.alert}</th>
-              <th scope="col">
-                <span className="visually-hidden">{text.open}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <tr key={item.requestId} data-testid="data-requests-row">
-                <td>{text.types[item.type] ?? item.type}</td>
-                <td>{text.origins[item.origin] ?? item.origin}</td>
-                <td>
-                  <AccountState
-                    userId={item.userId}
-                    anonymized={item.accountAnonymized}
-                    testId={`data-request-account-${item.requestId}`}
-                  />
-                </td>
-                <td>{dateTime(item.receivedAt, timeZone)}</td>
-                <td>{dateTime(item.dueAt, timeZone)}</td>
-                <td data-testid="data-requests-row-status">
-                  {text.status[item.status] ?? item.status}
-                </td>
-                <td>
-                  <DeadlineAlert request={item} now={moment} />
-                </td>
-                <td>
-                  <Link
-                    href={`/pedidos/${encodeURIComponent(item.requestId)}`}
-                    data-testid="data-requests-row-open"
-                  >
-                    {text.open}
-                  </Link>
-                </td>
+        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
+        <TableScroll label={text.title} testId="data-requests-scroll">
+          <Table className={denseTableClasses} data-testid="data-requests-table">
+            <thead>
+              <tr>
+                <th scope="col">{text.columns.type}</th>
+                <th scope="col">{text.columns.origin}</th>
+                <th scope="col">{text.columns.account}</th>
+                <th scope="col">{text.columns.receivedAt}</th>
+                <th scope="col">{text.columns.dueAt}</th>
+                <th scope="col">{text.columns.status}</th>
+                <th scope="col">{text.columns.alert}</th>
+                <th scope="col">
+                  <span className="sr-only">{text.open}</span>
+                </th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <tr key={item.requestId} data-testid="data-requests-row">
+                  <td>{text.types[item.type] ?? item.type}</td>
+                  <td>{text.origins[item.origin] ?? item.origin}</td>
+                  <td>
+                    <AccountState
+                      userId={item.userId}
+                      anonymized={item.accountAnonymized}
+                      testId={`data-request-account-${item.requestId}`}
+                    />
+                  </td>
+                  <td className="whitespace-nowrap">{dateTime(item.receivedAt, timeZone)}</td>
+                  <td className="whitespace-nowrap">{dateTime(item.dueAt, timeZone)}</td>
+                  <td data-testid="data-requests-row-status">
+                    {text.status[item.status] ?? item.status}
+                  </td>
+                  <td>
+                    <DeadlineAlert request={item} now={moment} />
+                  </td>
+                  <td>
+                    <Link
+                      href={`/pedidos/${encodeURIComponent(item.requestId)}`}
+                      className={textLinkClasses}
+                      data-testid="data-requests-row-open"
+                    >
+                      {text.open}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       ) : null}
       {next ? (
-        <button
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          className="w-fit"
           data-testid="data-requests-more"
           onClick={() => void load(next)}
         >
           {text.more}
-        </button>
+        </Button>
       ) : null}
     </section>
   );

@@ -2,6 +2,11 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import { denseTableClasses, mutedText, textLinkClasses } from '@/components/screen-classes';
+import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { RealAdminUser } from '@/lib/api/admin-api';
 import { toAdminRealError, type AdminRealError } from '@/features/real/errors';
@@ -65,7 +70,9 @@ export function RealUsersScreen() {
 
   return (
     <RealSection title={copy.title} testId="admin-real-users">
-      {state.kind === 'loading' && <p role="status">{text.loading}</p>}
+      {state.kind === 'loading' && (
+        <LoadingState testId="admin-real-users-loading">{text.loading}</LoadingState>
+      )}
       {state.kind === 'error' && (
         <RealLoadError
           error={state.error}
@@ -75,57 +82,64 @@ export function RealUsersScreen() {
         />
       )}
       {state.kind === 'ready' && state.items.length === 0 && (
-        <p data-testid="admin-real-users-empty">{copy.empty}</p>
+        <p className={mutedText} data-testid="admin-real-users-empty">
+          {copy.empty}
+        </p>
       )}
       {state.kind === 'ready' && state.items.length > 0 && (
-        <table data-testid="admin-real-users-table">
-          <thead>
-            <tr>
-              {Object.values(copy.columns).map((column) => (
-                <th key={column} scope="col">
-                  {column}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {state.items.map((user) => (
-              <tr key={user.userId} data-testid={`admin-real-user-${user.userId}`}>
-                <td>{abbreviate(user.userId)}</td>
-                <td>{text.modes[user.mode ?? ''] ?? user.mode ?? text.noData}</td>
-                <td>{solText(user.capLamports)}</td>
-                <td>{solText(user.balance?.totalLamports)}</td>
-                <td data-testid={`admin-real-user-release-${user.userId}`}>
-                  {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
-                </td>
-                <td>
-                  {user.openDivergences && user.openDivergences.length > 0
-                    ? copy.divergences(user.openDivergences.length)
-                    : copy.noDivergence}
-                </td>
-                <td>
-                  <Link
-                    href={`/real/usuarios/${encodeURIComponent(user.userId ?? '')}`}
-                    data-testid={`admin-real-user-detail-${user.userId}`}
-                  >
-                    {copy.detail}
-                  </Link>
-                </td>
+        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
+        <TableScroll label={copy.title} testId="admin-real-users-scroll">
+          <Table className={denseTableClasses} data-testid="admin-real-users-table">
+            <thead>
+              <tr>
+                {Object.values(copy.columns).map((column) => (
+                  <th key={column} scope="col">
+                    {column}
+                  </th>
+                ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {state.items.map((user) => (
+                <tr key={user.userId} data-testid={`admin-real-user-${user.userId}`}>
+                  <td>{abbreviate(user.userId)}</td>
+                  <td>{text.modes[user.mode ?? ''] ?? user.mode ?? text.noData}</td>
+                  <td>{solText(user.capLamports)}</td>
+                  <td>{solText(user.balance?.totalLamports)}</td>
+                  <td data-testid={`admin-real-user-release-${user.userId}`}>
+                    {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+                  </td>
+                  <td>
+                    {user.openDivergences && user.openDivergences.length > 0
+                      ? copy.divergences(user.openDivergences.length)
+                      : copy.noDivergence}
+                  </td>
+                  <td>
+                    <Link
+                      href={`/real/usuarios/${encodeURIComponent(user.userId ?? '')}`}
+                      className={textLinkClasses}
+                      data-testid={`admin-real-user-detail-${user.userId}`}
+                    >
+                      {copy.detail}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       )}
       {state.kind === 'ready' && state.nextCursor && (
-        <button
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
+          className="w-fit"
           disabled={state.loadingMore}
           onClick={more}
           data-testid="admin-real-users-more"
         >
           {text.more}
-        </button>
+        </Button>
       )}
     </RealSection>
   );

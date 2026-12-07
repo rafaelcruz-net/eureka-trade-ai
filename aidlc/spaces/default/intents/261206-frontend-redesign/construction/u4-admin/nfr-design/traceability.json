@@ -1,0 +1,26 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-admin",
+  "upstream_ids": [
+    "NFR2.2", "NFR3.9", "NFR3.10", "NFR4.7", "NFR4.8", "NFR4.9", "NFR4.10", "NFR5.2",
+    "NFR6.3", "NFR7.4", "NFR8.3", "NFR9.8", "NFR9.9", "NFR9.10", "NFR9.11", "NFR10.4"
+  ],
+  "coverage": [
+    { "id": "NFR2.2", "status": "OK", "target": "security-design 4: admin Jest with the 80 percent floor and src/components/ui counted" },
+    { "id": "NFR3.9", "status": "OK", "target": "security-design 1, layer 2: admin ESLint forbid style and no-danger with proof samples" },
+    { "id": "NFR3.10", "status": "OK", "target": "security-design 1, layer 1: admin buildCsp test unchanged" },
+    { "id": "NFR4.7", "status": "OK", "target": "security-design 2: web UI packages without get-nonce, same exact versions, closed list" },
+    { "id": "NFR4.8", "status": "OK", "target": "security-design 1, layer 3: Solana SDK and transaction libraries refused" },
+    { "id": "NFR4.9", "status": "OK", "target": "security-design 2: build tools in devDependencies with exact versions, frozen lockfile install" },
+    { "id": "NFR4.10", "status": "OK", "target": "security-design 2: NEXT_PUBLIC variables reviewed, Gitleaks" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design 4: contrast 4.5 and 3 to 1 from theme.css, keyboard and labels tests" },
+    { "id": "NFR6.3", "status": "OK", "target": "performance-design 4 and security-design 1, layer 4: TableScroll, one-column forms and the u4-admin-width spec" },
+    { "id": "NFR7.4", "status": "OK", "target": "performance-design 2: theme motion, global reduced-motion rule, Jest duration test" },
+    { "id": "NFR8.3", "status": "OK", "target": "performance-design 5: Chromium specs plus manual Firefox and Safari check" },
+    { "id": "NFR9.8", "status": "OK", "target": "performance-design 1: before table from the admin Dockerfile build stage" },
+    { "id": "NFR9.9", "status": "OK", "target": "performance-design 1: after table and explanation over 20 percent" },
+    { "id": "NFR9.10", "status": "OK", "target": "performance-design 1: only used components, per-icon imports" },
+    { "id": "NFR9.11", "status": "OK", "target": "performance-design 2: next/font in the admin RootLayout" },
+    { "id": "NFR10.4", "status": "OK", "target": "security-design 5: admin CI job with strict TypeScript, ESLint, Prettier, Jest and check:api" }
+  ]
+}

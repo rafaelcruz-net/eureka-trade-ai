@@ -1,7 +1,23 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { LoadingState } from '@/components/LoadingState';
+import {
+  bodyText,
+  cardGridClasses,
+  denseTableClasses,
+  mutedText,
+  noticeClasses,
+  pageClasses,
+  pageTitleClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Button } from '@/components/ui/button';
+import { cardClasses } from '@/components/ui/card';
+import { Table } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { useFailure } from '@/features/auth/use-failure';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { BetaGoalsReport, GoalIndicator } from '@/lib/api/admin-api';
@@ -41,19 +57,28 @@ export function BetaGoalsPage({ timeZone = browserTimeZone() }: { timeZone?: str
   }, [load]);
 
   return (
-    <section aria-labelledby="beta-goals-title" data-testid="beta-goals-page">
-      <h1 id="beta-goals-title">{text.title}</h1>
+    <section
+      aria-labelledby="beta-goals-title"
+      className={pageClasses}
+      data-testid="beta-goals-page"
+    >
+      <h1 id="beta-goals-title" className={pageTitleClasses}>
+        {text.title}
+      </h1>
       {report === null && !failed ? (
-        <p role="status" data-testid="beta-goals-loading">
-          {text.loading}
-        </p>
+        <LoadingState testId="beta-goals-loading">{text.loading}</LoadingState>
       ) : null}
       {failed ? (
-        <div role="alert" data-testid="beta-goals-error">
-          <p className="field-error">{text.error}</p>
-          <button type="button" data-testid="beta-goals-retry" onClick={() => void load()}>
+        <div role="alert" className={noticeClasses('destructive')} data-testid="beta-goals-error">
+          <p>{text.error}</p>
+          <Button
+            type="button"
+            size="sm"
+            data-testid="beta-goals-retry"
+            onClick={() => void load()}
+          >
             {text.retry}
-          </button>
+          </Button>
         </div>
       ) : null}
       {report ? <Report report={report} timeZone={timeZone} /> : null}
@@ -64,7 +89,7 @@ export function BetaGoalsPage({ timeZone = browserTimeZone() }: { timeZone?: str
 function Report({ report, timeZone }: { report: BetaGoalsReport; timeZone: string }) {
   return (
     <>
-      <p data-testid="beta-goals-window">
+      <p className={mutedText} data-testid="beta-goals-window">
         {report.windowStart && report.windowEnd
           ? text.window(
               dateTime(report.windowStart, timeZone),
@@ -72,20 +97,24 @@ function Report({ report, timeZone }: { report: BetaGoalsReport; timeZone: strin
             )
           : text.noWindow}
       </p>
-      <ul className="goal-indicators" data-testid="beta-goals-indicators">
+      <ul className={cardGridClasses} data-testid="beta-goals-indicators">
         {INDICATORS.map((name) => (
           <Indicator key={name} name={name} indicator={report[name]} />
         ))}
       </ul>
-      <p className="note" data-testid="beta-goals-note">
+      <p className={noticeClasses()} data-testid="beta-goals-note">
         {text.note}
       </p>
-      <h2 id="beta-goals-guests-title">{text.guestsTitle}</h2>
+      <h2 id="beta-goals-guests-title" className={sectionTitleClasses}>
+        {text.guestsTitle}
+      </h2>
       {report.guests.length === 0 ? (
-        <p data-testid="beta-goals-guests-empty">{text.guestsEmpty}</p>
+        <p className={mutedText} data-testid="beta-goals-guests-empty">
+          {text.guestsEmpty}
+        </p>
       ) : (
         <TableScroll label={text.guestsRegion} testId="beta-goals-guests">
-          <table>
+          <Table className={denseTableClasses}>
             <thead>
               <tr>
                 <th scope="col">{text.columns.account}</th>
@@ -116,7 +145,7 @@ function Report({ report, timeZone }: { report: BetaGoalsReport; timeZone: strin
                 </tr>
               ))}
             </tbody>
-          </table>
+          </Table>
         </TableScroll>
       )}
     </>
@@ -141,16 +170,25 @@ function Indicator({
   indicator: GoalIndicator;
 }) {
   return (
-    <li data-testid={`beta-goals-${name}`}>
-      <h3>{text.indicators[name]}</h3>
-      <p data-testid={`beta-goals-${name}-status`}>
+    // 261206-frontend-redesign U4: each indicator is a card of the theme, its status in text (never color alone).
+    <li className={cn(cardClasses, 'gap-2')} data-testid={`beta-goals-${name}`}>
+      <h3 className={subTitleClasses}>{text.indicators[name]}</h3>
+      <p className={bodyText} data-testid={`beta-goals-${name}-status`}>
         <strong>{text.status[indicator.status]}</strong>
       </p>
-      <p>{text.ratio(count(indicator.numerator), count(indicator.denominator))}</p>
-      <p>{indicator.share ? text.share(percent(indicator.share)) : text.noShare}</p>
-      {indicator.threshold ? <p>{text.threshold(percent(indicator.threshold))}</p> : null}
+      <p className={bodyText}>
+        {text.ratio(count(indicator.numerator), count(indicator.denominator))}
+      </p>
+      <p className={bodyText}>
+        {indicator.share ? text.share(percent(indicator.share)) : text.noShare}
+      </p>
+      {indicator.threshold ? (
+        <p className={mutedText}>{text.threshold(percent(indicator.threshold))}</p>
+      ) : null}
       {indicator.pending !== undefined ? (
-        <p data-testid={`beta-goals-${name}-pending`}>{text.pending(count(indicator.pending))}</p>
+        <p className={mutedText} data-testid={`beta-goals-${name}-pending`}>
+          {text.pending(count(indicator.pending))}
+        </p>
       ) : null}
     </li>
   );

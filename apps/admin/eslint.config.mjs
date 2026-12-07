@@ -102,6 +102,18 @@ const config = [
     },
   },
   {
+    // 261206-frontend-redesign U4 (NFR3.9, BR4.5; layer 2 of security-design.md), as in apps/web: no element nor
+    // component gets a `style` property (a computed value becomes a class, a data-* attribute or a property set by
+    // JavaScript in the browser), and no markup is built from text (dangerouslySetInnerHTML). The admin CSP itself does
+    // not change (BR4.6).
+    files: ['src/**/*.{ts,tsx}'],
+    rules: {
+      'react/forbid-dom-props': ['error', { forbid: ['style'] }],
+      'react/forbid-component-props': ['error', { forbid: ['style'] }],
+      'react/no-danger': 'error',
+    },
+  },
+  {
     // 261113-trading-real-bot U6: the REAL folders (see REAL_FILES above). The tests of these folders are outside the
     // block: they read the storage to prove it stays empty (U6-NFR1.2, U6-NFR1.10).
     files: REAL_FILES,

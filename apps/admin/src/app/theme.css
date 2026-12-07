@@ -1,0 +1,131 @@
+/*
+ * 261206-frontend-redesign U1 — the single theme file of the app (contract C1; BR1.1 to BR1.3, BR1.22).
+ * Every color, radius and font of the screens comes from here. The values are those of design-system-mapping.md
+ * (contrast computed with the WCAG formula); src/app/theme.test.ts reads this file and checks 4.5:1 for text and 3:1
+ * for the input border and the focus ring on background, card and popover. The same file goes to apps/admin (U4) and a
+ * parity test compares them.
+ */
+:root {
+  color-scheme: dark;
+  --background: #0b0f17;
+  --foreground: #e6e9ef;
+  --card: #111827;
+  --card-foreground: #e6e9ef;
+  --popover: #1a2231;
+  --popover-foreground: #e6e9ef;
+  --sidebar: #111827;
+  --muted: #1a2231;
+  --muted-foreground: #a3acba;
+  --border: #2a3444;
+  --input: #66728a;
+  --primary: #6ea8fe;
+  --primary-foreground: #0b0f17;
+  --ring: #ffd166;
+  --destructive: #f87171;
+  --gain: #4ade80;
+  --loss: #f87171;
+  --real: #f59e0b;
+  --unknown: #c4b5fd;
+  /* Additive to C1: the amber of the warnings ("Desatualizado", "Fontes divergem") of the screens of today. */
+  --warning: #ffcc66;
+  --radius: 0.5rem;
+}
+
+/* The variables above become Tailwind colors and radii (bg-background, text-muted-foreground, rounded-lg...). */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
+  --color-destructive: var(--destructive);
+  --color-gain: var(--gain);
+  --color-loss: var(--loss);
+  --color-real: var(--real);
+  --color-unknown: var(--unknown);
+  --color-warning: var(--warning);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+}
+
+/*
+ * Fonts served by the app itself through next/font (BR1.4, NFR9.4): the layout puts --font-inter and
+ * --font-jetbrains-mono on <html>; --font-sans and --font-mono are the names the screens use (font-sans, font-mono).
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', monospace;
+}
+
+/*
+ * Motion of the overlays (BR1.22, NFR7.1): the Dialog, the AlertDialog and the Sheet enter and leave in 150 to 200 ms.
+ * Radix waits for the end of the leaving animation before it removes the element.
+ */
+@theme {
+  --animate-overlay-in: overlay-in 150ms ease-out;
+  --animate-overlay-out: overlay-out 150ms ease-in;
+  --animate-dialog-in: dialog-in 150ms ease-out;
+  --animate-dialog-out: dialog-out 150ms ease-in;
+  --animate-sheet-in: sheet-in 200ms ease-out;
+  --animate-sheet-out: sheet-out 150ms ease-in;
+
+  @keyframes overlay-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes overlay-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes dialog-in {
+    from {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes dialog-out {
+    to {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes sheet-out {
+    to {
+      transform: translateX(-100%);
+    }
+  }
+}
+
+/* BR1.22, NFR7.2: with reduced motion no transition nor animation runs, the pulse of the Skeleton included. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

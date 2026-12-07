@@ -2,6 +2,16 @@
 
 import { useState } from 'react';
 import { Dialog } from '@/components/Dialog';
+import {
+  bodyText,
+  dialogActionsClasses,
+  fieldClasses,
+  fieldErrorText,
+  mutedText,
+  textareaClasses,
+} from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { KillSwitch } from '@/lib/api/admin-api';
 import { codePoints, count } from '@/lib/format';
@@ -66,45 +76,54 @@ export function KillSwitchDialog({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
     >
-      <p data-testid="kill-switch-dialog-impact">
+      <p className={bodyText} data-testid="kill-switch-dialog-impact">
         {target === 'ON' ? text.activeBots(activeBots) : text.deactivateBody}
       </p>
-      <label htmlFor="kill-switch-dialog-reason">{text.reasonLabel}</label>
-      <p id="kill-switch-dialog-help">{text.reasonHelp}</p>
-      <textarea
-        id="kill-switch-dialog-reason"
-        rows={3}
-        value={reason}
-        aria-describedby="kill-switch-dialog-help kill-switch-dialog-counter"
-        data-testid="kill-switch-dialog-reason"
-        onChange={(event) => setReason(event.target.value)}
-      />
-      <p id="kill-switch-dialog-counter" data-testid="kill-switch-dialog-counter">
-        {text.reasonCounter(count(used))}
-      </p>
+      <div className={fieldClasses}>
+        <Label htmlFor="kill-switch-dialog-reason">{text.reasonLabel}</Label>
+        <p id="kill-switch-dialog-help" className={mutedText}>
+          {text.reasonHelp}
+        </p>
+        <textarea
+          id="kill-switch-dialog-reason"
+          rows={3}
+          className={textareaClasses}
+          value={reason}
+          aria-describedby="kill-switch-dialog-help kill-switch-dialog-counter"
+          data-testid="kill-switch-dialog-reason"
+          onChange={(event) => setReason(event.target.value)}
+        />
+        <p
+          id="kill-switch-dialog-counter"
+          className={mutedText}
+          data-testid="kill-switch-dialog-counter"
+        >
+          {text.reasonCounter(count(used))}
+        </p>
+      </div>
       {error ? (
-        <p role="alert" className="field-error" data-testid="kill-switch-dialog-error">
+        <p role="alert" className={fieldErrorText} data-testid="kill-switch-dialog-error">
           {error}
         </p>
       ) : null}
-      <div className="dialog-actions">
-        <button
+      <div className={dialogActionsClasses}>
+        <Button
           type="button"
-          className={target === 'ON' ? 'danger' : undefined}
+          variant={target === 'ON' ? 'destructive' : 'default'}
           disabled={sending}
           data-testid="kill-switch-dialog-confirm"
           onClick={() => void confirm()}
         >
           {sending ? text.sending : target === 'ON' ? text.confirmOn : text.confirmOff}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
           data-testid="kill-switch-dialog-cancel"
           onClick={onClose}
         >
           {text.cancel}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

@@ -120,6 +120,11 @@ Antes do commit, acrescentar ao fim da lista do `playwright test` no `scripts/ve
 - **`playwright test --list`:** rodado pelo binário do `node_modules/.bin` do app; o comando com `pnpm exec` não acha o binário nesta máquina.
 - **Passo 14:** capturas e conferência à mão pendentes (seção 9).
 - **Defeito D-U2-1, corrigido:** no run do `ci` do commit `293ea3b`, o spec novo `zz-u2-screen-width` falhou no job `smoke` porque `/conta` rolava 141 px para o lado em 360 px. O DOM gravado no trace, medido em 360 px no Chromium, mostrou a causa: o texto `sr-only` "Ver detalhes" do cabeçalho da tabela de pedidos tem posição absoluta, e o `TableScroll` (U1) não era um bloco posicionado, então o texto escapava da rolagem da região e alargava a página. A correção põe `relative` no `TableScroll`, e o mesmo DOM passa a 0 px de rolagem. O teste de regressão é o `src/components/TableScroll.test.tsx` (classe `relative` na região), além do próprio spec de ponta a ponta.
+- **Defeito D-U2-2, teste instável (aberto):**
+  - **Falha:** no run `47753054925` do `ci` (commit `4278429`), o job `e2e` falhou uma vez em `e2e/legal-documents/smoke.spec.ts` ("Fazer um pedido" leads to the entry…). Em `/privacidade`, o localizador `site-footer` → `site-footer-terms-link` achou dois links iguais (strict mode).
+  - **Outras execuções:** o mesmo caso passou no `smoke` do mesmo commit, e o job `e2e` foi rodado de novo.
+  - **Hipótese:** o primeiro link não tem papel acessível, então provavelmente é a cópia escondida que o streaming do Next deixa enquanto troca o `loading.tsx` pela página. O spec teria lido a página no meio da troca.
+  - **Pendência:** a hipótese não foi provada e nada mudou no código. O caso fica registrado como defeito para investigar com o trace, se voltar.
 
 ## 9. Evidências do ponto de controle
 

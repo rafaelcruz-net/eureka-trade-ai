@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { Dialog } from '@/components/Dialog';
+import { bodyText, dialogActionsClasses, fieldErrorText } from '@/components/screen-classes';
+import { Button } from '@/components/ui/button';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Invite } from '@/lib/api/admin-api';
@@ -59,30 +61,30 @@ export function RevokeInviteDialog({
       onClose={onClose}
       returnFocusTo={returnFocusTo}
     >
-      <p>{text.revokeBody(invite.codeSuffix)}</p>
+      <p className={bodyText}>{text.revokeBody(invite.codeSuffix)}</p>
       {error ? (
-        <p role="alert" className="field-error" data-testid="revoke-invite-error">
+        <p role="alert" className={fieldErrorText} data-testid="revoke-invite-error">
           {error}
         </p>
       ) : null}
-      <div className="dialog-actions">
-        <button
+      <div className={dialogActionsClasses}>
+        <Button
           type="button"
-          className="danger"
+          variant="destructive"
           disabled={sending}
           data-testid="revoke-invite-confirm"
           onClick={() => void confirm()}
         >
           {text.revokeConfirm}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="secondary"
+          variant="outline"
           data-testid="revoke-invite-cancel"
           onClick={onClose}
         >
           {text.cancel}
-        </button>
+        </Button>
       </div>
     </Dialog>
   );

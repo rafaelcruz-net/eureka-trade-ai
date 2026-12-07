@@ -1,3 +1,9 @@
+import {
+  bulletListClasses,
+  definitionListClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { CardSection } from '@/components/ui/card';
 import type { AccessSummary } from '@/lib/api/admin-api';
 import { count, dateTime } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
@@ -20,9 +26,9 @@ export function AccessSummaryView({
   testId: string;
 }) {
   return (
-    <section aria-label={title} data-testid={testId}>
-      <h2>{title}</h2>
-      <dl>
+    <CardSection aria-label={title} data-testid={testId}>
+      <h2 className={sectionTitleClasses}>{title}</h2>
+      <dl className={definitionListClasses}>
         <dt>{text.summary.wallet}</dt>
         <dd data-testid={`${testId}-wallet`}>{summary.walletMasked}</dd>
         <dt>{text.summary.provider}</dt>
@@ -40,7 +46,7 @@ export function AccessSummaryView({
           {summary.acceptedVersions.length === 0 ? (
             text.summary.noVersions
           ) : (
-            <ul>
+            <ul className={bulletListClasses}>
               {summary.acceptedVersions.map((accepted) => (
                 <li key={`${accepted.version}-${accepted.acceptedAt}`}>
                   {text.summary.acceptedVersion(
@@ -60,7 +66,7 @@ export function AccessSummaryView({
         <dd data-testid={`${testId}-feedback`}>{count(summary.feedbackCount)}</dd>
         <dt>{text.summary.requests}</dt>
         <dd>
-          <ul>
+          <ul className={bulletListClasses}>
             {summary.requests.map((line, index) => (
               <li key={`${line.receivedAt}-${index}`}>
                 {text.types[line.type] ?? line.type} · {text.status[line.status] ?? line.status} ·{' '}
@@ -70,6 +76,6 @@ export function AccessSummaryView({
           </ul>
         </dd>
       </dl>
-    </section>
+    </CardSection>
   );
 }
