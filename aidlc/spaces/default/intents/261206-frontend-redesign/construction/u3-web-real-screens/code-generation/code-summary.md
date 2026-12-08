@@ -157,6 +157,11 @@ A ordem de camadas virou `@layer theme, base, components, utilities;`, o `@impor
 - **CSS gerado:** praticamente igual ao de antes (seção 4), não menor.
 - **Regra de arquivos do despacho:** uma edição do `RealArea.tsx` (as primeiras trocas de classe) foi gravada por um `node -e` no shell, e não pela ferramenta de edição de arquivos; o conteúdo foi relido e as edições seguintes do arquivo usaram a ferramenta. O `prettier --write` rodou nos arquivos mudados (o formatador do projeto), e o `legacy.css` foi apagado com `rm`, como o plano manda. Um script auxiliar temporário em `apps/web/node_modules/.cache/` (ignorado pelo git) foi usado para listar elementos sem classe e apagado no fim.
 
+### Defeitos do run do `ci` do commit `279c50b`
+
+- **D-U3-1, corrigido:** o `real-ui` (caso 6) achou o botão `real-withdraw-submit` focado pelo teclado sem contorno (`outlineStyle` igual a `none`). A U3 deu `buttonVariants` aos botões do REAL, e a classe base do `Button` tinha `outline-none`, que tira o contorno global de `:focus-visible` e deixa só o anel. A correção tira o `outline-none` do `buttonVariants`, nos dois apps e com o mesmo código: o botão passa a mostrar o contorno global e o anel por cima. O teste de regressão é o caso "never removes the focus outline" do `button.test.tsx`, nos dois apps. É a mesma lição do D da U1 (`MarketValueCell`).
+- **D-U3-2, teste instável (aberto):** o `u9-dashboard` ficou parado na entrada, com "Muitas tentativas. Aguarde um minuto e tente de novo." O limite de login de convidado é de 10 por minuto por IP, e o limite do admin é separado. O `u9-dashboard` não espera a janela do limite, e esse spec não pode mudar. Os specs novos fazem login uma vez cada, com a espera do `signInWithinLoginLimit`, mais de um minuto antes do `u9`. Por isso a causa provável é a concentração de logins de convidado no minuto anterior, por tempo de execução. O caso fica registrado. Se voltar, a proposta é dar ao `u9-dashboard` a mesma espera dos outros specs, o que exige decisão registrada do responsável, porque os specs de hoje não mudam.
+
 ## 8. Comandos para o responsável
 
 ```bash

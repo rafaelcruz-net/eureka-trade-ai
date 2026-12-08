@@ -76,4 +76,11 @@ describe('Button', () => {
     expect(buttonVariants({ size: 'sm' })).toContain('h-8');
     expect(buttonVariants({ size: 'icon' })).toContain('size-9');
   });
+
+  // Regression of the red ci 279c50b (smoke, real-ui): the specs read outlineStyle on a focused button, so the button
+  // keeps the global :focus-visible outline (AX-3) and draws its ring over it instead of removing the outline.
+  it('never removes the focus outline', () => {
+    expect(buttonVariants().split(' ')).not.toContain('outline-none');
+    expect(buttonVariants({ variant: 'outline' }).split(' ')).not.toContain('outline-none');
+  });
 });
