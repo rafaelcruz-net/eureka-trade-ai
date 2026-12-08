@@ -53,7 +53,6 @@ export const legalMessages = {
   retry: 'Tentar de novo',
   notFoundTitle: 'Versão não encontrada',
   notFoundBody: 'A versão pedida não existe ou não foi publicada.',
-  loading: 'Carregando o documento…',
   footer: {
     label: 'Documentos legais',
     terms: 'Termos de uso',

@@ -1,7 +1,6 @@
 import { render, screen, within } from '@testing-library/react';
 import { CONFIGURED, CURRENT } from '@/features/legal/fixtures';
 import { LegalDocument } from '@/features/legal/LegalDocument';
-import { LegalLoading } from '@/features/legal/LegalLoading';
 import { RetentionTable } from '@/features/legal/RetentionTable';
 
 /**
@@ -69,16 +68,5 @@ describe('the reading page of the legal documents', () => {
 
     expect(screen.getByTestId('legal-retention-empty')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
-  });
-
-  it('the loading page keeps its status in text next to a decorative Skeleton', () => {
-    render(<LegalLoading />);
-
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    for (const line of screen
-      .getByTestId('legal-loading')
-      .querySelectorAll('[data-slot="skeleton"]')) {
-      expect(line).toHaveAttribute('aria-hidden', 'true');
-    }
   });
 });
