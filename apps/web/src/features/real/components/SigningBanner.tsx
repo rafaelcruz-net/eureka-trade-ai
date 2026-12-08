@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { buttonVariants } from '@/components/ui/button';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
 import {
   clockSkewMs,
@@ -150,19 +151,31 @@ export function SigningBanner({
   }
 
   return (
-    <div className="real-signing-banner" data-testid="real-signing-region">
+    // 261206-frontend-redesign U3 (BR3.3): the band of the theme with the amber line below it; it wraps at 360 px.
+    <div
+      className="flex flex-wrap items-center gap-2 border-b-2 border-real bg-popover px-4 py-2 text-sm text-popover-foreground md:px-6"
+      data-testid="real-signing-region"
+    >
       {proposal && seconds !== null && (
-        <div role="region" aria-label={text.signing.bannerTitle} data-testid="real-signing-banner">
+        <div
+          role="region"
+          aria-label={text.signing.bannerTitle}
+          className="flex min-w-0 flex-wrap items-center gap-2"
+          data-testid="real-signing-banner"
+        >
           <RealBadge testId="real-signing-badge" />{' '}
           <span>
             {summary(proposal)
               ? text.signing.banner(summary(proposal) as string)
               : text.signing.bannerShort}
           </span>{' '}
-          <span data-testid="real-signing-countdown">{formatCountdown(seconds)}</span>{' '}
+          <span className="font-mono tabular-nums" data-testid="real-signing-countdown">
+            {formatCountdown(seconds)}
+          </span>{' '}
           <button
             ref={viewButton}
             type="button"
+            className={buttonVariants({ size: 'sm' })}
             onClick={() => void openDialog()}
             data-testid="real-signing-view"
           >
@@ -170,11 +183,11 @@ export function SigningBanner({
           </button>
         </div>
       )}
-      <p aria-live="polite" className="visually-hidden" data-testid="real-signing-live">
+      <p aria-live="polite" className="sr-only" data-testid="real-signing-live">
         {announced}
       </p>
       {outcome && (
-        <p role="status" data-testid="real-signing-outcome">
+        <p role="status" className="my-0" data-testid="real-signing-outcome">
           {OUTCOME_TEXT[outcome]}
         </p>
       )}

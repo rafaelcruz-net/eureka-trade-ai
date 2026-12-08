@@ -244,7 +244,7 @@ function FactorRow({ factor, timeZone }: { factor: AssessmentFactor; timeZone?: 
             )}
           </>
         ) : (
-          <Badge variant="unknown" className="value-unknown whitespace-normal">
+          <Badge variant="unknown" className="whitespace-normal">
             <span aria-hidden="true">?</span> {scanner.unknown} —{' '}
             {scanner.unknownReason[input.reason] ?? input.reason}
           </Badge>

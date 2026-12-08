@@ -9,3 +9,12 @@ export const DASHBOARD_GRID_CLASSES =
   'dashboard-cards grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[repeat(2,minmax(0,1fr))] md:gap-6 [&>*]:min-w-0';
 
 export const DASHBOARD_CARD_CLASSES = 'dashboard-card min-w-0 [overflow-wrap:anywhere]';
+
+/**
+ * 261206-frontend-redesign U3 (BR3.9; the old `.pnl-modes` of legacy.css): the two blocks of the P&L inside the card of
+ * the modes, Simulado (US$) and Real (SOL), never added. One shrinkable column below 768 px; from it, side by side when
+ * each fits 320 px. A block never grows past its column, and a long value wraps inside it (261121-paper-real-unico U1,
+ * C17; BR9.1, BR9.3; NFR5.2, NFR6.1).
+ */
+export const DASHBOARD_PNL_MODES_CLASSES =
+  'grid grid-cols-[minmax(0,1fr)] gap-4 [overflow-wrap:anywhere] md:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] [&>*]:min-w-0';

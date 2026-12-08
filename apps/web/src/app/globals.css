@@ -1,14 +1,16 @@
 /*
- * 261206-frontend-redesign U1 (BR1.1, Q1 of the functional design): the entry of Tailwind CSS v4, the theme, and last
- * the rules of the screens not migrated yet. The legacy rules live in their own cascade layer, between the base of
- * Tailwind and its utilities: they still win over the reset of the base on the old screens, and the utility classes of
- * the migrated screens always win over them. legacy.css leaves with the last migrated screen (U3).
+ * 261206-frontend-redesign U1 (BR1.1, Q1 of the functional design): the entry of Tailwind CSS v4 and the theme.
+ *
+ * 261206-frontend-redesign U3 (BR3.9, decision Q2): legacy.css is gone with the last migrated screens. The cascade is
+ * the one of Tailwind: the base below the components and the utilities, so the classes of a screen always win over
+ * the rules by element below. Those rules are made only of @apply of the theme (styles-guard.test.ts checks it); they
+ * keep the browser defaults the reset of Tailwind takes away and an element without classes still counts on (the
+ * spacing of text and lists, the weight of headings and bold text, links, plain fields and fieldsets).
  */
-@layer theme, base, legacy, components, utilities;
+@layer theme, base, components, utilities;
 
 @import 'tailwindcss';
 @import './theme.css';
-@import './legacy.css' layer(legacy);
 
 @layer base {
   html {
@@ -16,11 +18,78 @@
   }
 
   body {
-    @apply min-h-screen bg-background text-foreground font-sans;
+    @apply min-h-screen bg-background text-foreground font-sans leading-normal;
   }
 
   /* Visible focus on every interactive element (AX-3); the components draw their own ring over it. */
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-ring;
+  }
+
+  /* Headings without classes take the scale of the theme; the screens give their own (pageTitleClasses and others). */
+  h1 {
+    @apply my-0 text-2xl leading-8 font-semibold;
+  }
+
+  h2 {
+    @apply my-0 text-lg leading-7 font-semibold;
+  }
+
+  h3 {
+    @apply my-0 text-base leading-6 font-semibold;
+  }
+
+  /* The space between blocks of text and the marks of the lists, as the browser gives them. */
+  p,
+  dl,
+  ul,
+  ol,
+  table {
+    @apply my-4;
+  }
+
+  ul,
+  ol {
+    @apply pl-10;
+  }
+
+  ul {
+    @apply list-disc;
+  }
+
+  ol {
+    @apply list-decimal;
+  }
+
+  dd {
+    @apply ml-10;
+  }
+
+  strong,
+  b,
+  th {
+    @apply font-bold;
+  }
+
+  a {
+    @apply text-primary underline underline-offset-4;
+  }
+
+  /* A plain field without classes looks like the fields of the theme (fieldClasses of the UI kit). */
+  select:not([class]),
+  textarea:not([class]) {
+    @apply h-9 w-full min-w-0 rounded-md border border-input bg-card px-3 py-1 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60;
+  }
+
+  textarea:not([class]) {
+    @apply h-auto min-h-20;
+  }
+
+  fieldset {
+    @apply rounded-md border border-border px-4 py-3;
+  }
+
+  fieldset label {
+    @apply ml-2;
   }
 }

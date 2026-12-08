@@ -3,7 +3,12 @@
 import { useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { mutedText, noticeClasses } from '@/components/screen-classes';
 import type { WalletPort } from '@/features/auth/wallets';
+import { realCardClasses } from '@/features/real/components/real-classes';
 import { MODES, realCall, toRealError, type BotWallet, type Mode } from '@/features/real/api';
 import { useMoneyAction } from '@/features/real/hooks/useMoneyAction';
 import { realMessages as text } from '@/features/real/messages';
@@ -131,7 +136,8 @@ function ModeForm({
   }
 
   return (
-    <section data-testid="real-mode-form">
+    // 261206-frontend-redesign U3 (BR3.1, BR3.8): the form in a REAL Card of the theme, with the native radios.
+    <CardSection className={realCardClasses} data-testid="real-mode-form">
       <ModeSelector
         current={wallet.mode}
         exitsEnabled={exitsEnabled}
@@ -142,13 +148,14 @@ function ModeForm({
         }}
       />
       {choice === wallet.mode && (
-        <p className="muted" id="real-mode-unchanged">
+        <p className={mutedText} id="real-mode-unchanged">
           {text.mode.unchanged}
         </p>
       )}
       <button
         ref={opener}
         type="button"
+        className={cn(buttonVariants(), 'self-start')}
         disabled={choice === wallet.mode}
         aria-describedby={choice === wallet.mode ? 'real-mode-unchanged' : undefined}
         onClick={() => setConfirming(true)}
@@ -157,12 +164,12 @@ function ModeForm({
         {text.mode.save}
       </button>
       {notice && (
-        <p role="status" data-testid="real-mode-notice">
+        <p role="status" className={noticeClasses()} data-testid="real-mode-notice">
           {notice}
         </p>
       )}
       {problem && !confirming && (
-        <p role="alert" data-testid="real-mode-problem">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="real-mode-problem">
           {problem}
         </p>
       )}
@@ -186,6 +193,6 @@ function ModeForm({
           testId="real-mode-confirm"
         />
       )}
-    </section>
+    </CardSection>
   );
 }

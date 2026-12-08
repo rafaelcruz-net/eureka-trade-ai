@@ -25,4 +25,19 @@ describe('TableScroll', () => {
 
     expect(screen.getByTestId('scroll')).toHaveClass('relative', 'max-w-full', 'overflow-x-auto');
   });
+
+  // 261206-frontend-redesign U3 (BR3.7, BR3.10): the region is marked by data-slot instead of the old class name, and a
+  // screen adds its own classes (the orders of the REAL hide it below 768 px).
+  it('is marked by data-slot, without the old class name, and takes the classes of the screen', () => {
+    render(
+      <TableScroll label="Ordens" testId="scroll" className="hidden md:block">
+        <table />
+      </TableScroll>,
+    );
+
+    const region = screen.getByTestId('scroll');
+    expect(region).toHaveAttribute('data-slot', 'table-scroll');
+    expect(region).not.toHaveClass('table-scroll');
+    expect(region).toHaveClass('hidden', 'md:block', 'relative', 'overflow-x-auto');
+  });
 });

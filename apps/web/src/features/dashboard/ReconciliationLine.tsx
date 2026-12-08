@@ -29,7 +29,9 @@ export function ReconciliationLine({
       className="border-t border-border pt-3 text-sm [&_p]:m-0 [&_p]:flex [&_p]:flex-wrap [&_p]:items-center [&_p]:gap-2"
       data-testid="dashboard-reconciliation"
     >
-      {slice.status === 'LOADING' && <p className="muted">{reconciliationText.loading}</p>}
+      {slice.status === 'LOADING' && (
+        <p className="text-muted-foreground">{reconciliationText.loading}</p>
+      )}
       {slice.status === 'ERROR' && (
         <p role="alert">
           ⚠ {reconciliationText.error}{' '}
@@ -58,7 +60,7 @@ export function ReconciliationLine({
           <Link href="/pnl" data-testid="dashboard-reconciliation-divergences-link">
             {reconciliationText.divergent(result.divergenceCount)}
           </Link>{' '}
-          <span className="muted">({messages.pnl.reconciliationTitle})</span>
+          <span className="text-muted-foreground">({messages.pnl.reconciliationTitle})</span>
         </p>
       )}
       {slice.status === 'READY' && result?.status === 'PENDING' && (

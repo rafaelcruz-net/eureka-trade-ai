@@ -41,10 +41,7 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
         tabIndex={-1}
         className="m-0 flex flex-wrap items-center gap-2 text-lg leading-7 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {text.title}{' '}
-        <Badge variant="simulated" className="tag">
-          {dashboardMessages.paperLabel}
-        </Badge>
+        {text.title} <Badge variant="simulated">{dashboardMessages.paperLabel}</Badge>
       </h2>
       {bots.status === 'LOADING' && (
         <div className="grid gap-2">

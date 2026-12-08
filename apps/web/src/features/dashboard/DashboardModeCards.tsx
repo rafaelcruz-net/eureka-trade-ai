@@ -14,7 +14,7 @@ import {
 import { useDashboard } from '@/features/dashboard/DashboardProvider';
 import { dashboardMessages } from '@/features/dashboard/messages';
 import { ReconciliationLine } from '@/features/dashboard/ReconciliationLine';
-import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
+import { DASHBOARD_CARD_CLASSES, DASHBOARD_PNL_MODES_CLASSES } from '@/features/dashboard/layout';
 import { CardSection } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { failureCode, paperLoad, realLoad } from '@/features/pnl/by-mode';
@@ -209,7 +209,7 @@ export function DashboardModeCards({
         {text.title}
       </h2>
       <p className="m-0 text-sm text-muted-foreground">{text.intro}</p>
-      <div className="pnl-modes">
+      <div className={DASHBOARD_PNL_MODES_CLASSES}>
         <PnlModeBlock
           variant="compact"
           market="PAPER"

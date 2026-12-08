@@ -1,3 +1,5 @@
+import { Hourglass } from 'lucide-react';
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { formatInstant } from '@/lib/format/format';
 import type { Release } from '@/features/real/api';
 import { realMessages as text } from '@/features/real/messages';
@@ -23,6 +25,9 @@ export function releaseText(release: Release | null, timeZone?: string): string 
 /**
  * 261113-trading-real-bot U6 (BR2.5, S2, S3): the state of the release instead of the steps of the activation. Dates
  * in the time zone of the browser (BR8.6).
+ *
+ * 261206-frontend-redesign U3 (BR3.3): the warning Alert of the UI kit with the hourglass icon; the element (div), the
+ * role (status) and the text are those of today.
  */
 export function ReleaseStatus({
   release,
@@ -32,11 +37,11 @@ export function ReleaseStatus({
   timeZone?: string;
 }) {
   return (
-    <div role="status" className="notice notice-warning" data-testid="real-release-status">
-      <p>
-        <span aria-hidden="true">⏳ </span>
-        {releaseText(release, timeZone)}
-      </p>
-    </div>
+    <Alert variant="warning" role="status" data-testid="real-release-status">
+      <Hourglass aria-hidden="true" />
+      <AlertDescription className="text-card-foreground">
+        <p className="my-0">{releaseText(release, timeZone)}</p>
+      </AlertDescription>
+    </Alert>
   );
 }

@@ -122,22 +122,18 @@ export function FeedbackDialog({
             data-testid="feedback-dialog-counter"
             className={cn(
               'text-xs tabular-nums',
-              tooLong ? 'field-error text-destructive' : 'text-muted-foreground',
+              tooLong ? 'text-destructive' : 'text-muted-foreground',
             )}
           >
             {messages.feedback.counter(COUNTER.format(used))}
           </p>
         </div>
         {error ? (
-          <p
-            role="alert"
-            className="field-error text-sm text-destructive"
-            data-testid="feedback-dialog-error"
-          >
+          <p role="alert" className="text-sm text-destructive" data-testid="feedback-dialog-error">
             {error}
           </p>
         ) : null}
-        <DialogFooter className="dialog-actions">
+        <DialogFooter className="flex-wrap">
           <Button
             type="button"
             data-testid="feedback-dialog-send"

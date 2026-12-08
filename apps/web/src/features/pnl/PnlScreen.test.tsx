@@ -97,7 +97,8 @@ describe('S6 P&L screen /pnl', () => {
     renderPnl(fakeApi({ getPnl: jest.fn(async () => REPORT) }));
 
     const table = await screen.findByTestId('pnl-lines');
-    const region = table.closest('.table-scroll');
+    // 261206-frontend-redesign U3: the region is marked by data-slot (the old class name left with legacy.css).
+    const region = table.closest('[data-slot="table-scroll"]');
     expect(region).not.toBeNull();
     expect(region).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('region', { name: text.byTokenCaption })).toBe(region);

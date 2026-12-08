@@ -2,7 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
+import { TriangleAlert } from 'lucide-react';
 import { abbreviateMint } from '@/lib/format/format';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import {
+  actionsClasses,
+  definitionListClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { realCardClasses } from '@/features/real/components/real-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import {
   realCall,
@@ -203,50 +215,71 @@ function DepositWithdraw({
   const action = pending?.kind === 'sellAll' ? liquidate : withdraw;
   return (
     <>
+      {/* 261206-frontend-redesign U3 (BR3.3, BR3.4): the inline notices keep their <p role="status"> with the look of
+          the Alert, an icon and the text; the withdrawal below stays shown and enabled with the kill switch on. */}
       {termsPending && (
-        <p role="status" className="notice notice-warning" data-testid="real-terms-pending">
-          {copy.termsPending}
+        <p
+          role="status"
+          className={noticeClasses('warning', 'flex items-start gap-2')}
+          data-testid="real-terms-pending"
+        >
+          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
+          <span>{copy.termsPending}</span>
         </p>
       )}
       {wallet.pausedReason === 'KILL_SWITCH' ? (
-        <p role="status" className="notice notice-warning" data-testid="real-kill-switch">
+        <p
+          role="status"
+          className={noticeClasses('warning', 'flex items-start gap-2')}
+          data-testid="real-kill-switch"
+        >
           <span aria-hidden="true">⛔ </span>
-          {copy.killSwitch}
+          <span>{copy.killSwitch}</span>
         </p>
       ) : (
         <PauseBanner reason={wallet.pausedReason} />
       )}
-      <section
+      <CardSection
         aria-labelledby="real-deposit-heading"
-        className="real-card"
+        className={realCardClasses}
         data-testid="real-deposit"
       >
-        <h2 id="real-deposit-heading">{copy.depositTitle}</h2>
-        <p>
+        <h2 id="real-deposit-heading" className={sectionTitleClasses}>
+          {copy.depositTitle}
+        </h2>
+        <p className="my-0">
           {copy.depositText('')}
-          <span className="mono" data-testid="real-deposit-address">
+          <span className="font-mono break-all" data-testid="real-deposit-address">
             {wallet.address}
           </span>{' '}
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
             onClick={() => void copyAddress()}
             data-testid="real-deposit-copy"
           >
             {text.copy}
           </button>
         </p>
-        {copied && <p role="status">{copied}</p>}
-        <p className="muted">{copy.depositNote}</p>
-      </section>
-      <section
+        {copied && (
+          <p role="status" className="my-0">
+            {copied}
+          </p>
+        )}
+        <p className={mutedText}>{copy.depositNote}</p>
+      </CardSection>
+      <CardSection
         aria-labelledby="real-withdraw-heading"
-        className="real-card"
+        className={realCardClasses}
         data-testid="real-withdraw"
       >
-        <h2 id="real-withdraw-heading">{copy.withdrawTitle}</h2>
-        <p data-testid="real-withdraw-destination">{copy.withdrawTo(main)}</p>
-        <dl>
+        <h2 id="real-withdraw-heading" className={sectionTitleClasses}>
+          {copy.withdrawTitle}
+        </h2>
+        <p className="my-0" data-testid="real-withdraw-destination">
+          {copy.withdrawTo(main)}
+        </p>
+        <dl className={cn(definitionListClasses, 'tabular-nums')}>
           <dt>{limited ? copy.availableNow : copy.available}</dt>
           <dd data-testid="real-withdraw-available">
             {free === undefined ? text.noData : formatSolAmount(free)}
@@ -264,9 +297,10 @@ function DepositWithdraw({
           error={amountError}
           testId="real-withdraw-amount"
         />
-        <p className="dialog-actions">
+        <p className={cn(actionsClasses, 'my-0')}>
           <button
             type="button"
+            className={buttonVariants()}
             onClick={(event) => {
               setTouched(true);
               if (parsed.ok) {
@@ -279,7 +313,7 @@ function DepositWithdraw({
           </button>{' '}
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             onClick={(event) => open({ kind: 'all' }, event)}
             data-testid="real-withdraw-all"
           >
@@ -287,7 +321,7 @@ function DepositWithdraw({
           </button>{' '}
           <button
             type="button"
-            className="secondary"
+            className={buttonVariants({ variant: 'outline' })}
             onClick={(event) => open({ kind: 'sellAll' }, event)}
             data-testid="real-sell-all"
           >
@@ -304,7 +338,7 @@ function DepositWithdraw({
         {!pending && liquidate.state.kind === 'error' && (
           <RealErrorNotice error={liquidate.state.error} testId="real-sell-all-error" />
         )}
-      </section>
+      </CardSection>
       {pending && (
         <MoneyConfirmDialog
           title={pending.kind === 'sellAll' ? copy.confirmSellAllTitle : copy.confirmWithdrawTitle}
@@ -341,14 +375,14 @@ function Progress({
 }) {
   if (liquidation.kind === 'tracking') {
     return (
-      <p role="status" data-testid="real-sell-all-progress">
+      <p role="status" className="my-0" data-testid="real-sell-all-progress">
         {copy.trackingLiquidation}
       </p>
     );
   }
   if (liquidation.kind === 'timeout' || withdrawal.kind === 'timeout') {
     return (
-      <p role="status" data-testid="real-tracking-timeout">
+      <p role="status" className="my-0" data-testid="real-tracking-timeout">
         {copy.stillProcessing}
       </p>
     );
@@ -357,15 +391,15 @@ function Progress({
     const { remaining } = liquidation.latest;
     if (remaining.length === 0) {
       return (
-        <p role="status" data-testid="real-sell-all-done">
+        <p role="status" className="my-0" data-testid="real-sell-all-done">
           {copy.liquidationDone}
         </p>
       );
     }
     return (
-      <div role="status" data-testid="real-sell-all-partial">
+      <div role="status" className={noticeClasses('warning')} data-testid="real-sell-all-partial">
         <p>{copy.liquidationPartial}</p>
-        <ul>
+        <ul className="my-0 list-disc pl-5 tabular-nums">
           {remaining.map((position) => (
             <li key={position.mint}>
               {abbreviateMint(position.mint)}: {formatToken(position.baseUnits, undefined)}
@@ -382,7 +416,7 @@ function Progress({
   }
   const state = latest?.state ?? 'REQUESTED';
   return (
-    <p role="status" data-testid="real-withdraw-state">
+    <p role="status" className="my-0" data-testid="real-withdraw-state">
       {copy.tracking(copy.withdrawalStates[state] ?? state)}
     </p>
   );

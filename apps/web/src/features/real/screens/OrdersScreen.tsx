@@ -2,6 +2,12 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
+import { cn } from '@/lib/utils';
+import { TableScroll } from '@/components/TableScroll';
+import { buttonVariants } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
+import { plainTableClasses } from '@/components/screen-classes';
+import { realTileClasses } from '@/features/real/components/real-classes';
 import type { Order, RealError, RealReads } from '@/features/real/api';
 import { toRealError } from '@/features/real/api';
 import { formatSolAmount, formatToken, isUnknown } from '@/features/real/money';
@@ -86,14 +92,25 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
     ['conditionals', text.exits.tab],
   ];
   return (
-    <>
-      <div role="tablist" aria-label={copy.title} data-testid="real-orders-tabs">
+    // 261206-frontend-redesign U3 (BR3.6, decision Q1): the same own tabs (roles, aria-selected, arrows, data-testid)
+    // with the classes of the theme: the selected tab is underlined in the primary color and says it in aria-selected.
+    <div className="grid gap-4">
+      <div
+        role="tablist"
+        aria-label={copy.title}
+        className="flex flex-wrap gap-1 border-b border-border"
+        data-testid="real-orders-tabs"
+      >
         {tabs.map(([id, label]) => (
           <button
             key={id}
             id={`real-orders-tab-${id}`}
             type="button"
             role="tab"
+            className={cn(
+              buttonVariants({ variant: 'ghost' }),
+              '-mb-px rounded-b-none border-b-2 border-transparent text-muted-foreground aria-selected:border-primary aria-selected:font-semibold aria-selected:text-foreground',
+            )}
             aria-selected={tab === id}
             aria-controls={`real-orders-panel-${id}`}
             tabIndex={tab === id ? 0 : -1}
@@ -117,7 +134,7 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
       >
         {tab === 'orders' ? orders : conditionals}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -181,7 +198,7 @@ function OrdersList({
 
   if (state.kind === 'loading') {
     return (
-      <p role="status" data-testid="real-orders-loading">
+      <p role="status" className="my-0" data-testid="real-orders-loading">
         {copy.loading}
       </p>
     );
@@ -197,32 +214,44 @@ function OrdersList({
     );
   }
   if (state.items.length === 0) {
-    return <p data-testid="real-orders-empty">{copy.empty}</p>;
+    return (
+      <p className="my-0" data-testid="real-orders-empty">
+        {copy.empty}
+      </p>
+    );
   }
   return (
-    <>
-      <table className="real-orders-table" data-testid="real-orders-table">
-        <thead>
-          <tr>
-            {Object.values(copy.columns).map((column) => (
-              <th key={column} scope="col">
-                {column}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {state.items.map((order) => (
-            <tr key={order.id} data-testid={`real-order-row-${order.id}`}>
-              <OrderCells order={order} network={network} timeZone={timeZone} variant="row" />
+    // 261206-frontend-redesign U3 (BR3.7): the two forms of today, switched at the same 767 px break by Tailwind classes:
+    // from 768 px (md) the table inside its own scroll region, below it the cards. Only one is shown at a time.
+    <div className="grid gap-3">
+      <TableScroll label={copy.title} testId="real-orders-scroll" className="hidden md:block">
+        <Table className={cn(plainTableClasses, 'my-0')} data-testid="real-orders-table">
+          <thead>
+            <tr>
+              {Object.values(copy.columns).map((column) => (
+                <th key={column} scope="col">
+                  {column}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-      <ul className="real-orders-cards" data-testid="real-orders-cards">
+          </thead>
+          <tbody>
+            {state.items.map((order) => (
+              <tr key={order.id} data-testid={`real-order-row-${order.id}`}>
+                <OrderCells order={order} network={network} timeZone={timeZone} variant="row" />
+              </tr>
+            ))}
+          </tbody>
+        </Table>
+      </TableScroll>
+      <ul className="my-0 grid list-none gap-2 p-0 md:hidden" data-testid="real-orders-cards">
         {state.items.map((order) => (
-          <li key={order.id} className="real-card" data-testid={`real-order-card-${order.id}`}>
-            <dl>
+          <li
+            key={order.id}
+            className={realTileClasses}
+            data-testid={`real-order-card-${order.id}`}
+          >
+            <dl className="my-0 grid gap-1.5">
               <OrderCells order={order} network={network} timeZone={timeZone} variant="card" />
             </dl>
           </li>
@@ -239,7 +268,7 @@ function OrdersList({
       {state.nextCursor && (
         <button
           type="button"
-          className="secondary"
+          className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
           disabled={state.loadingMore}
           onClick={more}
           data-testid="real-orders-more"
@@ -247,7 +276,7 @@ function OrdersList({
           {state.loadingMore ? text.loading : copy.more}
         </button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -300,7 +329,7 @@ function OrderCells({
         ) : (
           <span
             key="tx"
-            className="mono"
+            className="font-mono"
             data-testid={`real-order-${variant}-signature-${order.id}`}
           >
             {abbreviate(order.txSignature)}
@@ -323,9 +352,9 @@ function OrderCells({
   return (
     <>
       {cells.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
+        <div key={label} className="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-2">
+          <dt className="text-sm text-muted-foreground">{label}</dt>
+          <dd className="m-0 min-w-0 tabular-nums">{value}</dd>
         </div>
       ))}
     </>

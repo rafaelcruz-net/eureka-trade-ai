@@ -70,7 +70,7 @@ export function ScannerFiltersForm({
       {shown[name] && (
         <span
           id={`scanner-filter-${name}-error`}
-          className="field-error text-xs text-destructive"
+          className="text-xs text-destructive"
           data-testid={`scanner-filter-${name}-error`}
         >
           {shown[name]}

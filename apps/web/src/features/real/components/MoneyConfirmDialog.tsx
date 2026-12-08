@@ -1,6 +1,13 @@
 'use client';
 
 import { useRef } from 'react';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import {
+  definitionListClasses,
+  dialogActionsClasses,
+  noticeClasses,
+} from '@/components/screen-classes';
 import type { MoneyActionState } from '@/features/real/hooks/useMoneyAction';
 import { ModalDialog } from '@/features/real/components/ModalDialog';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
@@ -55,24 +62,29 @@ export function MoneyConfirmDialog({
       initialFocus={cancel}
       returnFocusTo={returnFocusTo}
     >
-      <dl>
+      {/* 261206-frontend-redesign U3 (BR3.2): value, destination and effect as label and value pairs of the theme. */}
+      <dl className={definitionListClasses}>
         {amount !== undefined && (
           <>
             <dt>{text.confirmDialog.amount}</dt>
-            <dd data-testid={`${testId}-amount`}>{amount}</dd>
+            <dd className="font-semibold tabular-nums" data-testid={`${testId}-amount`}>
+              {amount}
+            </dd>
           </>
         )}
         {destination !== undefined && (
           <>
             <dt>{text.confirmDialog.destination}</dt>
-            <dd data-testid={`${testId}-destination`}>{destination}</dd>
+            <dd className="font-mono" data-testid={`${testId}-destination`}>
+              {destination}
+            </dd>
           </>
         )}
         <dt>{text.confirmDialog.effect}</dt>
         <dd data-testid={`${testId}-effect`}>{effect}</dd>
       </dl>
       {notice && (
-        <p role="alert" data-testid={`${testId}-notice`}>
+        <p role="alert" className={noticeClasses('destructive')} data-testid={`${testId}-notice`}>
           {notice}
         </p>
       )}
@@ -83,11 +95,11 @@ export function MoneyConfirmDialog({
           onRetry={onRetry ?? (() => void action.retry())}
         />
       )}
-      <p className="dialog-actions">
+      <p className={cn(dialogActionsClasses, 'mb-0')}>
         <button
           ref={cancel}
           type="button"
-          className="secondary"
+          className={buttonVariants({ variant: 'outline' })}
           disabled={sending}
           onClick={onClose}
           data-testid={`${testId}-cancel`}
@@ -96,6 +108,7 @@ export function MoneyConfirmDialog({
         </button>{' '}
         <button
           type="button"
+          className={buttonVariants()}
           disabled={sending}
           aria-busy={sending}
           onClick={onConfirm}

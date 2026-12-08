@@ -48,9 +48,7 @@ export function ScannerTable({
   return (
     <TableScroll label={text.regionLabel} testId="scanner-table-scroll">
       <Table className="scanner bg-card" data-testid="scanner-table">
-        <TableCaption className="muted caption-top px-3 pt-2 text-left">
-          {text.regionLabel}
-        </TableCaption>
+        <TableCaption className="caption-top px-3 pt-2 text-left">{text.regionLabel}</TableCaption>
         <TableHeader>
           <TableRow>
             <TableHead scope="col" title={text.termHelp.mint}>

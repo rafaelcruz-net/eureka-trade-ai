@@ -1,0 +1,25 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-web-real-screens",
+  "upstream_ids": [
+    "NFR1.1", "NFR2.3", "NFR3.11", "NFR3.12", "NFR4.11", "NFR5.3", "NFR6.4", "NFR7.5", "NFR8.4",
+    "NFR9.12", "NFR9.13", "NFR9.14", "NFR9.15", "NFR10.5", "NFR10.6"
+  ],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "performance-design 4: verify.sh runs today's specs unchanged" },
+    { "id": "NFR2.3", "status": "OK", "target": "security-design 4: Jest with the 80 percent floor in the frontend CI job" },
+    { "id": "NFR3.11", "status": "OK", "target": "security-design 1: u3-real-csp spec with CSP listener over W15 to W20 and the four touched screens" },
+    { "id": "NFR3.12", "status": "OK", "target": "security-design intro: buildCsp test of U1 unchanged" },
+    { "id": "NFR4.11", "status": "OK", "target": "security-design 4: no new package, names by real-lint, versions by review" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design 3: icon and text in every REAL notice and state" },
+    { "id": "NFR6.4", "status": "OK", "target": "performance-design 3 and security-design 1: TableScroll, orders table or cards, 360 px checks" },
+    { "id": "NFR7.5", "status": "OK", "target": "performance-design 2: U1 motion and the U2 duration test" },
+    { "id": "NFR8.4", "status": "OK", "target": "performance-design 4: Chromium specs plus manual check of Firefox, Safari and mobile" },
+    { "id": "NFR9.12", "status": "OK", "target": "performance-design 1: before table from the web Dockerfile build stage" },
+    { "id": "NFR9.13", "status": "OK", "target": "performance-design 1: after table and explanation over 20 percent" },
+    { "id": "NFR9.14", "status": "OK", "target": "security-design 4: same requirement as NFR4.11" },
+    { "id": "NFR9.15", "status": "OK", "target": "security-design 2 and performance-design 1: guard test and CSS size before and after" },
+    { "id": "NFR10.5", "status": "OK", "target": "security-design 3: withdrawal with kill switch, money.ts only" },
+    { "id": "NFR10.6", "status": "OK", "target": "security-design 4: frontend and contract CI jobs" }
+  ]
+}

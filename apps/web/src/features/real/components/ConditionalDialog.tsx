@@ -4,6 +4,21 @@ import { useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import { formatInstant } from '@/lib/format/format';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import {
+  dialogActionsClasses,
+  fieldErrorText,
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+  noticeClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
+import { realChoiceClasses, realFieldClasses } from '@/features/real/components/real-classes';
 import type { WalletPort } from '@/features/auth/wallets';
 import { realCall, toRealError } from '@/features/real/api';
 import {
@@ -62,12 +77,20 @@ export function ConditionalDialog({
       initialFocus={cancelRef}
       returnFocusTo={returnFocusTo}
     >
-      <h2 id="real-exits-dialog-title">
+      <h2 id="real-exits-dialog-title" className={subTitleClasses}>
         {copy.dialogTitle} · {tokenLabel}
       </h2>
-      {quote.load.kind === 'loading' && <p role="status">{text.loading}</p>}
+      {quote.load.kind === 'loading' && (
+        <p role="status" className="my-0">
+          {text.loading}
+        </p>
+      )}
       {quote.load.kind === 'error' && (
-        <p role="alert" data-testid="real-exits-quote-error">
+        <p
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="real-exits-quote-error"
+        >
           {quote.load.error.text}
         </p>
       )}
@@ -81,10 +104,11 @@ export function ConditionalDialog({
           onCreated={onCreated}
         />
       )}
-      <p>
+      <p className={cn(dialogActionsClasses, 'mb-0')}>
         <button
           ref={cancelRef}
           type="button"
+          className={buttonVariants({ variant: 'outline' })}
           onClick={onClose}
           data-testid="real-exits-dialog-close"
         >
@@ -185,37 +209,48 @@ function ConditionalForm({
   }
 
   return (
+    // 261206-frontend-redesign U3 (BR3.2, BR3.8): the same form and steps; the native radios and fields with the classes
+    // of the theme.
     <form
+      className="grid gap-3"
       data-testid="real-exits-form"
       onSubmit={(event) => {
         event.preventDefault();
         void confirm();
       }}
     >
-      <p data-testid="real-exits-price">
+      <p className="my-0" data-testid="real-exits-price">
         {copy.currentPrice}:{' '}
         {isUnknown(quote.price) ? copy.noPrice : <strong>{showUsd(quote.price)}</strong>}
       </p>
       {!isUnknown(quote.price) && quote.source && quote.observedAt && (
-        <p className="muted" data-testid="real-exits-price-source">
+        <p className={mutedText} data-testid="real-exits-price-source">
           {copy.priceFrom(quote.source, formatInstant(quote.observedAt, timeZone))}
         </p>
       )}
-      <p data-testid="real-exits-position">{copy.position(quote.position.toString())}</p>
-      <fieldset data-testid="real-exits-kind">
-        <legend>{copy.kind}</legend>
+      <p className="my-0" data-testid="real-exits-position">
+        {copy.position(quote.position.toString())}
+      </p>
+      <fieldset className={fieldsetClasses} data-testid="real-exits-kind">
+        <legend className={legendClasses}>{copy.kind}</legend>
         {CONDITIONAL_KINDS.map((option) => (
-          <p key={option}>
+          <p key={option} className={realChoiceClasses}>
             <input
               id={`real-exits-kind-${option.toLowerCase()}`}
               type="radio"
               name="real-exits-kind"
               value={option}
               checked={kind === option}
+              className={nativeControlClasses.radio}
               onChange={() => setKind(option)}
               data-testid={`real-exits-kind-${option}`}
             />{' '}
-            <label htmlFor={`real-exits-kind-${option.toLowerCase()}`}>{copy.kinds[option]}</label>
+            <label
+              htmlFor={`real-exits-kind-${option.toLowerCase()}`}
+              className="m-0 cursor-pointer"
+            >
+              {copy.kinds[option]}
+            </label>
           </p>
         ))}
       </fieldset>
@@ -242,27 +277,32 @@ function ConditionalForm({
         />
       )}
       {quote.minStop && quote.maxTakeProfit && (
-        <p className="muted" data-testid="real-exits-bounds">
+        <p className={mutedText} data-testid="real-exits-bounds">
           {copy.bounds(showUsd(quote.minStop), showUsd(quote.maxTakeProfit))}
         </p>
       )}
       {kind !== 'TAKE_PROFIT' && (
-        <p role="note" data-testid="real-exits-stop-warning">
+        <p role="note" className={noticeClasses('warning')} data-testid="real-exits-stop-warning">
           {copy.stopWarning}
         </p>
       )}
       {triggerProblem && triggerProblem !== 'PRICE_UNKNOWN' && (
-        <p role="alert" data-testid="real-exits-trigger-problem">
+        <p role="alert" className={fieldErrorText} data-testid="real-exits-trigger-problem">
           {text.errors[triggerProblem]}
         </p>
       )}
-      <p className="muted">{copy.consent}</p>
+      <p className={mutedText}>{copy.consent}</p>
       {problem && (
-        <p role="alert" data-testid="real-exits-problem">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="real-exits-problem">
           {problem}
         </p>
       )}
-      <button type="submit" disabled={!ready} data-testid="real-exits-confirm">
+      <button
+        type="submit"
+        className={cn(buttonVariants(), 'justify-self-start')}
+        disabled={!ready}
+        data-testid="real-exits-confirm"
+      >
         {busy ? copy.walletSigning : copy.confirm}
       </button>
     </form>
@@ -283,13 +323,14 @@ function PriceField({
   error: string | null;
 }) {
   return (
-    <p>
-      <label htmlFor={id}>{label}</label>{' '}
-      <input
+    <p className={cn(realFieldClasses, 'my-0 max-w-sm')}>
+      <Label htmlFor={id}>{label}</Label>{' '}
+      <Input
         id={id}
         type="text"
         inputMode="decimal"
         autoComplete="off"
+        className="tabular-nums"
         value={value}
         aria-invalid={error ? 'true' : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
@@ -297,7 +338,12 @@ function PriceField({
         data-testid={id}
       />
       {error && (
-        <span id={`${id}-error`} role="alert" data-testid={`${id}-error`}>
+        <span
+          id={`${id}-error`}
+          role="alert"
+          className={fieldErrorText}
+          data-testid={`${id}-error`}
+        >
           {' '}
           {error}
         </span>

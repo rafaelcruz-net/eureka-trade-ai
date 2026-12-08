@@ -2,7 +2,19 @@
 
 import { useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import {
+  fieldErrorText,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
 import { realCall, toRealError } from '@/features/real/api';
+import { realCardClasses, realFieldClasses } from '@/features/real/components/real-classes';
 import { realMessages as text } from '@/features/real/messages';
 
 const copy = text.fiscal;
@@ -76,34 +88,48 @@ export function FiscalExportPanel({
   }
 
   return (
-    <section aria-labelledby="real-fiscal-title" data-testid="real-fiscal-export">
-      <h2 id="real-fiscal-title">{copy.title}</h2>
-      <p className="muted">{copy.hint}</p>
-      <p>
-        <label htmlFor="real-fiscal-from">{copy.from}</label>{' '}
-        <input
-          id="real-fiscal-from"
-          type="date"
-          value={from}
-          onChange={(event) => setFrom(event.target.value)}
-          data-testid="real-fiscal-from"
-        />{' '}
-        <label htmlFor="real-fiscal-to">{copy.to}</label>{' '}
-        <input
-          id="real-fiscal-to"
-          type="date"
-          value={to}
-          onChange={(event) => setTo(event.target.value)}
-          data-testid="real-fiscal-to"
-        />
+    // 261206-frontend-redesign U3 (BR3.1, BR3.8): a Card of the theme with the two native date fields and their labels.
+    <CardSection
+      aria-labelledby="real-fiscal-title"
+      className={realCardClasses}
+      data-testid="real-fiscal-export"
+    >
+      <h2 id="real-fiscal-title" className={sectionTitleClasses}>
+        {copy.title}
+      </h2>
+      <p className={mutedText}>{copy.hint}</p>
+      <p className="my-0 flex flex-wrap items-end gap-3">
+        <span className={realFieldClasses}>
+          <Label htmlFor="real-fiscal-from">{copy.from}</Label>
+          <Input
+            id="real-fiscal-from"
+            type="date"
+            className="w-auto"
+            value={from}
+            onChange={(event) => setFrom(event.target.value)}
+            data-testid="real-fiscal-from"
+          />
+        </span>{' '}
+        <span className={realFieldClasses}>
+          <Label htmlFor="real-fiscal-to">{copy.to}</Label>
+          <Input
+            id="real-fiscal-to"
+            type="date"
+            className="w-auto"
+            value={to}
+            onChange={(event) => setTo(event.target.value)}
+            data-testid="real-fiscal-to"
+          />
+        </span>
       </p>
       {problem && (
-        <p role="alert" data-testid="real-fiscal-problem">
+        <p role="alert" className={fieldErrorText} data-testid="real-fiscal-problem">
           {problem}
         </p>
       )}
       <button
         type="button"
+        className={cn(buttonVariants(), 'self-start')}
         disabled={busy || problem !== null}
         onClick={() => void exportFile()}
         data-testid="real-fiscal-button"
@@ -111,11 +137,15 @@ export function FiscalExportPanel({
         {busy ? copy.exporting : copy.export}
       </button>
       {message && (
-        <p role={message.kind} data-testid={`real-fiscal-${message.kind}`}>
+        <p
+          role={message.kind}
+          className={message.kind === 'alert' ? noticeClasses('destructive') : 'my-0'}
+          data-testid={`real-fiscal-${message.kind}`}
+        >
           {message.text}
         </p>
       )}
-    </section>
+    </CardSection>
   );
 }
 

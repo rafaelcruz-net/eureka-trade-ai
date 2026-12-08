@@ -77,7 +77,7 @@ export function LoginScreen({
         <Alert variant="default">
           <ShieldCheck aria-hidden="true" />
           <AlertDescription>
-            <p className="muted m-0">{text.neverAskSecret}</p>
+            <p className="m-0 text-muted-foreground">{text.neverAskSecret}</p>
           </AlertDescription>
         </Alert>
 

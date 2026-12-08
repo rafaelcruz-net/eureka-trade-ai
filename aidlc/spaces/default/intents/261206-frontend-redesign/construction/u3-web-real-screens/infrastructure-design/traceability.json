@@ -1,0 +1,17 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-web-real-screens",
+  "upstream_ids": ["NFR1.1", "NFR2.3", "NFR3.11", "NFR3.12", "NFR4.11", "NFR6.4", "NFR9.13", "NFR9.15", "NFR10.5", "NFR10.6"],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "smoke and e2e jobs run verify.sh with today's specs unchanged (cicd-pipeline)" },
+    { "id": "NFR2.3", "status": "OK", "target": "frontend job runs Jest with the 80 percent floor (cicd-pipeline)" },
+    { "id": "NFR3.11", "status": "OK", "target": "verify.sh runs u3-real-csp after real-v2-exits once the owner adds it (cicd-pipeline, Q1)" },
+    { "id": "NFR3.12", "status": "OK", "target": "middleware unchanged (infrastructure-specification)" },
+    { "id": "NFR4.11", "status": "OK", "target": "web image built from the unchanged lockfile (infrastructure-specification)" },
+    { "id": "NFR6.4", "status": "OK", "target": "u3-real-csp 360 px checks in verify.sh (infrastructure-specification)" },
+    { "id": "NFR9.13", "status": "OK", "target": "next build before and after with the source noted (monitoring-design)" },
+    { "id": "NFR9.15", "status": "OK", "target": "frontend job runs the CSS guard test (cicd-pipeline)" },
+    { "id": "NFR10.5", "status": "OK", "target": "frontend, smoke and e2e jobs keep the withdrawal and money.ts tests (monitoring-design)" },
+    { "id": "NFR10.6", "status": "OK", "target": "frontend and contract jobs unchanged (cicd-pipeline)" }
+  ]
+}

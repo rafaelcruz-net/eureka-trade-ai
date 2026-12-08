@@ -79,7 +79,8 @@ describe('PnlModeBlock', () => {
         ),
       );
       const table = screen.getByTestId(`pnl-block-${market}-bots`);
-      const region = table.closest('.table-scroll');
+      // 261206-frontend-redesign U3: the region is marked by data-slot (the old class name left with legacy.css).
+      const region = table.closest('[data-slot="table-scroll"]');
       expect(region).not.toBeNull();
       expect(region).toHaveAttribute('role', 'region');
       expect(region).toHaveAttribute('tabindex', '0');

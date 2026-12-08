@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { Info } from 'lucide-react';
 import { useApi, useQuietApi } from '@/lib/api/ApiProvider';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { AppShell } from '@/components/shell/AppShell';
+import { noticeClasses } from '@/components/screen-classes';
+import { realMainClasses, realTitleClasses } from '@/features/real/components/real-classes';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { realReads, type BotWallet, type RealReads, type Release } from '@/features/real/api';
@@ -88,8 +91,8 @@ export function RealArea({
   }, [unauthorized, expire]);
 
   return (
-    <AppShell current="real" titleId={titleId} className="real-area">
-      <h1 id={titleId}>
+    <AppShell current="real" titleId={titleId} className={realMainClasses}>
+      <h1 id={titleId} className={realTitleClasses}>
         {title} <RealBadge testId={`${titleId}-badge`} />
       </h1>
       {body()}
@@ -101,8 +104,13 @@ export function RealArea({
       const { error } = release.load;
       if (isRealUnavailable(error.code, error.status)) {
         return (
-          <p role="status" className="notice" data-testid="real-unavailable">
-            {text.unavailable}
+          <p
+            role="status"
+            className={noticeClasses('default', 'flex items-start gap-2')}
+            data-testid="real-unavailable"
+          >
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+            <span>{text.unavailable}</span>
           </p>
         );
       }
@@ -123,7 +131,7 @@ export function RealArea({
     const shown = wallet.load.kind === 'ready' ? wallet.load.data : lastWallet.current;
     if (!shown || (!withdrawal && release.load.kind === 'loading')) {
       return (
-        <p role="status" data-testid="real-loading">
+        <p role="status" className="my-0" data-testid="real-loading">
           {text.loading}
         </p>
       );

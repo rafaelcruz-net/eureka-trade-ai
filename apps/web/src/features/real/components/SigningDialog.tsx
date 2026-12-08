@@ -2,6 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { definitionListClasses, dialogActionsClasses } from '@/components/screen-classes';
 import type { WalletPort } from '@/features/auth/wallets';
 import { formatCountdown } from '@/lib/time/countdown';
 import { realReads, toRealError, type SigningSession } from '@/features/real/api';
@@ -184,9 +187,12 @@ export function SigningDialog({
       returnFocusTo={returnFocusTo}
     >
       {!display ? (
-        <p role="status">{text.signing.loading}</p>
+        <p role="status" className="my-0">
+          {text.signing.loading}
+        </p>
       ) : (
-        <dl>
+        // 261206-frontend-redesign U3 (BR3.2): the proposal as label and value pairs of the theme.
+        <dl className={cn(definitionListClasses, 'tabular-nums')}>
           <dt>{text.signing.sides[display.side] ?? display.side}</dt>
           <dd data-testid="real-signing-input">
             {display.side === 'BUY'
@@ -210,11 +216,16 @@ export function SigningDialog({
           onRetry={() => void submit.retry().then((result) => result && onOutcome('accepted'))}
         />
       )}
-      {busy && <p role="status">{text.signing.waiting}</p>}
-      <p className="dialog-actions">
+      {busy && (
+        <p role="status" className="my-0">
+          {text.signing.waiting}
+        </p>
+      )}
+      <p className={cn(dialogActionsClasses, 'mb-0')}>
         <button
           ref={signButton}
           type="button"
+          className={buttonVariants()}
           disabled={!display || busy}
           onClick={() => void sign()}
           data-testid="real-signing-sign"
@@ -223,7 +234,7 @@ export function SigningDialog({
         </button>{' '}
         <button
           type="button"
-          className="secondary"
+          className={buttonVariants({ variant: 'outline' })}
           disabled={busy}
           onClick={() => void reject('refused')}
           data-testid="real-signing-reject"

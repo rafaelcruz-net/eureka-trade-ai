@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
+import { cn } from '@/lib/utils';
+import { TableScroll } from '@/components/TableScroll';
+import { buttonVariants } from '@/components/ui/button';
+import { Table } from '@/components/ui/table';
+import { noticeClasses, plainTableClasses } from '@/components/screen-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import { realCall } from '@/features/real/api';
 import { showUsd, toConditional, type Conditional } from '@/features/real/conditionals';
@@ -40,7 +45,11 @@ export function ConditionalsTab({
   useEffect(() => subscribe('real.conditional.state', () => reload()), [subscribe, reload]);
 
   if (list.load.kind === 'loading') {
-    return <p role="status">{copy.loading}</p>;
+    return (
+      <p role="status" className="my-0">
+        {copy.loading}
+      </p>
+    );
   }
   if (list.load.kind === 'error') {
     return (
@@ -53,43 +62,49 @@ export function ConditionalsTab({
   }
   const items = list.load.data;
   return (
-    <section aria-label={copy.tab} data-testid="real-exits-list">
+    // 261206-frontend-redesign U3 (BR3.7): the table of the conditionals inside its own scroll region (TableScroll), with
+    // the native thead/tbody/tr/td that the specs read and the look of the theme.
+    <section aria-label={copy.tab} className="grid gap-3" data-testid="real-exits-list">
       {items.some((item) => item.needsUserCancellation) && (
-        <p role="alert" data-testid="real-exits-stalled">
+        <p role="alert" className={noticeClasses('warning')} data-testid="real-exits-stalled">
           {copy.stalled}
         </p>
       )}
       {items.length === 0 ? (
-        <p data-testid="real-exits-empty">{copy.empty}</p>
+        <p className="my-0" data-testid="real-exits-empty">
+          {copy.empty}
+        </p>
       ) : (
-        <table className="real-table">
-          <thead>
-            <tr>
-              <th scope="col">{copy.columns.date}</th>
-              <th scope="col">{copy.columns.token}</th>
-              <th scope="col">{copy.columns.kind}</th>
-              <th scope="col">{copy.columns.prices}</th>
-              <th scope="col">{copy.columns.state}</th>
-              <th scope="col">
-                <span className="visually-hidden">{copy.cancel}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((item) => (
-              <ConditionalRow
-                key={item.id}
-                api={api}
-                item={item}
-                timeZone={timeZone}
-                newKey={newKey}
-                onChanged={(changed) =>
-                  list.set(items.map((other) => (other.id === changed.id ? changed : other)))
-                }
-              />
-            ))}
-          </tbody>
-        </table>
+        <TableScroll label={copy.tab} testId="real-exits-scroll">
+          <Table className={cn(plainTableClasses, 'my-0')}>
+            <thead>
+              <tr>
+                <th scope="col">{copy.columns.date}</th>
+                <th scope="col">{copy.columns.token}</th>
+                <th scope="col">{copy.columns.kind}</th>
+                <th scope="col">{copy.columns.prices}</th>
+                <th scope="col">{copy.columns.state}</th>
+                <th scope="col">
+                  <span className="sr-only">{copy.cancel}</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((item) => (
+                <ConditionalRow
+                  key={item.id}
+                  api={api}
+                  item={item}
+                  timeZone={timeZone}
+                  newKey={newKey}
+                  onChanged={(changed) =>
+                    list.set(items.map((other) => (other.id === changed.id ? changed : other)))
+                  }
+                />
+              ))}
+            </tbody>
+          </Table>
+        </TableScroll>
       )}
     </section>
   );
@@ -145,6 +160,7 @@ function ConditionalRow({
           <button
             ref={opener}
             type="button"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
             onClick={() => setConfirming(true)}
             data-testid={`real-exits-cancel-${item.id}`}
           >

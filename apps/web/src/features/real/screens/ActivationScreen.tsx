@@ -3,10 +3,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { Info } from 'lucide-react';
 import { useQuietApi } from '@/lib/api/ApiProvider';
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
+import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/shell/AppShell';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { nativeControlClasses } from '@/components/ui/native-controls';
+import {
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import type { WalletPort } from '@/features/auth/wallets';
 import {
@@ -22,6 +33,12 @@ import { useMoneyAction } from '@/features/real/hooks/useMoneyAction';
 import { formatSolAmount, MAX_CAP_LAMPORTS, parseSol } from '@/features/real/money';
 import { realMessages as text } from '@/features/real/messages';
 import { isRealUnavailable } from '@/features/real/components/RealArea';
+import {
+  realCardClasses,
+  realChoiceClasses,
+  realMainClasses,
+  realTitleClasses,
+} from '@/features/real/components/real-classes';
 import { MoneyConfirmDialog } from '@/features/real/components/MoneyConfirmDialog';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
@@ -112,18 +129,24 @@ export function ActivationScreen({
   })();
 
   return (
-    <AppShell current="real" titleId={TITLE_ID} className="real-area">
-      <h1 id={TITLE_ID}>
+    // 261206-frontend-redesign U3 (BR3.1): the main and the title of the REAL area; each step in a REAL Card.
+    <AppShell current="real" titleId={TITLE_ID} className={realMainClasses}>
+      <h1 id={TITLE_ID} className={realTitleClasses}>
         {copy.title} <RealBadge testId="real-activation-badge" />
       </h1>
       {step.kind === 'loading' && (
-        <p role="status" data-testid="real-loading">
+        <p role="status" className="my-0" data-testid="real-loading">
           {text.loading}
         </p>
       )}
       {step.kind === 'unavailable' && (
-        <p role="status" className="notice" data-testid="real-unavailable">
-          {text.unavailable}
+        <p
+          role="status"
+          className={noticeClasses('default', 'flex items-start gap-2')}
+          data-testid="real-unavailable"
+        >
+          <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
+          <span>{text.unavailable}</span>
         </p>
       )}
       {step.kind === 'error' && (
@@ -174,10 +197,20 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
   }
 
   return (
-    <section aria-labelledby="real-terms-title" data-testid="real-activation-terms">
-      <p className="muted">{copy.step(1)}</p>
-      <h2 id="real-terms-title">{copy.termsTitle}</h2>
-      {!documents && !loadError && <p role="status">{copy.termsLoading}</p>}
+    <CardSection
+      aria-labelledby="real-terms-title"
+      className={realCardClasses}
+      data-testid="real-activation-terms"
+    >
+      <p className={mutedText}>{copy.step(1)}</p>
+      <h2 id="real-terms-title" className={sectionTitleClasses}>
+        {copy.termsTitle}
+      </h2>
+      {!documents && !loadError && (
+        <p role="status" className="my-0">
+          {copy.termsLoading}
+        </p>
+      )}
       {loadError && (
         <RealErrorNotice
           error={loadError}
@@ -187,30 +220,40 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
         />
       )}
       {documents && (
-        <div className="real-terms-text" tabIndex={0} data-testid="real-terms-text">
+        // A scroll box reachable by keyboard (Tab, then the arrows); the global outline shows its focus.
+        <div
+          className="grid max-h-80 gap-3 overflow-y-auto rounded-md border border-border bg-background p-3 text-sm"
+          tabIndex={0}
+          data-testid="real-terms-text"
+        >
           {documents.terms.sections.map((section) => (
-            <section key={section.id}>
-              <h3>{section.title}</h3>
+            <section key={section.id} className="grid gap-2">
+              <h3 className={subTitleClasses}>{section.title}</h3>
               {section.paragraphs.map((paragraph, index) => (
-                <p key={index}>{paragraph}</p>
+                <p key={index} className="my-0">
+                  {paragraph}
+                </p>
               ))}
             </section>
           ))}
         </div>
       )}
-      <p>
+      <p className={realChoiceClasses}>
         <input
           id="real-terms-box"
           type="checkbox"
           checked={checked}
           disabled={!documents || accept.sending}
+          className={nativeControlClasses.checkbox}
           onChange={(event) => setChecked(event.target.checked)}
           data-testid="real-terms-box"
         />{' '}
-        <label htmlFor="real-terms-box">{copy.termsBox}</label>
+        <label htmlFor="real-terms-box" className="cursor-pointer">
+          {copy.termsBox}
+        </label>
       </p>
       {!checked && (
-        <p className="muted" id="real-terms-reason" data-testid="real-terms-reason">
+        <p className={mutedText} id="real-terms-reason" data-testid="real-terms-reason">
           {copy.continueDisabled}
         </p>
       )}
@@ -224,6 +267,7 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
       )}
       <button
         type="button"
+        className={cn(buttonVariants(), 'self-start')}
         disabled={!checked || !documents || accept.sending}
         aria-describedby={checked ? undefined : 'real-terms-reason'}
         onClick={() => void submit()}
@@ -231,7 +275,7 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
       >
         {accept.sending ? text.sending : copy.continue}
       </button>
-    </section>
+    </CardSection>
   );
 }
 
@@ -299,11 +343,17 @@ function ConsentStep({
   }
 
   return (
-    <section aria-labelledby="real-consent-title" data-testid="real-activation-consent">
-      <p className="muted">{copy.step(2)}</p>
-      <h2 id="real-consent-title">{copy.consentTitle}</h2>
-      <p>{copy.consentIntro}</p>
-      <p>
+    <CardSection
+      aria-labelledby="real-consent-title"
+      className={realCardClasses}
+      data-testid="real-activation-consent"
+    >
+      <p className={mutedText}>{copy.step(2)}</p>
+      <h2 id="real-consent-title" className={sectionTitleClasses}>
+        {copy.consentTitle}
+      </h2>
+      <p className="my-0">{copy.consentIntro}</p>
+      <p className="my-0">
         <strong>{copy.consentNotLogin}</strong>
       </p>
       <SolAmountInput
@@ -315,13 +365,18 @@ function ConsentStep({
         testId="real-activation-cap"
       />
       {problem && !confirming && (
-        <p role="alert" data-testid="real-activation-problem">
+        <p
+          role="alert"
+          className={noticeClasses('destructive')}
+          data-testid="real-activation-problem"
+        >
           {problem}
         </p>
       )}
       <button
         ref={opener}
         type="button"
+        className={cn(buttonVariants(), 'self-start')}
         disabled={!parsed.ok}
         onClick={() => setConfirming(true)}
         data-testid="real-activation-sign"
@@ -346,7 +401,7 @@ function ConsentStep({
           testId="real-activation-confirm"
         />
       )}
-    </section>
+    </CardSection>
   );
 }
 
@@ -362,28 +417,42 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
     }
   }
   return (
-    <section aria-labelledby="real-done-title" data-testid="real-activation-done">
-      <p className="muted">{copy.step(3)}</p>
-      <h2 id="real-done-title">{copy.doneTitle}</h2>
-      <p>
+    <CardSection
+      aria-labelledby="real-done-title"
+      className={realCardClasses}
+      data-testid="real-activation-done"
+    >
+      <p className={mutedText}>{copy.step(3)}</p>
+      <h2 id="real-done-title" className={sectionTitleClasses}>
+        {copy.doneTitle}
+      </h2>
+      <p className="my-0">
         {copy.address}:{' '}
-        <span className="mono" data-testid="real-activation-address">
+        <span className="font-mono break-all" data-testid="real-activation-address">
           {wallet.address}
         </span>{' '}
         <button
           type="button"
-          className="secondary"
+          className={buttonVariants({ variant: 'outline', size: 'sm' })}
           onClick={() => void copyAddress()}
           data-testid="real-activation-copy"
         >
           {text.copy}
         </button>
       </p>
-      {copied && <p role="status">{copied}</p>}
-      <p>{copy.next}</p>
-      <Link href="/real/deposito-saque" data-testid="real-activation-deposit-link">
+      {copied && (
+        <p role="status" className="my-0">
+          {copied}
+        </p>
+      )}
+      <p className="my-0">{copy.next}</p>
+      <Link
+        href="/real/deposito-saque"
+        className="self-start"
+        data-testid="real-activation-deposit-link"
+      >
         {copy.goDeposit}
       </Link>
-    </section>
+    </CardSection>
   );
 }

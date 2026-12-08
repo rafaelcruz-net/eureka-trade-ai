@@ -8,6 +8,15 @@ import { realMessages as text } from '@/features/real/messages';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 import { abbreviateMint } from '@/lib/format/format';
+import { cn } from '@/lib/utils';
+import { CardSection } from '@/components/ui/card';
+import {
+  definitionListClasses,
+  dividedListClasses,
+  mutedText,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
+import { realCardClasses } from '@/features/real/components/real-classes';
 
 /**
  * 261113-trading-real-bot U6 (BR7.2, BR8.2; U6-NFR2.1, U6-NFR7.5; US4.2): the card of the P&L REAL, with fees, in its
@@ -25,18 +34,22 @@ export function RealPnlCard({
   positionAction?: (mint: string) => ReactNode;
 }) {
   return (
-    <section
-      className="real-card"
+    // 261206-frontend-redesign U3 (BR3.1): its own Card of the theme with the amber side and the REAL badge in the title.
+    <CardSection
+      className={realCardClasses}
       aria-labelledby="real-pnl-title"
       aria-busy={load.kind === 'loading'}
       data-testid="real-pnl-card"
     >
-      <h2 id="real-pnl-title">
+      <h2
+        id="real-pnl-title"
+        className={cn(sectionTitleClasses, 'flex flex-wrap items-center gap-2')}
+      >
         {text.pnl.title} <RealBadge testId="real-pnl-badge" />
       </h2>
-      <p className="muted">{text.pnl.separated}</p>
+      <p className={mutedText}>{text.pnl.separated}</p>
       {load.kind === 'loading' && (
-        <p role="status" data-testid="real-pnl-loading">
+        <p role="status" className="my-0" data-testid="real-pnl-loading">
           {text.pnl.loading}
         </p>
       )}
@@ -49,7 +62,7 @@ export function RealPnlCard({
         />
       )}
       {load.kind === 'ready' && <PnlValues pnl={load.data} positionAction={positionAction} />}
-    </section>
+    </CardSection>
   );
 }
 
@@ -62,7 +75,7 @@ function PnlValues({
 }) {
   return (
     <>
-      <dl>
+      <dl className={cn(definitionListClasses, 'tabular-nums')}>
         <dt>{text.pnl.realized}</dt>
         <dd data-testid="real-pnl-realized">{formatSignedSol(pnl.realized)}</dd>
         <dt>{text.pnl.unrealized}</dt>
@@ -73,11 +86,17 @@ function PnlValues({
         <dd data-testid="real-pnl-fees">{formatSolAmount(pnl.fees)}</dd>
       </dl>
       {pnl.positions.length === 0 ? (
-        <p data-testid="real-pnl-empty">{text.pnl.empty}</p>
+        <p className="my-0" data-testid="real-pnl-empty">
+          {text.pnl.empty}
+        </p>
       ) : (
-        <ul className="real-positions" data-testid="real-pnl-positions">
+        <ul className={dividedListClasses} data-testid="real-pnl-positions">
           {pnl.positions.map((position) => (
-            <li key={position.mint} data-testid={`real-pnl-position-${position.mint}`}>
+            <li
+              key={position.mint}
+              className="py-2 tabular-nums"
+              data-testid={`real-pnl-position-${position.mint}`}
+            >
               <strong>{text.pnl.position(abbreviateMint(position.mint))}</strong>:{' '}
               {formatToken(position.baseUnits, undefined)} · {text.pnl.cost}{' '}
               {formatSolAmount(position.cost)} · {text.pnl.value}{' '}

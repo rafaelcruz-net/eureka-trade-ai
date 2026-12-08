@@ -5,6 +5,15 @@ import Link from 'next/link';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
+import { cn } from '@/lib/utils';
+import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
+import { mutedText, noticeClasses, sectionTitleClasses } from '@/components/screen-classes';
+import {
+  realCardClasses,
+  realGridClasses,
+  realTileClasses,
+} from '@/features/real/components/real-classes';
 import type { WalletPort } from '@/features/auth/wallets';
 import { realCall, realReads, toBotWallet, toRealError, type BotWallet } from '@/features/real/api';
 import { useLoad } from '@/features/real/hooks/useLoad';
@@ -46,7 +55,7 @@ export function OverviewScreen({
             <ReleaseStatus release={release.release} timeZone={timeZone} />
           )}
           <BalanceGrid wallet={wallet} timeZone={timeZone} />
-          <p data-testid="real-overview-mode">
+          <p className="my-0" data-testid="real-overview-mode">
             {copy.mode}: {text.mode.options[wallet.mode]?.name ?? wallet.mode}{' '}
             <Link href="/real/modo" data-testid="real-overview-mode-link">
               {copy.changeMode}
@@ -68,7 +77,7 @@ export function OverviewScreen({
             timeZone={timeZone}
             newKey={newKey}
           />
-          <p>
+          <p className="my-0">
             <Link href="/real/deposito-saque" data-testid="real-overview-deposit-link">
               {copy.deposit}
             </Link>{' '}
@@ -92,19 +101,24 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
     ['above-cap', copy.aboveCap, balance?.aboveCap],
   ];
   return (
-    <section aria-label={copy.total} data-testid="real-overview-balance">
-      <dl className="real-grid">
+    // 261206-frontend-redesign U3 (BR3.1): the four parts of the balance as REAL tiles of the theme, as many per row as
+    // fit and one per row at 360 px; the values come only from money.ts.
+    <section aria-label={copy.total} className="grid gap-2" data-testid="real-overview-balance">
+      <dl className={realGridClasses}>
         {cells.map(([id, label, value]) => (
-          <div key={id} className="real-card">
-            <dt>{label}</dt>
-            <dd data-testid={`real-overview-${id}`}>
+          <div key={id} className={realTileClasses}>
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd
+              className="m-0 text-lg font-semibold tabular-nums"
+              data-testid={`real-overview-${id}`}
+            >
               {value === undefined ? text.noData : formatSolAmount(value)}
             </dd>
           </div>
         ))}
       </dl>
       {balance?.asOf && (
-        <p className="muted" data-testid="real-overview-as-of">
+        <p className={mutedText} data-testid="real-overview-as-of">
           {copy.lastReconciliation(formatInstant(balance.asOf, timeZone))}
         </p>
       )}
@@ -148,9 +162,10 @@ function PnlPart({
         load={pnl.load}
         onRetry={pnl.reload}
         positionAction={(mint) => (
-          <span>
+          <span className="inline-flex flex-wrap items-center gap-2 align-middle">
             <button
               type="button"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
               disabled={reason !== null}
               aria-label={text.exits.defineLabel(abbreviateMint(mint))}
               aria-describedby={reason ? `real-exits-reason-${mint}` : undefined}
@@ -164,7 +179,7 @@ function PnlPart({
               {text.exits.define}
             </button>
             {reason && (
-              <span id={`real-exits-reason-${mint}`} className="muted">
+              <span id={`real-exits-reason-${mint}`} className="text-sm text-muted-foreground">
                 {' '}
                 {reason}
               </span>
@@ -173,7 +188,7 @@ function PnlPart({
         )}
       />
       {notice && (
-        <p role="status" data-testid="real-exits-created">
+        <p role="status" className={noticeClasses()} data-testid="real-exits-created">
           {notice}
         </p>
       )}
@@ -308,9 +323,16 @@ function CapSection({
   }
 
   return (
-    <section aria-labelledby="real-cap-title" className="real-card" data-testid="real-cap">
-      <h2 id="real-cap-title">{text.cap.title}</h2>
-      <p data-testid="real-cap-current">
+    // 261206-frontend-redesign U3 (BR3.1): the cap in its own REAL Card of the theme.
+    <CardSection
+      aria-labelledby="real-cap-title"
+      className={realCardClasses}
+      data-testid="real-cap"
+    >
+      <h2 id="real-cap-title" className={sectionTitleClasses}>
+        {text.cap.title}
+      </h2>
+      <p className="my-0 tabular-nums" data-testid="real-cap-current">
         {text.cap.current(formatSolAmount(wallet.cap), formatSolAmount(max))}
         {wallet.capSetBy === 'ADMIN' && (
           <>
@@ -334,6 +356,7 @@ function CapSection({
       <button
         ref={opener}
         type="button"
+        className={cn(buttonVariants(), 'self-start')}
         disabled={save.sending}
         onClick={onSubmit}
         data-testid="real-cap-save"
@@ -341,12 +364,12 @@ function CapSection({
         {save.sending && !confirming ? text.sending : text.cap.save}
       </button>
       {notice && (
-        <p role="status" data-testid="real-cap-notice">
+        <p role="status" className={noticeClasses()} data-testid="real-cap-notice">
           {notice}
         </p>
       )}
       {problem && !confirming && (
-        <p role="alert" data-testid="real-cap-problem">
+        <p role="alert" className={noticeClasses('destructive')} data-testid="real-cap-problem">
           {problem}
         </p>
       )}
@@ -375,6 +398,6 @@ function CapSection({
           testId="real-cap-confirm"
         />
       )}
-    </section>
+    </CardSection>
   );
 }

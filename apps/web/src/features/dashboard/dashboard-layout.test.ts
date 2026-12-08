@@ -1,6 +1,8 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { DASHBOARD_CARD_CLASSES, DASHBOARD_GRID_CLASSES } from '@/features/dashboard/layout';
+import {
+  DASHBOARD_CARD_CLASSES,
+  DASHBOARD_GRID_CLASSES,
+  DASHBOARD_PNL_MODES_CLASSES,
+} from '@/features/dashboard/layout';
 
 /**
  * 261121-paper-real-unico U3 (BR10.1, AC4.5.1; defect of the run 45325572790, smoke "U3 8"): the dashboard "/"
@@ -11,19 +13,16 @@ import { DASHBOARD_CARD_CLASSES, DASHBOARD_GRID_CLASSES } from '@/features/dashb
  * 261206-frontend-redesign U1 (adjusted test, Step 13 of the plan): the rules left the old stylesheet for the Tailwind
  * classes of features/dashboard/layout.ts, which the screen uses. The guard checks the same behaviour on those classes:
  * one shrinkable column below 768 px (md), two only from it, cards that never grow past their column, and no fixed
- * width nor nowrap. The `.pnl-modes` block inside the card still lives in legacy.css until U3 migrates the P&L.
+ * width nor nowrap.
+ *
+ * 261206-frontend-redesign U3 (adjusted test, Step 4 of the plan): the `.pnl-modes` block left legacy.css for
+ * DASHBOARD_PNL_MODES_CLASSES. The guard reads those classes and checks the same behaviour: the two blocks share columns
+ * of at least 320 px from 768 px (auto-fit, minmax(min(100%, 320px), 1fr)), one column below it, a block never grows
+ * past its column, and no fixed width nor nowrap.
  */
-const LEGACY = readFileSync(join(__dirname, '../../app/legacy.css'), 'utf8');
 const grid = DASHBOARD_GRID_CLASSES.split(/\s+/);
 const card = DASHBOARD_CARD_CLASSES.split(/\s+/);
-
-/** The declarations of a rule whose selector list is exactly `selector`, outside the media blocks. */
-function declarationsOf(css: string, selector: string): string {
-  const base = css.replace(/@media[^{]*\{(?:[^{}]*\{[^}]*\})*[^{}]*\}/g, '');
-  const escaped = selector.replace(/[.*+?^${}()|[\]\\>]/g, '\\$&');
-  const match = new RegExp(`(?:^|\\})\\s*${escaped}\\s*\\{([^}]*)\\}`, 'm').exec(base);
-  return match?.[1] ?? '';
-}
+const modes = DASHBOARD_PNL_MODES_CLASSES.split(/\s+/);
 
 describe('the layout of the dashboard at 360 px', () => {
   it('stacks the cards in one shrinkable column below 768 px and uses two columns only from it', () => {
@@ -43,11 +42,20 @@ describe('the layout of the dashboard at 360 px', () => {
       expect(name).not.toMatch(/(^|:)w-\[\d+px\]/);
       expect(name).not.toMatch(/whitespace-nowrap/);
     }
-    const blocks = declarationsOf(LEGACY, '.pnl-modes');
-    expect(blocks).toMatch(
-      /grid-template-columns:\s*repeat\(auto-fit, minmax\(min\(100%, 320px\), 1fr\)\)/,
-    );
-    expect(blocks).not.toMatch(/(^|[^-])width:\s*\d+px/);
-    expect(blocks).not.toMatch(/white-space:\s*nowrap/);
+  });
+
+  it('stacks the two blocks of the P&L below 768 px and puts them side by side only from it, in columns of 320 px', () => {
+    expect(modes).toContain('grid');
+    expect(modes.filter((name) => /^grid-cols-/.test(name))).toEqual(['grid-cols-[minmax(0,1fr)]']);
+    expect(modes).toContain('md:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]');
+  });
+
+  it('never lets a block of the P&L grow past its column, with no fixed width nor nowrap', () => {
+    expect(modes).toContain('[&>*]:min-w-0');
+    expect(modes).toContain('[overflow-wrap:anywhere]');
+    for (const name of modes) {
+      expect(name).not.toMatch(/(^|:)w-\[\d+px\]/);
+      expect(name).not.toMatch(/whitespace-nowrap/);
+    }
   });
 });

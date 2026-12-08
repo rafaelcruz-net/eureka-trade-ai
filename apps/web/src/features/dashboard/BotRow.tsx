@@ -47,13 +47,13 @@ export function BotRow({ bot, timeZone }: { bot: BotSummary; timeZone: string })
         {text.state}: {stateText(bot.state)}
       </span>
       {reasons.length > 0 && (
-        <span className="muted" data-testid={`dashboard-bot-reasons-${bot.botId}`}>
+        <span className="text-muted-foreground" data-testid={`dashboard-bot-reasons-${bot.botId}`}>
           {' '}
           — {reasons.join('; ')}
         </span>
       )}
       {resumes && (
-        <span className="muted" data-testid={`dashboard-bot-resumes-${bot.botId}`}>
+        <span className="text-muted-foreground" data-testid={`dashboard-bot-resumes-${bot.botId}`}>
           {' '}
           — {resumes}
         </span>

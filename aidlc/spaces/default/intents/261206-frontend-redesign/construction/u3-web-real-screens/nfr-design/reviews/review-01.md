@@ -1,0 +1,26 @@
+## Review
+
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Iteration:** 1
+**Date:** 2026-12-07T23:31:30Z
+**Verdict:** READY
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261206-frontend-redesign/construction/u3-web-real-screens/nfr-design/security-design.md > 1. Spec novo `e2e/u3-real-csp`, item 5 (Diálogo de valor) | O desenho manda abrir o `MoneyConfirmDialog` "pela subida de modo na W19". Pelo código, isso não é possível no estado em que a conta fica. O `e2e/real-v2-exits` termina de propósito com o modo `AUTO_FULL` (a verificação do estado de saída exige `AUTO_FULL`), e `AUTO_FULL` é o último de `MODES = ['SIGNED','AUTO_EXITS','AUTO_FULL']` em `src/features/real/api.ts`. Não existe modo acima dele, então nenhuma subida é possível e o botão `real-mode-save` fica desabilitado enquanto a escolha for igual ao modo atual. O desenho acerta ao dizer que o diálogo não depende de saldo livre: o `ModeForm` abre o diálogo em qualquer clique em `real-mode-save` com escolha diferente do modo atual. Por isso uma descida de modo também o abre. Quem implementar seguindo o texto vai escrever um passo que nunca acha o botão habilitado, ou vai trocar o modo da conta por conta própria. | Trocar "subida de modo" por "escolher um modo abaixo do atual (por exemplo `AUTO_EXITS`) e clicar em `real-mode-save`". Dizer que a descida abre o mesmo diálogo, que o spec só cancela e que o modo da conta não muda. Escrever no cabeçalho do spec a pré-condição de que o modo atual é `AUTO_FULL` ou que existe ao menos um modo selecionável diferente do atual. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/construction/u3-web-real-screens/nfr-design/security-design.md > 1. Spec novo, item 2 (Entrada) | A ordem do spec é descrita como "depois de `e2e/real-v2-exits` na linha do `verify.sh`". O Playwright roda um worker, sem `fullyParallel`, e a regra de `project.md` diz que a ordem é alfabética pelo nome do arquivo. Assim, `u3-real-csp` roda depois de `real-*` e antes de `zz-*` por causa do nome, não por causa da linha do `verify.sh`. O resultado é o desejado, mas o texto aponta para o mecanismo errado. | Corrigir o texto: a ordem vem do prefixo `u3-` (depois de `real-`, antes de `zz-`). Acrescentar uma asserção inicial no spec que falha com mensagem clara quando a carteira do bot não está ativa ou o REAL não está liberado. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/construction/u3-web-real-screens/nfr-design/security-design.md > 2. Teste de guarda do CSS, item 2 e nfr-design-questions.md > Q1 (resposta A) | A resposta de Q1 aprovada fala numa "exceção listada" para a regra global de `:focus-visible`. O desenho diz que ela não precisa de exceção porque já é só `@apply`. No `globals.css` atual a regra de fato é só `@apply`, então o desenho está correto, mas o texto aprovado e o desenho divergem. Além disso, o teste varre só literais, e uma classe antiga montada por template string ou concatenação passa sem ser vista. | Registrar no desenho que a exceção de Q1 não é usada porque a regra é só `@apply`. Dizer também que classes antigas montadas dinamicamente ficam fora do teste e são cobertas pela revisão e pelos specs de largura. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261206-frontend-redesign/construction/u3-web-real-screens/nfr-design/performance-design.md > 1. Tamanho do JavaScript por rota e 3. Largura | O `legacy.css` tem regras globais que o desenho não cita ao dizer que a saída do arquivo só afeta classes: `main { padding: 16px }` abaixo de 768 px e `.real-orders-table` / `.real-orders-cards` com `max-width: 767px`. O corte do `md:hidden` / `hidden md:block` (768 px) bate com o de hoje, o que está certo. Já o padding do `main` abaixo de 768 px some com o arquivo, e só o spec novo e os specs de 320/360 px pegariam uma regressão. Para a tabela "antes" do `next build`, o desenho depende de um `docker build` local, e a máquina de desenvolvimento já morre por falta de memória (regra do ponto de controle). | Listar as regras de elemento do `legacy.css` (como o `main` mobile) com o destino de cada uma: classe Tailwind, `@apply` na base ou remoção intencional. Aceitar a medida do `next build` feita na CI ou em `pnpm build` local quando o Docker local não aguentar, anotando de onde veio. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Nenhuma ferramenta de validação listada | Não se aplica | Conferência feita por leitura de `ModeScreen.tsx`, `api.ts`, `legacy.css`, `globals.css`, `verify.sh`, `playwright.config.ts` e do spec `real-v2-exits`. |
+
+### Summary
+
+O desenho cobre os 15 NFRs de entrada e o `traceability.json` bate com eles. A parte de segurança e a de desempenho são exequíveis: o guarda do `globals.css` é analisável e o corte de 767/768 px das ordens bate com o de hoje. Há uma falha de execução a corrigir, o passo do diálogo de valor, que pede uma subida de modo impossível com a conta em `AUTO_FULL`. É um Major isolado, abaixo do limite de bloqueio, mais pontos Minor de texto e de cobertura.
