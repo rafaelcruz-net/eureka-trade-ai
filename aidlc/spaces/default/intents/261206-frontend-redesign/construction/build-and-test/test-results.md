@@ -114,6 +114,7 @@ Nenhum comando de build ou teste falhou. O código 1 do comando 5 é o arquivo l
 |---|---|---|---|
 | D-U1-1 | `zz-paper-real-unico`, "at 360 px neither /pnl nor /bots scrolls sideways": `bots-list` não apareceu em 30 s | 1 falha no `e2e` do `ci` 47722627335 (`36c5bb6`); passou no `smoke` e na nova execução | aberto; hipótese: até ~31 s de repetições do cliente da API contra 30 s do spec, com pausa do GC da API; sem trace guardado |
 | D-U2-2 | `legal-documents/smoke.spec.ts`, "Fazer um pedido…": dois `site-footer-terms-link` em `/privacidade` | 1 falha no `e2e` do `ci` 47753054925 (`4278429`); passou no `smoke` | aberto; hipótese: cópia escondida do streaming do Next durante a troca do `loading.tsx` |
+| D-BT-1 | `backend`, `LedgerLockTimeoutIT` e `RealLedgerNetworkOrderPlanIT`: "FATAL: remaining connection slots are reserved for roles with the SUPERUSER attribute" no PostgreSQL dos testes de integração | 2 erros no `backend` do `ci` 47989057745 (`4f95ea5`, que não muda o backend); a nova execução do job passou, e o `e2e` também | aberto; hipótese: os pools dos contextos Spring guardados em cache somam mais conexões que o `max_connections` do contêiner |
 
 Nenhum dos dois apareceu no `ci` 47966412347. Proposta das Units, sem mudança de código: subir a pasta `test-results` do Playwright como artefato do job `e2e` (mudança de workflow, só o responsável) e registrar as pausas do GC da API no mesmo intervalo, se o caso voltar.
 

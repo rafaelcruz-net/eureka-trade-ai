@@ -1,0 +1,84 @@
+# Screenshot captures of the frontend redesign (intent 261206-frontend-redesign, AC5.2.1 and AC5.2.3), in Chromium,
+# Firefox and WebKit (the engine of Safari). Manual only: it brings up the environment of scripts/verify.sh, runs the
+# e2e specs and then the capture suite of apps/web/e2e-captures (bash apps/web/e2e-captures/run-captures.sh). The job
+# fails when a screen is not ready, a page scrolls sideways at 360 px or a focused button has no outline in any of the
+# three engines; the screenshots are uploaded either way. Same runner, actions (pinned by commit SHA) and setup as the
+# smoke job of ci.yml; permissions are read-only; no secret is used.
+name: captures
+
+on:
+  # Run from the Actions tab ("Run workflow" on main) or with: gh workflow run captures
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: captures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # The Maven distribution of the wrapper (apache-maven-3.9.11-bin.zip) comes from this cache instead of Maven
+      # Central, which answered 429 to the runners (ci 45946761334); the key changes with the wrapper properties.
+      - name: Cache the Maven wrapper distribution
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('apps/api/.mvn/wrapper/maven-wrapper.properties', 'apps/txsigner/.mvn/wrapper/maven-wrapper.properties') }}
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          package_json_file: apps/web/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/web/pnpm-lock.yaml
+      - run: pnpm --dir apps/web install --frozen-lockfile
+      # run-captures.sh installs chromium, firefox and webkit with their system libraries, runs a temporary copy of
+      # scripts/verify.sh with the capture suite after the e2e specs, and exits non-zero after the teardown when a
+      # capture test failed. Images tagged with the commit SHA; .env is absent, so ephemeral secrets per run.
+      - name: Captures in chromium, firefox and webkit
+        env:
+          IMAGE_TAG: ${{ github.sha }}
+          BUILD_SHA: ${{ github.sha }}
+        run: bash apps/web/e2e-captures/run-captures.sh
+      # The artifact keeps the paths from the root of the repository (aidlc/spaces/...), so unzipping it at the root
+      # puts each PNG and captures.json in its folder of the record.
+      - name: Collect the screenshots
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/screens"
+          for dir in aidlc/spaces/default/intents/261206-frontend-redesign/construction/*/code-generation/screenshots; do
+            if [ -d "$dir" ]; then
+              cp -r --parents "$dir" "$RUNNER_TEMP/screens/"
+            fi
+          done
+      - name: Keep the screenshots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: screens
+          path: ${{ runner.temp }}/screens/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Keep the Playwright reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: captures-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results/captures-report
+            apps/web/test-results/e2e-captures
+          if-no-files-found: warn
+          retention-days: 14
