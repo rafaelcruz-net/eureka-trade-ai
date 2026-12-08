@@ -10,7 +10,8 @@ const config: Config = {
     '^@/(.*)$': '<rootDir>/src/$1',
   },
   // U6 (infrastructure-specification.md): the unit test of the TEST wallet of the e2e runs here too.
-  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/e2e/(?!support/)'],
+  // 261206-frontend-redesign: e2e-captures/captures.spec.ts is a Playwright suite run only by hand (its README.md).
+  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/e2e/(?!support/)', '/e2e-captures/'],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     // Fixed exclusions (unit-test-instructions.md); never decided ad hoc.
