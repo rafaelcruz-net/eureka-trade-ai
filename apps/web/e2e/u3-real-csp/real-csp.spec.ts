@@ -1,5 +1,5 @@
 import { expect, test, type Page, type Response } from '@playwright/test';
-import { signInWithinLoginLimit } from '../support/login-limit';
+import { LOGIN_WINDOW_MS, signInWithinLoginLimit } from '../support/login-limit';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
@@ -76,6 +76,11 @@ test.describe.serial('the REAL screens of U3 under the strict CSP, at 1280 px an
 
   test.afterAll(async () => {
     await page.close();
+    // The guest login is limited per IP and per minute, and the specs after this one (u4-discovery to u9-dashboard)
+    // sign in within one minute; u9-dashboard does not wait out a refusal. Waiting one window here keeps the login of
+    // this spec out of their budget (red ci 279c50b and cbb321e, smoke u9-dashboard "Muitas tentativas").
+    test.setTimeout(LOGIN_WINDOW_MS + 30_000);
+    await new Promise((resolve) => setTimeout(resolve, LOGIN_WINDOW_MS));
   });
 
   test.afterEach(() => {
