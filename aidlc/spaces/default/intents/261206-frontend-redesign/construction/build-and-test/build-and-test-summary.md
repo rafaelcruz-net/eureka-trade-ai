@@ -1,22 +1,23 @@
 # Resumo de Build and Test — intent `261206-frontend-redesign`
 
-Data: 2026-12-08. Commit de referência: `43aa917` (HEAD de `main`, no remoto; a árvore só tem mudanças nos registros do AI-DLC deste intent). Units: `u1-web-foundation`, `u2-web-paper-screens`, `u3-web-real-screens` e `u4-admin`. Scope `mvp`, Test Strategy `Standard`, Testing Contract `custom` (o intent inteiro fica nas "demais camadas": implementar a camada e, em seguida, escrever e executar os testes dela).
+Data: 2026-12-08, atualizado em 2026-12-09. Commit de referência: `04b582f` (HEAD de `main`, no remoto; a árvore só tem mudanças nos registros do AI-DLC deste intent). A matriz foi feita no `43aa917`; as linhas que mudaram com as capturas e as correções até o `04b582f` estão atualizadas e marcadas com [CAP] (detalhes na seção 8 do `test-results.md`). Units: `u1-web-foundation`, `u2-web-paper-screens`, `u3-web-real-screens` e `u4-admin`. Scope `mvp`, Test Strategy `Standard`, Testing Contract `custom` (o intent inteiro fica nas "demais camadas": implementar a camada e, em seguida, escrever e executar os testes dela).
 
 Fontes: `code-generation-plan.md` (com o `## Testing Contract`), `code-summary.md`, `unit-test-instructions.md` e `traceability.json` de cada Unit em `construction/<unit>/code-generation/`; todos os arquivos de `construction/<unit>/nfr-requirements/` e `construction/<unit>/nfr-design/`; `inception/user-stories/stories.md` (AC5.1.x, AC5.2.x, AC1.5.3); `team.md` e `project.md`; o run `ci` 47966412347 e o run `security` 47966412389 do `43aa917`; os comandos rodados nesta etapa (`test-results.md`).
 
 ## Situação geral
 
-- **Build: verde.** `ci` 47966412347 no `43aa917`: os 7 jobs (`backend`, `txsigner`, `contract`, `smoke`, `admin`, `frontend`, `e2e`) em `success`. `security` 47966412389 no mesmo commit: `secrets`, `sast (java-kotlin)`, `sast (javascript-typescript)` e `dependencies` em `success`. Local: lint, formatação, tipos e `check:api` verdes nos dois apps.
+- **Build: verde.** `ci` 47966412347 no `43aa917`: os 7 jobs (`backend`, `txsigner`, `contract`, `smoke`, `admin`, `frontend`, `e2e`) em `success`. `security` 47966412389 no mesmo commit: `secrets`, `sast (java-kotlin)`, `sast (javascript-typescript)` e `dependencies` em `success`. Local: lint, formatação, tipos e `check:api` verdes nos dois apps. No `04b582f`: `ci` 48339913209 com os 7 jobs em `success` (o `e2e` na segunda tentativa, depois do 429 do Maven Central, D-BT-2) e `security` 48339913284 em `success`.
+- **Capturas: verdes nos três motores.** `captures` 48359093598 no `04b582f`: 18 testes (6 por motor) em Chromium, Firefox e WebKit; 88 capturas por motor em 1280 e 360 px, olhadas; só W06 sem captura (a conta do smoke não tem rascunho).
 - **Testes: 0 falhas.** `apps/web` 1.311 testes em 115 suítes; `apps/admin` 363 em 34 suítes; ponta a ponta 105 casos no `smoke` e 105 no `e2e` (inclusive os 26 dos quatro specs novos).
 - **Cobertura: pisos cumpridos.** `apps/web` 94,59% de linhas; `apps/admin` 90,82%. Nenhuma exclusão nova no `collectCoverageFrom`.
-- **Metas: a etapa não fecha com sucesso pelo predicado do Step 9.** 0 alvos `Not Met`, mas **11 `Unverified`**: as capturas em 1280 e 360 px (AC5.2.1) e a conferência à mão fora do Chromium (AC5.1.8, AC5.2.3, NFR8.1 a NFR8.4), e as quatro regras de ponto de controle que as juntam (BR1.24, BR2.19, BR3.15, BR4.20). Nenhuma etapa posterior do plano é dona delas (todas as etapas de Operation estão `SKIP`, e a `ci-pipeline` não faz conferência no navegador).
-- **Rastreabilidade entre Units: FAIL** (`cross-unit-traceability.md`): 72 de 86 IDs cobertos. Os 14 descobertos vêm de duas causas: as mesmas pendências de capturas e conferência à mão (`AC5.1.8`, `AC5.2.1`, `AC5.2.3`, `FR5.2`, `FR5.3`, parte de `NFR8`) e defeitos de registro nos `traceability.json` (linhas `Deferred` que a CI já provou, alvos `code-summary.md` sem caminho, IDs herdados da U1 citados nas NFRs da U2 e da U4 sem linha própria).
+- **Metas: a etapa ainda não fecha com sucesso pelo predicado do Step 9.** 0 alvos `Not Met`; **10 `Unverified`** (eram 11: as capturas, AC5.2.1, viraram `Met`). Os 10 pedem a tela aberta à mão fora do Chromium (AC5.1.8, AC5.2.3, NFR8.1 a NFR8.4) e as quatro regras de ponto de controle que a incluem (BR1.24, BR2.19, BR3.15, BR4.20). Todos têm agora evidência de motor: Firefox e WebKit verdes na CI, sem diferença visível nas capturas. Falta a conferência à mão no Safari do computador e, no web, no Chrome do Android e no Safari do iPhone, ou o aceite formal da pendência pelo fundador. Nenhuma etapa posterior do plano é dona delas.
+- **Rastreabilidade entre Units: FAIL** (`cross-unit-traceability.md`): 81 de 86 IDs cobertos no `04b582f` (eram 72 antes da correção dos registros e 80 depois). Os 5 descobertos (`FR5.2`, `FR5.3`, `NFR8`, `AC5.1.8`, `AC5.2.3`) são a mesma conferência à mão.
 
 ## Pré-requisitos e execução
 
 Os comandos estão em `build-instructions.md`. Nesta máquina o `scripts/verify.sh` não sobe (memória), então a prova de ponta a ponta é o `ci` verde do mesmo commit (`team.md`, "Verificação dos pontos de controle"). O despacho desta etapa também pediu para não rodar `verify.sh`, `verify-checkpoint.sh`, `docker compose` nem Playwright contra o ambiente. Rodaram aqui, um por vez: Jest com cobertura dos dois apps, ESLint, `tsc`, Prettier e `check:api` dos dois apps e a listagem do Playwright.
 
-Não rodaram em lugar nenhum: as capturas com o Playwright em 1280 e 360 px, a conferência à mão em Firefox, Safari, Chrome do Android e Safari do iPhone, e o spec `e2e/zz-admin-default-filter` (fora da lista do `verify.sh` desde o intent `261201-bot-delete-discovery`).
+Rodaram depois, na CI: as capturas com o Playwright em 1280 e 360 px, em Chromium, Firefox e WebKit (workflow manual `captures`, run 48359093598). Não rodaram em lugar nenhum: a conferência à mão no Safari do computador, no Chrome do Android e no Safari do iPhone, e o spec `e2e/zz-admin-default-filter` (fora da lista do `verify.sh` desde o intent `261201-bot-delete-discovery`).
 
 ## Tipos de teste gerados
 
@@ -53,7 +54,7 @@ O piso é medido por app, não por Unit (`team.md`).
 
 ## Target Verification Matrix
 
-Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `success`; `smoke` e `e2e` com "105 passed" e `walking skeleton verified`); **[SEC]** run `security` 47966412389 do `43aa917`; **[JW]** `corepack pnpm@10.18.3 --dir apps/web exec jest --coverage --coverageReporters=text-summary`, nesta etapa; **[JA]** o mesmo no `apps/admin`; **[LINT]** ESLint, `tsc --noEmit`, Prettier e `check:api` dos dois apps, nesta etapa; **[CS-Ux]** `construction/<unit>/code-generation/code-summary.md`; **[GIT]** conferências de `git diff`, `diff` e `cmp` nesta etapa (`test-results.md`, seção 5).
+Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `success`; `smoke` e `e2e` com "105 passed" e `walking skeleton verified`); **[SEC]** run `security` 47966412389 do `43aa917`; **[JW]** `corepack pnpm@10.18.3 --dir apps/web exec jest --coverage --coverageReporters=text-summary`, nesta etapa; **[JA]** o mesmo no `apps/admin`; **[LINT]** ESLint, `tsc --noEmit`, Prettier e `check:api` dos dois apps, nesta etapa; **[CS-Ux]** `construction/<unit>/code-generation/code-summary.md`; **[GIT]** conferências de `git diff`, `diff` e `cmp` nesta etapa (`test-results.md`, seção 5); **[CAP]** run `captures` 48359093598 e `ci` 48339913209 do `04b582f`, capturas em `construction/<unit>/code-generation/screenshots/` e colunas de CI do `manual-check.md` (`test-results.md`, seção 8).
 
 ### Alvos derivados
 
@@ -71,8 +72,8 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 | TGT-JEST-ADJ | `team.md` "Testes Jest numa troca de visual"; AC5.1.2 | todo teste Jest ajustado confere o mesmo comportamento e está listado no resumo da Unit | 7 ajustes na U1, 1 na U2, 3 na U3, 3 na U4, todos listados com o motivo | [CS-U1] a [CS-U4], seção 3 | build-and-test | Met |
 | TGT-SEC-CI | `team.md` Segurança na CI | workflow `security` verde (Crítico ou Alto bloqueia) | `success` nos 4 jobs | [SEC] | build-and-test | Met |
 | TGT-SEC-CODE-TESTS | `team.md` "Troca de visual…": `real-lint.test.ts`, `lint-rules.test.ts`, `prohibited-terms.test.ts`, `guest-bundle-test.mjs` verdes | os quatro verdes, sem mudança fora das decisões registradas | `real-lint` (lista fechada com os pacotes decididos em Q1), `lint-rules`, `prohibited-terms` verdes no Jest; `guest-bundle-test` verde no build da imagem do `smoke` e do `e2e` | [JW], [JA], [CI] | build-and-test | Met |
-| TGT-DEF-REG | `team.md` "Defeitos" | todo defeito corrigido tem teste de regressão | `24066d2`→`36c5bb6`: `cells.test.tsx`; D-U2-1: `TableScroll.test.tsx`; D-U3-1: `button.test.tsx` nos dois apps; D-U3-2: o próprio `smoke` com o `u3-real-csp` | [CS-U1] seção 3, [CS-U2] seção 8, [CS-U3] seção 7; [JW], [JA], [CI] | build-and-test | Met |
-| TGT-FLAKY | `team.md` "Testes instáveis" | teste instável tratado como defeito, nunca ignorado em silêncio | D-U1-1 e D-U2-2 registrados como defeitos abertos, com hipótese e proposta; nenhum dos dois reapareceu no [CI] (sem retry, sem `flaky`) | [CS-U1] seção 4, [CS-U2] seções 7 e 8; [CI] | build-and-test | Met |
+| TGT-DEF-REG | `team.md` "Defeitos" | todo defeito corrigido tem teste de regressão | `24066d2`→`36c5bb6`: `cells.test.tsx`; D-U2-1: `TableScroll.test.tsx`; D-U3-1: `button.test.tsx` nos dois apps; D-U3-2: o próprio `smoke` com o `u3-real-csp`; [CAP] D-U2-2 e D-U2-3: `src/app/streaming-guard.test.ts`; D-BT-3: a suíte de capturas no WebKit | [CS-U1] seção 3, [CS-U2] seção 8, [CS-U3] seção 7; [JW], [JA], [CI]; [CAP] | build-and-test | Met |
+| TGT-FLAKY | `team.md` "Testes instáveis" | teste instável tratado como defeito, nunca ignorado em silêncio | D-U1-1 e D-BT-1 abertos, com hipótese; D-U2-2 voltou e foi corrigido (com D-U2-3, da mesma causa); D-BT-2 é infraestrutura (429 do Maven Central), registrado e rodado de novo; nenhum foi ignorado | `test-results.md` seção 6; [CI]; [CAP] | build-and-test | Met |
 | TGT-CKPT-CI | `project.md` Mandated ("só um commit com a CI verde" nos pontos de controle) | cada ponto de controle com `ci` verde no commit | U1 `36c5bb6` 47722627335, U2 `4278429` 47753054925, U4 `6fd45cd` 47863336629, U3 `43aa917` 47966412347: todos `success` | `gh run view` nesta etapa | build-and-test | Met |
 | TGT-VERIFY-LIST | pedidos ao responsável (U1 seção 6, U2 seção 6, U3 seção 6, U4 seção 6); AC1.5.3 | os quatro specs novos na lista do `verify.sh` | `csp-radix`, `u4-admin-width`, `u3-real-csp` e `zz-u2-screen-width` (último) na linha do `playwright test` | `scripts/verify.sh` linha 161 e seguinte; [CI] | build-and-test | Met |
 
@@ -87,21 +88,21 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 | AC5.1.5 | US5.1 | anel de foco visível pelo teclado; toda ação alcançável pelo teclado | testes de foco do UI kit, `DetailShortcuts`, `real-look`, `styles.test.ts` do admin; specs de teclado de hoje (`u1-walking-skeleton` keyboard, `real-ui`) verdes | [JW], [JA], [CI] | build-and-test | Met |
 | AC5.1.6 | US5.1 | tela migrada em 360 px sem rolagem lateral; tabelas no `TableScroll` | `csp-radix`, `zz-u2-screen-width`, `u3-real-csp`, `u4-admin-width` e os specs de largura de hoje verdes | [CI] | build-and-test | Met |
 | AC5.1.7 | US5.1 | sem animação com `prefers-reduced-motion: reduce`; até 200 ms sem ela | `theme.test.ts`, `durations.test.ts` dos dois apps; casos de movimento do `csp-radix` e do `u3-real-csp` | [JW], [JA], [CI] | build-and-test | Met |
-| AC5.1.8 | US5.1 | telas migradas abertas à mão no Firefox e no Safari funcionam como no Chromium | não feito: listas prontas nos quatro resumos, nenhum resultado registrado | [CS-U1] seção 7, [CS-U2] seção 9, [CS-U3] seção 9, [CS-U4] seção 9 | nenhuma etapa posterior do plano (conferência do fundador) | Unverified |
+| AC5.1.8 | US5.1 | telas migradas abertas à mão no Firefox e no Safari funcionam como no Chromium | evidência de motor: Firefox e WebKit verdes na CI, capturas sem diferença para o Chromium; a abertura à mão no Safari do computador (e nos celulares, no web) não foi feita | [CAP]; `manual-check.md` | nenhuma etapa posterior do plano (conferência do fundador) | Unverified |
 | AC5.1.9 | US5.1 | lint, formatação e tipos verdes nos dois apps | verdes | [LINT]; jobs `frontend` e `admin` de [CI] | build-and-test | Met |
-| AC5.2.1 | `stories.md` US5.2 | capturas de cada tela migrada em 1280 e 360 px, feitas com o Playwright | nenhuma captura em `code-generation/screenshots/` de nenhuma Unit | [CS-U1] a [CS-U4], "Capturas (pendentes)" | nenhuma etapa posterior do plano | Unverified |
+| AC5.2.1 | `stories.md` US5.2 | capturas de cada tela migrada em 1280 e 360 px, feitas com o Playwright | capturas de W1 a W20 e A1 a A17 em 1280 e 360 px, em Chromium, Firefox e WebKit, com o `captures.json` de cada motor; só W06 sem captura, com o motivo registrado | [CAP] | build-and-test | Met |
 | AC5.2.2 | US5.2 | tamanho do JS por rota antes e depois, com explicação de aumento acima de 20% | tabelas nas quatro Units; só o admin passou de 20% (A1 a A15, +23,1% a +24,2%), com explicação | [CS-U1] seção 5, [CS-U2] seção 4, [CS-U3] seção 4, [CS-U4] seção 4 | build-and-test | Met |
-| AC5.2.3 | US5.2 | resumo da parte com o resultado da conferência à mão (AC5.1.8) | ausente nos quatro resumos | o mesmo de AC5.1.8 | nenhuma etapa posterior do plano | Unverified |
+| AC5.2.3 | US5.2 | resumo da parte com o resultado da conferência à mão (AC5.1.8) | `manual-check.md` com as colunas de CI preenchidas; as colunas da conferência à mão em branco | o mesmo de AC5.1.8 | nenhuma etapa posterior do plano | Unverified |
 | AC1.5.3 | `stories.md` US1.5 | resumo da U1 pede o spec novo no `verify.sh` e registra a contagem real como linha de base | pedido na seção 6 da U1 e atendido (`e2e/csp-radix` na lista); contagem 27 arquivos e 81 casos antes, 28 e 86 depois | [CS-U1] seções 4 e 6; `scripts/verify.sh` | build-and-test | Met |
 
 ### Regras de ponto de controle
 
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
-| BR1.24 | U1 `functional-design/rules.md` | capturas de W1 a W3 e de erro, vazio e `unknown` em 1280 e 360 px; tamanho do JS; conferência à mão; contagem de specs | tamanho e contagem registrados; capturas e conferência à mão ausentes | [CS-U1] seções 5 e 7 | nenhuma etapa posterior do plano | Unverified |
-| BR2.19 | U2 `rules.md` | capturas de W4 a W14, tamanho do JS e conferência à mão | tamanho registrado; capturas e conferência ausentes | [CS-U2] seções 4 e 9 | nenhuma etapa posterior do plano | Unverified |
-| BR3.15 | U3 `rules.md` | capturas de W15 a W20 e das telas tocadas, tamanho do JS e do CSS e conferência à mão | tamanhos registrados; capturas e conferência ausentes | [CS-U3] seções 4 e 9 | nenhuma etapa posterior do plano | Unverified |
-| BR4.20 | U4 `rules.md` | capturas de A1 a A17 em 1280 e 360 px, tamanho do JS com explicação acima de 20% e conferência no Firefox e no Safari | tamanho e explicação registrados; capturas e conferência ausentes (o `traceability.json` da U4 marca `OK`, o que não confere com a seção 9 do resumo) | [CS-U4] seções 4 e 9 | nenhuma etapa posterior do plano | Unverified |
+| BR1.24 | U1 `functional-design/rules.md` | capturas de W1 a W3 e de erro, vazio e `unknown` em 1280 e 360 px; tamanho do JS; conferência à mão; contagem de specs | tamanho e contagem registrados; capturas feitas [CAP]; conferência à mão ausente | [CS-U1] seções 5 e 7; [CAP] | nenhuma etapa posterior do plano | Unverified |
+| BR2.19 | U2 `rules.md` | capturas de W4 a W14, tamanho do JS e conferência à mão | tamanho registrado; capturas feitas [CAP] (W06 sem captura); conferência à mão ausente | [CS-U2] seções 4 e 9; [CAP] | nenhuma etapa posterior do plano | Unverified |
+| BR3.15 | U3 `rules.md` | capturas de W15 a W20 e das telas tocadas, tamanho do JS e do CSS e conferência à mão | tamanhos registrados; capturas feitas [CAP]; conferência à mão ausente | [CS-U3] seções 4 e 9; [CAP] | nenhuma etapa posterior do plano | Unverified |
+| BR4.20 | U4 `rules.md` | capturas de A1 a A17 em 1280 e 360 px, tamanho do JS com explicação acima de 20% e conferência no Firefox e no Safari | tamanho e explicação registrados; capturas feitas [CAP]; conferência à mão no Safari ausente (Firefox e WebKit verdes na CI) | [CS-U4] seções 4 e 9; [CAP] | nenhuma etapa posterior do plano | Unverified |
 
 ### NFRs — U1 `u1-web-foundation`
 
@@ -121,7 +122,7 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 | U1-NFR6.1 | `performance-requirements.md` | W1 a W3 sem rolagem lateral em 360 px | `csp-radix` e specs de largura verdes | [CI] | build-and-test | Met |
 | U1-NFR7.1 | idem | transições ≤ 200 ms | `csp-radix` com `reducedMotion: 'no-preference'` verde | [CI] | build-and-test | Met |
 | U1-NFR7.2 | idem | duração 0 com `prefers-reduced-motion: reduce` | `csp-radix` com `reduce` e `theme.test.ts` verdes | [CI], [JW] | build-and-test | Met |
-| U1-NFR8.1 | idem | as duas versões recentes de Chrome, Edge, Firefox e Safari; Chrome e Safari no celular | só Chromium (specs); Firefox, Safari e celulares não conferidos | [CI]; [CS-U1] seção 7 | nenhuma etapa posterior do plano | Unverified |
+| U1-NFR8.1 | idem | as duas versões recentes de Chrome, Edge, Firefox e Safari; Chrome e Safari no celular | Chromium (specs); Firefox e WebKit na CI [CAP]; Safari do computador e celulares não conferidos à mão | [CI]; [CAP]; [CS-U1] seção 7 | nenhuma etapa posterior do plano | Unverified |
 | U1-NFR9.1 | idem | tabela "antes" das 20 rotas | 22 rotas (20 + `/_not-found` + `/api/health`) do `182af9b` | [CS-U1] seção 5 | build-and-test | Met |
 | U1-NFR9.2 | idem | tabela "depois" e explicação acima de 20% | nenhuma rota acima de 20% (`/scanner` +20,0%, no limite), explicação registrada | [CS-U1] seção 5 | build-and-test | Met |
 | U1-NFR9.3 | idem | só componentes usados; `lucide-react` por ícone | 13 componentes, todos usados; ícones importados um a um | [CS-U1] seções 1 e 5 | build-and-test | Met |
@@ -137,7 +138,7 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 | U2-NFR9.7 | idem | nenhum pacote de produção novo | `package.json` e lockfile iguais desde `36c5bb6`; `real-lint` verde | [GIT], [JW] | build-and-test | Met |
 | U2-NFR7.3 | idem | nenhuma animação própria além dos diálogos (≤ 200 ms) e transições de 150 ms; zero com movimento reduzido, inclusive a rolagem dos atalhos | `theme.test.ts`, `durations.test.ts`, `DetailShortcuts.test.tsx` (`smooth`/`auto`) verdes | [JW] | build-and-test | Met |
 | U2-NFR6.2 | idem | W4 a W14 sem rolagem lateral em 360 px (320 px nos termos) | `zz-u2-screen-width` 9, `zz-paper-real-unico`, `zz-bot-deletion`, `zz-discovery-paper`, `legal-documents` verdes | [CI] | build-and-test | Met |
-| U2-NFR8.2 | idem | navegadores como NFR8.1, para W4 a W14 | só Chromium | [CI]; [CS-U2] seção 9 | nenhuma etapa posterior do plano | Unverified |
+| U2-NFR8.2 | idem | navegadores como NFR8.1, para W4 a W14 | Chromium (specs); Firefox e WebKit na CI [CAP]; Safari do computador e celulares não conferidos à mão | [CI]; [CAP]; [CS-U2] seção 9 | nenhuma etapa posterior do plano | Unverified |
 | U2-NFR3.7 | `security-requirements.md` | nenhum `style`, `dangerouslySetInnerHTML` ou `<style>`; nenhuma violação de CSP nas telas da U2 | ESLint verde; specs da U2 sob a CSP estrita verdes; `zz-u2-screen-width` confere o HTML sem `style` | [LINT], [CI] | build-and-test | Met |
 | U2-NFR3.8 | idem | CSP do web sem mudança | `middleware.test.ts` verde | [JW] | build-and-test | Met |
 | U2-NFR4.6 | idem | nenhum pacote novo | igual a U2-NFR9.7 | [GIT], [JW] | build-and-test | Met |
@@ -156,7 +157,7 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 | U3-NFR9.15 | idem | sem `legacy.css`; CSS só do Tailwind, tema e base | arquivo inexistente; `styles-guard.test.ts` (7) verde | [GIT], [JW] | build-and-test | Met |
 | U3-NFR7.5 | idem | ≤ 200 ms; nenhuma animação com movimento reduzido | `theme.test.ts`, `durations.test.ts` e o caso de movimento do `u3-real-csp` verdes | [JW], [CI] | build-and-test | Met |
 | U3-NFR6.4 | idem | W15 a W20 e `/`, `/scanner`, `/bots`, `/conta` sem rolagem lateral; só tabela ou só cartões nas ordens | `u3-real-csp` 6 e `real-ui` verdes | [CI] | build-and-test | Met |
-| U3-NFR8.4 | idem | navegadores como NFR8 para as telas da U3 | Chrome e Edge pelo Chromium; Firefox, Safari e celulares não conferidos | [CI]; [CS-U3] seção 9 | nenhuma etapa posterior do plano | Unverified |
+| U3-NFR8.4 | idem | navegadores como NFR8 para as telas da U3 | Chrome e Edge pelo Chromium; Firefox e WebKit na CI [CAP]; Safari do computador e celulares não conferidos à mão | [CI]; [CAP]; [CS-U3] seção 9 | nenhuma etapa posterior do plano | Unverified |
 | U3-NFR1.1 | idem | `verify.sh` verde com os specs de hoje sem mudança, mais o spec novo | 105 passed no `smoke` e no `e2e` | [CI]; TGT-SPECS-UNCHANGED | build-and-test | Met |
 | U3-NFR3.11 | `security-requirements.md` | nenhum `style`, `dangerouslySetInnerHTML` ou `<style>` sem nonce; nenhuma violação nas telas da U3 | ESLint verde; `u3-real-csp` verde | [LINT], [CI] | build-and-test | Met |
 | U3-NFR3.12 | idem | CSP do web sem mudança | `middleware.test.ts` verde | [JW] | build-and-test | Met |
@@ -176,7 +177,7 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 | U4-NFR9.11 | idem | fontes do admin por `next/font`, servidas pelo app, `display: swap` | `layout.tsx`; `layout.test.tsx` (3) verde; 13 `woff2` do próprio app | [JA]; [CS-U4] seção 4 | build-and-test | Met |
 | U4-NFR7.4 | idem | diálogos e `Sheet` ≤ 200 ms; nenhuma animação com movimento reduzido | `theme.test.ts` e `durations.test.ts` do admin verdes | [JA] | build-and-test | Met |
 | U4-NFR6.3 | idem | A1 a A17 sem rolagem lateral em 360 px | `u4-admin-width` 6 verdes | [CI] | build-and-test | Met |
-| U4-NFR8.3 | idem | navegadores como NFR8.1 para A1 a A17 | só Chromium | [CI]; [CS-U4] seção 9 | nenhuma etapa posterior do plano | Unverified |
+| U4-NFR8.3 | idem | navegadores como NFR8.1 para A1 a A17 | Chromium (specs); Firefox e WebKit na CI [CAP]; Safari do computador não conferido à mão | [CI]; [CAP]; [CS-U4] seção 9 | nenhuma etapa posterior do plano | Unverified |
 | U4-NFR4.7 | `security-requirements.md` | lista fechada do admin = de hoje + os 9 pacotes, nas versões do web; sem `get-nonce` direto | `real-lint.test.ts` do admin verde | [JA] | build-and-test | Met |
 | U4-NFR4.8 | idem | SDK Solana e biblioteca de transação recusados | idem | [JA] | build-and-test | Met |
 | U4-NFR4.9 | idem | Tailwind, plugin e PostCSS em `devDependencies`, exatos, `postcss` do override | 4.3.5 exatos; `--frozen-lockfile` na CI | [CS-U4] seção 1; [CI] | build-and-test | Met |
@@ -191,9 +192,9 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 
 | Veredito | Alvos |
 |---|---|
-| Met | 82 |
+| Met | 83 |
 | Not Met | 0 |
-| Unverified | 11 (`AC5.1.8`, `AC5.2.1`, `AC5.2.3`, `BR1.24`, `BR2.19`, `BR3.15`, `BR4.20`, `U1-NFR8.1`, `U2-NFR8.2`, `U3-NFR8.4`, `U4-NFR8.3`) |
+| Unverified | 10 (`AC5.1.8`, `AC5.2.3`, `BR1.24`, `BR2.19`, `BR3.15`, `BR4.20`, `U1-NFR8.1`, `U2-NFR8.2`, `U3-NFR8.4`, `U4-NFR8.3`) |
 | N/A (permitido: CI Pipeline ainda à frente) | 4 (`TGT-CI-U1` a `TGT-CI-U4`) |
 | **Total** | **97** |
 
@@ -201,13 +202,13 @@ Legenda da evidência: **[CI]** run `ci` 47966412347 do `43aa917` (jobs todos `s
 
 - **Pronto para build:** sim. Instalação pelos lockfiles, lint, formatação, tipos, `check:api` e build das imagens verdes.
 - **Pronto para teste:** sim. Jest dos dois apps verde com o piso, 105 casos de ponta a ponta verdes duas vezes no mesmo commit, `security` verde.
-- **Pronto para implantar:** não pela regra desta etapa. Os alvos de navegadores fora do Chromium, de capturas e de conferência à mão não foram verificados, e nenhuma etapa posterior do plano os assume. O código em si não mostrou nenhum `Not Met`.
+- **Pronto para implantar:** não pela regra desta etapa, enquanto os 10 alvos de conferência à mão estiverem `Unverified` sem o aceite do fundador. As capturas estão feitas e o Firefox e o WebKit passaram na CI; o código não mostrou nenhum `Not Met`.
 
 ## Limitações e pendências
 
-1. **Capturas e conferência à mão (11 `Unverified`).** Precisam de uma pessoa e de navegadores que esta máquina não tem (Firefox, Safari, Chrome do Android, Safari do iPhone) e de um ambiente de pé para as capturas. Opções e impacto estimado no `test-results.md`, seção 7.
-2. **Defeitos abertos:** D-U1-1 (`zz-paper-real-unico`, `bots-list` em 360 px, uma falha no `e2e` do `36c5bb6`) e D-U2-2 (`legal-documents`, link do rodapé duplicado no meio do streaming, uma falha no `e2e` do `4278429`). Nenhum dos dois apareceu no `ci` 47966412347. Proposta das Units: guardar o trace do job `e2e` como artefato (mudança de workflow, decisão do responsável).
+1. **Conferência à mão (10 `Unverified`).** As capturas já estão feitas e o Firefox e o WebKit passaram na CI. Falta abrir as telas à mão no Safari do computador e, no web, no Chrome do Android e no Safari do iPhone, ou o fundador aceitar formalmente a pendência até a publicação na mainnet (caminhos 2 e 3, `test-results.md` seções 7 e 8).
+2. **Defeitos abertos:** D-U1-1 (`zz-paper-real-unico`, `bots-list` em 360 px, uma falha no `e2e` do `36c5bb6`) e D-BT-1 (testes de integração do backend sem conexão livre no PostgreSQL, uma vez). D-U2-2 voltou e foi corrigido no `0b94fa4`; D-U2-3 e D-BT-3, achados pelas capturas, foram corrigidos no `04b582f`; D-BT-2 é infraestrutura (429 do Maven Central).
 3. **`e2e/zz-admin-default-filter` fora do `verify.sh`.** O spec existe desde o intent `261201-bot-delete-discovery`, nunca esteve na lista e não roda na CI. A U4 manteve a navegação em linha abaixo de 1280 px justamente para não quebrá-lo. Decisão do responsável (acrescentar no fim da lista ou deixar de fora de propósito), já pedida na seção 6 do resumo da U3.
-4. **Registros de rastreabilidade:** o sensor acusa defeitos nos `traceability.json` da U1 a U4 (seção "Defeitos de registro" do `cross-unit-traceability.md`); o código está coberto, os registros não.
+4. **Registros de rastreabilidade:** corrigidos no `4f95ea5`; no `04b582f` o sensor cobre 81 de 86 IDs, e os 5 descobertos são a conferência à mão do item 1.
 5. **Tamanhos por rota:** vêm das medidas das Units; o `docker build --target build` não foi repetido nesta etapa (memória). Depois das medidas só mudou uma classe do `buttonVariants` (`cbb321e`) e um spec (`43aa917`).
 6. **Pendências da CI do responsável** (`team.md`) continuam: Node 24 nas ações, CodeQL v4, Terraform e Checkov na CI. Nenhuma é deste intent.

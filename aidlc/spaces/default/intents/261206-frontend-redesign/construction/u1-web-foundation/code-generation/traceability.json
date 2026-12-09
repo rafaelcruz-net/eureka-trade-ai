@@ -44,11 +44,11 @@
     { "id": "AC5.1.5", "status": "OK", "target": "apps/web/src/components/ui/button.tsx", "note": "anel de foco nas classes; button.test.tsx, fields.test.tsx, ScannerScreen.test.tsx (teclado)" },
     { "id": "AC5.1.6", "status": "OK", "target": "apps/web/e2e/csp-radix/csp.spec.ts", "note": "largura em 360 px de W1 a W3; dashboard-layout.test.ts; TableScroll no scanner" },
     { "id": "AC5.1.7", "status": "OK", "target": "apps/web/src/app/theme.css", "note": "regra de prefers-reduced-motion e animações de 150 a 200 ms; conferência em e2e/csp-radix (não executado)" },
-    { "id": "AC5.1.8", "status": "Deferred", "target": "pendente da execução de capturas pelo fundador (apps/web/e2e-captures) e da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "conferência à mão no Firefox, Safari, Chrome do Android e Safari do iPhone, no ponto de controle" },
+    { "id": "AC5.1.8", "status": "Deferred", "target": "pendente da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "evidência de motor no captures 48359093598 (04b582f): Firefox e WebKit verdes, capturas olhadas, manual-check.md preenchido nas colunas Firefox (CI) e Safari — WebKit (CI); a conferência à mão no Safari do computador, no Chrome do Android e no Safari do iPhone continua com o fundador, depois da publicação na AWS" },
     { "id": "AC5.1.9", "status": "OK", "target": "apps/web/eslint.config.mjs", "note": "eslint ., prettier --check e tsc --noEmit verdes no apps/web" },
-    { "id": "AC5.2.1", "status": "Deferred", "target": "pendente da execução de capturas pelo fundador (apps/web/e2e-captures) e da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "capturas pendentes: o ambiente local roda a imagem anterior à U1, sem o perfil de teste nem a carteira do smoke" },
+    { "id": "AC5.2.1", "status": "OK", "target": "aidlc/spaces/default/intents/261206-frontend-redesign/construction/u1-web-foundation/code-generation/screenshots/chromium/captures.json", "note": "capturas do captures 48359093598 (04b582f) em 1280 e 360 px nos três motores: screenshots/chromium, firefox e webkit com o captures.json de cada um" },
     { "id": "AC5.2.2", "status": "OK", "target": "apps/web/package.json", "note": "tabelas antes e depois no code-summary.md (next build no estágio build do Dockerfile)" },
-    { "id": "AC5.2.3", "status": "Deferred", "target": "pendente da execução de capturas pelo fundador (apps/web/e2e-captures) e da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "lista da conferência à mão pronta; resultado pelo fundador" },
+    { "id": "AC5.2.3", "status": "Deferred", "target": "pendente da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "evidência de motor no captures 48359093598 (04b582f): Firefox e WebKit verdes, capturas olhadas, manual-check.md preenchido nas colunas Firefox (CI) e Safari — WebKit (CI); a conferência à mão no Safari do computador, no Chrome do Android e no Safari do iPhone continua com o fundador, depois da publicação na AWS" },
     { "id": "NFR3.1", "status": "OK", "target": "apps/web/src/middleware.test.ts", "note": "política fixada; middleware.ts sem mudança" },
     { "id": "NFR3.2", "status": "OK", "target": "apps/web/src/lib/csp/NonceProvider.tsx", "note": "setNonce do get-nonce; useNonce para componentes com propriedade nonce" },
     { "id": "NFR3.3", "status": "OK", "target": "apps/web/src/lib/csp/NonceProvider.test.tsx" },
@@ -63,7 +63,7 @@
     { "id": "NFR6.1", "status": "OK", "target": "apps/web/e2e/csp-radix/csp.spec.ts", "note": "não executado nesta etapa" },
     { "id": "NFR7.1", "status": "OK", "target": "apps/web/src/app/theme.css", "note": "animações de 150 a 200 ms; e2e/csp-radix" },
     { "id": "NFR7.2", "status": "OK", "target": "apps/web/src/app/theme.css", "note": "theme.test.ts; e2e/csp-radix" },
-    { "id": "NFR8.1", "status": "Deferred", "target": "pendente da execução de capturas pelo fundador (apps/web/e2e-captures) e da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "conferência à mão no ponto de controle" },
+    { "id": "NFR8.1", "status": "Deferred", "target": "pendente da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "evidência de motor no captures 48359093598 (04b582f): Firefox e WebKit verdes, capturas olhadas, manual-check.md preenchido nas colunas Firefox (CI) e Safari — WebKit (CI); a conferência à mão no Safari do computador, no Chrome do Android e no Safari do iPhone continua com o fundador, depois da publicação na AWS" },
     { "id": "NFR9.1", "status": "OK", "target": "apps/web/package.json", "note": "tabela antes no code-summary.md" },
     { "id": "NFR9.2", "status": "OK", "target": "apps/web/package.json", "note": "tabela depois e explicação no code-summary.md" },
     { "id": "NFR9.3", "status": "OK", "target": "apps/web/src/components/ui/button.tsx", "note": "só os componentes usados; lucide-react importado por ícone" },
@@ -92,6 +92,6 @@
     { "id": "BR1.21", "status": "OK", "target": "apps/web/src/features/bots/Dialog.tsx", "note": "ModalDialog.tsx e FeedbackDialog.tsx sobre o Radix" },
     { "id": "BR1.22", "status": "OK", "target": "apps/web/src/app/theme.css" },
     { "id": "BR1.23", "status": "OK", "target": "apps/web/src/components/TableScroll.tsx", "note": "dashboard-layout.test.ts; e2e/csp-radix" },
-    { "id": "BR1.24", "status": "Deferred", "target": "pendente da execução de capturas pelo fundador (apps/web/e2e-captures) e da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "tamanhos e contagem registrados; capturas e conferência à mão pendentes" }
+    { "id": "BR1.24", "status": "Deferred", "target": "pendente da conferência à mão nos navegadores (construction/build-and-test/manual-check.md)", "note": "tamanhos e contagem registrados no code-summary.md; capturas feitas; evidência de motor no captures 48359093598 (04b582f): Firefox e WebKit verdes, capturas olhadas, manual-check.md preenchido nas colunas Firefox (CI) e Safari — WebKit (CI); a conferência à mão no Safari do computador, no Chrome do Android e no Safari do iPhone continua com o fundador, depois da publicação na AWS" }
   ]
 }

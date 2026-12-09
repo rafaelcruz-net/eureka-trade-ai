@@ -1,0 +1,123 @@
+{
+  "runId": "2026-12-09T17:46:27.921Z",
+  "engine": "webkit",
+  "unit": "u2-web-paper-screens",
+  "captured": [
+    {
+      "file": "W04-bots-1280.png",
+      "requested": "/bots",
+      "landedOn": "/bots"
+    },
+    {
+      "file": "W04-bots-360.png",
+      "requested": "/bots",
+      "landedOn": "/bots",
+      "overflowPx": 0
+    },
+    {
+      "file": "W05-bots-novo-1280.png",
+      "requested": "/bots/new",
+      "landedOn": "/bots/new"
+    },
+    {
+      "file": "W05-bots-novo-360.png",
+      "requested": "/bots/new",
+      "landedOn": "/bots/new",
+      "overflowPx": 0
+    },
+    {
+      "file": "W07-bot-1280.png",
+      "requested": "/bots/b0c6d38e-5946-491c-8fc3-24fe2274b332",
+      "landedOn": "/bots/b0c6d38e-5946-491c-8fc3-24fe2274b332"
+    },
+    {
+      "file": "W07-bot-360.png",
+      "requested": "/bots/b0c6d38e-5946-491c-8fc3-24fe2274b332",
+      "landedOn": "/bots/b0c6d38e-5946-491c-8fc3-24fe2274b332",
+      "overflowPx": 0
+    },
+    {
+      "file": "W08-pnl-1280.png",
+      "requested": "/pnl",
+      "landedOn": "/pnl"
+    },
+    {
+      "file": "W08-pnl-360.png",
+      "requested": "/pnl",
+      "landedOn": "/pnl",
+      "overflowPx": 0
+    },
+    {
+      "file": "W09-conta-1280.png",
+      "requested": "/conta",
+      "landedOn": "/conta"
+    },
+    {
+      "file": "W09-conta-360.png",
+      "requested": "/conta",
+      "landedOn": "/conta",
+      "overflowPx": 0
+    },
+    {
+      "file": "W10-convite-1280.png",
+      "requested": "/convite",
+      "landedOn": "/convite"
+    },
+    {
+      "file": "W10-convite-360.png",
+      "requested": "/convite",
+      "landedOn": "/convite",
+      "overflowPx": 0
+    },
+    {
+      "file": "W11-convite-codigo-1280.png",
+      "requested": "/convite/capturas-convite-invalido-0000",
+      "landedOn": "/convite/capturas-convite-invalido-0000"
+    },
+    {
+      "file": "W11-convite-codigo-360.png",
+      "requested": "/convite/capturas-convite-invalido-0000",
+      "landedOn": "/convite/capturas-convite-invalido-0000",
+      "overflowPx": 0
+    },
+    {
+      "file": "W12-novo-aceite-1280.png",
+      "requested": "/novo-aceite",
+      "landedOn": "/novo-aceite"
+    },
+    {
+      "file": "W12-novo-aceite-360.png",
+      "requested": "/novo-aceite",
+      "landedOn": "/novo-aceite",
+      "overflowPx": 0
+    },
+    {
+      "file": "W13-termos-1280.png",
+      "requested": "/termos",
+      "landedOn": "/termos"
+    },
+    {
+      "file": "W13-termos-360.png",
+      "requested": "/termos",
+      "landedOn": "/termos",
+      "overflowPx": 0
+    },
+    {
+      "file": "W14-privacidade-1280.png",
+      "requested": "/privacidade",
+      "landedOn": "/privacidade"
+    },
+    {
+      "file": "W14-privacidade-360.png",
+      "requested": "/privacidade",
+      "landedOn": "/privacidade",
+      "overflowPx": 0
+    }
+  ],
+  "skipped": [
+    {
+      "name": "W06-assistente",
+      "reason": "the smoke account has no draft to continue (this suite never creates one); run the e2e specs first"
+    }
+  ]
+}

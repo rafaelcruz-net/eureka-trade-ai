@@ -1,0 +1,200 @@
+{
+  "runId": "2026-12-09T17:46:27.921Z",
+  "engine": "webkit",
+  "unit": "u4-admin",
+  "captured": [
+    {
+      "file": "A01-estado-1280.png",
+      "requested": "/",
+      "landedOn": "/"
+    },
+    {
+      "file": "A01-estado-360.png",
+      "requested": "/",
+      "landedOn": "/",
+      "overflowPx": 0
+    },
+    {
+      "file": "A01-estado-menu-360.png",
+      "requested": "/",
+      "landedOn": "/"
+    },
+    {
+      "file": "A02-convites-1280.png",
+      "requested": "/convites",
+      "landedOn": "/convites"
+    },
+    {
+      "file": "A02-convites-360.png",
+      "requested": "/convites",
+      "landedOn": "/convites",
+      "overflowPx": 0
+    },
+    {
+      "file": "A03-feedback-1280.png",
+      "requested": "/feedback",
+      "landedOn": "/feedback"
+    },
+    {
+      "file": "A03-feedback-360.png",
+      "requested": "/feedback",
+      "landedOn": "/feedback",
+      "overflowPx": 0
+    },
+    {
+      "file": "A04-filtro-padrao-1280.png",
+      "requested": "/filtro-padrao",
+      "landedOn": "/filtro-padrao"
+    },
+    {
+      "file": "A04-filtro-padrao-360.png",
+      "requested": "/filtro-padrao",
+      "landedOn": "/filtro-padrao",
+      "overflowPx": 0
+    },
+    {
+      "file": "A05-metas-1280.png",
+      "requested": "/metas",
+      "landedOn": "/metas"
+    },
+    {
+      "file": "A05-metas-360.png",
+      "requested": "/metas",
+      "landedOn": "/metas",
+      "overflowPx": 0
+    },
+    {
+      "file": "A06-kill-switch-1280.png",
+      "requested": "/kill-switch",
+      "landedOn": "/kill-switch"
+    },
+    {
+      "file": "A06-kill-switch-360.png",
+      "requested": "/kill-switch",
+      "landedOn": "/kill-switch",
+      "overflowPx": 0
+    },
+    {
+      "file": "A07-pedidos-1280.png",
+      "requested": "/pedidos",
+      "landedOn": "/pedidos"
+    },
+    {
+      "file": "A07-pedidos-360.png",
+      "requested": "/pedidos",
+      "landedOn": "/pedidos",
+      "overflowPx": 0
+    },
+    {
+      "file": "A08-pedidos-novo-1280.png",
+      "requested": "/pedidos/novo",
+      "landedOn": "/pedidos/novo"
+    },
+    {
+      "file": "A08-pedidos-novo-360.png",
+      "requested": "/pedidos/novo",
+      "landedOn": "/pedidos/novo",
+      "overflowPx": 0
+    },
+    {
+      "file": "A09-pedido-1280.png",
+      "requested": "/pedidos/9568a1cc-382c-442d-abcf-a1494a608712",
+      "landedOn": "/pedidos/9568a1cc-382c-442d-abcf-a1494a608712"
+    },
+    {
+      "file": "A09-pedido-360.png",
+      "requested": "/pedidos/9568a1cc-382c-442d-abcf-a1494a608712",
+      "landedOn": "/pedidos/9568a1cc-382c-442d-abcf-a1494a608712",
+      "overflowPx": 0
+    },
+    {
+      "file": "A10-real-1280.png",
+      "requested": "/real",
+      "landedOn": "/real"
+    },
+    {
+      "file": "A10-real-360.png",
+      "requested": "/real",
+      "landedOn": "/real",
+      "overflowPx": 0
+    },
+    {
+      "file": "A11-real-usuario-1280.png",
+      "requested": "/real/usuarios/2d8ca2ca-a9a6-49d9-a196-2462a32bd911",
+      "landedOn": "/real/usuarios/2d8ca2ca-a9a6-49d9-a196-2462a32bd911"
+    },
+    {
+      "file": "A11-real-usuario-360.png",
+      "requested": "/real/usuarios/2d8ca2ca-a9a6-49d9-a196-2462a32bd911",
+      "landedOn": "/real/usuarios/2d8ca2ca-a9a6-49d9-a196-2462a32bd911",
+      "overflowPx": 0
+    },
+    {
+      "file": "A12-real-divergencias-1280.png",
+      "requested": "/real/divergencias",
+      "landedOn": "/real/divergencias"
+    },
+    {
+      "file": "A12-real-divergencias-360.png",
+      "requested": "/real/divergencias",
+      "landedOn": "/real/divergencias",
+      "overflowPx": 0
+    },
+    {
+      "file": "A13-real-kill-switch-1280.png",
+      "requested": "/real/kill-switch",
+      "landedOn": "/real/kill-switch"
+    },
+    {
+      "file": "A13-real-kill-switch-360.png",
+      "requested": "/real/kill-switch",
+      "landedOn": "/real/kill-switch",
+      "overflowPx": 0
+    },
+    {
+      "file": "A14-real-restauracao-1280.png",
+      "requested": "/real/restauracao",
+      "landedOn": "/real/restauracao"
+    },
+    {
+      "file": "A14-real-restauracao-360.png",
+      "requested": "/real/restauracao",
+      "landedOn": "/real/restauracao",
+      "overflowPx": 0
+    },
+    {
+      "file": "A15-real-tokens-1280.png",
+      "requested": "/real/tokens",
+      "landedOn": "/real/tokens"
+    },
+    {
+      "file": "A15-real-tokens-360.png",
+      "requested": "/real/tokens",
+      "landedOn": "/real/tokens",
+      "overflowPx": 0
+    },
+    {
+      "file": "A16-termos-1280.png",
+      "requested": "/termos",
+      "landedOn": "/termos"
+    },
+    {
+      "file": "A16-termos-360.png",
+      "requested": "/termos",
+      "landedOn": "/termos",
+      "overflowPx": 0
+    },
+    {
+      "file": "A17-privacidade-1280.png",
+      "requested": "/privacidade",
+      "landedOn": "/privacidade"
+    },
+    {
+      "file": "A17-privacidade-360.png",
+      "requested": "/privacidade",
+      "landedOn": "/privacidade",
+      "overflowPx": 0
+    }
+  ],
+  "skipped": []
+}

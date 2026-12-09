@@ -1,0 +1,79 @@
+{
+  "runId": "2026-12-09T17:46:27.921Z",
+  "engine": "chromium",
+  "unit": "u1-web-foundation",
+  "captured": [
+    {
+      "file": "W01-entrar-1280.png",
+      "requested": "/entrar",
+      "landedOn": "/entrar"
+    },
+    {
+      "file": "W01-entrar-360.png",
+      "requested": "/entrar",
+      "landedOn": "/entrar",
+      "overflowPx": 0
+    },
+    {
+      "file": "W02-painel-1280.png",
+      "requested": "/",
+      "landedOn": "/"
+    },
+    {
+      "file": "W02-painel-360.png",
+      "requested": "/",
+      "landedOn": "/",
+      "overflowPx": 0
+    },
+    {
+      "file": "W03-scanner-1280.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner"
+    },
+    {
+      "file": "W03-scanner-360.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner",
+      "overflowPx": 0
+    },
+    {
+      "file": "W02-painel-menu-360.png",
+      "requested": "/",
+      "landedOn": "/"
+    },
+    {
+      "file": "W03-scanner-unknown-1280.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner"
+    },
+    {
+      "file": "W03-scanner-unknown-360.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner",
+      "overflowPx": 0
+    },
+    {
+      "file": "W03-scanner-vazio-1280.png",
+      "requested": "/scanner?minHolders=999999999",
+      "landedOn": "/scanner"
+    },
+    {
+      "file": "W03-scanner-vazio-360.png",
+      "requested": "/scanner?minHolders=999999999",
+      "landedOn": "/scanner",
+      "overflowPx": 0
+    },
+    {
+      "file": "W03-scanner-erro-1280.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner"
+    },
+    {
+      "file": "W03-scanner-erro-360.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner",
+      "overflowPx": 0
+    }
+  ],
+  "skipped": []
+}

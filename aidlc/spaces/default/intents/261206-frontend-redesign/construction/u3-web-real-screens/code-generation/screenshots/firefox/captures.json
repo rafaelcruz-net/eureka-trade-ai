@@ -1,0 +1,118 @@
+{
+  "runId": "2026-12-09T17:46:27.921Z",
+  "engine": "firefox",
+  "unit": "u3-web-real-screens",
+  "captured": [
+    {
+      "file": "W15-real-1280.png",
+      "requested": "/real",
+      "landedOn": "/real"
+    },
+    {
+      "file": "W15-real-360.png",
+      "requested": "/real",
+      "landedOn": "/real",
+      "overflowPx": 0
+    },
+    {
+      "file": "W16-real-ativacao-1280.png",
+      "requested": "/real/ativacao",
+      "landedOn": "/real"
+    },
+    {
+      "file": "W16-real-ativacao-360.png",
+      "requested": "/real/ativacao",
+      "landedOn": "/real",
+      "overflowPx": 0
+    },
+    {
+      "file": "W17-real-carteira-1280.png",
+      "requested": "/real/carteira",
+      "landedOn": "/real"
+    },
+    {
+      "file": "W17-real-carteira-360.png",
+      "requested": "/real/carteira",
+      "landedOn": "/real",
+      "overflowPx": 0
+    },
+    {
+      "file": "W18-real-deposito-saque-1280.png",
+      "requested": "/real/deposito-saque",
+      "landedOn": "/real/deposito-saque"
+    },
+    {
+      "file": "W18-real-deposito-saque-360.png",
+      "requested": "/real/deposito-saque",
+      "landedOn": "/real/deposito-saque",
+      "overflowPx": 0
+    },
+    {
+      "file": "W19-real-modo-1280.png",
+      "requested": "/real/modo",
+      "landedOn": "/real/modo"
+    },
+    {
+      "file": "W19-real-modo-360.png",
+      "requested": "/real/modo",
+      "landedOn": "/real/modo",
+      "overflowPx": 0
+    },
+    {
+      "file": "W20-real-ordens-1280.png",
+      "requested": "/real/ordens",
+      "landedOn": "/real/ordens"
+    },
+    {
+      "file": "W20-real-ordens-360.png",
+      "requested": "/real/ordens",
+      "landedOn": "/real/ordens",
+      "overflowPx": 0
+    },
+    {
+      "file": "W02-painel-1280.png",
+      "requested": "/",
+      "landedOn": "/"
+    },
+    {
+      "file": "W02-painel-360.png",
+      "requested": "/",
+      "landedOn": "/",
+      "overflowPx": 0
+    },
+    {
+      "file": "W03-scanner-1280.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner"
+    },
+    {
+      "file": "W03-scanner-360.png",
+      "requested": "/scanner",
+      "landedOn": "/scanner",
+      "overflowPx": 0
+    },
+    {
+      "file": "W04-bots-1280.png",
+      "requested": "/bots",
+      "landedOn": "/bots"
+    },
+    {
+      "file": "W04-bots-360.png",
+      "requested": "/bots",
+      "landedOn": "/bots",
+      "overflowPx": 0
+    },
+    {
+      "file": "W09-conta-1280.png",
+      "requested": "/conta",
+      "landedOn": "/conta"
+    },
+    {
+      "file": "W09-conta-360.png",
+      "requested": "/conta",
+      "landedOn": "/conta",
+      "overflowPx": 0
+    }
+  ],
+  "skipped": []
+}

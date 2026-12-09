@@ -6,6 +6,8 @@ Fontes: a saída do sensor, que lê o `traceability.json` da Code Generation de 
 
 ## Veredito
 
+**Atualização de 2026-12-09 (`04b582f`, depois do `captures` 48359093598):** o sensor, rodado de novo da raiz, continua `"pass": false`, com **81 de 86** IDs cobertos. `AC5.2.1` passou a coberto (linhas `OK` nas quatro Units, alvo o `captures.json` das capturas do Chromium). Os 5 descobertos são `FR5.2`, `FR5.3`, `NFR8`, `AC5.1.8` e `AC5.2.3`: todos pedem a conferência à mão fora do Chromium. As linhas `Deferred` agora citam a evidência de motor do Firefox e do WebKit na CI e deixam com o fundador a conferência no Safari do computador e, no web, nos celulares. O texto abaixo é o de 2026-12-08.
+
 **FAIL** (`"pass": false`), agora só por evidência que falta de verdade. IDs avaliados **86**, cobertos **80**, descobertos **6**: `FR5.2`, `FR5.3`, `NFR8`, `AC5.1.8`, `AC5.2.1`, `AC5.2.3`. O sensor não informa mais nenhum alvo inválido (a saída não tem o campo `reason`).
 
 | Medida | Antes da correção | Depois da correção |
