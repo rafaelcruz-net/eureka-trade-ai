@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { join, resolve } from 'node:path';
 import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
+import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
 
 /**
@@ -269,13 +270,14 @@ async function focusOutline(page: Page, testId: string): Promise<string> {
   return target.evaluate((element) => getComputedStyle(element).outlineStyle);
 }
 
-async function newGuestPage(browser: Browser): Promise<Page> {
+async function newGuestPage(browser: Browser, browserName: string): Promise<Page> {
   const page = await browser.newPage({
     viewport: { width: WIDTHS[0].width, height: WIDTHS[0].height },
     locale: 'pt-BR',
     timezoneId: 'America/Sao_Paulo',
     baseURL: process.env.WEB_BASE_URL ?? 'http://localhost:3000',
   });
+  await keepAuthCookiesOverHttp(page, browserName);
   await installTestWallet(page, loadSmokeWallet());
   await signInWithinLoginLimit(page);
   return page;
@@ -287,9 +289,9 @@ async function newGuestPage(browser: Browser): Promise<Page> {
 test.describe('captures of the web app (U1, U2 and U3)', () => {
   let page: Page;
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeAll(async ({ browser, browserName }) => {
     test.setTimeout(300_000);
-    page = await newGuestPage(browser);
+    page = await newGuestPage(browser, browserName);
   });
 
   test.afterAll(async () => {
@@ -457,7 +459,7 @@ test.describe('captures of the administrator app (U4)', () => {
   const missingAdmin =
     'SMOKE_ADMIN_WALLET_FILE and ADMIN_BASE_URL are not set (run-captures.sh sets them)';
 
-  test.beforeAll(async ({ browser }) => {
+  test.beforeAll(async ({ browser, browserName }) => {
     test.setTimeout(180_000);
     const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
     const adminBaseUrl = process.env.ADMIN_BASE_URL;
@@ -471,6 +473,7 @@ test.describe('captures of the administrator app (U4)', () => {
       locale: 'pt-BR',
       timezoneId: 'America/Sao_Paulo',
     });
+    await keepAuthCookiesOverHttp(page, browserName);
     await installTestWallet(page, loadSmokeWallet(adminWalletFile));
     await page.goto('/');
     await page.getByTestId('admin-sign-in-connect-phantom').click();
