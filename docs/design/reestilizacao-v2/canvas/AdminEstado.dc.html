@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estado do sistema</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="estado" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Estado do sistema" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><span style="color: {{t.muted}}; font-size: 14px">Atualizado às 21:12</span><button type="button" style="margin-left: auto; min-height: 40px; padding: 0 18px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Atualizar</button></div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+<section style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; color: {{t.muted}}">Convidados ativos</h2><span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">12</span></section>
+<section style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; color: {{t.muted}}">Kill switch</h2><span style="align-self: flex-start; font-size: 14px; font-weight: 600; color: {{t.okFg}}; background: {{t.okBg}}; border-radius: 8px; padding: 4px 12px; letter-spacing: 0.01em">DESLIGADO</span></section>
+<section style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; color: {{t.muted}}">Ordens recusadas hoje (desde 00:00 UTC)</h2><span style="font-size: 34px; font-weight: 700; letter-spacing: -0.02em">4</span></section>
+<section style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px"><h2 style="margin: 0; font-size: 14px; font-weight: 600; color: {{t.muted}}">Eventos de auditoria aguardando gravação</h2><span style="font-size: 20px; font-weight: 600; color: {{t.muted}}">desconhecido</span><span style="font-size: 13px; color: {{t.muted}}">não respondeu a tempo</span></section>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px">
+<section aria-labelledby="inv-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="inv-title" style="margin: 0; font-size: 17px; font-weight: 700">Convites</h2>
+<sc-for list="{{invites}}" as="r" hint-placeholder-count="4"><div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid {{t.line2}}"><span style="color: {{t.text2}}">{{r.label}}</span><span style="font-family: 'JetBrains Mono', monospace">{{r.value}}</span></div></sc-for>
+</section>
+<section aria-labelledby="bots-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="bots-title" style="margin: 0; font-size: 17px; font-weight: 700">Bots por estado</h2>
+<sc-for list="{{bots}}" as="r" hint-placeholder-count="6"><div style="display: flex; justify-content: space-between; padding: 8px 0; border-top: 1px solid {{t.line2}}"><span style="color: {{t.text2}}">{{r.label}}</span><span style="font-family: 'JetBrains Mono', monospace">{{r.value}}</span></div></sc-for>
+</section>
+<section aria-labelledby="src-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 10px">
+<h2 id="src-title" style="margin: 0; font-size: 17px; font-weight: 700">Fontes de dados</h2>
+<sc-for list="{{sources}}" as="s" hint-placeholder-count="2"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid {{t.line2}}"><span style="font-weight: 600">{{s.name}}</span><span style="font-size: 12px; color: {{t.muted}}">simulada · {{s.when}}</span><span style="margin-left: auto; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{s.fg}}; background: {{s.bg}}; letter-spacing: 0.01em">{{s.status}}</span></div></sc-for>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', btnBorder: '#D5D9E2', okFg: '#065F43', okBg: '#E3F7EE', warnFg: '#5C4300', warnBg: '#FFF8E6' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', btnBorder: '#33363D', okFg: '#86EFAC', okBg: '#123323', warnFg: '#F5D27A', warnBg: '#2A2108' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      invites: [{ label: 'Pendentes', value: '3' }, { label: 'Usados', value: '12' }, { label: 'Expirados', value: '2' }, { label: 'Revogados', value: '1' }],
+      bots: [{ label: 'Rascunho', value: '4' }, { label: 'Validado', value: '2' }, { label: 'Ativo', value: '18' }, { label: 'Pausado', value: '5' }, { label: 'Encerramento pendente', value: '0' }, { label: 'Encerrado', value: '7' }],
+      sources: [
+        { name: 'Fonte simulada A', when: 'última coleta às 21:12', status: 'OK', fg: t.okFg, bg: t.okBg },
+        { name: 'Fonte simulada B', when: 'última coleta às 21:05', status: 'Degradada', fg: t.warnFg, bg: t.warnBg }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

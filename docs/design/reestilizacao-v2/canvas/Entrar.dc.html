@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Entrar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.55; display: flex; flex-wrap: wrap">
+
+<section aria-label="Sobre o MemeTrade" style="flex: 1 1 480px; min-width: 0; background: {{t.hero}}; padding: 56px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; gap: 48px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<span style="width: 36px; height: 36px; border-radius: 11px; background: {{accent}}; color: {{onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">M</span>
+<span style="font-weight: 700; font-size: 18px">MemeTrade Analytics</span>
+<button type="button" aria-pressed="{{themePressed}}" onClick="{{toggleTheme}}" style="margin-left: auto; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Tema escuro</button>
+</div>
+<div style="display: flex; flex-direction: column; gap: 20px; max-width: 520px">
+<p style="margin: 0; font-size: 44px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em">Memecoins analisadas com fonte, horário e cobertura.</p>
+<p style="margin: 0; font-size: 17px; color: {{t.text2}}">Teste estratégias no modo simulado antes de qualquer decisão. Quando um dado falta, a tela mostra “desconhecido”, nunca zero.</p>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: {{t.text2}}">
+<li style="border: 1px solid {{t.pill}}; border-radius: 999px; padding: 6px 14px">Beta por convite</li>
+<li style="border: 1px solid {{t.pill}}; border-radius: 999px; padding: 6px 14px">Simulado em US$, real em SOL, nunca somados</li>
+</ul>
+</section>
+
+<main style="flex: 1 1 480px; min-width: 0; padding: 56px 24px; box-sizing: border-box; display: flex; align-items: center; justify-content: center">
+<div style="width: 100%; max-width: 420px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 12px 32px rgba(11,13,18,0.06)">
+<h1 style="margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.02em">Entrar</h1>
+<p style="margin: 0; color: {{t.text2}}">Conecte sua carteira Solana e assine uma mensagem para entrar. A assinatura só serve para entrar e não autoriza operações.</p>
+<div style="display: flex; gap: 12px; align-items: flex-start; background: {{t.chip}}; border-radius: 14px; padding: 14px; font-size: 14px; color: {{t.text2}}">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>
+<p style="margin: 0">Nunca pedimos sua frase secreta nem sua chave privada. Desconfie de qualquer tela que peça.</p>
+</div>
+<ul aria-label="Carteiras disponíveis" style="list-style: none; margin: 0; padding: 0">
+<li><button type="button" style="width: 100%; min-height: 52px; border-radius: 999px; border: 0; background: {{accent}}; color: {{onAccent}}; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 10px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/></svg>Conectar Phantom</button></li>
+</ul>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}; text-align: center">Ao entrar, você aceita os <a href="#" style="color: {{t.link}}">Termos de uso</a> e a <a href="#" style="color: {{t.link}}">Política de privacidade</a>.</p>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#3B5BFD","options":["#3B5BFD","#0F766E","#6D28D9","#0B0D12"]},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const THEMES = {
+      light: { bg: '#F6F7F9', hero: '#EEF1FF', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', pill: '#C9D2FF', link: '#3047D9' },
+      dark: { bg: '#0A0B0D', hero: '#11131A', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', pill: '#33363D', link: '#A9B8FF' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return {
+      t: dark ? THEMES.dark : THEMES.light,
+      accent: dark ? '#6F86FF' : (this.props.accent ?? '#3B5BFD'),
+      onAccent: dark ? '#0A0B0D' : '#FFFFFF',
+      themePressed: dark ? 'true' : 'false',
+      toggleTheme: () => this.setState({ dark: !dark })
+    };
+  }
+}
+</script>
+</body>
+</html>

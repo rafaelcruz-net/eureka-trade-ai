@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Modo do REAL</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="real" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Modo do REAL" badge="real" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-wrap: wrap; gap: 24px; max-width: 1180px; width: 100%; box-sizing: border-box; align-items: flex-start">
+<form style="flex: 999 1 460px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+<legend style="font-size: 20px; font-weight: 700; margin-bottom: 12px">Como o bot opera com dinheiro real?</legend>
+<sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+<label style="display: flex; gap: 14px; align-items: flex-start; border: 1px solid {{m.border}}; background: {{m.bg}}; border-radius: 16px; padding: 16px; cursor: pointer">
+<input type="radio" name="mode" checked="{{m.checked}}" style="margin-top: 4px; width: 18px; height: 18px; accent-color: {{t.accent}}">
+<span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 700">{{m.name}} <span style="font-weight: 400; color: {{t.muted}}">{{m.current}}</span></span><span style="font-size: 14px; color: {{t.text2}}">{{m.description}}</span></span>
+</label>
+</sc-for>
+</fieldset>
+<div><button type="submit" style="min-height: 44px; padding: 0 24px; border-radius: 999px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-weight: 700; cursor: pointer">Salvar modo</button></div>
+</form>
+<div role="dialog" aria-modal="true" aria-labelledby="confirm-title" style="flex: 1 1 340px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 28px; box-shadow: 0 24px 48px rgba(11,13,18,0.14); display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.05em">Diálogo de confirmação</span>
+<h2 id="confirm-title" style="margin: 0; font-size: 20px; font-weight: 700">Voltar para Assinada</h2>
+<p style="margin: 0; color: {{t.text2}}">As ordens ainda não enviadas serão canceladas. A troca vale na hora.</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end">
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Cancelar</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-weight: 700; cursor: pointer">Confirmar</button>
+</div>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', btnBorder: '#D5D9E2', selBg: '#F5F7FF', selBorder: '#3B5BFD', accent: '#3B5BFD', onAccent: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', btnBorder: '#33363D', selBg: '#161B2E', selBorder: '#6F86FF', accent: '#6F86FF', onAccent: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    const mode = (name, description, checked, current) => ({ name, description, checked, current: current ? '(atual)' : '', bg: checked ? t.selBg : t.surface, border: checked ? t.selBorder : t.line });
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      modes: [
+        mode('Assinada', 'Você assina cada ordem na sua carteira.', true, false),
+        mode('Automática nas saídas', 'Você assina cada ordem a mercado; o stop e o alvo que você definir saem sozinhos pela carteira do bot.', false, false),
+        mode('Automática total', 'O bot opera sozinho pela carteira do bot, dentro do teto.', false, true)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

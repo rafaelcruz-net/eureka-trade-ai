@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Guia de estilo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3047D9}a:hover{color:#1F33B0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #FFFFFF; color: #0B0D12; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<div style="max-width: 1240px; margin: 0 auto; padding: 56px 32px; display: flex; flex-direction: column; gap: 48px; box-sizing: border-box">
+
+<header style="display: flex; flex-direction: column; gap: 8px">
+<h1 style="margin: 0; font-size: 40px; font-weight: 700; letter-spacing: -0.03em">Guia de estilo</h1>
+<p style="margin: 0; color: #3D4350; max-width: 720px">Tipografia suave e arredondada e superfícies claras e respiradas em todo o site, com tema escuro opcional pelo botão “Tema escuro” do topo. As duas paletas têm os mesmos papéis, então cada tela troca de tema sem mudar de layout. Construído sobre Tailwind CSS v4 e shadcn/ui (Radix), o mesmo framework que os apps já usam.</p>
+</header>
+
+<section aria-labelledby="type-title" style="display: flex; flex-direction: column; gap: 20px">
+<h2 id="type-title" style="margin: 0; font-size: 20px; font-weight: 700">Tipografia</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px">
+<div style="border: 1px solid #E6E8EE; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6170; text-transform: uppercase; letter-spacing: 0.05em">Plus Jakarta Sans · textos</span>
+<span style="font-size: 40px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1">Título 40 / 700</span>
+<span style="font-size: 24px; font-weight: 700; letter-spacing: -0.02em">Seção 24 / 700</span>
+<span style="font-size: 17px; font-weight: 600">Subtítulo 17 / 600</span>
+<span style="font-size: 15px">Texto 15 / 400, altura de linha 1,5.</span>
+<span style="font-size: 13px; color: #5B6170">Apoio 13 / 400</span>
+</div>
+<div style="border: 1px solid #E6E8EE; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6170; text-transform: uppercase; letter-spacing: 0.05em">JetBrains Mono · números</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 26px; font-weight: 500">US$ 10.482,16</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 20px">2,450000 SOL</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #067A55">▲ +12,4%</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 15px; color: #B42318">▼ −3,1%</span>
+<span style="font-size: 13px; color: #5B6170">Preços, saldos e variações sempre em monoespaçada, com seta e sinal além da cor.</span>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="color-title" style="display: flex; flex-direction: column; gap: 20px">
+<h2 id="color-title" style="margin: 0; font-size: 20px; font-weight: 700">Cores</h2>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #3D4350">Tema claro</h3>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{light}}" as="c" hint-placeholder-count="8">
+<div style="border: 1px solid #E6E8EE; border-radius: 14px; overflow: hidden">
+<div style="height: 64px; background: {{c.hex}}"></div>
+<div style="padding: 8px 10px; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">{{c.name}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5B6170">{{c.hex}}</span></div>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<h3 style="margin: 0; font-size: 15px; font-weight: 600; color: #3D4350">Tema escuro</h3>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<sc-for list="{{dark}}" as="c" hint-placeholder-count="8">
+<div style="border: 1px solid #E6E8EE; border-radius: 14px; overflow: hidden">
+<div style="height: 64px; background: {{c.hex}}"></div>
+<div style="padding: 8px 10px; display: flex; flex-direction: column"><span style="font-size: 13px; font-weight: 600">{{c.name}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5B6170">{{c.hex}}</span></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="comp-title" style="display: flex; flex-direction: column; gap: 20px">
+<h2 id="comp-title" style="margin: 0; font-size: 20px; font-weight: 700">Componentes</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px">
+<div style="border: 1px solid #E6E8EE; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6170; text-transform: uppercase; letter-spacing: 0.05em">Botões · pílula, 44 px</span>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: {{accent}}; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">Principal</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid #D5D9E2; background: #FFFFFF; color: #0B0D12; font: inherit; font-weight: 600; cursor: pointer">Secundário</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: transparent; color: #3D4350; font: inherit; font-weight: 600; cursor: pointer">Discreto</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: #B42318; color: #FFFFFF; font: inherit; font-weight: 700; cursor: pointer">Ação de dinheiro</button>
+</div>
+</div>
+<div style="grid-column: 1 / -1; border: 1px solid #E6E8EE; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6170; text-transform: uppercase; letter-spacing: 0.05em">Selos · sem ícone, o texto diz o estado</span>
+<p style="margin: 0; font-size: 14px; color: #3D4350">Raio de 6 px, 12 px com peso 600, fundo suave e texto escuro da mesma cor. Cada cor tem um único sentido em todo o site; o estado de destaque de uma tela (por exemplo, o kill switch) usa o mesmo selo em 16 px.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px">
+<sc-for list="{{badges}}" as="b" hint-placeholder-count="6">
+<div style="display: flex; flex-direction: column; gap: 8px; background: #F6F7F9; border-radius: 14px; padding: 14px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{b.examples}}" as="e" hint-placeholder-count="3"><span style="font-size: 12px; font-weight: 600; color: {{b.fg}}; background: {{b.bg}}; border-radius: 6px; padding: 2px 8px; letter-spacing: 0.01em">{{e}}</span></sc-for></div>
+<span style="font-size: 13px; font-weight: 600">{{b.name}}</span>
+<span style="font-size: 13px; color: #5B6170">{{b.use}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div style="border: 1px solid #E6E8EE; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6170; text-transform: uppercase; letter-spacing: 0.05em">Campo</span>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #3D4350">Nome do bot
+<input type="text" value="Momentum curto" style="min-height: 44px; border-radius: 12px; border: 1px solid #D5D9E2; background: #FFFFFF; color: #0B0D12; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 400">
+</label>
+<span style="font-size: 13px; color: #5B6170">Raio 12 px nos campos, 20 px nos cartões, pílula nos botões e selos.</span>
+</div>
+<div style="border: 1px solid #E6E8EE; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<span style="font-size: 12px; font-weight: 600; color: #5B6170; text-transform: uppercase; letter-spacing: 0.05em">Cartão de saldo</span>
+<span style="font-size: 14px; font-weight: 600; color: #3D4350">Simulado · PAPER</span>
+<span style="font-size: 32px; font-weight: 700; letter-spacing: -0.03em">US$ 10.482,16</span>
+<span style="font-size: 13px; color: #5B6170">Simulado: não é dinheiro real.</span>
+</div>
+</div>
+</section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#3B5BFD","options":["#3B5BFD","#0F766E","#6D28D9","#0B0D12"]},"$preview":{"width":1440,"height":1740}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const accent = this.props.accent ?? '#3B5BFD';
+    return {
+      accent,
+      badges: [
+        { name: 'Modo PAPER', fg: '#1F33B0', bg: '#EEF1FF', examples: ['PAPER', 'MODO PAPER (simulado)', 'US$'], use: 'Só para o modo simulado.' },
+        { name: 'Modo REAL', fg: '#5B21B6', bg: '#F1EBFF', examples: ['REAL', 'SOL'], use: 'Só para o dinheiro real; violeta para nunca se confundir com um aviso.' },
+        { name: 'Sucesso', fg: '#065F43', bg: '#E3F7EE', examples: ['Ativo', 'Confirmada', 'Concluído'], use: 'Algo funcionando ou terminado sem problema.' },
+        { name: 'Atenção', fg: '#5C4300', bg: '#FFF8E6', examples: ['Pausado', 'Em conferência', 'Parcial'], use: 'Pede o olhar da pessoa, sem ser erro.' },
+        { name: 'Erro', fg: '#8F1D12', bg: '#FDECEA', examples: ['Falhou', 'Vencido', 'Não atingida'], use: 'Algo deu errado ou passou do prazo.' },
+        { name: 'Neutro', fg: '#3D4350', bg: '#F1F3F7', examples: ['Rascunho', 'Encerrado', 'desconhecido'], use: 'Estados sem urgência e o dado ausente.' }
+      ],
+      light: [
+        { name: 'Fundo', hex: '#F6F7F9' },
+        { name: 'Superfície', hex: '#FFFFFF' },
+        { name: 'Texto', hex: '#0B0D12' },
+        { name: 'Apoio', hex: '#5B6170' },
+        { name: 'Primária', hex: accent },
+        { name: 'Alta', hex: '#067A55' },
+        { name: 'Baixa', hex: '#B42318' },
+        { name: 'REAL', hex: '#5B21B6' }
+      ],
+      dark: [
+        { name: 'Fundo', hex: '#0A0B0D' },
+        { name: 'Superfície', hex: '#141519' },
+        { name: 'Texto', hex: '#F2F3F5' },
+        { name: 'Apoio', hex: '#9399A5' },
+        { name: 'Primária', hex: '#6F86FF' },
+        { name: 'Alta', hex: '#3DD68C' },
+        { name: 'Baixa', hex: '#FF7A6B' },
+        { name: 'REAL', hex: '#C9B8FF' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

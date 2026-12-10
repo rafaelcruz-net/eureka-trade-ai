@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Kill switch REAL</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="real" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Kill switch REAL" real="{{ true }}" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<dc-import name="AdminRealTabs" active="kill" dark="{{dark}}" hint-size="100%,48px"></dc-import>
+<p style="margin: 0; color: {{t.text2}}">Este é o kill switch das carteiras do bot (REAL). O do PAPER fica em “Kill switch”.</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px">
+<section aria-label="Estado do kill switch REAL" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="align-self: flex-start; font-size: 16px; font-weight: 600; color: {{t.okFg}}; background: {{t.okBg}}; border-radius: 8px; padding: 4px 12px; letter-spacing: 0.01em">Desligado</span>
+<p style="margin: 0; color: {{t.text2}}">As carteiras do bot podem operar.</p>
+<div><button type="button" style="min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: {{t.danger}}; color: {{t.onDanger}}; font: inherit; font-weight: 700; cursor: pointer">Ligar kill switch REAL</button></div>
+</section>
+<section aria-label="Efeito" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 17px; font-weight: 700">O que muda</h2>
+<p style="margin: 0; color: {{t.text2}}"><strong style="color: {{t.text}}">Ligado:</strong> novas ordens REAL bloqueadas para todos; saques liberados.</p>
+<p style="margin: 0; color: {{t.text2}}"><strong style="color: {{t.text}}">Desligado:</strong> as carteiras do bot voltam a poder operar; nenhum bot é religado sozinho.</p>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Motivo (obrigatório, de 1 a 500 caracteres)
+<textarea rows="3" style="border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 12px 14px; font: inherit; font-size: 15px; font-weight: 400; resize: vertical"></textarea>
+</label>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', btnBorder: '#D5D9E2', okFg: '#065F43', okBg: '#E3F7EE', danger: '#B42318', onDanger: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', btnBorder: '#33363D', okFg: '#86EFAC', okBg: '#123323', danger: '#FF7A6B', onDanger: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

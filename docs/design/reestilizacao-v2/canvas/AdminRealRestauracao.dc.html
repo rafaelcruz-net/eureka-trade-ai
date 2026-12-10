@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>REAL · Restauração</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="real" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="REAL · Restauração" real="{{ true }}" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<dc-import name="AdminRealTabs" active="restauracao" dark="{{dark}}" hint-size="100%,48px"></dc-import>
+<section aria-label="Restauração" style="max-width: 720px; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<p style="margin: 0; color: {{t.text2}}">Depois de uma restauração do banco, confirme quando todas as carteiras do bot vierem limpas na conferência.</p>
+<div role="status" style="display: flex; gap: 12px; align-items: center; background: {{t.warnBg}}; border: 1px solid {{t.warnBorder}}; color: {{t.warnFg}}; border-radius: 14px; padding: 12px 16px; font-size: 14px"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg><span>Ainda há carteiras sem conferência limpa depois da restauração. Veja as divergências abertas.</span></div>
+<p style="margin: 0; font-size: 14px; color: {{t.muted}}">As pausas da restauração saem e o REAL volta a operar.</p>
+<div><button type="button" disabled style="min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: {{t.chip}}; color: {{t.muted}}; font: inherit; font-weight: 700">Confirmar restauração</button></div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', warnBg: '#FFF8E6', warnBorder: '#F3DDA6', warnFg: '#5C4300' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', warnBg: '#2A2108', warnBorder: '#4A3A10', warnFg: '#F5D27A' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

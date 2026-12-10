@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>REAL · Detalhe do usuário</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="real" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="REAL · Detalhe do usuário" real="{{ true }}" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<dc-import name="AdminRealTabs" active="usuarios" dark="{{dark}}" hint-size="100%,48px"></dc-import>
+<section aria-label="Dados do usuário" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+<sc-for list="{{facts}}" as="f" hint-placeholder-count="7">
+<div style="background: {{t.chip}}; border-radius: 14px; padding: 12px"><dt style="font-size: 12px; color: {{t.muted}}">{{f.label}}</dt><dd style="margin: 0; font-family: {{f.font}}; font-size: 14px">{{f.value}}</dd></div>
+</sc-for>
+</dl>
+<div style="display: flex; flex-wrap: wrap; gap: 10px"><h2 style="margin: 0; width: 100%; font-size: 15px; font-weight: 700">Ações</h2>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: {{t.brand}}; color: {{t.onBrand}}; font: inherit; font-weight: 700; cursor: pointer">Liberar</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Baixar teto</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: {{t.danger}}; color: {{t.onDanger}}; font: inherit; font-weight: 700; cursor: pointer">Desligar REAL</button>
+</div>
+</section>
+<section aria-labelledby="orders-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="orders-title" style="margin: 0; font-size: 17px; font-weight: 700">Ordens recentes</h2>
+<div role="region" aria-label="Ordens recentes" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em"><th scope="col" style="padding: 10px 12px; font-weight: 600">Data e hora</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Lado</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Token</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Estado</th></tr></thead>
+<tbody>
+<tr style="border-top: 1px solid {{t.line2}}"><td style="padding: 12px; color: {{t.text2}}">09/12 21:10</td><td style="padding: 12px; font-weight: 600">Compra</td><td style="padding: 12px">TOKEN A</td><td style="padding: 12px">Confirmada</td></tr>
+<tr style="border-top: 1px solid {{t.line2}}"><td style="padding: 12px; color: {{t.text2}}">09/12 20:52</td><td style="padding: 12px; font-weight: 600">Venda</td><td style="padding: 12px">TOKEN D</td><td style="padding: 12px">Confirmada</td></tr>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', danger: '#B42318', onDanger: '#FFFFFF', brand: '#0B0D12', onBrand: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', danger: '#FF7A6B', onDanger: '#0A0B0D', brand: '#F2F3F5', onBrand: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const mono = "'JetBrains Mono', monospace";
+    const sans = 'inherit';
+    return {
+      t: dark ? T.dark : T.light,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      facts: [
+        { label: 'Carteira principal', value: 'A1b2…c3D4', font: mono },
+        { label: 'Carteira do bot', value: 'Bot9…wXyZ', font: mono },
+        { label: 'Modo', value: 'Automática', font: sans },
+        { label: 'Teto', value: '2,000000000 SOL', font: mono },
+        { label: 'Saldo total', value: '2,450000 SOL', font: mono },
+        { label: 'Liberação', value: 'Vigente', font: sans },
+        { label: 'Pausas', value: 'Nenhuma', font: sans }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

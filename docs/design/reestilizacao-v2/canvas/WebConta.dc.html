@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="conta" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Conta" badge="none" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 960px; width: 100%; box-sizing: border-box">
+<section aria-labelledby="account-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="account-title" style="margin: 0; font-size: 17px; font-weight: 700">Seus dados</h2>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px">
+<div style="background: {{t.chip}}; border-radius: 14px; padding: 14px"><dt style="font-size: 12px; color: {{t.muted}}">Carteira</dt><dd style="margin: 0; font-family: 'JetBrains Mono', monospace; font-size: 14px">A1b2…c3D4</dd></div>
+<div style="background: {{t.chip}}; border-radius: 14px; padding: 14px"><dt style="font-size: 12px; color: {{t.muted}}">Conta criada em</dt><dd style="margin: 0; font-size: 14px">02/12/2026</dd></div>
+<div style="background: {{t.chip}}; border-radius: 14px; padding: 14px"><dt style="font-size: 12px; color: {{t.muted}}">Termos aceitos</dt><dd style="margin: 0; font-size: 14px">Versão 3, em 02/12/2026</dd></div>
+</dl>
+<p style="margin: 0; font-size: 14px; color: {{t.text2}}">Leia os <a href="WebTermos.dc.html" style="color: {{t.link}}">Termos de uso</a> e a <a href="WebTermos.dc.html" style="color: {{t.link}}">Política de privacidade</a>.</p>
+</section>
+<section aria-labelledby="request-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="request-title" style="margin: 0; font-size: 17px; font-weight: 700">Pedidos sobre os seus dados (LGPD)</h2>
+<form style="display: flex; flex-direction: column; gap: 14px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}; max-width: 320px">Tipo de pedido
+<select style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 400"><option>Acesso</option><option>Correção</option><option>Exclusão</option><option>Outro</option></select>
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Texto do pedido
+<textarea rows="4" style="border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 12px 14px; font: inherit; font-size: 15px; font-weight: 400; resize: vertical">Quero uma cópia dos meus dados.</textarea>
+</label>
+<div><button type="submit" style="min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-weight: 700; cursor: pointer">Fazer um pedido</button></div>
+</form>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<li style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 0; border-top: 1px solid {{t.line2}}"><span style="font-weight: 600">Acesso</span><span style="font-size: 13px; color: {{t.muted}}">Recebido em 03/12/2026</span><span style="margin-left: auto; font-size: 12px; font-weight: 600; color: {{t.okFg}}; background: {{t.okBg}}; border-radius: 6px; padding: 2px 8px; letter-spacing: 0.01em">Concluído</span></li>
+</ul>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', okFg: '#065F43', okBg: '#E3F7EE', accent: '#3B5BFD', onAccent: '#FFFFFF', link: '#3047D9' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', okFg: '#86EFAC', okBg: '#123323', accent: '#6F86FF', onAccent: '#0A0B0D', link: '#A9B8FF' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Feedback dos convidados</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="feedback" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Feedback dos convidados" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 16px; max-width: 960px; width: 100%; box-sizing: border-box">
+<sc-for list="{{items}}" as="f" hint-placeholder-count="4">
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; flex-wrap: wrap; gap: 8px; font-size: 13px; color: {{t.muted}}"><span style="font-weight: 600; color: {{t.text2}}; background: {{t.chip}}; border-radius: 6px; padding: 2px 8px; letter-spacing: 0.01em">Tela {{f.screen}}</span><span>Tenant: {{f.tenant}}</span><span>em {{f.when}}</span></div>
+<p style="margin: 0; font-size: 15px">{{f.comment}}</p>
+</article>
+</sc-for>
+<div><button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Carregar mais</button></div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return {
+      t: dark ? T.dark : T.light,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      items: [
+        { screen: '/scanner', tenant: 'Beta 2026', when: '09/12/2026 20:41', comment: '[Comentário do convidado]' },
+        { screen: '/bots/new', tenant: 'Beta 2026', when: '09/12/2026 18:02', comment: '[Comentário do convidado]' },
+        { screen: '/pnl', tenant: 'Beta 2026', when: '08/12/2026 22:15', comment: '[Comentário do convidado]' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

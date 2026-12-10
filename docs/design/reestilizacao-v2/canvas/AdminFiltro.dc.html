@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Filtro padrão</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="filtro" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Filtro padrão da descoberta automática" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-wrap: wrap; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box; align-items: flex-start">
+<form style="flex: 1 1 380px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; flex-direction: column; gap: 2px"><h2 style="margin: 0; font-size: 17px; font-weight: 700">Nova versão</h2><span style="font-size: 13px; color: {{t.muted}}">Versão vigente: 3</span></div>
+<sc-for list="{{fields}}" as="f" hint-placeholder-count="5">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">{{f.label}} <span style="font-weight: 400; color: {{t.muted}}">({{f.op}})</span>
+<input type="text" inputmode="decimal" value="{{f.value}}" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-family: 'JetBrains Mono', monospace; font-size: 15px">
+<span style="font-weight: 400; color: {{t.muted}}">{{f.help}}</span>
+</label>
+</sc-for>
+<div><button type="submit" style="min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: {{t.brand}}; color: {{t.onBrand}}; font: inherit; font-weight: 700; cursor: pointer">Salvar nova versão</button></div>
+</form>
+<section aria-labelledby="hist-title" style="flex: 999 1 480px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="hist-title" style="margin: 0; font-size: 17px; font-weight: 700">Histórico</h2>
+<div role="region" aria-label="Histórico das versões do filtro padrão" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 520px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em"><th scope="col" style="padding: 10px 12px; font-weight: 600">Versão</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Data e hora</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Autor</th><th scope="col" style="padding: 10px 12px; font-weight: 600">O que mudou</th></tr></thead>
+<tbody>
+<sc-for list="{{history}}" as="h" hint-placeholder-count="3">
+<tr style="border-top: 1px solid {{t.line2}}"><td style="padding: 12px; font-weight: 600">{{h.version}} <span style="font-size: 12px; font-weight: 600; color: {{t.okFg}}">{{h.current}}</span></td><td style="padding: 12px; color: {{t.text2}}">{{h.when}}</td><td style="padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{h.author}}</td><td style="padding: 12px; color: {{t.text2}}">{{h.change}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', btnBorder: '#D5D9E2', okFg: '#065F43', brand: '#0B0D12', onBrand: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', btnBorder: '#33363D', okFg: '#86EFAC', brand: '#F2F3F5', onBrand: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return {
+      t: dark ? T.dark : T.light,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      fields: [
+        { label: 'Liquidez mínima (US$)', op: 'pelo menos', value: '10000', help: 'Piso: [MÍNIMO].' },
+        { label: 'Volume mínimo em 24 h (US$)', op: 'pelo menos', value: '25000', help: 'Piso: [MÍNIMO].' },
+        { label: 'Holders mínimos', op: 'pelo menos', value: '300', help: 'Use um número inteiro.' },
+        { label: 'Idade mínima (minutos)', op: 'pelo menos', value: '60', help: 'Use um número inteiro.' },
+        { label: 'Risco máximo (0 a 100)', op: 'no máximo', value: '40', help: 'Teto: [TETO], o limite da faixa média dos pesos ativos.' }
+      ],
+      history: [
+        { version: '3', current: 'vigente', when: '05/12/2026 14:20', author: 'Adm1…9zQ', change: 'Holders mínimos: 200 → 300' },
+        { version: '2', current: '', when: '02/12/2026 10:02', author: 'Adm1…9zQ', change: 'Liquidez mínima (US$): 5000 → 10000' },
+        { version: '1', current: '', when: '01/12/2026 00:00', author: 'Versão inicial', change: 'Versão inicial' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

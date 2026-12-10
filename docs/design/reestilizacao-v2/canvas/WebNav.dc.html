@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Menu do app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Navegação principal" style="padding: 24px 16px; box-sizing: border-box; display: flex; flex-direction: column; gap: 28px; background: {{t.surface}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 8px">
+<span style="width: 32px; height: 32px; border-radius: 10px; background: {{t.accent}}; color: {{t.onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">M</span>
+<span style="font-weight: 700; font-size: 16px; letter-spacing: -0.01em">MemeTrade</span>
+</div>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{items}}" as="i" hint-placeholder-count="6">
+<li><a href="{{i.href}}" aria-current="{{i.current}}" style="display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 12px; background: {{i.bg}}; color: {{i.fg}}; font-weight: {{i.weight}}; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="{{i.icon}}"/></svg>{{i.label}}<sc-if value="{{i.real}}" hint-placeholder-val="{{ false }}"><span style="margin-left: auto; font-size: 12px; font-weight: 600; color: {{t.realFg}}; background: {{t.realBg}}; border-radius: 6px; padding: 2px 8px; letter-spacing: 0.01em">REAL</span></sc-if></a></li>
+</sc-for>
+</ul>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","default":"painel","options":["painel","scanner","bots","pnl","real","conta"]},"dark":{"editor":"boolean","default":false},"$preview":{"width":232,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { surface: '#FFFFFF', text: '#0B0D12', text2: '#3D4350', navActiveBg: '#EEF1FF', navActiveFg: '#1F33B0', realFg: '#5B21B6', realBg: '#F1EBFF', accent: '#3B5BFD', onAccent: '#FFFFFF' },
+      dark: { surface: '#141519', text: '#F2F3F5', text2: '#C5C9D2', navActiveBg: '#1B2240', navActiveFg: '#A9B8FF', realFg: '#C9B8FF', realBg: '#2A2045', accent: '#6F86FF', onAccent: '#0A0B0D' }
+    };
+    const t = this.props.dark ? T.dark : T.light;
+    const active = this.props.active ?? 'painel';
+    const list = [
+      { key: 'painel', label: 'Painel', href: 'Main.dc.html', icon: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z' },
+      { key: 'scanner', label: 'Scanner', href: 'Scanner.dc.html', icon: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14M20 20l-3.5-3.5' },
+      { key: 'bots', label: 'Bots PAPER', href: 'WebBots.dc.html', icon: 'M7 8h10a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM12 4v4M9 13h.01M15 13h.01' },
+      { key: 'pnl', label: 'P&L PAPER', href: 'WebPnl.dc.html', icon: 'M3 3v18h18M7 15l4-4 3 3 5-6' },
+      { key: 'real', label: 'Carteira do bot', href: 'WebReal.dc.html', icon: 'M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM16 14h.01', real: true },
+      { key: 'conta', label: 'Conta', href: 'WebConta.dc.html', icon: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8M4 21a8 8 0 0 1 16 0' }
+    ];
+    return {
+      t,
+      items: list.map((i) => ({
+        real: false,
+        ...i,
+        current: i.key === active ? 'page' : 'false',
+        bg: i.key === active ? t.navActiveBg : 'transparent',
+        fg: i.key === active ? t.navActiveFg : t.text2,
+        weight: i.key === active ? '600' : '400'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

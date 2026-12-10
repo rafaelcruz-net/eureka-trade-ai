@@ -1,6 +1,6 @@
 # Reestilização v2 — decisões do canvas
 
-Fonte: o canvas "Reestilização MemeTrade" (Claude Design, privado do fundador): https://claude.ai/artifact/DVzCAtDTW1cVKD7zoa5iph. Este documento registra no repositório o que o canvas decidiu, para os estágios do AI-DLC lerem sem acesso ao canvas. Data: 2026-12-09.
+Fonte: o canvas "Reestilização MemeTrade" (Claude Design, privado do fundador): https://claude.ai/artifact/DVzCAtDTW1cVKD7zoa5iph. Este documento registra no repositório o que o canvas decidiu, para os estágios do AI-DLC lerem sem acesso ao canvas. Os fontes do canvas (as 41 pranchetas `.dc.html` e o `canvas.json`) estão copiados em `docs/design/reestilizacao-v2/canvas/`. Data: 2026-12-09.
 
 Inspiração: Coinbase (superfícies claras, espaço, cartões arredondados, botões em pílula). A inspiração guia o estilo; marca, cores e telas da Coinbase não são copiadas.
 

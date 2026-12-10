@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Termos de uso (admin)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="none" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Termos de uso" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 960px; width: 100%; box-sizing: border-box">
+<div role="tablist" aria-label="Documentos" style="display: flex; gap: 4px; background: {{t.chip}}; border-radius: 999px; padding: 4px; align-self: flex-start">
+<a href="#" role="tab" aria-selected="true" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: {{t.on}}; color: {{t.text}}; font-weight: 600; text-decoration: none">Termos de uso</a>
+<a href="#" role="tab" aria-selected="false" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; color: {{t.text2}}; font-weight: 600; text-decoration: none">Política de privacidade</a>
+</div>
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 36px; display: flex; flex-direction: column; gap: 16px; font-size: 16px; line-height: 1.7">
+<span style="font-size: 14px; color: {{t.muted}}">Versão 3 · vigente desde 01/12/2026</span>
+<section style="background: {{t.chip}}; border-radius: 16px; padding: 18px"><h2 style="margin: 0 0 6px; font-size: 18px">Resumo</h2><p style="margin: 0; color: {{t.text2}}">[O resumo publicado da versão vigente aparece aqui.]</p></section>
+<section><h2 style="margin: 0 0 6px; font-size: 22px">Uso do serviço</h2><p style="margin: 0; color: {{t.text2}}">[Texto do documento, o mesmo que os convidados leem.]</p></section>
+</article>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', on: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', on: '#2A2D34' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

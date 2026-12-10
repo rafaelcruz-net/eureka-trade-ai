@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>REAL · Usuários</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="real" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="REAL · Usuários" real="{{ true }}" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<dc-import name="AdminRealTabs" active="usuarios" dark="{{dark}}" hint-size="100%,48px"></dc-import>
+<section aria-label="Usuários do REAL" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 8px 12px">
+<div role="region" aria-label="Tabela de usuários do REAL" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em"><th scope="col" style="padding: 12px; font-weight: 600">Usuário</th><th scope="col" style="padding: 12px; font-weight: 600">Modo</th><th scope="col" style="padding: 12px; font-weight: 600; text-align: right">Teto</th><th scope="col" style="padding: 12px; font-weight: 600; text-align: right">Saldo REAL</th><th scope="col" style="padding: 12px; font-weight: 600">Liberação</th><th scope="col" style="padding: 12px; font-weight: 600">Divergência</th><th scope="col" style="padding: 12px; font-weight: 600; text-align: right">Detalhe</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="3">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 14px 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.user}}</td>
+<td style="padding: 14px 12px">{{r.mode}}</td>
+<td style="padding: 14px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.cap}}</td>
+<td style="padding: 14px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.balance}}</td>
+<td style="padding: 14px 12px"><span style="font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{r.fg}}; background: {{r.bg}}; letter-spacing: 0.01em">{{r.release}}</span></td>
+<td style="padding: 14px 12px; color: {{r.divColor}}">{{r.divergence}}</td>
+<td style="padding: 14px 12px; text-align: right"><a href="AdminRealUsuario.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; color: {{t.text}}; font-weight: 600; text-decoration: none">Detalhe</a></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', down: '#B42318', okFg: '#065F43', okBg: '#E3F7EE', warnFg: '#5C4300', warnBg: '#FFF8E6' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', down: '#FF7A6B', okFg: '#86EFAC', okBg: '#123323', warnFg: '#F5D27A', warnBg: '#2A2108' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      rows: [
+        { user: 'c41e…9a02', mode: 'Automática', cap: '2,000000000 SOL', balance: '2,450000 SOL', release: 'Vigente', fg: t.okFg, bg: t.okBg, divergence: '—', divColor: t.muted },
+        { user: '7b13…e5f1', mode: 'Assinada', cap: '0,500000000 SOL', balance: '0,320000 SOL', release: 'Em quarentena', fg: t.warnFg, bg: t.warnBg, divergence: '—', divColor: t.muted },
+        { user: '0f9d…44ac', mode: 'Assinada', cap: '1,000000000 SOL', balance: '0,990000 SOL', release: 'Sem liberação', fg: t.text2, bg: t.chip, divergence: 'Aberta', divColor: t.down }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ordens REAL</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="real" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Ordens" badge="real" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<div role="tablist" aria-label="Ordens" style="display: flex; gap: 4px; background: {{t.chip}}; border-radius: 999px; padding: 4px; align-self: flex-start">
+<button type="button" role="tab" aria-selected="true" style="min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: {{t.segActive}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Ordens</button>
+<button type="button" role="tab" aria-selected="false" style="min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0; background: transparent; color: {{t.text2}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">Condicionais</button>
+</div>
+<section role="tabpanel" aria-label="Ordens" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 8px 12px">
+<div role="region" aria-label="Tabela de ordens REAL" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em">
+<th scope="col" style="padding: 12px; font-weight: 600">Data e hora</th>
+<th scope="col" style="padding: 12px; font-weight: 600">Lado</th>
+<th scope="col" style="padding: 12px; font-weight: 600">Token</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">Valor</th>
+<th scope="col" style="padding: 12px; font-weight: 600">Estado</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{orders}}" as="o" hint-placeholder-count="5">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 14px 12px; color: {{t.text2}}">{{o.when}}</td>
+<td style="padding: 14px 12px; font-weight: 600">{{o.side}}</td>
+<td style="padding: 14px 12px">{{o.token}}</td>
+<td style="padding: 14px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{o.amount}}</td>
+<td style="padding: 14px 12px"><span style="font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{o.fg}}; background: {{o.bg}}; letter-spacing: 0.01em">{{o.state}}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', segActive: '#FFFFFF', okFg: '#065F43', okBg: '#E3F7EE', warnFg: '#5C4300', warnBg: '#FFF8E6', badFg: '#8F1D12', badBg: '#FDECEA' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', segActive: '#2A2D34', okFg: '#86EFAC', okBg: '#123323', warnFg: '#F5D27A', warnBg: '#2A2108', badFg: '#FFB4A9', badBg: '#3A1512' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    const ok = { state: 'Confirmada', fg: t.okFg, bg: t.okBg };
+    const amb = { state: 'Em conferência', fg: t.warnFg, bg: t.warnBg };
+    const fail = { state: 'Falhou', fg: t.badFg, bg: t.badBg };
+    const cancel = { state: 'Cancelada', fg: t.text2, bg: t.chip };
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      orders: [
+        { when: '09/12 21:10', side: 'Compra', token: 'TOKEN A', amount: '0,200000 SOL', ...ok },
+        { when: '09/12 20:52', side: 'Venda', token: 'TOKEN D', amount: '0,315000 SOL', ...ok },
+        { when: '09/12 20:31', side: 'Compra', token: 'TOKEN H', amount: '0,150000 SOL', ...amb },
+        { when: '09/12 19:04', side: 'Compra', token: 'TOKEN F', amount: '0,100000 SOL', ...fail },
+        { when: '08/12 22:47', side: 'Venda', token: 'TOKEN B', amount: '0,080000 SOL', ...cancel }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

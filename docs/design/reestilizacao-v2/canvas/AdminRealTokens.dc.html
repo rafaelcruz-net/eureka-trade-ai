@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>REAL · Tokens bloqueados</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="real" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="REAL · Tokens bloqueados" real="{{ true }}" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<dc-import name="AdminRealTabs" active="tokens" dark="{{dark}}" hint-size="760px,48px"></dc-import>
+<button type="button" style="margin-left: auto; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: {{t.brand}}; color: {{t.onBrand}}; font: inherit; font-weight: 700; cursor: pointer">+ Bloquear token</button>
+</div>
+<section aria-label="Tokens bloqueados" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 8px 12px">
+<div role="region" aria-label="Tabela de tokens bloqueados" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 680px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em"><th scope="col" style="padding: 12px; font-weight: 600">Token</th><th scope="col" style="padding: 12px; font-weight: 600">Motivo</th><th scope="col" style="padding: 12px; font-weight: 600">Bloqueado em</th><th scope="col" style="padding: 12px; font-weight: 600; text-align: right">Ações</th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="2">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 14px 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.mint}}</td>
+<td style="padding: 14px 12px; color: {{t.text2}}">{{r.reason}}</td>
+<td style="padding: 14px 12px; color: {{t.text2}}">{{r.when}}</td>
+<td style="padding: 14px 12px; text-align: right"><button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer">Desbloquear</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">Nenhuma carteira do bot compra um token bloqueado a partir do registro.</p>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', btnBorder: '#D5D9E2', brand: '#0B0D12', onBrand: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', btnBorder: '#33363D', brand: '#F2F3F5', onBrand: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return {
+      t: dark ? T.dark : T.light,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      rows: [
+        { mint: 'Mint7…Qp2R', reason: '[motivo registrado]', when: '07/12/2026 16:20' },
+        { mint: 'Mint2…Zz9K', reason: '[motivo registrado]', when: '03/12/2026 09:45' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

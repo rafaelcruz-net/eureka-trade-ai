@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Registrar pedido</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="pedidos" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Registrar pedido recebido por e-mail" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 760px; width: 100%; box-sizing: border-box">
+<a href="AdminPedidos.dc.html" style="color: {{t.link}}; font-weight: 600; font-size: 14px">← Voltar para os pedidos</a>
+<form style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}; max-width: 320px">Tipo de pedido
+<select style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 400"><option>Acesso</option><option>Correção</option><option>Exclusão</option><option>Outro</option></select>
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Texto do pedido
+<textarea rows="5" style="border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 12px 14px; font: inherit; font-size: 15px; font-weight: 400; resize: vertical"></textarea>
+<span style="font-weight: 400; color: {{t.muted}}">0 de 1.000 caracteres</span>
+</label>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">E-mail do titular
+<input type="email" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 400">
+</label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Recebido em
+<input type="date" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font: inherit; font-size: 15px; font-weight: 400">
+</label>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Identificador da conta (opcional)
+<input type="text" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-family: 'JetBrains Mono', monospace; font-size: 15px">
+</label>
+<div><button type="submit" style="min-height: 44px; padding: 0 24px; border-radius: 999px; border: 0; background: {{t.brand}}; color: {{t.onBrand}}; font: inherit; font-weight: 700; cursor: pointer">Registrar</button></div>
+</form>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', btnBorder: '#D5D9E2', link: '#3047D9', brand: '#0B0D12', onBrand: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', btnBorder: '#33363D', link: '#A9B8FF', brand: '#F2F3F5', onBrand: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

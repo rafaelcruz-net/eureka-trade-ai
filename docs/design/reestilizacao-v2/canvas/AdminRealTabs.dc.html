@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Abas do REAL</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<nav aria-label="Áreas do REAL" style="display: flex; flex-wrap: wrap; gap: 4px; background: {{t.chip}}; border-radius: 999px; padding: 4px; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 14px; box-sizing: border-box; width: fit-content; max-width: 100%">
+<sc-for list="{{tabs}}" as="b" hint-placeholder-count="5">
+<a href="{{b.href}}" aria-current="{{b.current}}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; background: {{b.bg}}; color: {{b.fg}}; font-weight: 600; text-decoration: none">{{b.label}}</a>
+</sc-for>
+</nav>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"active":{"editor":"enum","default":"usuarios","options":["usuarios","tokens","kill","divergencias","restauracao"]},"dark":{"editor":"boolean","default":false},"$preview":{"width":1100,"height":64}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { chip: '#F1F3F7', on: '#FFFFFF', text: '#0B0D12', text2: '#3D4350' },
+      dark: { chip: '#1E2025', on: '#2A2D34', text: '#F2F3F5', text2: '#C5C9D2' }
+    };
+    const t = this.props.dark ? T.dark : T.light;
+    const active = this.props.active ?? 'usuarios';
+    const list = [
+      { key: 'usuarios', label: 'Usuários', href: 'AdminRealUsuarios.dc.html' },
+      { key: 'tokens', label: 'Tokens bloqueados', href: 'AdminRealTokens.dc.html' },
+      { key: 'kill', label: 'Kill switch REAL', href: 'AdminRealKillSwitch.dc.html' },
+      { key: 'divergencias', label: 'Divergências', href: 'AdminRealDivergencias.dc.html' },
+      { key: 'restauracao', label: 'Restauração', href: 'AdminRealRestauracao.dc.html' }
+    ];
+    return {
+      t,
+      tabs: list.map((b) => ({ ...b, current: b.key === active ? 'page' : 'false', bg: b.key === active ? t.on : 'transparent', fg: b.key === active ? t.text : t.text2 }))
+    };
+  }
+}
+</script>
+</body>
+</html>

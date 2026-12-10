@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ativar a carteira do bot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="real" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Carteira do bot" badge="real" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 880px; width: 100%; box-sizing: border-box">
+<ol aria-label="Etapas da ativação" style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px">
+<li style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 6px 12px; color: {{t.okFg}}; background: {{t.okBg}}">Termos do REAL</li>
+<li aria-current="step" style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 6px 12px; color: {{t.realFg}}; background: {{t.realBg}}">2 · Consentimento</li>
+<li style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; border-radius: 999px; padding: 6px 12px; color: {{t.muted}}; background: {{t.chip}}">3 · Pronto</li>
+</ol>
+<section aria-labelledby="consent-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 16px">
+<h2 id="consent-title" style="margin: 0; font-size: 22px; font-weight: 700">Consentimento</h2>
+<p style="margin: 0; color: {{t.text2}}">Você vai assinar na sua carteira uma mensagem que autoriza a carteira do bot.</p>
+<div style="display: flex; gap: 12px; align-items: flex-start; background: {{t.chip}}; border-radius: 14px; padding: 14px; font-size: 14px; color: {{t.text2}}"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 1px"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg><p style="margin: 0">Esta assinatura não é a do login e não movimenta fundos.</p></div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}; max-width: 320px">Teto inicial em SOL (máximo 10)
+<input type="text" inputmode="decimal" value="1" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-family: 'JetBrains Mono', monospace; font-size: 15px">
+</label>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<button type="button" style="min-height: 48px; padding: 0 24px; border-radius: 999px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-weight: 700; cursor: pointer">Assinar na carteira</button>
+<button type="button" style="min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Cancelar</button>
+</div>
+</section>
+<section aria-labelledby="done-title" style="background: {{t.surface}}; border: 1px dashed {{t.btnBorder}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 12px; font-weight: 600; color: {{t.muted}}; text-transform: uppercase; letter-spacing: 0.05em">Etapa 3, depois da assinatura</span>
+<h2 id="done-title" style="margin: 0; font-size: 20px; font-weight: 700">Pronto</h2>
+<span style="font-size: 13px; color: {{t.muted}}">Endereço da carteira do bot</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 14px; background: {{t.chip}}; border-radius: 12px; padding: 10px 12px; word-break: break-all">Bot9…wXyZ</span>
+<p style="margin: 0; color: {{t.text2}}">Próximo: defina o teto e deposite.</p>
+<a href="WebRealSaque.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: {{t.accent}}; color: {{t.onAccent}}; font-weight: 700; text-decoration: none">Ir para Depósito e saque</a>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', realFg: '#5B21B6', realBg: '#F1EBFF', okFg: '#065F43', okBg: '#E3F7EE', accent: '#3B5BFD', onAccent: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', realFg: '#C9B8FF', realBg: '#2A2045', okFg: '#86EFAC', okBg: '#123323', accent: '#6F86FF', onAccent: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

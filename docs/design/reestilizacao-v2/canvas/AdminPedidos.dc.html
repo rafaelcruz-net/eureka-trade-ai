@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Pedidos de titular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="pedidos" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Pedidos de titular (LGPD)" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}; flex: 0 1 260px">Situação
+<select style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 400"><option>Todas</option><option>Recebido</option><option>Aguardando verificação</option><option>Em andamento</option><option>Concluído</option><option>Recusado</option></select>
+</label>
+<a href="AdminPedidoNovo.dc.html" style="margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: {{t.brand}}; color: {{t.onBrand}}; font-weight: 700; text-decoration: none">Registrar pedido recebido por e-mail</a>
+</div>
+<section aria-label="Lista de pedidos" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 8px 12px">
+<div role="region" aria-label="Tabela de pedidos" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em"><th scope="col" style="padding: 12px; font-weight: 600">Tipo</th><th scope="col" style="padding: 12px; font-weight: 600">Origem</th><th scope="col" style="padding: 12px; font-weight: 600">Conta</th><th scope="col" style="padding: 12px; font-weight: 600">Recebido em</th><th scope="col" style="padding: 12px; font-weight: 600">Prazo</th><th scope="col" style="padding: 12px; font-weight: 600">Situação</th><th scope="col" style="padding: 12px; font-weight: 600">Alerta de prazo</th><th scope="col" style="padding: 12px; font-weight: 600; text-align: right"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Ações</span></th></tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 14px 12px; font-weight: 600">{{r.type}}</td>
+<td style="padding: 14px 12px; color: {{t.text2}}">{{r.origin}}</td>
+<td style="padding: 14px 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.account}}</td>
+<td style="padding: 14px 12px; color: {{t.text2}}">{{r.received}}</td>
+<td style="padding: 14px 12px; color: {{t.text2}}">{{r.due}}</td>
+<td style="padding: 14px 12px"><span style="font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{r.fg}}; background: {{r.bg}}; letter-spacing: 0.01em">{{r.status}}</span></td>
+<td style="padding: 14px 12px; font-weight: 600; color: {{r.alertColor}}">{{r.alert}}</td>
+<td style="padding: 14px 12px; text-align: right"><a href="AdminPedido.dc.html" style="display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; color: {{t.text}}; font-weight: 600; text-decoration: none">Abrir</a></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', down: '#B42318', okFg: '#065F43', okBg: '#E3F7EE', warnFg: '#5C4300', warnBg: '#FFF8E6', paperFg: '#1F33B0', paperBg: '#EEF1FF', brand: '#0B0D12', onBrand: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', down: '#FF7A6B', okFg: '#86EFAC', okBg: '#123323', warnFg: '#F5D27A', warnBg: '#2A2108', paperFg: '#A9B8FF', paperBg: '#1B2240', brand: '#F2F3F5', onBrand: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      rows: [
+        { type: 'Exclusão', origin: 'Conta', account: 'c41e…9a02', received: '20/11/2026', due: '05/12/2026', status: 'Em andamento', fg: t.paperFg, bg: t.paperBg, alert: 'Vencido', alertColor: t.down },
+        { type: 'Acesso', origin: 'E-mail', account: 'Sem conta ligada', received: '04/12/2026', due: '19/12/2026', status: 'Aguardando verificação', fg: t.warnFg, bg: t.warnBg, alert: 'Vence em 10 dias', alertColor: t.text2 },
+        { type: 'Correção', origin: 'Conta', account: '7b13…e5f1', received: '08/12/2026', due: '23/12/2026', status: 'Recebido', fg: t.text2, bg: t.chip, alert: 'Vence em 14 dias', alertColor: t.text2 },
+        { type: 'Acesso', origin: 'Conta', account: '0f9d…44ac', received: '01/12/2026', due: '16/12/2026', status: 'Concluído', fg: t.okFg, bg: t.okBg, alert: '—', alertColor: t.muted }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

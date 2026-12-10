@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>P&amp;L PAPER</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="pnl" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="P&amp;L PAPER" badge="paper" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<div role="group" aria-label="Período" style="display: flex; gap: 4px; background: {{t.chip}}; border-radius: 999px; padding: 4px">
+<sc-for list="{{periods}}" as="p" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{p.pressed}}" style="min-height: 36px; padding: 0 16px; border-radius: 999px; border: 0; background: {{p.bg}}; color: {{p.fg}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer">{{p.label}}</button>
+</sc-for>
+</div>
+<label style="display: inline-flex; align-items: center; gap: 10px; font-size: 14px; color: {{t.text2}}"><input type="checkbox" style="width: 18px; height: 18px; accent-color: {{t.accent}}">Comparar com o período anterior</label>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: {{t.muted}}">{{s.label}}</span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: {{s.color}}">{{s.value}}</span>
+</div>
+</sc-for>
+</div>
+<section aria-labelledby="bybot-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h2 id="bybot-title" style="margin: 0; font-size: 17px; font-weight: 700">P&amp;L por bot</h2><span style="margin-left: auto; font-size: 13px; color: {{t.muted}}">Simulado: não é dinheiro real.</span></div>
+<div role="region" aria-label="P&amp;L por bot" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em">
+<th scope="col" style="padding: 10px 12px; font-weight: 600">Bot</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 600; text-align: right">Realizado</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 600; text-align: right">Não realizado</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 600; text-align: right">Total</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 14px 12px; font-weight: 600">{{r.bot}}</td>
+<td style="padding: 14px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: {{r.c1}}">{{r.realized}}</td>
+<td style="padding: 14px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: {{r.c2}}">{{r.unrealized}}</td>
+<td style="padding: 14px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 500; color: {{r.c3}}">{{r.total}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+<section aria-labelledby="ledger-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px"><h2 id="ledger-title" style="margin: 0; font-size: 17px; font-weight: 700">Ledger e conciliação</h2><span style="margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: {{t.okFg}}; background: {{t.okBg}}; border-radius: 6px; padding: 2px 8px; letter-spacing: 0.01em">Conciliado</span></div>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column">
+<sc-for list="{{ledger}}" as="l" hint-placeholder-count="4">
+<li style="display: flex; flex-wrap: wrap; gap: 12px; padding: 12px 0; border-top: 1px solid {{t.line2}}; font-size: 14px"><span style="color: {{t.muted}}; min-width: 120px">{{l.when}}</span><span style="flex: 1 1 240px">{{l.what}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: {{l.color}}">{{l.amount}}</span></li>
+</sc-for>
+</ul>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', segActive: '#FFFFFF', up: '#067A55', down: '#B42318', okFg: '#065F43', okBg: '#E3F7EE', accent: '#3B5BFD' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', segActive: '#2A2D34', up: '#3DD68C', down: '#FF7A6B', okFg: '#86EFAC', okBg: '#123323', accent: '#6F86FF' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    const period = (label, on) => ({ label, pressed: on ? 'true' : 'false', bg: on ? t.segActive : 'transparent', fg: on ? t.text : t.text2 });
+    const c = (v) => (v.startsWith('+') ? t.up : v.startsWith('−') ? t.down : t.text2);
+    const row = (bot, realized, unrealized, total) => ({ bot, realized, unrealized, total, c1: c(realized), c2: c(unrealized), c3: c(total) });
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      periods: [period('Hoje', false), period('7 dias', true), period('30 dias', false), period('Tudo', false)],
+      stats: [
+        { label: 'Realizado', value: '+US$ 401,12', color: t.up },
+        { label: 'Não realizado', value: '+US$ 81,04', color: t.up },
+        { label: 'Total do período', value: '+US$ 482,16', color: t.up },
+        { label: 'Ordens PAPER', value: '38', color: t.text }
+      ],
+      rows: [
+        row('Momentum curto', '+US$ 280,00', '+US$ 32,40', '+US$ 312,40'),
+        row('Descoberta automática', '+US$ 121,12', '+US$ 48,64', '+US$ 169,76'),
+        row('Liquidez alta', '−US$ 48,10', 'US$ 0,00', '−US$ 48,10'),
+        row('Primeiro bot (excluído)', '+US$ 21,05', 'US$ 0,00', '+US$ 21,05')
+      ],
+      ledger: [
+        { when: 'hoje 21:10', what: 'Compra PAPER · TOKEN A · Descoberta automática', amount: '−US$ 120,00', color: t.text2 },
+        { when: 'hoje 20:45', what: 'Venda PAPER · TOKEN D · Momentum curto', amount: '+US$ 186,30', color: t.up },
+        { when: 'hoje 19:02', what: 'Taxa simulada · TOKEN D', amount: '−US$ 0,42', color: t.text2 },
+        { when: 'ontem 22:15', what: 'Compra PAPER · TOKEN H · Momentum curto', amount: '−US$ 90,00', color: t.text2 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

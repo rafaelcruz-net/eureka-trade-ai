@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bots PAPER</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="bots" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Bots PAPER" badge="paper" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}; flex: 0 1 260px">Filtrar por estado
+<select style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 12px; font: inherit; font-size: 15px; font-weight: 400"><option>Todos os estados</option><option>Rascunho</option><option>Pronto para iniciar</option><option>Ativo</option><option>Pausado</option><option>Encerrado</option></select>
+</label>
+<span style="font-size: 14px; color: {{t.muted}}; padding-bottom: 10px">3 de 3 bots ativos</span>
+<a href="WebBotNovo.dc.html" style="margin-left: auto; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: {{t.accent}}; color: {{t.onAccent}}; font-weight: 700; text-decoration: none">Criar bot</a>
+</div>
+<section aria-label="Lista de bots" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 8px 12px">
+<div role="region" aria-label="Tabela de bots" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 720px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em">
+<th scope="col" style="padding: 12px; font-weight: 600">Nome</th>
+<th scope="col" style="padding: 12px; font-weight: 600">Estado</th>
+<th scope="col" style="padding: 12px; font-weight: 600">Seleção</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">P&amp;L</th>
+<th scope="col" style="padding: 12px; font-weight: 600; text-align: right">Ações</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{bots}}" as="b" hint-placeholder-count="5">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 16px 12px; font-weight: 600">{{b.name}}</td>
+<td style="padding: 16px 12px"><span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{b.fg}}; background: {{b.bg}}; letter-spacing: 0.01em">{{b.state}}</span><span style="display: block; font-size: 12px; color: {{t.muted}}; margin-top: 2px">{{b.note}}</span></td>
+<td style="padding: 16px 12px; color: {{t.text2}}">{{b.kind}}</td>
+<td style="padding: 16px 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: {{b.pnlColor}}">{{b.pnl}}</td>
+<td style="padding: 16px 12px; text-align: right"><a href="{{b.href}}" style="display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; color: {{t.text}}; font-weight: 600; text-decoration: none">{{b.action}}</a></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', paperFg: '#1F33B0', paperBg: '#EEF1FF', realFg: '#5B21B6', realBg: '#F1EBFF', warnBg: '#FFF8E6', warnBorder: '#F3DDA6', warnFg: '#5C4300', up: '#067A55', down: '#B42318', okFg: '#065F43', okBg: '#E3F7EE', accent: '#3B5BFD', onAccent: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', paperFg: '#A9B8FF', paperBg: '#1B2240', realFg: '#C9B8FF', realBg: '#2A2045', warnBg: '#2A2108', warnBorder: '#4A3A10', warnFg: '#F5D27A', up: '#3DD68C', down: '#FF7A6B', okFg: '#86EFAC', okBg: '#123323', accent: '#6F86FF', onAccent: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    const active = { state: 'Ativo', fg: t.okFg, bg: t.okBg };
+    const paused = { state: 'Pausado', fg: t.warnFg, bg: t.warnBg };
+    const neutral = (state) => ({ state, fg: t.text2, bg: t.chip });
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      bots: [
+        { name: 'Momentum curto', ...active, note: '', kind: 'Escolher tokens', pnl: '+US$ 312,40', pnlColor: t.up, action: 'Abrir', href: 'WebBot.dc.html' },
+        { name: 'Descoberta automática', ...active, note: '', kind: 'Descoberta automática', pnl: '+US$ 169,76', pnlColor: t.up, action: 'Abrir', href: 'WebBot.dc.html' },
+        { name: 'Liquidez alta', ...paused, note: 'drawdown atingido', kind: 'Meus filtros', pnl: '−US$ 48,10', pnlColor: t.down, action: 'Abrir', href: 'WebBot.dc.html' },
+        { name: 'Teste de saída', ...neutral('Rascunho'), note: '', kind: 'Escolher tokens', pnl: 'US$ 0,00', pnlColor: t.text2, action: 'Retomar', href: 'WebBotNovo.dc.html' },
+        { name: 'Primeiro bot', ...neutral('Encerrado'), note: '', kind: 'Descoberta automática', pnl: '+US$ 21,05', pnlColor: t.up, action: 'Abrir', href: 'WebBot.dc.html' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

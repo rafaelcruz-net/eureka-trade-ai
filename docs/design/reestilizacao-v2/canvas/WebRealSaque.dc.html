@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Depósito e saque</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="real" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Depósito e saque" badge="real" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box; align-items: start">
+<section aria-labelledby="deposit-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="deposit-title" style="margin: 0; font-size: 22px; font-weight: 700">Depositar</h2>
+<p style="margin: 0; color: {{t.text2}}">Envie SOL da sua carteira principal para o endereço da carteira do bot:</p>
+<div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center"><span style="flex: 1 1 200px; font-family: 'JetBrains Mono', monospace; font-size: 14px; background: {{t.chip}}; border-radius: 12px; padding: 12px 14px; word-break: break-all">Bot9…wXyZ</span><button type="button" style="min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Copiar</button></div>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">O bot opera até o teto; o que passar dele fica disponível só para saque.</p>
+</section>
+<section aria-labelledby="withdraw-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 14px">
+<h2 id="withdraw-title" style="margin: 0; font-size: 22px; font-weight: 700">Sacar</h2>
+<p style="margin: 0; color: {{t.text2}}">Sacar para: <span style="font-family: 'JetBrains Mono', monospace">A1b2…c3D4</span> (sua carteira principal)</p>
+<dl style="margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="background: {{t.chip}}; border-radius: 14px; padding: 12px"><dt style="font-size: 12px; color: {{t.muted}}">Disponível para saque agora</dt><dd style="margin: 0; font-family: 'JetBrains Mono', monospace">2,220000 SOL</dd></div>
+<div style="background: {{t.chip}}; border-radius: 14px; padding: 12px"><dt style="font-size: 12px; color: {{t.muted}}">Reservado em ordens</dt><dd style="margin: 0; font-family: 'JetBrains Mono', monospace">0,180000 SOL</dd></div>
+</dl>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Valor do saque em SOL
+<input type="text" inputmode="decimal" value="0,5" style="min-height: 44px; border-radius: 12px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 14px; font-family: 'JetBrains Mono', monospace; font-size: 15px">
+</label>
+<div style="display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 22px; border-radius: 999px; border: 0; background: {{t.accent}}; color: {{t.onAccent}}; font: inherit; font-weight: 700; cursor: pointer">Sacar</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Sacar tudo</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Vender tudo e sacar</button>
+</div>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">O saque para a carteira principal fica disponível a qualquer momento, inclusive com o REAL pausado.</p>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', accent: '#3B5BFD', onAccent: '#FFFFFF' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', accent: '#6F86FF', onAccent: '#0A0B0D' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    return { t: dark ? T.dark : T.light, dark, toggleTheme: () => this.setState({ dark: !dark }) };
+  }
+}
+</script>
+</body>
+</html>

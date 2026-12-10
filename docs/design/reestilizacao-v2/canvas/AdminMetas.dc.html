@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Metas do beta</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="AdminNav" active="metas" dark="{{dark}}" hint-size="100%,600px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="AdminTop" heading="Metas do beta" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<p style="margin: 0; color: {{t.text2}}">Janela: de 02/12/2026 a 01/01/2027</p>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+<sc-for list="{{goals}}" as="g" hint-placeholder-count="3">
+<section style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 15px; font-weight: 600; color: {{t.text2}}">{{g.label}}</h2>
+<span style="font-size: 30px; font-weight: 700; letter-spacing: -0.02em">{{g.ratio}}</span>
+<span style="font-size: 13px; color: {{t.muted}}">{{g.share}} · {{g.threshold}}</span>
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{g.fg}}; background: {{g.bg}}; letter-spacing: 0.01em">{{g.status}}</span>
+</section>
+</sc-for>
+</div>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">Bots excluídos continuam contando nas metas; rascunhos apagados de verdade não contam.</p>
+<section aria-labelledby="guests-title" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="guests-title" style="margin: 0; font-size: 17px; font-weight: 700">Convidados</h2>
+<div role="region" aria-label="Metas por convidado" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 760px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em"><th scope="col" style="padding: 10px 12px; font-weight: 600">Conta</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Primeiro login</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Primeiro bot</th><th scope="col" style="padding: 10px 12px; font-weight: 600; text-align: right">Minutos até o primeiro bot</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Seleção do primeiro bot</th><th scope="col" style="padding: 10px 12px; font-weight: 600">Primeira ordem em 24 h</th></tr></thead>
+<tbody>
+<sc-for list="{{guests}}" as="r" hint-placeholder-count="3">
+<tr style="border-top: 1px solid {{t.line2}}"><td style="padding: 12px; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.account}}</td><td style="padding: 12px; color: {{t.text2}}">{{r.login}}</td><td style="padding: 12px; color: {{t.text2}}">{{r.bot}}</td><td style="padding: 12px; text-align: right; font-family: 'JetBrains Mono', monospace">{{r.minutes}}</td><td style="padding: 12px">{{r.kind}}</td><td style="padding: 12px">{{r.traded}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', okFg: '#065F43', okBg: '#E3F7EE', badFg: '#8F1D12', badBg: '#FDECEA' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', okFg: '#86EFAC', okBg: '#123323', badFg: '#FFB4A9', badBg: '#3A1512' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      goals: [
+        { label: 'Bots criados em descoberta automática', ratio: '9 de 14', share: 'Parcela: 64%', threshold: 'Meta: pelo menos [META]', status: 'Atingida', fg: t.okFg, bg: t.okBg },
+        { label: 'Primeiro bot em até 5 minutos do primeiro login', ratio: '6 de 12', share: 'Parcela: 50%', threshold: 'Meta: pelo menos [META]', status: 'Não atingida', fg: t.badFg, bg: t.badBg },
+        { label: 'Primeira ordem PAPER em até 24 horas (bots em descoberta)', ratio: '0 de 0', share: 'Parcela: sem dados', threshold: 'Meta: pelo menos [META]', status: 'Sem dados', fg: t.text2, bg: t.chip }
+      ],
+      guests: [
+        { account: 'c41e…9a02', login: '02/12 19:04', bot: '02/12 19:07', minutes: '3', kind: 'Descoberta automática', traded: 'Sim' },
+        { account: '7b13…e5f1', login: '03/12 10:22', bot: '03/12 10:41', minutes: '19', kind: 'Tokens escolhidos', traded: 'Não se aplica' },
+        { account: '0f9d…44ac', login: '09/12 20:10', bot: '—', minutes: '—', kind: '—', traded: 'No prazo' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

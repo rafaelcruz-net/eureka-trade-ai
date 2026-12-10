@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Bot</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.5; display: flex; flex-wrap: wrap; align-items: stretch">
+<div style="flex: 1 1 232px; max-width: 100%; background: {{t.surface}}; border-right: 1px solid {{t.line}}"><dc-import name="WebNav" active="bots" dark="{{dark}}" hint-size="100%,520px"></dc-import></div>
+<div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column">
+<dc-import name="WebTop" heading="Descoberta automática" badge="paper" dark="{{dark}}" on-toggle-theme="{{toggleTheme}}" hint-size="100%,73px"></dc-import>
+<main style="padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px; max-width: 1180px; width: 100%; box-sizing: border-box">
+<section aria-label="Estado do bot" style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<span style="display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; border-radius: 6px; padding: 2px 8px; color: {{t.okFg}}; background: {{t.okBg}}; letter-spacing: 0.01em">Ativo</span>
+<span style="color: {{t.text2}}">Descoberta automática · ciclo a cada 5 min</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 10px">
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Pausar</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-weight: 600; cursor: pointer">Encerrar</button>
+<button type="button" style="min-height: 44px; padding: 0 20px; border-radius: 999px; border: 0; background: transparent; color: {{t.down}}; font: inherit; font-weight: 600; cursor: pointer">Excluir</button>
+</div>
+</section>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<sc-for list="{{stats}}" as="s" hint-placeholder-count="4">
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 13px; color: {{t.muted}}">{{s.label}}</span>
+<span style="font-size: 26px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: {{s.color}}">{{s.value}}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+<section aria-labelledby="filters-title" style="flex: 1 1 300px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="filters-title" style="margin: 0; font-size: 17px; font-weight: 700">Filtros em uso</h2>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">Filtro padrão, versão 3</p>
+<ul style="margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<li style="background: {{t.chip}}; border-radius: 12px; padding: 10px 12px">Liquidez mínima (US$): pelo menos 10.000</li>
+<li style="background: {{t.chip}}; border-radius: 12px; padding: 10px 12px">Holders mínimos: pelo menos 300</li>
+<li style="background: {{t.chip}}; border-radius: 12px; padding: 10px 12px">Idade mínima (minutos): pelo menos 60</li>
+<li style="background: {{t.chip}}; border-radius: 12px; padding: 10px 12px">Risco máximo (0 a 100): no máximo 40</li>
+</ul>
+</section>
+<section aria-labelledby="cycle-title" style="flex: 999 1 480px; min-width: 0; background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 12px">
+<h2 id="cycle-title" style="margin: 0; font-size: 17px; font-weight: 700">Tokens do último ciclo</h2>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">Ciclo das 21:10 · no máximo 10 por ciclo, nunca com dado desconhecido</p>
+<div role="region" aria-label="Tokens do último ciclo" tabindex="0" style="overflow-x: auto">
+<table style="width: 100%; min-width: 480px; border-collapse: collapse; font-size: 14px">
+<thead><tr style="text-align: left; color: {{t.muted}}; font-size: 12px; text-transform: uppercase; letter-spacing: 0.04em">
+<th scope="col" style="padding: 10px 12px; font-weight: 600">Token</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 600; text-align: right">Liquidez</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 600; text-align: right">Holders</th>
+<th scope="col" style="padding: 10px 12px; font-weight: 600">Decisão</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{tokens}}" as="k" hint-placeholder-count="4">
+<tr style="border-top: 1px solid {{t.line2}}">
+<td style="padding: 12px; font-weight: 600">{{k.symbol}}</td>
+<td style="padding: 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{k.liquidity}}</td>
+<td style="padding: 12px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 13px">{{k.holders}}</td>
+<td style="padding: 12px; color: {{t.text2}}">{{k.decision}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+</div>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const T = {
+      light: { bg: '#F6F7F9', surface: '#FFFFFF', line: '#E6E8EE', line2: '#EEF0F4', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F1F3F7', btnBorder: '#D5D9E2', up: '#067A55', down: '#B42318', okFg: '#065F43', okBg: '#E3F7EE' },
+      dark: { bg: '#0A0B0D', surface: '#141519', line: '#26282E', line2: '#1E2025', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', up: '#3DD68C', down: '#FF7A6B', okFg: '#86EFAC', okBg: '#123323' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? T.dark : T.light;
+    return {
+      t,
+      dark,
+      toggleTheme: () => this.setState({ dark: !dark }),
+      stats: [
+        { label: 'Saldo virtual', value: 'US$ 1.169,76', color: t.text },
+        { label: 'P&L', value: '▲ +US$ 169,76', color: t.up },
+        { label: 'Posições abertas', value: '2', color: t.text },
+        { label: 'Ordens PAPER', value: '14', color: t.text }
+      ],
+      tokens: [
+        { symbol: 'TOKEN A', liquidity: 'US$ 84,2 mil', holders: '3.418', decision: 'Compra PAPER' },
+        { symbol: 'TOKEN D', liquidity: 'US$ 230 mil', holders: '9.102', decision: 'Mantém posição' },
+        { symbol: 'TOKEN H', liquidity: 'US$ 66,1 mil', holders: '1.240', decision: 'Sem sinal' },
+        { symbol: 'TOKEN E', liquidity: 'US$ 12,4 mil', holders: '402', decision: 'Sem sinal' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
