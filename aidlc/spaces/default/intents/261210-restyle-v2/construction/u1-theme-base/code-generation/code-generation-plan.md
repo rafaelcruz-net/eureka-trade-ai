@@ -20,66 +20,74 @@ A metodologia é a do contrato de testes abaixo (`custom`): esta Unit fica intei
 ## Passos
 
 ### Step 1 — Estrutura e configuração de produção (US1.1, US1.3, US1.4)
-- [x] `eslint.config.mjs` do web: bloco novo, o último, com `files: ['src/lib/theme/ThemeScript.tsx']` e `react/no-danger: 'off'` (BR3.3, NFR11.2).
-- [x] `lib/i18n/messages.ts` do web: texto "Tema escuro" (`messages.theme.darkToggle`).
+- [ ] `eslint.config.mjs` do web: bloco novo, o último, com `files: ['src/lib/theme/ThemeScript.tsx']` e `react/no-danger: 'off'` (BR3.3, NFR11.2).
+- [ ] `lib/i18n/messages.ts` do web: texto "Tema escuro" (`messages.theme.darkToggle`).
 
 ### Step 2 — Conferir o executor de testes
-- [x] Rodar o comando da Unit (`unit-test-instructions.md`) antes de mudar código, para ter a linha de base, e registrar o resultado no `code-summary.md`.
+- [ ] Rodar o comando da Unit (`unit-test-instructions.md`) antes de mudar código, para ter a linha de base, e registrar o resultado no `code-summary.md`.
 
 ### Step 3 — Tema: paletas e contraste (US1.1; BR1.1 a BR1.5; C1)
-- [x] `src/app/theme.css`: paleta clara no `:root` e escura no `:root.dark`, mesmas variáveis (nomes de hoje e acréscimos do C1); `color-scheme` em cada bloco; `@custom-variant dark (&:where(.dark, .dark *))`; 12 pares `--badge-*-fg/bg` por paleta; `--text-secondary`, `--divider`, `--link`, `--warning-background`, `--warning-border`, `--overlay`; os `--color-*` correspondentes no `@theme`; `--radius` sai e os raios ficam fixos (6, 12, 20, 24 px); `--real` vira cor de texto; `--font-sans` aponta para a variável da Plus Jakarta Sans.
-- [x] `src/lib/theme/contrast.ts`: lê o bloco claro e o escuro; pares de texto (4,5:1), de borda de campo e anel (3:1) e dos seis selos.
-- [x] Testes: `src/app/theme.test.ts` (contraste nas duas paletas, mesmas variáveis nas duas, `--input` ajustado, `--font-sans` na Plus Jakarta Sans, paridade com o admin byte a byte como hoje).
-- [x] Copiar o `theme.css` novo para `apps/admin/src/app/theme.css`, igual byte a byte (a cor grafite entra na U4).
+- [ ] `src/app/theme.css`: paleta clara no `:root` e escura no `:root.dark`, mesmas variáveis (nomes de hoje e acréscimos do C1); `color-scheme` em cada bloco; `@custom-variant dark (&:where(.dark, .dark *))`; 12 pares `--badge-*-fg/bg` por paleta; `--text-secondary`, `--divider`, `--link`, `--warning-background`, `--warning-border`, `--overlay`; os `--color-*` correspondentes no `@theme`; `--radius` sai e os raios ficam fixos (6, 12, 20, 24 px); `--real` vira cor de texto; `--font-sans` aponta para a variável da Plus Jakarta Sans.
+- [ ] `src/lib/theme/contrast.ts`: lê o bloco claro e o escuro; pares de texto (4,5:1), de borda de campo e anel (3:1) e dos seis selos.
+- [ ] Testes: `src/app/theme.test.ts` (contraste nas duas paletas, mesmas variáveis nas duas, `--input` ajustado, `--font-sans` na Plus Jakarta Sans, paridade com o admin byte a byte como hoje).
+- [ ] Copiar o `theme.css` novo para `apps/admin/src/app/theme.css`, igual byte a byte (a cor grafite entra na U4).
 
 ### Step 4 — Fontes (US1.4; BR4.1)
-- [x] `src/app/layout.tsx` do web: `Plus_Jakarta_Sans` no lugar de `Inter` (pesos 400, 600, 700; `display: 'swap'`), mesma variável que o `theme.css` lê.
-- [x] `jest.setup.ts` do web: o mock de `next/font/google` conhece `Plus_Jakarta_Sans`.
-- [x] No admin, só a fonte: `apps/admin/src/app/layout.tsx`, `apps/admin/jest.setup.ts` e a expectativa de `--font-sans` em `apps/admin/src/app/theme.test.ts`.
+- [ ] `src/app/layout.tsx` do web: `Plus_Jakarta_Sans` no lugar de `Inter` (pesos 400, 600, 700; `display: 'swap'`), mesma variável que o `theme.css` lê.
+- [ ] `jest.setup.ts` do web: o mock de `next/font/google` conhece `Plus_Jakarta_Sans`.
+- [ ] No admin, só a fonte: `apps/admin/src/app/layout.tsx`, `apps/admin/jest.setup.ts` e a expectativa de `--font-sans` em `apps/admin/src/app/theme.test.ts`.
 
 ### Step 5 — Módulo e script do tema (US1.2, US1.3; BR2.2, BR2.3, BR3.1 a BR3.5; C2)
-- [x] `src/lib/theme/theme.ts`: `THEME_STORAGE_KEY = 'memetrade.theme'`, `Theme`, `readTheme`, `applyTheme`, `saveTheme` (falha engolida; aviso só fora de produção).
-- [x] `src/lib/theme/useTheme.ts`: estado lido do `<html>` na montagem e `toggle()` síncrono.
-- [x] `src/lib/theme/ThemeScript.tsx`: `<script nonce>` com o texto fixo do `security-design.md`; devolve `null` sem nonce.
-- [x] `src/app/layout.tsx`: `<html lang="pt-BR" suppressHydrationWarning>`, `<head>` explícito com o `ThemeScript` como primeiro filho, nonce de `x-nonce`.
-- [x] Testes: `src/lib/theme/theme.test.ts` (claro sem valor, com valor inválido e com armazenamento bloqueado; `dark` aplica a classe; gravar e falhar ao gravar), `src/lib/theme/ThemeScript.test.tsx` (nonce, `null` sem nonce, texto fixo), `src/lib/theme/theme-script-guard.test.ts` (só o `ThemeScript.tsx` tem o atributo JSX `dangerouslySetInnerHTML=` nos `*.ts`/`*.tsx` fora de `*.test.*`; texto igual ao aprovado; menos de 1 KB; sem `src`, `import` nem `fetch`).
+- [ ] `src/lib/theme/theme.ts`: `THEME_STORAGE_KEY = 'memetrade.theme'`, `Theme`, `readTheme`, `applyTheme`, `saveTheme` (falha engolida; aviso só fora de produção).
+- [ ] `src/lib/theme/useTheme.ts`: estado lido do `<html>` na montagem e `toggle()` síncrono.
+- [ ] `src/lib/theme/ThemeScript.tsx`: `<script nonce>` com o texto fixo do `security-design.md`; devolve `null` sem nonce.
+- [ ] `src/app/layout.tsx`: `<html lang="pt-BR" suppressHydrationWarning>`, `<head>` explícito com o `ThemeScript` como primeiro filho, nonce de `x-nonce`.
+- [ ] Testes: `src/lib/theme/theme.test.ts` (claro sem valor, com valor inválido e com armazenamento bloqueado; `dark` aplica a classe; gravar e falhar ao gravar), `src/lib/theme/ThemeScript.test.tsx` (nonce, `null` sem nonce, texto fixo), `src/lib/theme/theme-script-guard.test.ts` (só o `ThemeScript.tsx` tem o atributo JSX `dangerouslySetInnerHTML=` nos `*.ts`/`*.tsx` fora de `*.test.*`; texto igual ao aprovado; menos de 1 KB; sem `src`, `import` nem `fetch`).
 
 ### Step 6 — Botão "Tema escuro" (US1.2; BR2.1, BR2.4)
-- [x] `src/components/shell/ThemeToggle.tsx`: `<button aria-pressed>`, ícone `Moon` com `aria-hidden`, texto do catálogo, foco no anel do tema.
-- [x] `TopBar` (telas com sessão) e o cabeçalho das telas sem sessão (`LoginScreen` e as demais que usam o mesmo cabeçalho) recebem o `ThemeToggle`.
-- [x] Testes: `src/components/shell/ThemeToggle.test.tsx` (alterna, `aria-pressed`, grava, teclado, texto fixo) e ajuste do `TopBar.test.tsx` se a marcação lida mudar.
+- [ ] `src/components/shell/ThemeToggle.tsx`: `<button aria-pressed>`, ícone `Moon` com `aria-hidden`, texto do catálogo, foco no anel do tema.
+- [ ] `TopBar` (telas com sessão) e o cabeçalho das telas sem sessão (`LoginScreen` e as demais que usam o mesmo cabeçalho) recebem o `ThemeToggle`.
+- [ ] Testes: `src/components/shell/ThemeToggle.test.tsx` (alterna, `aria-pressed`, grava, teclado, texto fixo) e ajuste do `TopBar.test.tsx` se a marcação lida mudar.
 
 ### Step 7 — Selo e kit (US1.4, US1.5; BR4.2 a BR4.5, BR5.3, BR5.4; C3)
-- [x] `components/ui/badge.tsx`: variantes `paper`, `real`, `success`, `warning`, `error`, `neutral`, `size` `default` e `highlight`, padrão `neutral`, só classes `badge-*`; as variantes antigas como sinônimos transitórios (removidos pela última Unit que as trocar).
-- [x] `SimulatedBadge` e `RealBadge`: `Badge` `paper` e `real`, mesmo texto e `data-testid`, glifo `aria-hidden`.
-- [x] `button`, `input`, `native-controls`, `card`, `dialog`, `alert-dialog`, `sheet`, `table`, `alert`: medidas e cores do canvas (pílula de 44 px, campo de 12 px e 44 px, cartão de 20 px sem sombra, sobreposição `--overlay`, anel de 2 px com 2 px de afastamento).
-- [x] Testes: `badge-alert.test.tsx` (seis variantes, padrão, tamanho, sem ícone), `button.test.tsx`, `fields.test.tsx`, `layout-parts.test.tsx` e `overlays.test.tsx` ajustados ao visual novo, com o mesmo comportamento.
+- [ ] `components/ui/badge.tsx`: variantes `paper`, `real`, `success`, `warning`, `error`, `neutral`, `size` `default` e `highlight`, padrão `neutral`, só classes `badge-*`; as variantes antigas como sinônimos transitórios (removidos pela última Unit que as trocar).
+- [ ] `SimulatedBadge` e `RealBadge`: `Badge` `paper` e `real`, mesmo texto e `data-testid`, glifo `aria-hidden`.
+- [ ] `button`, `input`, `native-controls`, `card`, `dialog`, `alert-dialog`, `sheet`, `table`, `alert`: medidas e cores do canvas (pílula de 44 px, campo de 12 px e 44 px, cartão de 20 px sem sombra, sobreposição `--overlay`, anel de 2 px com 2 px de afastamento).
+- [ ] Testes: `badge-alert.test.tsx` (seis variantes, padrão, tamanho, sem ícone), `button.test.tsx`, `fields.test.tsx`, `layout-parts.test.tsx` e `overlays.test.tsx` ajustados ao visual novo, com o mesmo comportamento.
 
 ### Step 8 — Moldura (US1.5; BR5.1, BR5.2)
-- [x] `AppShell`, `PrimaryNav`, `TopBar`, `Logo`: menu de 232 px a partir de 1280 px, item ativo em `--accent`, topo do canvas; painel abaixo de 1280 px; `DesktopOnlyNotice` com as cores de aviso; `icon.svg` com cores neutras.
-- [x] Testes: `AppShell.test.tsx` e `lib/shell.test.tsx` seguem verdes (ajustes listados).
+- [ ] `AppShell`, `PrimaryNav`, `TopBar`, `Logo`: menu de 232 px a partir de 1280 px, item ativo em `--accent`, topo do canvas; painel abaixo de 1280 px; `DesktopOnlyNotice` com as cores de aviso; `icon.svg` com cores neutras.
+- [ ] Testes: `AppShell.test.tsx` e `lib/shell.test.tsx` seguem verdes (ajustes listados).
 
 ### Step 9 — Telas W1 a W3 (US1.6; BR6.1 a BR6.5)
-- [x] W1 (`features/auth/LoginScreen`): cartão central do canvas, botão em pílula.
+- [ ] W1 (`features/auth/LoginScreen`): cartão central do canvas, botão em pílula.
 - [ ] W2 (`features/dashboard`): cartões do canvas; variação com seta e sinal; `BotsCard` com os selos novos.
-- [x] W3 (`features/scanner`): filtros em campos do canvas, tabela em cartão no `TableScroll`; `MarketValueCell` e `AssessmentPanel` com o selo `neutral` para `unknown`, sem mudar a dica própria (`role="tooltip"`).
-- [x] Estados carregando, vazio, erro e não encontrado no guia de estilo, com texto e `data-testid` de hoje.
-- [x] Testes: os testes Jest de hoje dessas features seguem verdes (ajustes listados).
+- [ ] W3 (`features/scanner`): filtros em campos do canvas, tabela em cartão no `TableScroll`; `MarketValueCell` e `AssessmentPanel` com o selo `neutral` para `unknown`, sem mudar a dica própria (`role="tooltip"`).
+- [ ] Estados carregando, vazio, erro e não encontrado no guia de estilo, com texto e `data-testid` de hoje.
+- [ ] Testes: os testes Jest de hoje dessas features seguem verdes (ajustes listados).
 
 ### Step 10 — Spec de primeira pintura e CSP (US1.3; BR3.1, NFR4.1)
-- [x] `apps/web/e2e/theme-first-paint/theme-first-paint.spec.ts` (só leitura, sem prefixo `zz-`): `addInitScript` que observa `document` com `subtree: true` e `attributeFilter: ['class']` e registra se a classe `dark` apareceu no `<html>` com `document.body` ainda nulo; escuta `securitypolicyviolation`; troca pelo botão, recarrega e falha sem o registro ou com violação.
+- [ ] `apps/web/e2e/theme-first-paint/theme-first-paint.spec.ts` (só leitura, sem prefixo `zz-`): `addInitScript` que observa `document` com `subtree: true` e `attributeFilter: ['class']` e registra se a classe `dark` apareceu no `<html>` com `document.body` ainda nulo; escuta `securitypolicyviolation`; troca pelo botão, recarrega e falha sem o registro ou com violação.
 - [ ] O fundador acrescenta a linha do spec ao `scripts/verify.sh`.
 
 ### Step 11 — Capturas nos dois temas (US1.7; BR7.1 a BR7.3)
-- [x] `apps/web/e2e-captures/`: cada tela fotografada duas vezes, uma por tema, gravando a escolha antes de cada passada.
+- [ ] `apps/web/e2e-captures/`: cada tela fotografada duas vezes, uma por tema, gravando a escolha antes de cada passada.
 - [ ] O fundador sobe o `timeout-minutes` do `captures.yml` para 180.
 
 ### Step 12 — Configuração de build
-- [x] Nada novo: `package.json`, lockfile, `Dockerfile` e CI sem mudança; o `real-lint.test.ts` continua com 17 pacotes.
+- [ ] Nada novo: `package.json`, lockfile, `Dockerfile` e CI sem mudança; o `real-lint.test.ts` continua com 17 pacotes.
 
 ### Step 13 — Documentação e rastreabilidade
-- [x] `code-summary.md`: arquivos mudados, testes ajustados e por quê, usos de selo trocados, a troca do `--input` para a lista do fundador, as duas ações do fundador.
-- [x] `traceability.json` da Unit no formato do verificador.
+- [ ] `code-summary.md`: arquivos mudados, testes ajustados e por quê, usos de selo trocados, a troca do `--input` para a lista do fundador, as duas ações do fundador.
+- [ ] `traceability.json` da Unit no formato do verificador.
+
+### Step 14 — Correção: fontes locais (US1.4; BR4.1; defeito D-U1-1)
+O build da imagem na CI falhou em `next/font/google`: o Google devolveu endereços de arquivo sem extensão para a Plus Jakarta Sans e o carregador quebrou (`loader.js:122`, run `ci` 48634664937, job `e2e`). Decisão do fundador: fontes locais.
+- [x] Versionar os arquivos `.woff2` da Plus Jakarta Sans (400, 600, 700) e da JetBrains Mono (400, 600), licença SIL OFL 1.1, em `apps/web/src/app/fonts/` e `apps/admin/src/app/fonts/`, com o texto da licença ao lado.
+- [x] `layout.tsx` dos dois apps: `next/font/local` no lugar de `next/font/google`, com as mesmas variáveis CSS (`--font-plus-jakarta-sans`, `--font-jetbrains-mono`) e `display: 'swap'`; o `theme.css` não muda.
+- [x] `jest.setup.ts` dos dois apps: mock de `next/font/local`.
+- [x] Testes: os testes de layout dos dois apps conferem as variáveis; um teste confere que nenhum `layout.tsx` importa `next/font/google`.
+- [x] O build das imagens não depende mais da rede para as fontes; a CSP `font-src 'self'` não muda; nenhum pacote novo.
 
 ## Rastreabilidade dos passos
 

@@ -64,7 +64,7 @@
     { "id": "BR3.3", "status": "OK", "target": "apps/web/src/lib/theme/theme-script-guard.test.ts", "note": "eslint.config.mjs, último bloco" },
     { "id": "BR3.4", "status": "OK", "target": "apps/web/src/lib/theme/ThemeScript.tsx", "note": "devolve null sem nonce; ThemeScript.test.tsx" },
     { "id": "BR3.5", "status": "OK", "target": "apps/web/src/features/real/real-lint.test.ts", "note": "CSP do middleware.ts sem mudança; spec falha em violação" },
-    { "id": "BR4.1", "status": "OK", "target": "apps/web/src/app/layout.tsx", "note": "theme.test.ts espera --font-plus-jakarta-sans" },
+    { "id": "BR4.1", "status": "OK", "target": "apps/web/src/app/layout.tsx", "note": "theme.test.ts espera --font-plus-jakarta-sans; D-U1-1: next/font/local com os .woff2 de src/app/fonts nos dois apps, layout.test.tsx e font-guard.test.ts dos dois apps" },
     { "id": "BR4.2", "status": "OK", "target": "apps/web/src/components/ui/badge.tsx", "note": "badge-alert.test.tsx" },
     { "id": "BR4.3", "status": "OK", "target": "apps/web/src/components/SimulatedBadge.tsx", "note": "textos com símbolo mantidos e listados" },
     { "id": "BR4.4", "status": "OK", "target": "apps/web/src/features/real/components/RealBadge.tsx", "note": "glifo aria-hidden" },

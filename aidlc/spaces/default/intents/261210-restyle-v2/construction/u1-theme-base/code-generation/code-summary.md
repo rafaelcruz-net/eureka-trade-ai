@@ -92,6 +92,46 @@ Ficam para as Units donas das telas, ainda nos sinônimos transitórios: `featur
 - **Capturas**: as telas do `apps/admin` continuam só no tema claro até a U4 levar o script ao admin. O `RECORD` padrão da suíte ainda aponta para o intent `261206-frontend-redesign`; o run deste intent precisa de `CAPTURES_RECORD_DIR` (e os nomes de Unit da suíte são os do intent anterior).
 - **Kit igual nos dois apps (AC1.5.3)**: na U1 o kit do admin não muda; a cópia entra na U4.
 
+## Correção D-U1-1 (fontes locais)
+
+Passo 14 do plano (US1.4; BR4.1).
+
+**Causa.** No run `ci` 48634664937, job `e2e`, o build da imagem do `apps/web` e do `apps/admin` falhou em `next/font/google` com `TypeError: Cannot read properties of null (reading '1')` em `next/dist/compiled/@next/font/dist/google/loader.js:122`. O Google Fonts devolveu, para a Plus Jakarta Sans, endereços de arquivo sem a extensão `.woff2`/`.woff`, e a expressão regular do carregador devolveu `null`. O build dependia da rede e do formato da resposta do Google.
+
+**Correção (decisão do fundador: fontes locais).**
+- Os arquivos `.woff2` ficam no repositório, em `apps/web/src/app/fonts/` e `apps/admin/src/app/fonts/` (cópias iguais byte a byte): Plus Jakarta Sans 400, 600 e 700 e JetBrains Mono 400 e 600, subconjunto latin (o mesmo `subsets: ['latin']` de antes), estáticos por peso. Origem: os pacotes oficiais do Fontsource `@fontsource/plus-jakarta-sans` e `@fontsource/jetbrains-mono` na versão 5.3.0 (de julho de 2026; a 5.3.1 tinha 4 dias e ficou de fora), baixados como tarball do registro npm, com o `sha512` conferido com o `dist.integrity` do registro; só os cinco `.woff2` e a licença foram extraídos, sem executar nada do pacote, e a pasta de download foi apagada. Nenhum pacote entrou no `package.json` nem no lockfile.
+- Licença SIL OFL 1.1 ao lado, em `fonts/OFL.txt`, com os avisos de copyright dos dois projetos e o texto integral da licença.
+- `layout.tsx` dos dois apps: `next/font/local` no lugar de `next/font/google`, com as mesmas variáveis (`--font-plus-jakarta-sans`, `--font-jetbrains-mono`) e `display: 'swap'`. O web carrega a JetBrains Mono em 400 e 600; o admin continua só com a 400, como antes (o arquivo 600 fica na pasta do admin para as duas pastas serem iguais).
+- `jest.setup.ts` dos dois apps: o mock passa a ser de `next/font/local` (um `jest.fn`, para os testes de layout lerem as opções); o mock de `next/font/google` saiu, porque nenhum módulo o importa mais.
+- O `theme.css` não mudou (o `theme.test.ts` da paridade continua verde), a CSP `font-src 'self'` não mudou, e o `real-lint.test.ts` continua com a mesma lista fechada.
+
+**Arquivos.**
+- Criados: `apps/web/src/app/fonts/{plus-jakarta-sans-latin-400-normal,plus-jakarta-sans-latin-600-normal,plus-jakarta-sans-latin-700-normal,jetbrains-mono-latin-400-normal,jetbrains-mono-latin-600-normal}.woff2` e `OFL.txt`; os mesmos seis em `apps/admin/src/app/fonts/`; `apps/web/src/app/layout.test.tsx`; `apps/web/src/app/font-guard.test.ts`; `apps/admin/src/app/font-guard.test.ts`.
+- Alterados: `apps/web/src/app/layout.tsx`, `apps/web/jest.setup.ts`, `apps/admin/src/app/layout.tsx`, `apps/admin/jest.setup.ts`, `apps/admin/src/app/layout.test.tsx`.
+
+**Testes (regressão do defeito).**
+- `apps/web/src/app/layout.test.tsx` (novo; o web não tinha teste do layout): as duas variáveis no `<html>`; exatamente duas fontes locais, as duas com `swap`; os pesos 400, 600 e 700 e 400 e 600; cada `src` aponta para um `.woff2` que existe em `src/app/fonts`; o `ThemeScript` com o nonce da requisição continua o primeiro filho do `<head>`.
+- `apps/admin/src/app/layout.test.tsx`: os mesmos casos de fonte (JetBrains Mono só em 400); os casos de hoje continuam.
+- `font-guard.test.ts` (um por app): falha se qualquer módulo do app, o `layout.tsx` incluído, importar `next/font/google` (import, re-export, `require` ou `import()`; um caso confere que a expressão reconhece cada forma); confere que o layout usa `next/font/local`, que a pasta tem exatamente os cinco `.woff2` (cabeçalho `wOF2`) e o `OFL.txt`; o do web confere também que as cópias do admin são iguais byte a byte.
+
+**Resultados.**
+
+| Comando | Resultado |
+|---|---|
+| Comando da Unit no `apps/web` mais `src/app/layout.test.tsx` e `src/app/font-guard.test.ts` | 37 suítes, 596 testes verdes |
+| `jest src/app/theme.test.ts src/app/layout.test.tsx src/app/font-guard.test.ts` no `apps/admin` | 3 suítes, 53 testes verdes |
+| `jest --coverage` do `apps/web` inteiro | 122 suítes, 1467 testes verdes; linhas 94,7% (piso de 80%) |
+| `jest --coverage` do `apps/admin` inteiro | 35 suítes, 370 testes verdes; linhas 90,82% |
+| `tsc --noEmit` e `eslint .` nos dois apps | sem erro |
+| `prettier --check` dos arquivos mudados (TS e TSX) | sem diferença |
+| `pnpm build` do `apps/web` e do `apps/admin` | compilação, tipos e páginas sem erro, sem acesso ao Google; as fontes saem em `.next/static/media` (5 no web, 4 no admin) e o CSS gerado não cita `fonts.googleapis`/`fonts.gstatic`. O passo final de cópia do `standalone` falha só no Windows com `EPERM` ao criar symlink, depois da compilação; no Linux da CI esse passo não cria symlink proibido |
+
+Falta a prova no ambiente da CI: o build das imagens no job `e2e` do próximo run do `ci`.
+
+**Defeito de infraestrutura no mesmo run.** 429 do Maven Central no job `e2e` do run 48634664937, repetido só o job. Pela regra do `project.md`, é falha de infraestrutura: o código não muda para contorná-la.
+
+**Para o fundador.** A prática "Fontes nos testes" do `team.md` ainda fala do mock de `next/font/google`; desde esta correção o mock é de `next/font/local`. O texto da prática pode ser atualizado no ritual de aprendizados.
+
 ## Assumptions & Open Questions
 
 None.

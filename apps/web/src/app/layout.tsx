@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { DesktopOnlyNotice } from '@/components/DesktopOnlyNotice';
@@ -12,19 +12,26 @@ import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 import './globals.css';
 
-// The fonts are downloaded at build time and served by the app itself (the CSP only accepts font-src 'self'), only the
-// weights in use, with swap so the text never waits for them. 261210-restyle-v2 U1 (BR4.1, NFR12.2; C-06): Plus Jakarta
-// Sans takes the place of Inter for the text (400, 600, 700); JetBrains Mono stays for the numbers (400, 600). The
-// variable names are those theme.css reads in --font-sans and --font-mono.
-const plusJakartaSans = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  weight: ['400', '600', '700'],
+// The fonts are served by the app itself (the CSP only accepts font-src 'self'), only the weights in use, with swap so
+// the text never waits for them. 261210-restyle-v2 U1 (BR4.1, NFR12.2; C-06): Plus Jakarta Sans takes the place of Inter
+// for the text (400, 600, 700); JetBrains Mono stays for the numbers (400, 600). The variable names are those theme.css
+// reads in --font-sans and --font-mono. Defect D-U1-1: next/font/google broke the image build when Google Fonts
+// returned file URLs without an extension, so the WOFF2 files (Latin subset, SIL OFL 1.1, see fonts/OFL.txt) are kept in
+// the repository and loaded by next/font/local; the build no longer needs the network for the fonts.
+const plusJakartaSans = localFont({
+  src: [
+    { path: './fonts/plus-jakarta-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/plus-jakarta-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: './fonts/plus-jakarta-sans-latin-700-normal.woff2', weight: '700', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-plus-jakarta-sans',
 });
-const jetBrainsMono = JetBrains_Mono({
-  subsets: ['latin'],
-  weight: ['400', '600'],
+const jetBrainsMono = localFont({
+  src: [
+    { path: './fonts/jetbrains-mono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: './fonts/jetbrains-mono-latin-600-normal.woff2', weight: '600', style: 'normal' },
+  ],
   display: 'swap',
   variable: '--font-jetbrains-mono',
 });
