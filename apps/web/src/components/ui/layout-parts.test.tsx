@@ -48,6 +48,32 @@ describe('Card', () => {
     );
   });
 
+  // 261210-restyle-v2 U1 (BR5.3; US1.5): the card of the canvas, radius of 20 px (rounded-lg), border and no shadow.
+  it('has the radius, the border and no shadow of the card of the canvas', () => {
+    render(<Card data-testid="card" />);
+
+    expect(screen.getByTestId('card')).toHaveClass(
+      'rounded-lg',
+      'border',
+      'border-border',
+      'shadow-none',
+    );
+  });
+
+  it('separates the rows of a table with the inner divider of the theme', () => {
+    render(
+      <Table>
+        <TableBody>
+          <TableRow data-testid="row">
+            <TableCell>PEPE</TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>,
+    );
+
+    expect(screen.getByTestId('row')).toHaveClass('border-b', 'border-divider');
+  });
+
   it('accepts the element and role a screen needs through its props', () => {
     render(<Card role="region" aria-label="Painel" className="gap-2" />);
 

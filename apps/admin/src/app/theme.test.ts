@@ -42,7 +42,6 @@ const C1_VARIABLES = [
   'loss',
   'real',
   'unknown',
-  'radius',
 ];
 
 function color(name: string): string {
@@ -66,13 +65,17 @@ describe('the theme file of the admin (C1)', () => {
     for (const name of C1_VARIABLES) {
       expect(CSS).toMatch(new RegExp(`--${name}\\s*:`));
     }
-    expect(color('input')).toBe('#66728a');
-    expect(CSS).toMatch(/--radius:\s*0\.5rem/);
+    // 261210-restyle-v2 U1 (C1): the copied theme of apps/web has the input border approved by the founder (#868C9C in
+    // the light palette, read here from :root) and fixed radii in place of --radius.
+    expect(color('input')).toBe('#868c9c');
+    expect(CSS).not.toMatch(/--radius\s*:/);
+    expect(CSS).toMatch(/--radius-md:\s*12px/);
   });
 
   it('maps the variables to Tailwind through @theme inline and names the two fonts', () => {
     expect(CSS).toMatch(/@theme inline\s*\{[^}]*--color-background:\s*var\(--background\)/);
-    expect(CSS).toMatch(/--font-sans:\s*var\(--font-inter\)/);
+    // 261210-restyle-v2 U1 (C-06, BR4.1): Plus Jakarta Sans takes the place of Inter in --font-sans.
+    expect(CSS).toMatch(/--font-sans:\s*var\(--font-plus-jakarta-sans\)/);
     expect(CSS).toMatch(/--font-mono:\s*var\(--font-jetbrains-mono\)/);
   });
 

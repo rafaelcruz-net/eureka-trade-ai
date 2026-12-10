@@ -1,0 +1,29 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-theme-base",
+  "upstream_ids": [
+    "NFR3.1", "NFR3.2", "NFR3.3",
+    "NFR4.1", "NFR4.2", "NFR4.3",
+    "NFR6.1", "NFR7.1", "NFR9.1", "NFR10.1",
+    "NFR11.1", "NFR11.2", "NFR12.1", "NFR12.2"
+  ],
+  "coverage": [
+    { "id": "NFR3.1", "status": "OK", "target": "security-design.md: CSP do web sem mudança, script com nonce" },
+    { "id": "NFR3.2", "status": "OK", "target": "security-design.md: layout lê x-nonce; ThemeScript devolve null sem nonce" },
+    { "id": "NFR3.3", "status": "OK", "target": "security-design.md: texto fixo que só lê memetrade.theme e só põe a classe dark" },
+    { "id": "NFR4.1", "status": "OK", "target": "performance-design.md: script síncrono no início do head; spec com addInitScript no DOMContentLoaded" },
+    { "id": "NFR4.2", "status": "OK", "target": "security-design.md: teste de guarda mede o tamanho e procura src, import e fetch" },
+    { "id": "NFR4.3", "status": "OK", "target": "performance-design.md: toggle síncrono, sem transição de cor" },
+    { "id": "NFR6.1", "status": "OK", "target": "performance-design.md: testes Jest dos módulos novos e do badge; piso de 80%" },
+    { "id": "NFR7.1", "status": "OK", "target": "performance-design.md: specs de largura e TableScroll" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design.md: ícone Moon do lucide-react, sem pacote novo" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design.md: só classes e variáveis do tema, sem style=" },
+    { "id": "NFR11.1", "status": "OK", "target": "security-design.md: testes de segurança sem mudança; texto do botão no catálogo" },
+    { "id": "NFR11.2", "status": "OK", "target": "security-design.md: bloco final do eslint.config.mjs e teste de guarda" },
+    { "id": "NFR12.1", "status": "OK", "target": "performance-design.md: e2e-captures com uma passada por tema, limite de 180 minutos" },
+    { "id": "NFR12.2", "status": "OK", "target": "performance-design.md: next/font com display swap e só os pesos usados" }
+  ],
+  "reverse": [
+    { "id": "Q1", "status": "N/A", "target": "cópia do theme.css no admin para manter o teste de paridade de hoje (NFR2, NFR13 adiados do nfr-requirements)" }
+  ]
+}

@@ -40,6 +40,14 @@ Playwright localizam elementos). O backend, a infraestrutura e a nuvem não fora
 sobre eles é das execuções anteriores. A moldura visual dos frontends e as travas técnicas de uma troca de visual estão
 em [Frontends: moldura visual e travas do redesenho](#frontends-moldura-visual-e-travas-do-redesenho-2026-12-06).
 
+**Atualização de 2026-12-10 (varredura focada do intent `261210-restyle-v2`)**: relidos a fundo só `apps/web/` e
+`apps/admin/`. O intent `261206-frontend-redesign` foi construído depois da varredura anterior: os dois apps usam hoje
+Tailwind CSS v4, o kit shadcn/ui copiado em `src/components/ui` e um tema escuro único em `src/app/theme.css`. O que
+este arquivo diz de 2026-12-06 sobre o CSS global, os tokens, os diálogos e as dependências fica como registro do estado
+anterior; o estado atual e as travas da reestilização v2 estão em
+[Frontends: tema e travas da reestilização v2](#frontends-tema-e-travas-da-reestilização-v2-2026-12-10). O backend, a
+infraestrutura e a nuvem não foram relidos.
+
 ### Architectural Style
 
 **Monólito modular** com fronteiras verificadas por ArchUnit (`apps/api/src/test/java/com/memetrade/architecture/`,
@@ -362,6 +370,12 @@ Consequências para o P&L REAL por bot:
   (`features/real/real-lint.test.ts`), para nenhuma biblioteca de transação chegar ao navegador.
 - **CSP estrita por nonce (2026-12-06)**: o app do convidado só aceita estilos de arquivo próprio ou com o nonce; o do
   administrador aceita estilo inline (limitação R-07 registrada no código).
+- **Frontends com Tailwind CSS v4 e shadcn/ui (2026-12-10)**: o item "Frontends sem biblioteca de UI" acima deixou de
+  valer com o intent `261206-frontend-redesign`. Hoje o tema mora num arquivo só por app (`src/app/theme.css`, igual nos
+  dois), o kit é copiado em `src/components/ui` (igual nos dois), as classes passam por `cn()` e as variantes por `cva`;
+  a lista fechada de dependências de produção foi ampliada por nome exato (17 pacotes no web, 16 no admin) e continua
+  conferida por teste. A CSP de cada app não mudou; o app do convidado entrega o nonce da requisição ao Radix
+  (`NonceProvider`, `get-nonce`).
 
 ### Improvement Opportunities
 
@@ -384,6 +398,14 @@ Consequências para o P&L REAL por bot:
   apps; o CSS global é plano (cerca de 90 classes no web) e cada feature reaproveita classes de outras.
 - (2026-12-06) Três implementações de diálogo no web e duas no admin, com comportamentos de foco parecidos e marcação
   diferente (`div role="dialog"` ou `<dialog>` nativo).
+- (2026-12-10) Os dois itens acima foram tratados pelo redesenho: o tema saiu do `tokens.ts` para o `theme.css` e os
+  diálogos passaram ao Radix. Ficaram os invólucros das features (`features/bots/Dialog.tsx`,
+  `features/real/components/ModalDialog.tsx`, `apps/admin/src/components/Dialog.tsx`, `AdminActionDialog.tsx`), que
+  mantêm as propriedades antigas por cima do kit.
+- (2026-12-10) O leitor de cores dos testes (`lib/theme/contrast.ts`, `themeColors`) lê só o primeiro bloco `:root` do
+  tema; uma segunda paleta ficaria fora dos testes de contraste sem mudar esse helper.
+- (2026-12-10) Restam cores fora do tema: `src/app/icon.svg` do web (azul e fundo do tema escuro escritos à mão) e a
+  sobreposição `bg-black/60` dos diálogos e do painel lateral.
 
 ### Pontos de extensão e bloqueios para o Trading REAL
 
@@ -492,6 +514,39 @@ CSS global.
 | Sem configuração do PostCSS | nenhum `postcss.config.*`; `pnpm.overrides` fixa `postcss` 8.5.28 | Tailwind v4 precisa do plugin `@tailwindcss/postcss` num arquivo novo |
 | Cobertura | `jest.config.ts`: `collectCoverageFrom` `src/**/*.{ts,tsx}`, piso de 80% de linhas | Componentes copiados para `src/components/ui` entram no cálculo |
 | Specs Playwright | `apps/web/e2e/` | Dependem de `data-testid`, textos, papéis, `<select>` nativo, estrutura de tabela e da dica dentro da célula (ver [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261206-frontend-redesign)) |
+
+### Frontends: tema e travas da reestilização v2 (2026-12-10)
+
+Seção dona deste tema, escrita na varredura focada do intent `261210-restyle-v2` (commit `6dab7e7`). Para o estado
+atual, ela substitui a seção de 2026-12-06 acima, que descreve os apps antes do redesenho.
+
+#### Como o visual é montado hoje
+
+| Peça | App do convidado (`apps/web`) | App do administrador (`apps/admin`) |
+|---|---|---|
+| Entrada do CSS | `src/app/globals.css` (95 linhas): ordem das camadas `theme, base, components, utilities`, `@import 'tailwindcss'`, `@import './theme.css'` e regras por elemento só com `@apply` na camada `base` (títulos, listas, `strong`, links, `select` e `textarea` sem classe, `fieldset`) | `src/app/globals.css`: as mesmas importações, com a camada `base` só para `html`, `body` e `:focus-visible` |
+| Tema | `src/app/theme.css` (131 linhas): `:root` com `color-scheme: dark`, 20 cores (`background` `#0b0f17`, `foreground` `#e6e9ef`, `card` `#111827`, `popover` `#1a2231`, `sidebar` `#111827`, `muted` `#1a2231`, `muted-foreground` `#a3acba`, `border` `#2a3444`, `input` `#66728a`, `primary` `#6ea8fe`, `ring` `#ffd166`, `destructive` e `loss` `#f87171`, `gain` `#4ade80`, `real` `#f59e0b`, `unknown` `#c4b5fd`, `warning` `#ffcc66` e os `*-foreground`) e `--radius` 0,5 rem; `@theme inline` liga cada variável a uma cor do Tailwind (`secondary` e `accent` reaproveitam `muted`); `@theme` define `--font-sans`, `--font-mono` e 6 animações de 150 a 200 ms; bloco `prefers-reduced-motion` que zera tudo | o mesmo arquivo, byte a byte |
+| Fontes | `next/font/google` no `app/layout.tsx`: Inter (400, 500 e 600, variável `--font-inter`) e JetBrains Mono (400, `--font-jetbrains-mono`), `display: swap`, baixadas no build e servidas pelo app | igual |
+| Kit | `src/components/ui`: `alert`, `alert-dialog`, `badge`, `button` (variantes `default`, `secondary`, `outline`, `ghost`, `destructive`, `link`), `card`, `dialog`, `input`, `label`, `native-controls` (classes para `<select>`, rádio e caixa nativos), `separator`, `sheet`, `skeleton`, `table`; 5 arquivos de teste | cópia igual |
+| Classes compartilhadas | `components/screen-classes.ts` (aviso com lateral colorida por tom, títulos, lista de definição, tabela simples, ações, valor `unknown`, cor do sinal) e `features/real/components/real-classes.ts` | `components/screen-classes.ts` |
+| Moldura | `AppShell`: barra lateral fixa de 240 px a partir de 1280 px (`Logo` e `PrimaryNav`); `TopBar` fixo no topo com o botão "Menu" e o `Sheet` abaixo de 1280 px, `Logo`, selo do modo, `FeedbackButton`, `WalletBadge` e `SignOutButton`; `SigningBanner`, `NoticesRegion`, `LiveChannelAnnouncer`, `main#conteudo` até 1200 px e `SessionSiteFooter` | `AdminLayout`: barra lateral com o nome em texto e `AdminNav` (com `aria-current`; uma linha rolável abaixo de 1280 px), topo com "Menu" e `Sheet`, "Administração", carteira e "Sair", nota "sem dados dos convidados", `KillSwitchBanner`, `main#conteudo` e `SiteFooter` |
+| Selos | `components/ui/badge.tsx` com 4 variantes: `simulated` (contorno), `real` (âmbar cheio), `unknown` (contorno violeta, itálico) e `state` (fundo `muted`, padrão); o símbolo vem da tela (`SimulatedBadge`, `RealBadge`, `OrderStateBadge`, `MarketValueCell`, `AssessmentPanel`) | o mesmo componente |
+| Diálogos | Radix por trás de invólucros que mantêm as propriedades antigas (`features/bots/Dialog.tsx`, `features/real/components/ModalDialog.tsx`); a trava de rolagem leva o nonce | `components/Dialog.tsx` e `features/real/components/AdminActionDialog.tsx` sobre o kit; sem nonce (CSP com `'unsafe-inline'`) |
+| Ícones | `lucide-react` (14 nomes em uso, com `aria-hidden`) e símbolos Unicode nos selos | `lucide-react` |
+| Ícone da aba | `src/app/icon.svg` ("M" azul sobre o fundo escuro, cores escritas à mão) | nenhum |
+
+#### O que a reestilização v2 encontra
+
+| Pedido do intent | Estado no código | Trava |
+|---|---|---|
+| Tema claro padrão e escuro opcional, com os mesmos papéis de cor | Uma única paleta, escura, no `:root`, com `color-scheme: dark` | `themeColors` (`lib/theme/contrast.ts`, igual nos dois apps) lê só o primeiro `:root`; os testes de contraste e de paridade dependem dele |
+| Botão "Tema escuro" com a escolha no navegador | Não existe; nenhum código grava em `localStorage` (o `token-store` só documenta a proibição para o token) | O bloco REAL do ESLint proíbe `localStorage` em `src/features/real/**` e `src/app/real/**`; o botão cabe na moldura (`components/shell/TopBar.tsx`, `features/layout/AdminLayout.tsx`) |
+| Tema aplicado antes da primeira pintura, com o nonce | Não existe script de tema | `react/no-danger` em todo `src/**` nos dois apps barra `dangerouslySetInnerHTML`; nenhum app tem pasta `public/`; a CSP do web aceita script só com o nonce e `'strict-dynamic'`; o `layout.tsx` do web já lê `x-nonce`, o do admin não (o middleware do admin também o repassa); `layout.tsx` fica fora da cobertura do Jest |
+| Sem pacote novo de produção | Lista fechada em `features/real/real-lint.test.ts` (17 pacotes no web, 16 no admin, que não tem `get-nonce`) | `next-themes` ou outro pacote faz o teste falhar |
+| Plus Jakarta Sans nos textos | Inter | Trocar o import nos dois `layout.tsx`, a variável lida por `--font-sans` e o mock de `next/font/google` dos dois `jest.setup.ts`, que só conhece `Inter` e `JetBrains_Mono`; `theme.test.ts` confere `--font-sans: var(--font-inter)` |
+| Selo com seis variantes, sem ícone | 4 variantes; símbolos `◇`, `◆`, `○` a `⊘` e `•` postos pelas telas, todos `aria-hidden` | Os specs leem o texto (`SIMULADO`, `REAL`, `MODO PAPER (simulado)`) com `toContainText`, que inclui o texto escondido do leitor de tela; nenhum spec procura os símbolos; os testes Jest dos selos precisam ser conferidos |
+| Nenhum CSS escrito à mão | Só `globals.css` e `theme.css` | `app/styles-guard.test.ts` (web) e `app/styles.test.ts` (admin) recusam declaração fora de `@apply` no `globals.css` e as classes antigas; `app/durations.test.ts` limita as durações a 200 ms |
+| Marca grafite do admin | Nome em texto, sem marca nem ícone de aba | Nenhuma trava de teste; o `admin-app-name` é lido pelos testes |
 
 ## Interaction Diagrams
 
@@ -841,3 +896,52 @@ Texto alternativo: cada valor de mercado do scanner é um elemento focável com 
 dica, que é um filho da própria célula com `role="tooltip"`, sempre presente no DOM e escondido por `hidden`. Os specs
 `u1-walking-skeleton/smoke.spec.ts` e `keyboard.spec.ts` procuram a dica DENTRO da célula; uma dica montada em portal ou
 só quando aberta deixa de ser encontrada.
+
+### Página do app do convidado com o tema de hoje (2026-12-10)
+
+```mermaid
+sequenceDiagram
+  participant N as Navegador
+  participant MW as middleware.ts
+  participant L as app/layout.tsx servidor
+  participant NP as NonceProvider cliente
+  participant TB as AppShell e TopBar
+  participant RX as Dialog ou Sheet Radix
+  N->>MW: GET /scanner
+  MW->>MW: nonce novo e CSP com style-src self e nonce
+  MW->>L: cabecalhos x-nonce e Content-Security-Policy
+  L->>L: le x-nonce e API_ORIGIN, classes das fontes Inter e JetBrains Mono no html
+  L-->>N: HTML com globals.css, theme.css escuro fixo e scripts do Next com o nonce
+  N->>NP: hidrata, setNonce do get-nonce uma vez
+  N->>TB: barra lateral a partir de 1280 px ou topo com Menu
+  TB->>RX: abre o menu ou um dialogo
+  RX->>N: style da trava de rolagem com o nonce, aceito pela CSP
+```
+
+Texto alternativo: o middleware cria um nonce e a CSP; o leiaute raiz lê o nonce e a origem da API no servidor e põe
+as variáveis das fontes no `<html>`. O HTML chega com a folha do Tailwind, o tema escuro fixo e os scripts do Next.js
+marcados com o nonce; não há script de tema nem escolha de paleta. No navegador, o `NonceProvider` registra o nonce no
+`get-nonce` uma vez; quando um diálogo ou o painel lateral do Radix abre, a trava de rolagem cria um `<style>` com esse
+nonce, que a CSP aceita.
+
+### Onde um tema escolhido teria de entrar (2026-12-10)
+
+```mermaid
+flowchart TD
+  A["Requisicao da pagina"] --> B["middleware.ts gera nonce, web e admin"]
+  B --> C["app/layout.tsx servidor"]
+  C --> D{"Script de tema antes da pintura"}
+  D -->|"dangerouslySetInnerHTML"| X["barrado por react/no-danger"]
+  D -->|"arquivo proprio com nonce"| Y["exige pasta de arquivos estaticos, inexistente hoje"]
+  C --> E["theme.css com um unico :root escuro"]
+  E --> F["contrast.ts le so o primeiro :root"]
+  C --> G["TopBar ou AdminLayout: lugar do botao"]
+  G --> H["localStorage permitido fora de features/real e app/real"]
+```
+
+Texto alternativo: toda página passa pelo middleware, que gera o nonce nos dois apps, e pelo leiaute raiz. Um script
+que aplique o tema antes da primeira pintura não pode ser escrito com `dangerouslySetInnerHTML`, porque o ESLint dos
+dois apps proíbe; como arquivo próprio com o nonce, ele precisaria de uma pasta de arquivos estáticos que nenhum app tem
+hoje. O tema de hoje é um único `:root` escuro, e o leitor dos testes de contraste lê só esse bloco. O botão de tema
+cabe na moldura (`TopBar` no web, `AdminLayout` no admin), onde gravar no `localStorage` é permitido; nas pastas do REAL
+o ESLint o proíbe.

@@ -1,34 +1,38 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { DesktopOnlyNotice } from '@/components/DesktopOnlyNotice';
 import { ApiProvider } from '@/lib/api/ApiProvider';
 import { NonceProvider } from '@/lib/csp/NonceProvider';
+import { ThemeScript } from '@/lib/theme/ThemeScript';
 import { SessionProvider } from '@/features/auth/SessionProvider';
 import { LiveChannelProvider } from '@/features/live/LiveChannelProvider';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 import './globals.css';
 
-// 261206-frontend-redesign U1 (BR1.4, NFR9.4): the fonts are downloaded at build time and served by the app itself
-// (the CSP only accepts font-src 'self'), only the weights in use, with swap so the text never waits for them.
-const inter = Inter({
+// The fonts are downloaded at build time and served by the app itself (the CSP only accepts font-src 'self'), only the
+// weights in use, with swap so the text never waits for them. 261210-restyle-v2 U1 (BR4.1, NFR12.2; C-06): Plus Jakarta
+// Sans takes the place of Inter for the text (400, 600, 700); JetBrains Mono stays for the numbers (400, 600). The
+// variable names are those theme.css reads in --font-sans and --font-mono.
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '600', '700'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-plus-jakarta-sans',
 });
 const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
-  weight: ['400'],
+  weight: ['400', '600'],
   display: 'swap',
   variable: '--font-jetbrains-mono',
 });
 
 export const metadata: Metadata = {
   title: messages.app.name,
-  // BR1.5: the tab icon is src/app/icon.svg (an "M" on the primary color), linked by the file convention of Next.js.
+  // The tab icon is src/app/icon.svg, linked by the file convention of Next.js. 261210-restyle-v2 U1 (BR1.4): a light
+  // "M" on graphite, neutral in both themes (the browser draws it outside the page, where the theme does not reach).
 };
 
 // Rendered per request so the CSP nonce set by the middleware applies to Next.js scripts.
@@ -40,7 +44,18 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // C5 (BR1.19): the nonce of this request, set by the middleware; the NonceProvider hands it to the Radix scroll lock.
   const nonce = (await headers()).get('x-nonce');
   return (
-    <html lang="pt-BR" className={cn(inter.variable, jetBrainsMono.variable)}>
+    // 261210-restyle-v2 U1 (BR3.1, BR3.4; security-design.md "Hidratação e <head>"): the theme script is the first child
+    // of an explicit <head>, before the stylesheets Next.js injects, so it runs before the first paint; it carries the
+    // nonce of this request and is not rendered without one. It may put the class `dark` on <html> before React
+    // hydrates, hence suppressHydrationWarning on <html> only.
+    <html
+      lang="pt-BR"
+      className={cn(plusJakartaSans.variable, jetBrainsMono.variable)}
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript nonce={nonce} />
+      </head>
       <body>
         <a
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-2 focus:z-50 focus:rounded-md focus:bg-popover focus:px-3 focus:py-2 focus:text-foreground"

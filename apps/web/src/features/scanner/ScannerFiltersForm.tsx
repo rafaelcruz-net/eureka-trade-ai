@@ -83,8 +83,9 @@ export function ScannerFiltersForm({
     // 261206-frontend-redesign U1 (W3; BR1.8): the same fields, labels, ids and test ids; the <select>s stay native
     // (specs and tests drive them with selectOption) with the classes of the theme.
     <form className="scanner-filters" onSubmit={submit} noValidate data-testid="scanner-filters">
-      <fieldset className="m-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] items-end gap-3 rounded-lg border border-border bg-card p-4">
-        <legend className="px-1 text-sm font-semibold">{text.legend}</legend>
+      {/* 261210-restyle-v2 U1 (W3; BR6.1): the filters in a card of the canvas, with the fields of the kit (44 px). */}
+      <fieldset className="m-0 grid min-w-0 grid-cols-[repeat(auto-fill,minmax(min(100%,11rem),1fr))] items-end gap-4 rounded-lg border border-border bg-card p-5">
+        <legend className="px-1 text-sm font-bold">{text.legend}</legend>
         <div className="filter-field grid min-w-0 gap-1.5">
           <Label htmlFor="scanner-filter-age">{text.maxAge}</Label>
           <select

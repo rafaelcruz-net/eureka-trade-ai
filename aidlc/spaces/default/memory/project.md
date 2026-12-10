@@ -148,6 +148,8 @@
 
 - ALWAYS exigir, para implantar um SHA na mainnet, `ci` e `security` verdes e a aprovação do fundador e, quando a mudança toca o REAL, o TxSigner ou uma leitura pesada, também um run verde do `load-test` do mesmo SHA. (origem: Q4 do intent 261201-mainnet-beta-launch) (affirmed 2026-12-01)
 
+None. (affirmed 2026-12-10)
+
 ## Corrections
 
 <!-- Project-specific corrections from human feedback. -->

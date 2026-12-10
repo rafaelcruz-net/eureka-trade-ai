@@ -9,6 +9,7 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
 import { CircleAlert, Clock, ShieldCheck, Wallet } from 'lucide-react';
 import { Logo } from '@/components/shell/Logo';
+import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -51,19 +52,25 @@ export function LoginScreen({
   const text = messages.login;
   // 261206-frontend-redesign U1 (W1; BR1.15, BR1.18; AC1.4.1): a centered card with the same texts, order of the wallets,
   // states, roles and test ids of today; the warnings and the refusal are Alerts of the theme.
+  // 261210-restyle-v2 U1 (W1; BR2.4, BR6.1; US1.2, US1.6): the central card of the canvas (radius of 24 px), the
+  // header with the brand and the "Tema escuro" button (before the h1, so the Tab order from the title is unchanged)
+  // and the wallets as primary pill buttons.
   return (
     <main
       id="conteudo"
       aria-labelledby="login-title"
-      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-md flex-col justify-center px-4 py-10"
+      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-[26.25rem] flex-col justify-center px-4 py-10"
     >
-      <Logo className="mb-6 self-center" />
-      <Card className="gap-5 p-6 md:p-6">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Logo />
+        <ThemeToggle />
+      </div>
+      <Card className="gap-5 rounded-xl p-6 md:p-9">
         <h1
           id="login-title"
           ref={heading}
           tabIndex={-1}
-          className="m-0 text-2xl leading-8 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="m-0 text-[1.75rem] leading-9 font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {text.title}
         </h1>
@@ -73,7 +80,7 @@ export function LoginScreen({
             <AlertDescription className="text-foreground">{text.sessionExpired}</AlertDescription>
           </Alert>
         )}
-        <p className="m-0 text-sm leading-6">{text.intro}</p>
+        <p className="m-0 text-[0.9375rem] leading-6 text-text-secondary">{text.intro}</p>
         <Alert variant="default">
           <ShieldCheck aria-hidden="true" />
           <AlertDescription>
@@ -99,9 +106,8 @@ export function LoginScreen({
               <li key={wallet.name}>
                 <Button
                   type="button"
-                  variant="outline"
                   size="lg"
-                  className="w-full justify-start"
+                  className="w-full"
                   data-testid={`login-connect-${wallet.provider.toLowerCase()}`}
                   disabled={state.kind === 'signing'}
                   onClick={() => void connect(wallet)}

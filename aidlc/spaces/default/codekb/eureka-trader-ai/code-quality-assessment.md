@@ -9,6 +9,9 @@ está em [Área de P&L e REAL](#área-de-pl-e-real-2026-11-21) e em
 [Riscos para o intent 261121-paper-real-unico](#riscos-para-o-intent-261121-paper-real-unico). A de 2026-12-06 (os dois
 frontends) está em [Área dos frontends](#área-dos-frontends-2026-12-06) e em
 [Riscos para o intent 261206-frontend-redesign](#riscos-para-o-intent-261206-frontend-redesign).
+A de 2026-12-10 (os dois frontends depois do redesenho) está em
+[Área dos frontends (2026-12-10)](#área-dos-frontends-2026-12-10) e em
+[Riscos para o intent 261210-restyle-v2](#riscos-para-o-intent-261210-restyle-v2).
 
 ## Resumo
 
@@ -295,3 +298,68 @@ Fatos do código que o redesenho com Tailwind CSS v4 e shadcn/ui precisa tratar 
 14. **Textos**: todo texto vem do catálogo `lib/i18n/messages.ts` e dos `messages.ts` por feature;
     `prohibited-terms.test.ts` varre o catálogo; mudar a origem de um texto (por exemplo, um rótulo dentro de um
     componente copiado) tira o texto dessa varredura.
+
+## Área dos frontends (2026-12-10)
+
+Varredura focada de `apps/web/` e `apps/admin/` (commit `6dab7e7`), depois da construção do intent
+`261206-frontend-redesign`. Avaliação só por leitura.
+
+| Critério | Nota | Evidência |
+|---|---|---|
+| Clareza de nomes | boa | Kit com os nomes do shadcn/ui; módulos de classes com nomes do papel (`noticeClasses`, `pageTitleClasses`, `realCardClasses`); TSDoc cita contrato, BR, NFR e intent |
+| Tamanho dos arquivos | razoável | Cresceram com as classes: `BotDetail.tsx` (996 linhas), `guest-api.ts` (979), `PnlModeBlock.tsx` (941), `BotWizard.tsx` (666), `BotList.tsx` (637), `dashboard-reducer.ts` (547), `ComparisonView.tsx` (522); no admin `DefaultFilterPage.tsx` (529) |
+| Tratamento de erros | boa | Sem mudança desde 2026-12-06; `NonceProvider` não falha sem nonce |
+| Presença de testes | boa | web: 115 arquivos Jest para 336 em `src/`; admin: 34 para 140; 5 testes do kit em cada app; guards que leem o código (estilos, durações, streaming, contraste, paridade do tema, dependências, termos proibidos); 31 specs Playwright e as capturas em três motores |
+| Duplicação | razoável | Kit, `theme.css`, `utils.ts` e `contrast.ts` copiados iguais nos dois apps (decisão C-02/C-04 do intent anterior; a paridade do tema é testada, a do kit não); invólucros de diálogo sobre o kit |
+| Código morto | boa | Nenhum `TODO`, `FIXME` ou `HACK`; os mesmos seis `eslint-disable-next-line react-hooks/exhaustive-deps` no web; classes `app-nav` e `app-name` sem regra CSS |
+| Acessibilidade | boa | Foco visível na camada `base` e no kit, `aria-current` na navegação dos dois apps, `Sheet` com foco no primeiro item e retorno ao botão, contraste 4,5:1 e 3:1 testado, movimento reduzido, cor sempre com texto ou símbolo |
+
+### Dívida técnica da área
+
+| Item | Onde | Impacto |
+|---|---|---|
+| Leitor do tema só olha o primeiro `:root` | `lib/theme/contrast.ts` (`themeColors`) nos dois apps | Uma segunda paleta passa sem teste de contraste |
+| Tema escuro fixo | `src/app/theme.css` (`color-scheme: dark`), `src/app/icon.svg` | Campos nativos, barras de rolagem e o ícone da aba seguem o escuro em qualquer paleta |
+| Cor fora do tema | `bg-black/60` em `components/ui/dialog.tsx` e `sheet.tsx` | Não muda com o tema |
+| Paridade do kit não testada | `src/components/ui` dos dois apps | Hoje iguais (conferido por `diff`); só o `theme.css` tem teste de paridade |
+| Mock de fontes preso aos nomes | `jest.setup.ts` dos dois apps | Uma fonte nova sem mock quebra os testes que renderizam o leiaute |
+| Classes antigas sem regra | `components/shell/PrimaryNav.tsx` (`app-nav`), `Logo.tsx` (`app-name`) | Ruído; não estão na lista do guard |
+| Selo do estado do bot é texto | `features/bots/states.ts` (`stateText`) em `BotList`, `BotDetail`, `BotRow` | Um selo novo precisa manter o texto e o `data-testid` (`bots-state-<id>`) |
+
+## Riscos para o intent 261210-restyle-v2
+
+Fatos do código que a reestilização v2 precisa tratar explicitamente:
+
+1. **Script de tema antes da primeira pintura**: `react/no-danger` vale em todo `src/**` nos dois apps (web, bloco do
+   redesenho em `eslint.config.mjs`; admin, linhas 101 e 113), então um `<script>` com `dangerouslySetInnerHTML` falha o
+   lint; nenhum app tem pasta `public/` para um arquivo de script estático. No web, a CSP aceita script só com o nonce
+   (`script-src 'nonce-…' 'strict-dynamic'`); o `layout.tsx` do web já lê `x-nonce`, o do admin não. O `layout.tsx` fica
+   fora da cobertura do Jest, e nenhum spec lê a paleta, o atributo de tema ou `prefers-color-scheme`.
+2. **Lista fechada de dependências**: `features/real/real-lint.test.ts` (web 17 nomes, admin 16) recusa `next-themes`
+   ou qualquer pacote novo de produção sem mudar o teste, o que exige decisão registrada do fundador.
+3. **`localStorage` proibido nas pastas do REAL**: o bloco REAL do ESLint proíbe `localStorage`, `sessionStorage` e
+   `document.cookie` em `src/features/real/**` e `src/app/real/**`; o código do tema precisa ficar fora delas.
+4. **Contraste das duas paletas**: `themeColors` lê só o primeiro `:root`; `TEXT_PAIRS` e `UI_PAIRS` são as listas que
+   os testes de contraste usam (`app/theme.test.ts` dos dois apps, `lib/shell.test.tsx`, `base.test.tsx`,
+   `real-admin.test.tsx`); `theme.test.ts` exige hoje `--input: #66728a`, `--radius: 0.5rem`,
+   `--font-sans: var(--font-inter)` e a paridade byte a byte com o admin.
+5. **Fontes**: Plus Jakarta Sans entra pelo `next/font/google` dos dois `layout.tsx`; o mock dos dois `jest.setup.ts`
+   devolve só `Inter` e `JetBrains_Mono`; a fonte é baixada no build da imagem (o `Dockerfile` precisa de rede no
+   build, como hoje).
+6. **Selos**: o `Badge` tem 4 variantes usadas em 15 lugares (`state` 7, `simulated` 4, `unknown` 3, `real` 1); os
+   símbolos (`◇`, `◆`, `○` a `⊘`, `•`) ficam dentro do selo como `aria-hidden`. Os specs leem `SIMULADO`, `REAL` e
+   `MODO PAPER (simulado)` por `toContainText`, que inclui o texto `aria-hidden`, então tirar o símbolo não quebra essas
+   asserções; os testes Jest dos selos (`SimulatedBadge`, `RealBadge`, `OrderStateBadge` e os das telas) precisam ser
+   conferidos um a um.
+7. **Guard de estilos**: `app/styles-guard.test.ts` (web) e `app/styles.test.ts` (admin) só aceitam no `globals.css` a
+   ordem das camadas, as importações e regras `@apply` na camada `base`; regras do tema escuro escritas à mão ficam no
+   `theme.css` ou viram classes. `app/durations.test.ts` limita as transições a 200 ms (o canvas não pode pedir mais).
+8. **O que os specs leem continua igual**: 608 `getByTestId`, 179 asserções de texto, 39 `getByRole`, 6 `selectOption`
+   em `<select>` nativo, 27 `check()` em rádios e caixas nativos, 14 medições de `scrollWidth` em 320 e 360 px, a dica
+   `role="tooltip"` dentro da célula (`MarketValueCell`, `RiskCell`), `data-state="known|unknown"` no estado do admin e
+   o `<style>` com nonce no spec `csp-radix`.
+9. **Duas cópias**: kit, tema, `utils.ts` e `contrast.ts` são cópias iguais nos dois apps; só o tema tem teste de
+   paridade, então uma mudança no kit do web precisa ser repetida no admin sem rede de segurança.
+10. **Cores fora do tema**: `icon.svg` do web e `bg-black/60` da sobreposição não seguem a paleta escolhida;
+    `color-scheme: dark` faz os controles nativos (`<select>`, rádio, caixa, barras de rolagem) ficarem escuros no tema
+    claro se não mudar com a paleta.

@@ -51,7 +51,8 @@ describe('the REAL badge and the notices (BR3.1, BR3.3)', () => {
     render(<RealBadge />);
     const badge = screen.getByTestId('real-badge');
     expect(badge).toHaveAttribute('data-slot', 'badge');
-    expect(badge).toHaveClass('bg-real');
+    // 261210-restyle-v2 U1 (C3; BR4.5): the REAL pair of the theme replaces the background bg-real.
+    expect(badge).toHaveClass('bg-badge-real-bg', 'text-badge-real-fg');
     expect(badge).toHaveTextContent('◆ REAL');
     expect(badge.querySelector('[aria-hidden="true"]')).toHaveTextContent('◆');
   });

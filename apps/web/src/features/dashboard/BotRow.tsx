@@ -29,12 +29,13 @@ export function BotRow({ bot, timeZone }: { bot: BotSummary; timeZone: string })
 
   return (
     <li
-      className="dashboard-bot-row flex flex-wrap items-center gap-x-2 gap-y-1 py-2 text-sm"
+      className="dashboard-bot-row flex flex-wrap items-center gap-x-2 gap-y-1 py-3 text-sm"
       data-testid={`dashboard-bot-row-${bot.botId}`}
     >
+      {/* 261210-restyle-v2 U1 (W2): the name in the link color of the theme; the same link, text and order. */}
       <Link
         href={`/bots/${bot.botId}`}
-        className="font-medium text-primary underline-offset-4 hover:underline"
+        className="font-semibold text-link underline-offset-4 hover:underline"
       >
         {bot.name}
       </Link>{' '}

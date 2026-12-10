@@ -39,6 +39,16 @@
     `scripts/verify.sh` de novo.
   O workflow `load-test` é só manual. Só o responsável do projeto altera os
   arquivos de `.github/workflows/`.
+- **Workflow `captures`** [C-18, C-19; 261210-restyle-v2]: manual
+  (`workflow_dispatch`), fora do `verify.sh`; tira as capturas de todas as
+  telas dos dois apps em 1280 px e 360 px no Chromium, no Firefox e no WebKit
+  (`apps/web/e2e-captures/`) e é a prova visual de cada ponto de controle de uma
+  troca de visual. Desde o intent `261210-restyle-v2`, a suíte fotografa cada
+  tela nos dois temas num só run [Q5, 261210-restyle-v2]; com os dois temas o
+  run estimado na viabilidade é de 1,5 a 2 h, e por isso o limite do job passa
+  de `timeout-minutes: 90` para 180, mudança que o responsável faz no
+  `captures.yml` (pendência abaixo). Um run por parte e um antes da publicação
+  na AWS (Q7 da viabilidade).
 - **Pendências da CI, com o responsável** [Q5]: melhorias decididas e ainda não
   aplicadas: as ações em Node 24 e o CodeQL v4 (texto pronto no `ci-config.md`
   do intent `261113-trading-real-bot`), a proteção do download do Maven,
@@ -48,7 +58,10 @@
   a partir do texto pronto ajustado neste intent: só o Environment `mainnet`,
   sem a conferência do run `deploy devnet <sha>` do texto antigo
   (`cd-config.md` do intent `261113-trading-real-bot`, seção 4.4), e com o
-  portão de implantação descrito em `## Deployment` [Q4, Q5, 261201].
+  portão de implantação descrito em `## Deployment` [Q4, Q5, 261201]. Antes
+  do primeiro run do `captures` nos dois temas, o responsável sobe o
+  `timeout-minutes` do job do `captures.yml` de 90 para 180
+  [Q5, 261210-restyle-v2].
 - **Revisão**: como trabalhamos sozinhos, não há revisão por outra pessoa no dia
   a dia. Cada mudança é revisada pelo responsável do projeto nos gates de
   aprovação do AI-DLC e pelos portões automáticos da CI.
@@ -175,6 +188,25 @@
   mudança. As demais telas do `apps/web`, o REAL e o `apps/admin` entram depois
   do esqueleto aprovado. A verificação continua sendo `bash scripts/verify.sh`,
   e nenhum ambiente na nuvem participa da fatia.
+- **Fatia do intent `261210-restyle-v2`** [B1 do backlog; R-01, R-02;
+  Q1, 261210-restyle-v2]: a base do tema no `apps/web` e as telas entrar, painel e
+  scanner no visual do canvas: navegador → web (as duas paletas no arquivo de
+  tema, o script do tema com o nonce da requisição no `<head>`, o botão "Tema
+  escuro", Plus Jakarta Sans e JetBrains Mono, o selo de seis variantes,
+  botões, campos, cartões, menu e topo) → API → banco, com o adaptador de
+  mercado simulado. A fatia prova os dois riscos do intent: o tema escuro
+  escolhido fica aplicado já na primeira pintura depois de recarregar, sem
+  piscar o claro (R-02), sem nenhuma violação de CSP no navegador, e o
+  contraste das duas paletas passa no Jest antes de qualquer tela mudar (R-01).
+  Um spec de ponta a ponta novo, só de leitura (sem prefixo `zz-`, porque não
+  muda a conta do smoke), troca para o tema escuro, recarrega a página, confere
+  o tema escuro já na primeira pintura e falha em qualquer violação de CSP; o
+  responsável o acrescenta ao `verify.sh`; os specs atuais continuam sem
+  mudança. As telas do PAPER, do REAL e o `apps/admin` entram
+  depois do esqueleto aprovado. A verificação continua sendo
+  `bash scripts/verify.sh`, mais o run do `captures` da parte nos dois temas
+  para a revisão visual do fundador, e nenhum ambiente na nuvem participa da
+  fatia.
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -207,13 +239,17 @@
   `261206-frontend-redesign` (escopo `mvp`) não muda a metodologia: é uma
   mudança só de visual, sem regra de negócio nem contrato novo, e fica inteira
   nas "demais camadas" (implementar a camada e, em seguida, escrever e executar
-  os testes dela).
+  os testes dela). O intent `261210-restyle-v2` (escopo `mvp`) também não muda
+  a metodologia: é outra troca de visual, sem regra de negócio, rota nem
+  contrato novo (C-15); o script do tema e o botão "Tema escuro" são camada de
+  interface e seguem a mesma ordem (implementar e, em seguida, testar).
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
   e o `261201-bot-delete-discovery` também registram `Standard`) [Q8]. O piso
   de cobertura abaixo é somado à estratégia e nunca a substitui. O intent
-  `261206-frontend-redesign` também registra `Standard`.
+  `261206-frontend-redesign` também registra `Standard`, e o
+  `261210-restyle-v2` também.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -317,10 +353,21 @@
   funcionais definam metas numéricas; o workflow `load-test` é manual. Sem a
   devnet, uma implantação na mainnet que mude código do REAL, do TxSigner ou de
   uma leitura pesada (P&L, posições) só sai com um run verde do `load-test`
-  (cenário `real` ou o cenário da área) do mesmo SHA [Q4, 261201].
+  (cenário `real` ou o cenário da área) do mesmo SHA [Q4, 261201]. O portão
+  vale para código do servidor (API, worker, TxSigner e as leituras pesadas);
+  uma mudança só de visual nos apps web, mesmo nas telas do REAL, não o aciona
+  [Q6, 261210-restyle-v2].
 - **Troca de visual nos apps web: o que não muda** [C-05, C-06, C-08, C-15;
-  Q6, 261206-frontend-redesign]: uma troca de visual nos apps web mantém os 79
-  specs de ponta a ponta sem mudança. Os `data-testid`, os
+  Q6, 261206-frontend-redesign; Q4, 261210-restyle-v2]: uma troca de visual
+  nos apps web mantém todos os specs que o `verify.sh` roda, sem mudança. A prática não fixa um
+  número, porque ele muda a cada intent; cada intent registra o número medido
+  no commit de partida como a sua referência [Q4, 261210-restyle-v2]. A
+  referência do intent `261210-restyle-v2` é de 125 casos em 29 arquivos (27
+  pastas) no `verify.sh`, no commit `6dab7e7`; ela substitui o "79 specs" do
+  texto anterior e os "105 casos" da declaração do intent. O
+  `zz-admin-default-filter` continua com o responsável, fora do `verify.sh`, e
+  não conta nessa referência.
+  Os `data-testid`, os
   atributos `data-status` e `data-deleted`, os `id` que os specs procuram, os
   papéis, os rótulos, os textos e a estrutura que os specs leem (tabelas com
   `tbody`, `tr` e `td`, título h1 por tela, diálogos com nome acessível,
@@ -356,6 +403,39 @@
   - o elemento do `SystemStatusPage` do admin que leva
     `data-state="known|unknown"` nunca vira componente do Radix (que escreve o
     próprio `data-state`), e um teste Jest confere esse atributo.
+- **Contraste nos dois temas** [C-08, C-16, R-01; Q3, 261210-restyle-v2]:
+  com duas paletas, o teste de contraste de cada app lê as duas
+  (o helper `lib/theme/contrast.ts` lê hoje só o primeiro bloco `:root`, então
+  a paleta escura ficaria fora de todos os testes se ele não mudar). Os mesmos
+  pares e os mesmos limites valem nas duas paletas (texto 4,5:1; borda de campo
+  e anel de foco 3:1), mais os pares de texto e fundo das seis variantes do
+  selo e a cor de marca grafite do admin, nas duas paletas. As duas paletas
+  declaram o mesmo conjunto de variáveis, e um teste confere essa igualdade. O ajuste de uma cor
+  reprovada é feito no arquivo de tema e vai ao fundador.
+- **Paridade do tema e do kit entre os apps** [C-02; 261210-restyle-v2]: o
+  `theme.test.ts` do web continua comparando o arquivo de tema dos dois apps; a
+  única diferença aceita é a cor de marca grafite do admin, listada no teste.
+  O script do tema e a lógica do botão "Tema escuro", iguais nos dois apps,
+  ganham a mesma comparação.
+- **Script do tema** [C-03, C-10, C-11, R-02; 261210-restyle-v2]: testes Jest
+  conferem que o tema claro vale na primeira visita e com valor guardado
+  ausente, inválido ou ilegível (armazenamento bloqueado), que o botão troca e
+  guarda a escolha e que o script leva o nonce da requisição. Um teste Jest de
+  guarda, em cada app, confere que só o arquivo do script do tema usa
+  `dangerouslySetInnerHTML` e que o texto do script não mudou
+  [Q2, 261210-restyle-v2]. O spec novo da
+  fatia confere no navegador o tema escuro aplicado na primeira pintura e
+  nenhuma violação de CSP.
+- **Fontes nos testes** [C-06; 261210-restyle-v2]: o mock de `next/font/google`
+  do `jest.setup.ts` dos dois apps passa a conhecer `Plus_Jakarta_Sans` e
+  `JetBrains_Mono`, e o `theme.test.ts` passa a esperar a variável da Plus
+  Jakarta Sans em `--font-sans` no lugar da Inter. É uma mudança de
+  comportamento decidida no canvas, não um ajuste para fazer um teste passar.
+- **Capturas nos dois temas** [C-18, C-20; Q5, 261210-restyle-v2]: a suíte
+  `apps/web/e2e-captures/` tira cada tela nos dois temas num só run, em 1280 px
+  e 360 px, nos três motores, dentro do limite de 180 minutos do job; em 360 px a página não rola para o lado em nenhum
+  dos temas. A suíte continua fora do `verify.sh` e é a prova da revisão visual
+  do fundador no fim de cada parte.
 
 ## Guard Policy
 
@@ -459,6 +539,15 @@
 - **Quando implantar**: o fundador é o único on-call; uma implantação na mainnet
   só começa quando ele pode acompanhar a janela de observação e os 30 minutos
   seguintes.
+- **Troca de visual e publicação** [C-17, D-03; 261210-restyle-v2]: o intent
+  `261210-restyle-v2` não implanta nada (a fase de operação fica fora do escopo
+  `mvp`) e não muda API, worker, TxSigner, banco nem AWS. A publicação na AWS e
+  os convites esperam o fim da reestilização e seguem o fluxo acima. O portão
+  do `load-test` vale para código do servidor (API, worker, TxSigner e as
+  leituras pesadas); uma mudança só de visual nos apps web, mesmo nas telas do
+  REAL, não conta como "mudança que toca o REAL" e não o aciona; os demais
+  itens do portão (`ci` e `security` verdes no SHA e a aprovação do fundador)
+  continuam valendo [Q6, 261210-restyle-v2].
 
 ## Code Style
 
@@ -529,6 +618,46 @@
   `tokens.ts` e o `:root` duplicado do `globals.css` saem, e os testes de
   contraste passam a ler esse arquivo. As telas usam só as cores do
   tema, nunca um valor de cor solto numa classe (por exemplo, `bg-[#0b0f17]`).
+- **Duas paletas no mesmo arquivo de tema** [C-02, C-11, C-12;
+  261210-restyle-v2]: o arquivo de tema de cada app (`src/app/theme.css`) tem a
+  paleta clara, que vale por padrão, e a paleta escura num segundo bloco do
+  mesmo arquivo, ativado por um seletor no `<html>`; as duas declaram os mesmos
+  nomes de variável (os mesmos papéis de cor), e cada uma declara o próprio
+  `color-scheme`. Nenhuma regra do tema escuro fica fora do arquivo de tema (o
+  `globals.css` continua só com a entrada do Tailwind e o `@apply` da camada
+  `base`). As cores que hoje escapam do tema passam a vir dele: a sobreposição
+  dos diálogos (`bg-black/60` em `components/ui/dialog.tsx`) e as cores do
+  `icon.svg`, ou o ícone fica neutro nos dois temas. O admin usa as mesmas
+  paletas com a cor de marca grafite do canvas, e essa é a única diferença
+  entre os dois arquivos.
+- **Tema escolhido no navegador, aplicado antes da primeira pintura**
+  [C-03, C-10, C-11; Q2, 261210-restyle-v2]: o tema claro vale na
+  primeira visita; o botão "Tema escuro" do topo troca o tema e guarda a escolha
+  no `localStorage` do aparelho; nada vai para a API, o servidor nem o banco. Um
+  script próprio do app, pequeno e de conteúdo fixo, roda no `<head>` antes da
+  primeira pintura, com o nonce da requisição, lê a escolha guardada e põe o
+  seletor do tema no `<html>`; qualquer falha na leitura deixa o tema claro, sem
+  erro na tela. Sem `next-themes` nem outro pacote de tema. O layout dos dois
+  apps lê o `x-nonce` que o middleware já repassa (hoje só o do web lê). A
+  lógica do tema e o botão ficam na moldura (`components/shell` no web e
+  `features/layout` no admin) ou em `lib/theme`, nunca nas pastas do REAL, onde
+  o ESLint proíbe `localStorage`. O script é embutido num único arquivo da
+  moldura em cada app (por exemplo, `src/lib/theme/ThemeScript.tsx`), com o
+  texto fixo, sem nenhum valor montado na hora, e com o nonce; não pede nada à
+  rede antes da pintura e não muda a CSP, o Dockerfile nem os workflows. A
+  regra `react/no-danger` continua valendo em todo `src/**` dos dois apps; o
+  ESLint de cada app abre a exceção só para esse arquivo, e um teste Jest
+  confere que só ele usa `dangerouslySetInnerHTML` e que o texto do script não
+  mudou. Uma exceção nova à `react/no-danger` em outro arquivo exige decisão
+  registrada do responsável.
+- **Selo de seis variantes** [C-13; Q5 da viabilidade; 261210-restyle-v2]: o
+  componente de selo do kit (`components/ui/badge.tsx`, igual nos dois apps)
+  passa das quatro variantes de hoje às seis do canvas, cada cor com um único
+  sentido em todo o site: modo PAPER, modo REAL, sucesso, atenção, erro e
+  neutro (estados sem urgência e dado `unknown`). O selo não leva ícone: o texto
+  diz o estado. O símbolo de hoje só sai onde nenhum spec de ponta a ponta nem
+  teste Jest lê aquele texto; onde algum lê, o selo ganha o visual novo, mantém
+  o texto e o caso entra na lista do fundador.
 - **Sem estilo inline** [C-03; Q9, Q10, 261206-frontend-redesign]: nenhum
   componente usa `style={...}` nem gera o atributo `style` no HTML, porque
   a CSP estrita do `apps/web` bloqueia estilo inline; um valor calculado vira
@@ -550,8 +679,10 @@
   formatam valores: o REAL continua formatado só por `features/real/money.ts`.
 - **Ícones e fontes** [C-14, C-15, 261206-frontend-redesign]: os ícones vêm do `lucide-react`, com `aria-hidden` e sempre ao lado de
   um texto ou dentro de um controle com nome acessível; cor nunca é o único
-  sinal. As fontes (Inter e JetBrains Mono) são servidas pelo próprio app por
-  `next/font`, porque a CSP só aceita fonte do próprio site.
+  sinal. As fontes são servidas pelo próprio app por `next/font`, porque a CSP
+  só aceita fonte do próprio site: desde o intent `261210-restyle-v2`, a Plus
+  Jakarta Sans nos textos e a JetBrains Mono nos números, nos dois apps; a
+  Inter sai (C-06, canvas).
 - Exceção única à regra de que toda consulta de dados de cliente filtra pelo tenant: `BotDirectory.ownedByAnotherTenant` consulta fora do tenant para auditar a tentativa de acesso a bot de outra conta; devolve só sim/não, nunca dados do bot, e é restrita por ArchUnit ao caminho do 404 (decisão do responsável, intent 261121-paper-real-unico). (learned 2026-11-24) <!-- cid:261121-paper-real-unico:functional-design:4b1fbf9e0fec15e62daa6053cd036697dd990e782f717c1d40152ee3bbbbfe2c -->
 ## Forbidden
 

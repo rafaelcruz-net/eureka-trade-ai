@@ -110,7 +110,7 @@ export function AssessmentPanel({
       data-testid="assessment-panel"
     >
       <header className="assessment-header flex items-center justify-between gap-2">
-        <h2 id="assessment-title" className="m-0 text-lg leading-7 font-semibold">
+        <h2 id="assessment-title" className="m-0 text-lg leading-7 font-bold">
           {text.title(symbol)}
         </h2>
         <Button
@@ -244,7 +244,9 @@ function FactorRow({ factor, timeZone }: { factor: AssessmentFactor; timeZone?: 
             )}
           </>
         ) : (
-          <Badge variant="unknown" className="whitespace-normal">
+          // 261210-restyle-v2 U1 (BR4.3, BR4.5, BR6.3): unknown takes the `neutral` badge, with the "?" mark and the
+          // text read by the tests kept; never a zero.
+          <Badge variant="neutral" className="whitespace-normal">
             <span aria-hidden="true">?</span> {scanner.unknown} —{' '}
             {scanner.unknownReason[input.reason] ?? input.reason}
           </Badge>

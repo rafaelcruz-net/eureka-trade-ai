@@ -267,3 +267,23 @@ CSP montada por `buildCsp` em cada app:
 | `font-src` | `'self'` | — (cai em `default-src 'self'`) |
 | `connect-src` | `'self' <API_ORIGIN>` | `'self' <API_ORIGIN>` |
 | Demais | `default-src 'self'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'` | `default-src 'self'`, `frame-ancestors 'none'`, `base-uri 'none'`, `object-src 'none'`, `form-action 'self'` |
+
+## Superfícies dos frontends (2026-12-10)
+
+Relidas na varredura focada do intent `261210-restyle-v2` (commit `6dab7e7`). Os clientes de API, a rota de saúde e a
+CSP de cada app são os da tabela de 2026-12-06 acima, sem mudança de diretiva. O que mudou é a forma como os apps usam
+o nonce e o que a CSP implica para um tema escolhido pela pessoa:
+
+| Superfície | App | Onde | Comportamento |
+|---|---|---|---|
+| Nonce no servidor | web | `src/app/layout.tsx` | Lê `x-nonce` dos cabeçalhos da requisição (posto pelo `middleware.ts`) e o entrega ao `NonceProvider` |
+| Nonce no navegador | web | `src/lib/csp/NonceProvider.tsx` | `setNonce` do `get-nonce` uma vez, num efeito; `useNonce()` para componentes do Radix com a propriedade `nonce`; nonce ausente não faz nada |
+| Nonce no admin | admin | `src/middleware.ts` | Gera o nonce e o repassa em `x-nonce`, mas o `layout.tsx` não o lê: os scripts do Next.js recebem o nonce pelo cabeçalho de CSP da requisição; os estilos não precisam (`'unsafe-inline'`) |
+| Fontes | web e admin | `src/app/layout.tsx` | `next/font/google` baixa as fontes no build e as serve do próprio app (`font-src 'self'` no web; `default-src 'self'` no admin) |
+| Ícone da aba | web | `src/app/icon.svg` | Servido pela convenção de arquivo do Next.js; `img-src 'self' data:` |
+
+Consequências para a reestilização v2:
+
+- um script de tema embutido no HTML só roda no web com o atributo `nonce` da requisição (`script-src 'nonce-…'
+  'strict-dynamic'`, sem `'self'`); no admin, `script-src` tem `'self'`, o nonce e `'strict-dynamic'`;
+- a escolha do tema no navegador não passa pela API: nenhuma rota nova, nenhum campo novo no contrato.

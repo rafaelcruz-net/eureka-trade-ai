@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { JetBrains_Mono, Plus_Jakarta_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/SkipLink';
 import { ApiProvider } from '@/lib/api/ApiProvider';
@@ -10,12 +10,13 @@ import './globals.css';
 
 // 261206-frontend-redesign U4 (BR4.21, NFR9.11): the fonts of the web, with the same variables that the copied
 // theme.css reads; they are downloaded once in the build of the image and served by the app itself (font-src 'self'),
-// only the weights in use, with swap so the text never waits for them.
-const inter = Inter({
+// only the weights in use, with swap so the text never waits for them. 261210-restyle-v2 U1 (BR4.1; C-06): Plus Jakarta
+// Sans takes the place of Inter, with the variable the copied theme.css reads in --font-sans.
+const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '600', '700'],
   display: 'swap',
-  variable: '--font-inter',
+  variable: '--font-plus-jakarta-sans',
 });
 const jetBrainsMono = JetBrains_Mono({
   subsets: ['latin'],
@@ -36,7 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   // Runtime (server-side) configuration; never a NEXT_PUBLIC_* variable (R-04 of the Infrastructure Design).
   const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8080';
   return (
-    <html lang="pt-BR" className={cn(inter.variable, jetBrainsMono.variable)}>
+    <html lang="pt-BR" className={cn(plusJakartaSans.variable, jetBrainsMono.variable)}>
       <body>
         {/* 261206-frontend-redesign U4 (BR4.7): still the first focus, now with Tailwind classes. */}
         <SkipLink />

@@ -18,12 +18,14 @@ export function resetWalletCache(): void {
 /**
  * 261206-frontend-redesign U1 (BR1.4, BR1.12): the same badge with the new look, in JetBrains Mono because it shows an
  * address; still display only, without a menu or a focus stop.
+ *
+ * 261210-restyle-v2 U1 (BR5.1): the chip of the canvas (a neutral pill, the address in the secondary text color).
  */
 export function WalletBadge() {
   const account = useSessionAccount();
   return (
     <span
-      className="app-wallet inline-flex h-8 items-center rounded-md border border-border bg-card px-3 font-mono text-xs text-foreground"
+      className="app-wallet inline-flex min-h-10 items-center rounded-full bg-secondary px-3.5 font-mono text-[0.8125rem] text-text-secondary"
       data-testid="app-wallet-badge"
     >
       {account ? navMessages.walletLabel(account.walletMasked) : navMessages.wallet}

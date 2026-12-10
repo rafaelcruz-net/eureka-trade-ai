@@ -15,6 +15,11 @@ export const messages = {
     signOut: 'Sair',
     skipToContent: 'Pular para o conteúdo',
   },
+  // 261210-restyle-v2 U1 (BR2.1, BR2.4): the button of the top bar and of the header of the screens without a session.
+  // The text stays the same in both themes; aria-pressed tells whether the dark theme is on.
+  theme: {
+    darkToggle: 'Tema escuro',
+  },
   invite: {
     title: 'Entrar com convite',
     loading: 'Carregando o convite…',

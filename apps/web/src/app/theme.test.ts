@@ -1,26 +1,36 @@
 /**
  * @jest-environment node
  */
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
 import {
+  BADGE_PAIRS,
   TEXT_PAIRS,
   UI_PAIRS,
   contrastRatio,
   normalizeLineEndings,
+  paletteColorScheme,
+  paletteVariables,
   themeColors,
+  themePalettes,
+  type PaletteName,
 } from '@/lib/theme/contrast';
 
 /**
- * 261206-frontend-redesign U1 (BR1.1 to BR1.3, BR1.22; contract C1; US1.1, AC5.1.4): theme.css is the single theme of
- * the app. Its text pairs keep 4.5:1, the border of a field and the focus ring keep 3:1 on every surface, it carries
- * every variable of C1 and the reduced-motion rule, and it stays equal to the theme of apps/admin (U4).
+ * 261210-restyle-v2 U1 (BR1.1 to BR1.5, BR4.1; contract C1; US1.1, US1.4): theme.css is the single theme of the app,
+ * with the light palette by default and the dark one under the class `dark`. Both palettes keep 4.5:1 for text and for
+ * the six badges, 3:1 for the border of a field and the focus ring, declare the same variables, each its own
+ * color-scheme; the file names Plus Jakarta Sans and JetBrains Mono, keeps the reduced-motion rule, and stays equal to
+ * the theme of apps/admin (the graphite brand of the admin comes in U4).
  */
+const SRC = join(__dirname, '..');
 const THEME_PATH = join(__dirname, 'theme.css');
 const ADMIN_THEME_PATH = join(__dirname, '..', '..', '..', 'admin', 'src', 'app', 'theme.css');
 const CSS = readFileSync(THEME_PATH, 'utf8');
-const colors = themeColors(CSS);
+const palettes = themePalettes(CSS);
+const PALETTES: PaletteName[] = ['light', 'dark'];
 
+/** The variables of the contract C1: the names of today and the additions. */
 const C1_VARIABLES = [
   'background',
   'foreground',
@@ -28,69 +38,160 @@ const C1_VARIABLES = [
   'card-foreground',
   'popover',
   'popover-foreground',
-  'muted',
-  'muted-foreground',
-  'border',
-  'input',
+  'sidebar',
   'primary',
   'primary-foreground',
-  'ring',
+  'secondary',
+  'secondary-foreground',
+  'muted',
+  'muted-foreground',
+  'accent',
+  'accent-foreground',
   'destructive',
+  'border',
+  'input',
+  'ring',
   'gain',
   'loss',
+  'warning',
   'real',
   'unknown',
-  'radius',
+  'text-secondary',
+  'divider',
+  'link',
+  'warning-background',
+  'warning-border',
+  'overlay',
 ];
 
-function color(name: string): string {
-  const value = colors[name];
+function color(palette: PaletteName, name: string): string {
+  const value = palettes[palette][name];
   if (!value) {
-    throw new Error(`theme.css has no color --${name}`);
+    throw new Error(`theme.css has no color --${name} in the ${palette} palette`);
   }
   return value;
 }
 
+const byPalette = <T extends readonly unknown[]>(pairs: ReadonlyArray<T>) =>
+  PALETTES.flatMap((palette) => pairs.map((pair) => [palette, ...pair] as const));
+
 describe('the theme file (C1)', () => {
-  it.each(TEXT_PAIRS)('text --%s on --%s keeps at least 4.5:1', (text, surface) => {
-    expect(contrastRatio(color(text), color(surface))).toBeGreaterThanOrEqual(4.5);
+  it.each(byPalette(TEXT_PAIRS))(
+    '%s: text --%s on --%s keeps at least 4.5:1',
+    (palette, text, surface) => {
+      expect(contrastRatio(color(palette, text), color(palette, surface))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
+  it.each(byPalette(BADGE_PAIRS))(
+    '%s: badge --%s on --%s keeps at least 4.5:1',
+    (palette, text, surface) => {
+      expect(contrastRatio(color(palette, text), color(palette, surface))).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    },
+  );
+
+  it.each(byPalette(UI_PAIRS))('%s: --%s on --%s keeps at least 3:1', (palette, part, surface) => {
+    expect(contrastRatio(color(palette, part), color(palette, surface))).toBeGreaterThanOrEqual(3);
   });
 
-  it.each(UI_PAIRS)('--%s on --%s keeps at least 3:1', (part, surface) => {
-    expect(contrastRatio(color(part), color(surface))).toBeGreaterThanOrEqual(3);
-  });
-
-  it('declares every variable of the contract C1, with the input border of the refined mockups', () => {
-    for (const name of C1_VARIABLES) {
-      expect(CSS).toMatch(new RegExp(`--${name}\\s*:`));
+  it('declares every variable of C1 and the twelve badge colors in both palettes', () => {
+    for (const palette of PALETTES) {
+      const names = paletteVariables(CSS, palette);
+      expect(names).toEqual(expect.arrayContaining(C1_VARIABLES));
+      expect(names).toEqual(expect.arrayContaining(BADGE_PAIRS.flatMap(([fg, bg]) => [fg, bg])));
     }
-    expect(color('input')).toBe('#66728a');
-    expect(CSS).toMatch(/--radius:\s*0\.5rem/);
   });
 
-  it('maps the variables to Tailwind through @theme inline and names the two fonts', () => {
+  it('declares the same set of variables in the light and in the dark palette (BR1.2)', () => {
+    expect(paletteVariables(CSS, 'dark')).toEqual(paletteVariables(CSS, 'light'));
+    expect(paletteVariables(CSS, 'light').length).toBeGreaterThan(40);
+  });
+
+  it('each palette declares its own color-scheme, and the dark one follows the class on <html>', () => {
+    expect(paletteColorScheme(CSS, 'light')).toBe('light');
+    expect(paletteColorScheme(CSS, 'dark')).toBe('dark');
+    expect(CSS).toMatch(/@custom-variant dark \(&:where\(\.dark, \.dark \*\)\);/);
+    expect(CSS).not.toMatch(/prefers-color-scheme/);
+  });
+
+  it('keeps the field border approved by the founder and the values of the canvas', () => {
+    expect(color('light', 'input')).toBe('#868c9c');
+    expect(color('dark', 'input')).toBe('#666c7a');
+    expect(color('light', 'background')).toBe('#f6f7f9');
+    expect(color('dark', 'background')).toBe('#0a0b0d');
+    expect(color('light', 'primary')).toBe('#3b5bfd');
+    expect(color('dark', 'primary')).toBe('#6f86ff');
+  });
+
+  it('drops --radius and fixes the radii of the canvas (6, 12, 20 and 24 px)', () => {
+    expect(CSS).not.toMatch(/--radius\s*:/);
+    expect(CSS).toMatch(/--radius-sm:\s*6px/);
+    expect(CSS).toMatch(/--radius-md:\s*12px/);
+    expect(CSS).toMatch(/--radius-lg:\s*20px/);
+    expect(CSS).toMatch(/--radius-xl:\s*24px/);
+  });
+
+  it('maps the variables to Tailwind through @theme inline, the badge pairs and the overlay included', () => {
     expect(CSS).toMatch(/@theme inline\s*\{[^}]*--color-background:\s*var\(--background\)/);
-    expect(CSS).toMatch(/--font-sans:\s*var\(--font-inter\)/);
-    expect(CSS).toMatch(/--font-mono:\s*var\(--font-jetbrains-mono\)/);
+    for (const [fg, bg] of BADGE_PAIRS) {
+      expect(CSS).toContain(`--color-${fg}: var(--${fg});`);
+      expect(CSS).toContain(`--color-${bg}: var(--${bg});`);
+    }
+    expect(CSS).toContain('--color-overlay: var(--overlay);');
   });
 
-  it('turns every transition and animation off with prefers-reduced-motion (BR1.22, NFR7.2)', () => {
+  it('names Plus Jakarta Sans for the text and JetBrains Mono for the numbers (BR4.1)', () => {
+    expect(CSS).toMatch(/--font-sans:\s*var\(--font-plus-jakarta-sans\)/);
+    expect(CSS).toMatch(/--font-mono:\s*var\(--font-jetbrains-mono\)/);
+    expect(CSS).not.toMatch(/--font-inter/);
+  });
+
+  it('turns every transition and animation off with prefers-reduced-motion', () => {
     const block = /@media \(prefers-reduced-motion: reduce\)\s*\{([\s\S]*?)\n\}/.exec(CSS);
     expect(block).not.toBeNull();
     expect(block?.[1]).toMatch(/animation-duration:\s*0s !important/);
     expect(block?.[1]).toMatch(/transition-duration:\s*0s !important/);
   });
 
-  it('reads colors only from :root and refuses a file without it', () => {
+  it('reads the light colors from :root and refuses a file without it or without the dark block', () => {
     expect(() => themeColors('body { color: red; }')).toThrow(':root');
-    expect(themeColors(':root { --a: #ABCDEF; --radius: 1rem; }')).toEqual({ a: '#abcdef' });
+    expect(themeColors(':root { --a: #ABCDEF; --b: 1rem; } :root.dark { --a: #000000; }')).toEqual({
+      a: '#abcdef',
+    });
+    expect(() => themePalettes(':root { --a: #abcdef; }')).toThrow(':root.dark');
+    expect(themePalettes(':root { --a: #abcdef; } :root.dark { --a: #123456; }').dark).toEqual({
+      a: '#123456',
+    });
   });
 
   it('normalizes line endings before comparing theme files', () => {
     expect(normalizeLineEndings('a\r\nb\n')).toBe('a\nb\n');
   });
 
-  // BR1.3, BR4.1: U4 created the theme.css of apps/admin, so the parity is a real case in both apps.
+  // BR1.4: a color outside theme.css would not follow the theme (the old overlay bg-black/60, for instance).
+  it('no class of src uses a loose color instead of a variable of the theme', () => {
+    const files = (function walk(folder: string): string[] {
+      return readdirSync(folder).flatMap((name) => {
+        const path = join(folder, name);
+        if (statSync(path).isDirectory()) {
+          return walk(path);
+        }
+        return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+      });
+    })(SRC);
+    const loose =
+      /(?:^|[\s'"`:])(?:bg|text|border|ring|fill|stroke|outline|shadow|divide|from|via|to)-(?:black|white|\[#[^\]]*\]|\[rgb[^\]]*\])/;
+    const offenders = files
+      .filter((file) => loose.test(readFileSync(file, 'utf8')))
+      .map((file) => relative(SRC, file).split('\\').join('/'));
+    expect(offenders).toEqual([]);
+  });
+
+  // The theme stays equal byte for byte in both apps in U1; U4 brings the graphite brand of the admin.
   it('is equal to the theme of apps/admin (line endings normalized)', () => {
     expect(normalizeLineEndings(readFileSync(ADMIN_THEME_PATH, 'utf8'))).toBe(
       normalizeLineEndings(CSS),

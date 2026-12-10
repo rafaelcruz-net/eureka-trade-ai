@@ -21,6 +21,7 @@ import { LegalSummary } from '@/features/reacceptance/LegalSummary';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { TermsConsentBoxes } from '@/features/reacceptance/TermsConsentBoxes';
 import { Logo } from '@/components/shell/Logo';
+import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import {
   mutedText,
   noticeClasses,
@@ -223,7 +224,12 @@ export function InviteScreen({
       aria-labelledby="invite-title"
       className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col justify-center px-4 py-10"
     >
-      <Logo className="mb-6 self-center" />
+      {/* 261210-restyle-v2 U1 (BR2.4): the header of the screens without a session, with the "Tema escuro" button
+          before the h1 (the Tab order from the title is unchanged). The rest of this screen changes in U2. */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+        <Logo />
+        <ThemeToggle />
+      </div>
       <Card className="gap-4 p-6 md:p-6 [&_p]:my-0">
         <h1 id="invite-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
           {text.title}

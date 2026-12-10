@@ -10,6 +10,7 @@ import { realMessages } from '@/features/real/messages';
 import { useSessionReal } from '@/features/real/session-real';
 import { Logo } from '@/components/shell/Logo';
 import { PrimaryNav, type ShellSection } from '@/components/shell/PrimaryNav';
+import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { WalletBadge } from '@/components/shell/WalletBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -21,12 +22,15 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
  * item and stays inside, Esc or a click outside close it, and the focus returns to the button. Then the mode badge of
  * today ("MODO PAPER (simulado)", or "PAPER" beside the REAL label with an active bot wallet), "Feedback", the
  * abbreviated wallet (a badge without a menu) and "Sair".
+ *
+ * 261210-restyle-v2 U1 (BR2.4, BR5.1; US1.2, US1.5): the top of the canvas (WebTop): a surface with a line below, the
+ * mode badge in the PAPER (or REAL) pair of the theme, then "Tema escuro", "Feedback", the wallet and "Sair".
  */
 export function TopBar({ current }: { current: ShellSection }) {
   const real = useSessionReal();
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/95 px-4 py-2 md:px-6">
+    <header className="sticky top-0 z-40 flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
           <Button
@@ -60,16 +64,16 @@ export function TopBar({ current }: { current: ShellSection }) {
       {/* 261113-trading-real-bot U6 (BR7.1): with an active bot wallet the tag is "PAPER" beside the REAL label. */}
       {real?.mode ? (
         <span className="inline-flex items-center gap-2" data-testid="app-mode-tags">
-          <Badge variant="simulated">{realMessages.paperTag}</Badge>{' '}
+          <Badge variant="paper">{realMessages.paperTag}</Badge>{' '}
           <RealBadge testId="app-real-badge" />
         </span>
       ) : (
-        <Badge variant="simulated" data-testid="app-simulated-badge">
+        <Badge variant="paper" data-testid="app-simulated-badge">
           {navMessages.paperMode}
         </Badge>
       )}
-      <span className="ml-auto flex flex-wrap items-center gap-2">
-        <FeedbackButton /> <WalletBadge /> <SignOutButton />
+      <span className="ml-auto flex flex-wrap items-center gap-3">
+        <ThemeToggle /> <FeedbackButton /> <WalletBadge /> <SignOutButton />
       </span>
     </header>
   );

@@ -234,6 +234,58 @@ Texto alternativo: no app do convidado, as páginas importam as telas das featur
 `components/shell` depende de duas features. No admin, as páginas importam `features/layout/AdminShell` e a tela da
 feature; `features/layout` usa `components/SiteFooter` e `lib/i18n`.
 
+### Dependências dos frontends em 2026-12-10
+
+Atualização da varredura focada do intent `261210-restyle-v2`. A lista fechada de `dependencies` passou a aceitar,
+pelo nome exato, os pacotes de interface do redesenho (versões em [technology-stack.md](technology-stack.md)):
+
+| Pacote | Tipo | Apps | Por quê |
+|---|---|---|---|
+| `@radix-ui/react-dialog`, `react-alert-dialog`, `react-label`, `react-separator`, `react-slot` | produção | web, admin | Primitivas do kit (`dialog`, `alert-dialog`, `sheet`, `label`, `separator`, `asChild` do `button`) |
+| `class-variance-authority`, `clsx`, `tailwind-merge` | produção | web, admin | Variantes e `cn()` |
+| `lucide-react` | produção | web, admin | Ícones |
+| `get-nonce` | produção | web | Nonce do `<style>` da trava de rolagem do Radix sob a CSP estrita |
+| `tailwindcss`, `@tailwindcss/postcss` | dev | web, admin | Estilo no build |
+
+O teste "the dependencies of the app are the allowed list" (`src/features/real/real-lint.test.ts`, web linha 157,
+admin linha 148) compara as chaves de `dependencies` com 17 nomes no web e 16 no admin; um pacote a mais (por exemplo
+`next-themes`) ou a menos faz o teste falhar. O SDK Solana e as bibliotecas de transação continuam proibidos pelo
+ESLint do bloco REAL.
+
+```mermaid
+flowchart LR
+  subgraph WEB2["apps/web/src"]
+    LAY["app/layout.tsx"]
+    THEME["app/theme.css e globals.css"]
+    NP["lib/csp/NonceProvider"]
+    SHELL2["components/shell AppShell, TopBar, PrimaryNav, Logo"]
+    UI["components/ui kit"]
+    CLS["components/screen-classes.ts"]
+    UT["lib/utils.ts cn"]
+    FEAT2["features/*"]
+    DASHM2["features/dashboard/messages"]
+    REAL2["features/real RealBadge, SigningBanner, session-real"]
+  end
+  LAY --> THEME
+  LAY --> NP
+  FEAT2 --> SHELL2
+  FEAT2 --> UI
+  FEAT2 --> CLS
+  SHELL2 --> UI
+  SHELL2 --> DASHM2
+  SHELL2 --> REAL2
+  UI --> UT
+  UI --> NP
+  CLS --> UT
+  REAL2 --> UI
+```
+
+Texto alternativo: no app do convidado, o leiaute raiz importa o CSS (entrada do Tailwind e tema) e envolve tudo no
+`NonceProvider`. As telas das features usam a moldura, o kit e os módulos de classes; a moldura usa o kit, os textos da
+navegação de `features/dashboard/messages` e o selo, a faixa e o estado da sessão REAL de `features/real`, que por sua
+vez usa o `Badge` do kit. O kit e os módulos de classes usam `cn()`; os diálogos do kit dependem do nonce entregue pelo
+`NonceProvider`. No admin, a mesma estrutura existe sem o `NonceProvider`, com a moldura em `features/layout`.
+
 ## Serviços externos
 
 Estado de 2026-11-13: nenhum em produção. Imagens de contêiner: `postgres:17-alpine`, `eclipse-temurin:21-jdk-alpine`

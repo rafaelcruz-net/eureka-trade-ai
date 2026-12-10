@@ -222,8 +222,9 @@ export function ScannerScreen({
       titleId="scanner-title"
       className="scanner-layout flex flex-col items-start gap-6 xl:flex-row"
     >
+      {/* 261210-restyle-v2 U1 (W3; BR6.1): the title of the canvas (24 px, bold); the same structure and order. */}
       <div className="scanner-main grid w-full min-w-0 flex-1 gap-4">
-        <h1 id="scanner-title" className="m-0 text-2xl leading-8 font-semibold">
+        <h1 id="scanner-title" className="m-0 text-2xl leading-8 font-bold tracking-tight">
           {text.title}
         </h1>
 

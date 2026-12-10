@@ -20,6 +20,11 @@ Atualização de 2026-12-06: a varredura focada do intent `261206-frontend-redes
 três do meio são entradas novas), cada um com uma linha "2026-12-06". As features do web (`web-bots`, `web-real`,
 `web-dashboard`, `web-pnl-route`) foram só percorridas (arquivos, controles e marcação); o backend não foi relido.
 
+Atualização de 2026-12-10: a varredura focada do intent `261210-restyle-v2` releu a fundo `apps/web/` e `apps/admin/`
+depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-shell`, `web-styles`, `web-ui-kit`,
+`admin-app`, `admin-styles`, `admin-ui-kit` e `e2e-tests` (os dois kits são entradas novas), cada um com uma linha
+"2026-12-10". As features das telas foram só percorridas; o backend não foi relido.
+
 ## Backend (`apps/api`)
 
 ### shared
@@ -301,6 +306,16 @@ três do meio são entradas novas), cada um com uma linha "2026-12-06". As featu
 - **Profundidade (2026-12-06)**: profunda na configuração, no middleware, no leiaute raiz, nas rotas e nos testes que
   leem o código; superficial no corpo das telas das features.
 
+- **2026-12-10**: 20 telas (as mesmas); 336 arquivos em `src/` (115 de teste), 29.271 linhas de produção; dependências
+  de produção numa lista fechada de 17 pacotes (as 7 de antes mais 5 do Radix, `class-variance-authority`, `clsx`,
+  `get-nonce`, `lucide-react` e `tailwind-merge`); `postcss.config.mjs` com `@tailwindcss/postcss`; `layout.tsx` com
+  Inter e JetBrains Mono por `next/font/google` e o `NonceProvider`; `middleware.ts` sem mudança de CSP; nenhuma rota com
+  `loading.tsx` nem `<Suspense>` (guard `app/streaming-guard.test.ts`); `e2e-captures/` para as capturas manuais.
+- **Relevância para o intent `261210-restyle-v2`**: dono do `layout.tsx` (fontes e lugar de um script de tema), do
+  `package.json` e da lista fechada, do `jest.setup.ts` (mock de fontes) e das 20 telas nos dois temas.
+- **Profundidade (2026-12-10)**: profunda na configuração, no leiaute raiz, no middleware, nos testes que leem o código e
+  nas rotas; superficial no corpo das telas.
+
 ### web-shell
 - **Local**: `apps/web/src/components/` (`shell/AppShell.tsx`, `shell/PrimaryNav.tsx`, `shell/NoticesRegion.tsx`,
   `shell/WalletBadge.tsx`, `shell/SiteFooter.tsx`, `shell/session-account.ts`, `TableScroll.tsx`, `SimulatedBadge.tsx`,
@@ -322,6 +337,17 @@ três do meio são entradas novas), cada um com uma linha "2026-12-06". As featu
   aqui; os `data-testid`, `aria-current` e a ordem dos itens precisam ficar.
 - **Profundidade (2026-12-06)**: profunda.
 
+- **2026-12-10**: arquivos de hoje: `shell/AppShell.tsx`, `TopBar.tsx` (novo), `PrimaryNav.tsx`, `Logo.tsx` (novo),
+  `NoticesRegion.tsx`, `WalletBadge.tsx`, `SiteFooter.tsx`, `session-account.ts`, mais `Address.tsx`,
+  `DesktopOnlyNotice.tsx`, `SimulatedBadge.tsx`, `TableScroll.tsx` e `screen-classes.ts`. Barra lateral fixa de 240 px
+  a partir de 1280 px (`app-sidebar`, `app-logo`), topo fixo (`TopBar`) com o botão "Menu" (`app-menu-button`) que abre
+  a navegação num `Sheet` (`app-menu-sheet`) abaixo de 1280 px, selo do modo (`app-simulated-badge` ou `app-mode-tags`
+  com `app-real-badge`), "Feedback", carteira e "Sair"; `main#conteudo` até 1200 px. A cópia da navegação dentro do
+  painel não tem `data-testid`. O `Logo` é um "M" sobre `bg-primary` ao lado de "MemeTrade Analytics".
+- **Relevância para o intent `261210-restyle-v2`**: o topo é o lugar do botão "Tema escuro"; o `Logo` e o `icon.svg`
+  levam a marca; os `data-testid` acima e o `aria-current` ficam.
+- **Profundidade (2026-12-10)**: profunda.
+
 ### web-styles
 - **Local**: `apps/web/src/app/globals.css`, `apps/web/src/lib/theme/tokens.ts`
 - **Responsabilidade**: tema escuro único: variáveis `:root` (`--background` `#0f1115`, `--surface` `#171a21`,
@@ -336,6 +362,31 @@ três do meio são entradas novas), cada um com uma linha "2026-12-06". As featu
 - **Relevância para o intent `261206-frontend-redesign`**: o "CSS antigo" que sai no fim da parte 3 é este arquivo; o
   tema novo substitui os dois lugares e precisa manter o teste de contraste.
 - **Profundidade (2026-12-06)**: profunda.
+
+- **2026-12-10**: `globals.css` (95 linhas) só com a entrada do Tailwind, o `theme.css` e a camada `base` em `@apply`;
+  `theme.css` (131 linhas) com o tema escuro único (`:root` com `color-scheme: dark`, 20 cores e o raio), o `@theme
+  inline`, as fontes, 6 animações e o bloco de movimento reduzido; `lib/theme/contrast.ts` (pares e leitor do `:root`)
+  no lugar do `tokens.ts`, que saiu. Testes: `app/theme.test.ts` (contraste, variáveis, paridade com o admin),
+  `app/styles-guard.test.ts` (sem CSS à mão nem classes antigas), `app/durations.test.ts` (até 200 ms),
+  `lib/shell.test.tsx` e `features/real/components/base.test.tsx` (contraste).
+- **Relevância para o intent `261210-restyle-v2`**: o tema claro e o escuro entram neste arquivo; o leitor do `:root` e
+  os testes de contraste precisam passar a ler as duas paletas.
+- **Profundidade (2026-12-10)**: profunda.
+
+### web-ui-kit
+- **Local**: `apps/web/src/components/ui/`, `apps/web/src/lib/utils.ts`, `apps/web/src/lib/csp/NonceProvider.tsx`
+- **Responsabilidade**: cópia do shadcn/ui só com o que as telas usam: `alert`, `alert-dialog`, `badge` (variantes
+  `simulated`, `real`, `unknown`, `state`), `button` (6 variantes e 4 tamanhos, `asChild` pelo `Slot`), `card`
+  (`Card`, `CardSection`, cabeçalho e título), `dialog` (Radix, com `portal` opcional e sem botão de fechar próprio),
+  `input` (`fieldClasses`), `label`, `native-controls` (classes de `<select>`, rádio e caixa nativos), `separator`,
+  `sheet` (painel lateral pela esquerda), `skeleton`, `table`; `cn()` (`clsx` com `tailwind-merge`); `NonceProvider`
+  entrega o nonce ao Radix.
+- **Dependências**: `@radix-ui/react-*`, `class-variance-authority`, `clsx`, `tailwind-merge`, `get-nonce`.
+- **Testes**: `badge-alert.test.tsx`, `button.test.tsx`, `fields.test.tsx`, `layout-parts.test.tsx`,
+  `overlays.test.tsx`, `lib/csp/NonceProvider.test.tsx`.
+- **Relevância para o intent `261210-restyle-v2`**: o selo de seis variantes, os botões, os campos, os cartões e o menu
+  do canvas mudam aqui; o kit é copiado igual no admin.
+- **Profundidade (2026-12-10)**: profunda.
 
 ### web-bots
 - **Local**: `apps/web/src/features/bots/`, `apps/web/src/app/bots/`
@@ -433,6 +484,18 @@ três do meio são entradas novas), cada um com uma linha "2026-12-06". As featu
 - **Profundidade (2026-12-06)**: profunda na configuração, no middleware, no leiaute, na moldura, nos diálogos e no
   estado do sistema; superficial no corpo das demais telas.
 
+- **2026-12-10**: 17 telas (as mesmas); 140 arquivos em `src/` (34 de teste), 9.428 linhas de produção; lista fechada
+  de 16 pacotes de produção (a do web sem `get-nonce`); `postcss.config.mjs`; `layout.tsx` com as mesmas fontes e o
+  `SkipLink`, sem ler o nonce; `middleware.ts` sem mudança (`style-src 'self' 'unsafe-inline'`). Moldura em
+  `features/layout/`: `AdminLayout` (barra lateral `admin-sidebar` com o nome em texto `admin-app-name`, topo com
+  `admin-menu-button` e `admin-menu-sheet`, `admin-area`, `admin-wallet`, `admin-sign-out`,
+  `admin-no-personal-data`), `AdminNav` (8 links `admin-nav-*`, agora com `aria-current`), `KillSwitchBanner`.
+  `SystemStatusPage` mantém `data-state="known|unknown"` num `<div>` com as classes do `Card`.
+- **Relevância para o intent `261210-restyle-v2`**: o mesmo comportamento de tema do web e a marca grafite entram no
+  `AdminLayout` e no `layout.tsx`.
+- **Profundidade (2026-12-10)**: profunda na configuração, no leiaute, na moldura e nos testes que leem o código;
+  superficial no corpo das telas.
+
 ### admin-styles
 - **Local**: `apps/admin/src/app/globals.css`, `apps/admin/src/lib/theme/tokens.ts`, `apps/admin/src/lib/theme/tokens.test.ts`
 - **Responsabilidade**: as mesmas variáveis do web mais `--banner-background` `#3d1414` (faixa do kill switch), cerca de
@@ -442,6 +505,19 @@ três do meio são entradas novas), cada um com uma linha "2026-12-06". As featu
 - **Relevância para o intent `261206-frontend-redesign`**: o tema do admin precisa sair do mesmo arquivo de tema do web
   (restrição C-04 do intent) sem perder `bannerBackground` e o teste de contraste.
 - **Profundidade (2026-12-06)**: profunda.
+
+- **2026-12-10**: `globals.css` com a entrada do Tailwind, o `theme.css` e uma camada `base` mínima; `theme.css` igual
+  ao do web byte a byte (sem a cor `--banner-background` de antes; a faixa do kill switch usa as cores do tema);
+  `tokens.ts` e `tokens.test.ts` saíram; testes `app/theme.test.ts`, `app/styles.test.ts`, `app/durations.test.ts` e o
+  contraste do âmbar em `features/real/real-admin.test.tsx`.
+- **Profundidade (2026-12-10)**: profunda.
+
+### admin-ui-kit
+- **Local**: `apps/admin/src/components/ui/`, `apps/admin/src/lib/utils.ts`
+- **Responsabilidade**: a mesma cópia do kit do web, arquivo por arquivo (inclusive os 5 testes); sem `NonceProvider`
+  (a CSP do admin aceita estilo inline).
+- **Relevância para o intent `261210-restyle-v2`**: toda mudança no kit do web precisa ser repetida aqui.
+- **Profundidade (2026-12-10)**: profunda.
 
 ### openapi-contracts
 - **Local**: `apps/api/openapi/`
@@ -472,6 +548,18 @@ três do meio são entradas novas), cada um com uma linha "2026-12-06". As featu
 - **Relevância para o intent `261206-frontend-redesign`**: é a rede de segurança do redesenho; o que os specs leem é a
   lista do que não pode mudar.
 - **Profundidade (2026-12-06)**: profunda nas estratégias de localização e na configuração; superficial no corpo dos
+  specs.
+
+- **2026-12-10**: 31 arquivos `*.spec.ts` em 29 pastas (novos: `csp-radix`, que confere o nonce do `<style>` da trava
+  de rolagem e escuta `securitypolicyviolation`; `u3-real-csp`; `u4-admin-width`; `zz-u2-screen-width`); 127 chamadas
+  `test(`; 608 `getByTestId`, 39 `getByRole`, 5 `getByText`, 3 `getByLabel`, 179 asserções de texto, 6
+  `selectOption`, 27 `check()`, 44 `keyboard.press`, 32 `toBeFocused`, 14 medições de `scrollWidth`, 1 leitura de
+  `data-state`; nenhuma comparação de imagem, de cor calculada ou de `prefers-color-scheme`. `playwright.config.ts`
+  sem mudança (Chromium 1440x900). `apps/web/e2e-captures/` tira as capturas em 1280x900 e 360x800 em Chromium,
+  Firefox e WebKit, à mão ou por um workflow manual, e confere o contorno de foco e a largura.
+- **Relevância para o intent `261210-restyle-v2`**: os specs não leem cor nem tema; as capturas são a prova visual nos
+  dois temas.
+- **Profundidade (2026-12-10)**: profunda nas estratégias de localização e na configuração; superficial no corpo dos
   specs.
 
 ## Infraestrutura e entrega

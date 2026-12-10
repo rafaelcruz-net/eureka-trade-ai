@@ -164,3 +164,51 @@ Sobreposições do pnpm nos dois apps: `cross-spawn` 7.1.2, `postcss` 8.5.28, `w
 | TypeScript | `strict`, `noUncheckedIndexedAccess`, `noImplicitOverride`, `moduleResolution: bundler`, `paths` `@/*` | Igual nos dois apps |
 | Jest | `next/jest`, jsdom, `moduleNameMapper` `^@/(.*)$`, piso de 80% de linhas | O web roda também `e2e/support/*.test.ts` |
 | Prettier | aspas simples, vírgula final, 100 colunas, LF | Igual nos dois apps |
+
+## Atualização de 2026-12-10 (intent `261210-restyle-v2`)
+
+Versões relidas em `apps/web/package.json` e `apps/admin/package.json` (commit `6dab7e7`). A tabela "Configuração de
+build e estilo" de 2026-12-06 acima descreve o estado anterior ao redesenho; o atual é este. As versões do backend não
+foram relidas.
+
+### Dependências de produção (lista fechada)
+
+| Pacote | Versão | Apps |
+|---|---|---|
+| `next` | 15.5.28 | web, admin |
+| `react`, `react-dom` | 19.2.9 | web, admin |
+| `@wallet-standard/app`, `base`, `features` | 1.1.0 | web, admin |
+| `@solana/wallet-standard-features` | 1.3.0 | web, admin |
+| `@radix-ui/react-dialog` | 1.3.1 | web, admin |
+| `@radix-ui/react-alert-dialog` | 1.2.1 | web, admin |
+| `@radix-ui/react-label` | 2.1.17 | web, admin |
+| `@radix-ui/react-separator` | 1.2.0 | web, admin |
+| `@radix-ui/react-slot` | 1.5.0 | web, admin |
+| `class-variance-authority` | 0.7.1 | web, admin |
+| `clsx` | 2.1.1 | web, admin |
+| `tailwind-merge` | 3.7.2 | web, admin |
+| `lucide-react` | 1.84.0 | web, admin |
+| `get-nonce` | 1.0.1 | web |
+
+### Dependências de desenvolvimento novas
+
+| Pacote | Versão | Apps |
+|---|---|---|
+| `tailwindcss` | 4.3.5 | web, admin |
+| `@tailwindcss/postcss` | 4.3.5 | web, admin |
+
+As demais dependências de desenvolvimento e as sobreposições do pnpm (`cross-spawn` 7.1.2, `postcss` 8.5.28, `ws`
+8.23.1) são as de 2026-12-06.
+
+### Configuração de build e estilo
+
+| Item | Estado | Observação |
+|---|---|---|
+| CSS | `src/app/globals.css` (entrada do Tailwind e camada `base` em `@apply`) e `src/app/theme.css` (tema) | Sem pré-processador, CSS Modules nem CSS-in-JS; o guard de estilos recusa declaração escrita à mão |
+| PostCSS | `postcss.config.mjs` com `@tailwindcss/postcss` | Sem `tailwind.config.*`: a configuração fica no CSS |
+| Tailwind CSS | v4.3.5 por `@import 'tailwindcss'` | Camadas `theme, base, components, utilities` |
+| Tema | Um `:root` escuro com `color-scheme: dark` | Sem variante `dark:` nem seletor de tema; nenhuma classe `dark:` no código |
+| Kit | shadcn/ui copiado em `src/components/ui` | Igual nos dois apps |
+| Fontes | Inter (400, 500, 600) e JetBrains Mono (400) por `next/font/google` | Baixadas no build; `display: swap`; mock no `jest.setup.ts` |
+| Ícones | `lucide-react` e símbolos Unicode nos selos | Sempre `aria-hidden` |
+| Animações | 6 animações de 150 a 200 ms no `@theme` | Zeradas com `prefers-reduced-motion` |

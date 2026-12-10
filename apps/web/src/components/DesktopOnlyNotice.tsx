@@ -33,6 +33,7 @@ export function DesktopOnlyNotice() {
     return null;
   }
   // 261206-frontend-redesign U1 (BR1.14): the same notice, role and test id, in an Alert of the theme.
+  // 261210-restyle-v2 U1 (BR5.2): the warning Alert now takes the warning background and border of the theme.
   return (
     <Alert
       role="status"

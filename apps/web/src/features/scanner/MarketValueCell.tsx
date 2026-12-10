@@ -87,7 +87,8 @@ export function MarketValueCell({
         </>
       ) : (
         // 261206-frontend-redesign U1 (BR1.17): the unknown Badge, with the "?" mark and the word, never zero.
-        <Badge variant="unknown">
+        // 261210-restyle-v2 U1 (BR4.3, BR4.5, BR6.3): now the `neutral` badge; the "?" mark stays (tests read the text).
+        <Badge variant="neutral">
           <span aria-hidden="true">?</span> {text.unknown}
         </Badge>
       )}

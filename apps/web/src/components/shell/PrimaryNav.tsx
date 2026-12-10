@@ -32,6 +32,9 @@ export const REAL_NAV_ITEM = { section: 'real' as const, href: '/real' };
  * 261206-frontend-redesign U1 (C4; BR1.11, BR1.13): the same items in a vertical list, in the sidebar from 1280 px and
  * in the side panel below it. The copy inside the panel (`inPanel`) exists only while the panel is open and carries no
  * data-testid, so every test id of today stays unique; choosing an item there closes the panel (`onNavigate`).
+ *
+ * 261210-restyle-v2 U1 (BR5.1; US1.5): the items of the canvas (44 px, radius of 12 px), the active one in the light
+ * blue of --accent with its text in --accent-foreground; the item of the bot wallet keeps the REAL badge.
  */
 export function PrimaryNav({
   current,
@@ -63,8 +66,9 @@ export function PrimaryNav({
                 data-testid={inPanel ? undefined : `app-nav-${item.section}-link`}
                 onClick={onNavigate}
                 className={cn(
-                  'flex min-h-10 items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-muted-foreground no-underline transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-                  active && 'bg-muted text-foreground',
+                  'flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-[0.9375rem] font-normal text-text-secondary no-underline transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
+                  active &&
+                    'bg-accent font-semibold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
                 )}
               >
                 {item.section === 'real' ? (

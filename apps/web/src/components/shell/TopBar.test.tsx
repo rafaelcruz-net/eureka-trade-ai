@@ -37,11 +37,13 @@ afterEach(() => tokenStore.clear());
  * layout: the breakpoints are the classes (xl:flex, xl:hidden); the end-to-end specs measure the real widths.
  */
 describe('the new shell', () => {
-  it('puts the logo and the navigation in a sidebar of 240 px shown only from 1280 px', async () => {
+  // 261210-restyle-v2 U1 (BR5.1): the menu of the canvas is 232 px wide (w-58) instead of 240 px; same behaviour.
+  it('puts the logo and the navigation in a sidebar of 232 px shown only from 1280 px', async () => {
     renderShell();
 
     const sidebar = screen.getByTestId('app-sidebar');
-    expect(sidebar).toHaveClass('hidden', 'xl:flex', 'w-60');
+    expect(sidebar).toHaveClass('hidden', 'xl:flex', 'w-58');
+    expect(screen.getByTestId('app-shell')).toHaveClass('xl:pl-58');
     expect(within(sidebar).getByTestId('app-logo')).toHaveTextContent(nav.appName);
     expect(within(sidebar).getByTestId('app-primary-nav')).toBeInTheDocument();
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
@@ -120,6 +122,27 @@ describe('the new shell', () => {
     expect(wallet).not.toHaveAttribute('tabindex');
     expect(wallet).not.toHaveAttribute('aria-haspopup');
     expect(wallet).toHaveClass('font-mono');
+  });
+
+  // 261210-restyle-v2 U1 (BR2.4, BR5.1; US1.2): "Tema escuro" in the top bar, before "Feedback", not pressed in the
+  // light theme; the mode badge takes the PAPER pair of the theme and the active item the --accent of the canvas.
+  it('puts the "Tema escuro" button in the top bar, before Feedback', async () => {
+    renderShell('scanner');
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const banner = screen.getByRole('banner');
+    const toggle = within(banner).getByRole('button', { name: messages.theme.darkToggle });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    const feedback = within(banner).getByTestId('app-feedback-button');
+    expect(
+      toggle.compareDocumentPosition(feedback) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByTestId('app-simulated-badge')).toHaveClass('bg-badge-paper-bg');
+    expect(screen.getByTestId('app-nav-scanner-link')).toHaveClass(
+      'bg-accent',
+      'text-accent-foreground',
+    );
+    expect(screen.getByTestId('app-nav-dashboard-link')).not.toHaveClass('bg-accent');
   });
 
   it('keeps the main content after the bars, labelled by the h1, with the class the screen gives', async () => {

@@ -1,37 +1,115 @@
 /*
- * 261206-frontend-redesign U1 — the single theme file of the app (contract C1; BR1.1 to BR1.3, BR1.22).
- * Every color, radius and font of the screens comes from here. The values are those of design-system-mapping.md
- * (contrast computed with the WCAG formula); src/app/theme.test.ts reads this file and checks 4.5:1 for text and 3:1
- * for the input border and the focus ring on background, card and popover. The same file goes to apps/admin (U4) and a
+ * 261210-restyle-v2 U1 — the single theme file of the app (contract C1; BR1.1 to BR1.5). Every color, radius and font
+ * of the screens comes from here. Two palettes with the same variables: the light one is the default (first visit,
+ * nothing or anything else stored), the dark one applies when <html> carries the class `dark` (set before the first
+ * paint by src/lib/theme/ThemeScript.tsx and by the "Tema escuro" button). The values are those of the canvas
+ * (docs/design/reestilizacao-v2), with the border of buttons and fields (--input) darkened to keep 3:1 (approved by the
+ * founder). src/app/theme.test.ts reads both palettes and checks 4.5:1 for text, 3:1 for the field border and the
+ * focus ring, the pairs of the six badges and the parity of the variables. The same file is copied to apps/admin and a
  * parity test compares them.
  */
+
+/* The dark variant of Tailwind follows the class `dark` on <html>, never the preference of the system (BR1.1). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Light palette: the default. */
 :root {
-  color-scheme: dark;
-  --background: #0b0f17;
-  --foreground: #e6e9ef;
-  --card: #111827;
-  --card-foreground: #e6e9ef;
-  --popover: #1a2231;
-  --popover-foreground: #e6e9ef;
-  --sidebar: #111827;
-  --muted: #1a2231;
-  --muted-foreground: #a3acba;
-  --border: #2a3444;
-  --input: #66728a;
-  --primary: #6ea8fe;
-  --primary-foreground: #0b0f17;
-  --ring: #ffd166;
-  --destructive: #f87171;
-  --gain: #4ade80;
-  --loss: #f87171;
-  --real: #f59e0b;
-  --unknown: #c4b5fd;
-  /* Additive to C1: the amber of the warnings ("Desatualizado", "Fontes divergem") of the screens of today. */
-  --warning: #ffcc66;
-  --radius: 0.5rem;
+  color-scheme: light;
+  --background: #f6f7f9;
+  --foreground: #0b0d12;
+  --card: #ffffff;
+  --card-foreground: #0b0d12;
+  --popover: #ffffff;
+  --popover-foreground: #0b0d12;
+  --sidebar: #ffffff;
+  --primary: #3b5bfd;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f3f7;
+  --secondary-foreground: #0b0d12;
+  --muted: #f1f3f7;
+  --muted-foreground: #5b6170;
+  --accent: #eef1ff;
+  --accent-foreground: #1f33b0;
+  --destructive: #b42318;
+  --border: #e6e8ee;
+  --input: #868c9c;
+  --ring: #3b5bfd;
+  --gain: #067a55;
+  --loss: #b42318;
+  --warning: #5c4300;
+  --real: #5b21b6;
+  --unknown: #3d4350;
+  --text-secondary: #3d4350;
+  --divider: #eef0f4;
+  --link: #3047d9;
+  --warning-background: #fff8e6;
+  --warning-border: #f3dda6;
+  --overlay: rgb(11 13 18 / 0.45);
+  --badge-paper-fg: #1f33b0;
+  --badge-paper-bg: #eef1ff;
+  --badge-real-fg: #5b21b6;
+  --badge-real-bg: #f1ebff;
+  --badge-success-fg: #065f43;
+  --badge-success-bg: #e3f7ee;
+  --badge-warning-fg: #5c4300;
+  --badge-warning-bg: #fff8e6;
+  --badge-error-fg: #8f1d12;
+  --badge-error-bg: #fdecea;
+  --badge-neutral-fg: #3d4350;
+  --badge-neutral-bg: #f1f3f7;
 }
 
-/* The variables above become Tailwind colors and radii (bg-background, text-muted-foreground, rounded-lg...). */
+/* Dark palette: the same variables, with the class `dark` on <html>. */
+:root.dark {
+  color-scheme: dark;
+  --background: #0a0b0d;
+  --foreground: #f2f3f5;
+  --card: #141519;
+  --card-foreground: #f2f3f5;
+  --popover: #141519;
+  --popover-foreground: #f2f3f5;
+  --sidebar: #141519;
+  --primary: #6f86ff;
+  --primary-foreground: #0a0b0d;
+  --secondary: #1e2025;
+  --secondary-foreground: #f2f3f5;
+  --muted: #1e2025;
+  --muted-foreground: #9399a5;
+  --accent: #1b2240;
+  --accent-foreground: #a9b8ff;
+  --destructive: #ff7a6b;
+  --border: #26282e;
+  --input: #666c7a;
+  --ring: #6f86ff;
+  --gain: #3dd68c;
+  --loss: #ff7a6b;
+  --warning: #f5d27a;
+  --real: #c9b8ff;
+  --unknown: #c5c9d2;
+  --text-secondary: #c5c9d2;
+  --divider: #1e2025;
+  --link: #a9b8ff;
+  --warning-background: #2a2108;
+  --warning-border: #4a3a10;
+  --overlay: rgb(0 0 0 / 0.6);
+  --badge-paper-fg: #a9b8ff;
+  --badge-paper-bg: #1b2240;
+  --badge-real-fg: #c9b8ff;
+  --badge-real-bg: #2a2045;
+  --badge-success-fg: #86efac;
+  --badge-success-bg: #123323;
+  --badge-warning-fg: #f5d27a;
+  --badge-warning-bg: #2a2108;
+  --badge-error-fg: #ffb4a9;
+  --badge-error-bg: #3a1512;
+  --badge-neutral-fg: #c5c9d2;
+  --badge-neutral-bg: #1e2025;
+}
+
+/*
+ * The variables above become Tailwind colors (bg-background, text-muted-foreground, bg-badge-paper-bg...). `inline`
+ * keeps the var() in the classes, so the switch of palette needs no new CSS.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -40,41 +118,68 @@
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
   --color-sidebar: var(--sidebar);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-secondary: var(--muted);
-  --color-secondary-foreground: var(--foreground);
-  --color-accent: var(--muted);
-  --color-accent-foreground: var(--foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
-  --color-ring: var(--ring);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
   --color-gain: var(--gain);
   --color-loss: var(--loss);
+  --color-warning: var(--warning);
   --color-real: var(--real);
   --color-unknown: var(--unknown);
-  --color-warning: var(--warning);
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --color-text-secondary: var(--text-secondary);
+  --color-divider: var(--divider);
+  --color-link: var(--link);
+  --color-warning-background: var(--warning-background);
+  --color-warning-border: var(--warning-border);
+  --color-overlay: var(--overlay);
+  --color-badge-paper-fg: var(--badge-paper-fg);
+  --color-badge-paper-bg: var(--badge-paper-bg);
+  --color-badge-real-fg: var(--badge-real-fg);
+  --color-badge-real-bg: var(--badge-real-bg);
+  --color-badge-success-fg: var(--badge-success-fg);
+  --color-badge-success-bg: var(--badge-success-bg);
+  --color-badge-warning-fg: var(--badge-warning-fg);
+  --color-badge-warning-bg: var(--badge-warning-bg);
+  --color-badge-error-fg: var(--badge-error-fg);
+  --color-badge-error-bg: var(--badge-error-bg);
+  --color-badge-neutral-fg: var(--badge-neutral-fg);
+  --color-badge-neutral-bg: var(--badge-neutral-bg);
 }
 
 /*
- * Fonts served by the app itself through next/font (BR1.4, NFR9.4): the layout puts --font-inter and
- * --font-jetbrains-mono on <html>; --font-sans and --font-mono are the names the screens use (font-sans, font-mono).
+ * Fixed radii of the canvas (the --radius variable is gone): 6 px for a badge, 12 px for a field, 20 px for a card or
+ * a dialog, 24 px for the central card of the entry. Buttons are pills (rounded-full).
  */
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+}
+
+/*
+ * Fonts served by the app itself through next/font (BR4.1, NFR12.2): the layout puts --font-plus-jakarta-sans and
+ * --font-jetbrains-mono on <html>; --font-sans and --font-mono are the names the screens use (font-sans, font-mono).
+ * Plus Jakarta Sans for the text, JetBrains Mono for the numbers.
+ */
+@theme {
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', monospace;
 }
 
 /*
- * Motion of the overlays (BR1.22, NFR7.1): the Dialog, the AlertDialog and the Sheet enter and leave in 150 to 200 ms.
- * Radix waits for the end of the leaving animation before it removes the element.
+ * Motion of the overlays (NFR4.3): the Dialog, the AlertDialog and the Sheet enter and leave in 150 to 200 ms. Radix
+ * waits for the end of the leaving animation before it removes the element. The switch of theme itself has no
+ * transition.
  */
 @theme {
   --animate-overlay-in: overlay-in 150ms ease-out;
@@ -118,7 +223,7 @@
   }
 }
 
-/* BR1.22, NFR7.2: with reduced motion no transition nor animation runs, the pulse of the Skeleton included. */
+/* With reduced motion no transition nor animation runs, the pulse of the Skeleton included. */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

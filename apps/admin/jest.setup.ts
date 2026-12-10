@@ -15,7 +15,8 @@ jest.mock('next/font/google', () => {
     variable: options?.variable ?? '--font-mock',
     style: { fontFamily: 'mock' },
   });
-  return { Inter: font, JetBrains_Mono: font };
+  // 261210-restyle-v2 U1 (C-06; team.md "Fontes nos testes"): Plus Jakarta Sans took the place of Inter.
+  return { Plus_Jakarta_Sans: font, JetBrains_Mono: font };
 });
 
 // 261113-trading-real-bot U6 (logical-components.md "Ajustes menores"): jsdom does not implement the modal methods of

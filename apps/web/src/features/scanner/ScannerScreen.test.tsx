@@ -324,6 +324,9 @@ describe('S3 scanner list', () => {
     // (xl:hidden); jsdom has no CSS, so it is a stop here and not in the browser at 1280 px and up.
     await userEvent.tab();
     expect(screen.getByTestId('app-menu-button')).toHaveFocus();
+    // 261210-restyle-v2 U1 (adjusted, BR2.4): the "Tema escuro" button of the top bar is a new stop before "Feedback".
+    await userEvent.tab();
+    expect(screen.getByTestId('theme-toggle')).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByTestId('app-feedback-button')).toHaveFocus();
     await userEvent.tab();

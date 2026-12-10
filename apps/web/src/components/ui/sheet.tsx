@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
  * by the menu button below 1280 px. The focus enters it and stays inside; Esc or a click outside close it and the focus
  * goes back to the button. Same scroll lock and nonce as the Dialog. The close button of the shadcn/ui copy is gone:
  * the screen gives its own, with the text of its catalog.
+ *
+ * 261210-restyle-v2 U1 (BR5.2): the panel has the width of the menu of the canvas (232 px) and the overlay of the theme.
  */
 export const Sheet = SheetPrimitive.Root;
 export const SheetTrigger = SheetPrimitive.Trigger;
@@ -26,7 +28,7 @@ export function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex h-full w-3/4 max-w-xs flex-col gap-4 overflow-y-auto border-r border-border bg-sidebar p-4 text-foreground shadow-lg outline-none data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out',
+          'fixed inset-y-0 left-0 z-50 flex h-full w-58 max-w-[85vw] flex-col gap-7 overflow-y-auto border-r border-border bg-sidebar px-4 py-6 text-foreground shadow-lg outline-none data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out',
           className,
         )}
         {...props}

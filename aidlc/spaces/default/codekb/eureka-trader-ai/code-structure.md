@@ -42,6 +42,7 @@ Responsabilidade de cada componente em [component-inventory.md](component-invent
 
 O layout dos dois frontends acima é o de 2026-11-13; o atual está em
 [Frontends em 2026-12-06](#frontends-em-2026-12-06).
+O de 2026-12-10, depois do redesenho, está em [Frontends em 2026-12-10](#frontends-em-2026-12-10).
 
 ## Organização do backend
 
@@ -330,3 +331,89 @@ envolvem sozinhas no `AppShell` (os bots por `BotsShell`, o REAL por `RealArea`)
 - **Acessibilidade escrita à mão**: `aria-current`, `aria-describedby`, `role="region"` com `aria-label`, regiões
   `aria-live`, foco no h1 da tela (entrada), trava e retorno de foco nos diálogos.
 - **Dinheiro como texto**: valores PAPER como `DecimalString` até a tela; REAL em `bigint` só em `features/real/money.ts`.
+
+## Frontends em 2026-12-10
+
+Varredura focada do intent `261210-restyle-v2` (commit `6dab7e7`), depois da construção do intent
+`261206-frontend-redesign`; arquivos versionados, sem `schema.d.ts`, `node_modules/`, `.next/`, `.swc/`, `coverage/`
+e relatórios de teste. As rotas e as telas que cada página monta são as da tabela [Rotas e telas](#rotas-e-telas), sem
+mudança.
+
+### `apps/web`
+
+```text
+apps/web/
+├── package.json, pnpm-lock.yaml, postcss.config.mjs (novo), next.config.ts, tsconfig.json, jest.config.ts,
+│   jest.setup.ts (mock de next/font), eslint.config.mjs, .prettierrc.json, playwright.config.ts, Dockerfile
+├── scripts/                  check-api-types.mjs, guest-bundle-test.mjs
+├── e2e/                      31 specs em 29 pastas (novas: csp-radix, u3-real-csp, u4-admin-width, zz-u2-screen-width)
+├── e2e-captures/             captures.spec.ts, playwright.config.ts (chromium, firefox, webkit), run-captures.sh,
+│                             auth-cookies.ts, README.md; fora do verify.sh e do Jest
+└── src/
+    ├── middleware.ts (+ teste)
+    ├── app/                  layout.tsx, globals.css (95 linhas), theme.css (131), icon.svg, api/health e 20 page.tsx;
+    │                         theme.test.ts, styles-guard.test.ts, streaming-guard.test.ts, durations.test.ts;
+    │                         sem loading.tsx
+    ├── components/           ui/ (kit shadcn/ui: 13 módulos e 5 testes), shell/ (AppShell, TopBar, PrimaryNav, Logo,
+    │                         NoticesRegion, WalletBadge, SiteFooter, session-account.ts), Address, DesktopOnlyNotice,
+    │                         SimulatedBadge, TableScroll, screen-classes.ts
+    ├── content/              prohibited-terms.json, .ts e teste
+    ├── features/             account (2), auth (16), bots (53), dashboard (33), data-requests (7), feedback (4),
+    │                         legal (14), live (2), pnl (35), reacceptance (10), real (51), scanner (14)
+    └── lib/                  api/, auth/token-store, base58, csp/NonceProvider (+ teste), encoding/base64,
+                              format/format, i18n/messages, theme/contrast.ts, time/countdown, utils.ts (cn),
+                              runner.test.ts, shell.test.tsx
+```
+
+336 arquivos em `src/` (115 de teste) e 29.271 linhas de produção (sem `schema.d.ts`). Saíram desde 2026-12-06:
+`lib/theme/tokens.ts`, `app/termos/loading.tsx`, `app/privacidade/loading.tsx` e `features/legal/LegalLoading.tsx`.
+
+### `apps/admin`
+
+```text
+apps/admin/
+├── package.json, pnpm-lock.yaml, postcss.config.mjs (novo), next.config.ts, tsconfig.json, jest.config.ts,
+│   jest.setup.ts, eslint.config.mjs, .prettierrc.json, Dockerfile
+├── scripts/check-api-types.mjs
+└── src/
+    ├── middleware.ts (+ teste), test-support.tsx
+    ├── app/                  layout.tsx, globals.css, theme.css (igual ao do web), api/health, 17 page.tsx;
+    │                         theme.test.ts, styles.test.ts, durations.test.ts, layout.test.tsx, routes.test.tsx
+    ├── components/           ui/ (mesmo kit do web), Dialog, LoadingState, SiteFooter, SkipLink, TableScroll,
+    │                         screen-classes.ts
+    ├── features/             accounts, auth, beta-goals, data-requests, default-filter, feedback, invites,
+    │                         killswitch, layout (AdminShell, AdminLayout, AdminNav, KillSwitchBanner,
+    │                         KillSwitchContext), legal, real, status
+    └── lib/                  api/, auth/token-store, base58, format, i18n/messages, theme/contrast.ts, utils.ts
+```
+
+140 arquivos em `src/` (34 de teste) e 9.428 linhas de produção (sem `schema.d.ts`). Saíram `lib/theme/tokens.ts` e o
+seu teste.
+
+### Arquivos que a reestilização v2 toca primeiro
+
+| Arquivo | Papel hoje |
+|---|---|
+| `apps/{web,admin}/src/app/theme.css` | Único tema de cada app (escuro), igual nos dois |
+| `apps/{web,admin}/src/app/layout.tsx` | Fontes por `next/font/google` (Inter, JetBrains Mono) e, no web, leitura de `x-nonce` |
+| `apps/{web,admin}/src/lib/theme/contrast.ts` | Pares de contraste e leitor do `:root` usados pelos testes |
+| `apps/{web,admin}/src/components/ui/badge.tsx` | Selo com 4 variantes |
+| `apps/web/src/components/shell/TopBar.tsx`, `apps/admin/src/features/layout/AdminLayout.tsx` | Topo das telas logadas, lugar do botão de tema |
+| `apps/web/src/components/shell/Logo.tsx`, `apps/web/src/app/icon.svg` | Marca e ícone da aba do web |
+| `apps/{web,admin}/jest.setup.ts` | Mock de `next/font/google` |
+| `apps/{web,admin}/src/features/real/real-lint.test.ts` | Lista fechada das dependências de produção |
+
+### Padrões de código dos frontends (2026-12-10)
+
+- **Classes só do tema**: toda cor vem de uma classe do tema (`bg-card`, `text-muted-foreground`, `border-l-real`...);
+  nenhuma cor `#…` em classe; a única cor da paleta padrão do Tailwind é `bg-black/60` da sobreposição.
+- **Kit sem texto e sem formatação**: os componentes de `src/components/ui` recebem todo texto por propriedade; o REAL
+  continua formatado só por `features/real/money.ts`.
+- **Classes reaproveitadas em módulos `*-classes.ts`**: `screen-classes.ts` e `real-classes.ts` guardam as combinações
+  que substituíram as classes antigas; o guard de estilos lê esses módulos.
+- **Controles que os testes dirigem continuam nativos**: `<select>` (12 no web, 10 no admin), rádios (8 no web) e caixas
+  (5 no web, 1 no admin) com as classes de `native-controls.ts`.
+- **Invólucros estáveis**: os diálogos das features mantêm propriedades, papéis e `data-testid` de antes, com o Radix
+  dentro.
+- **Sem `style` e sem HTML vindo de texto**: `react/forbid-dom-props`, `react/forbid-component-props` e `react/no-danger`
+  em todo `src/**`.

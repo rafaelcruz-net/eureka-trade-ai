@@ -21,7 +21,8 @@ describe('the root layout of the admin', () => {
     expect(html.type).toBe('html');
     expect(html.props.lang).toBe('pt-BR');
     expect(html.props.className?.split(' ')).toEqual(
-      expect.arrayContaining(['--font-inter', '--font-jetbrains-mono']),
+      // 261210-restyle-v2 U1 (C-06): Plus Jakarta Sans took the place of Inter.
+      expect.arrayContaining(['--font-plus-jakarta-sans', '--font-jetbrains-mono']),
     );
   });
 

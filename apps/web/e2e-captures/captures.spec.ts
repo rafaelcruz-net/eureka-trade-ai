@@ -39,6 +39,36 @@ const WIDTHS = [
   { label: '360', width: 360, height: 800 },
 ] as const;
 const READY_TIMEOUT_MS = 30_000;
+
+/**
+ * 261210-restyle-v2 U1 (BR7.1; NFR12.1; team.md "Capturas nos dois temas"): every screen of the web app is captured
+ * once per theme in the same run. The choice is stored in the browser (the key of src/lib/theme/theme.ts) BEFORE the
+ * screen is opened, so the theme script of the <head> applies it from the first paint. The light image keeps the name
+ * of today (`<name>-<width>.png`); the dark one is `<name>-escuro-<width>.png`. The admin gets its theme script in U4;
+ * until then its screens are captured in the light theme only.
+ */
+const THEMES = ['light', 'dark'] as const;
+type Theme = (typeof THEMES)[number];
+const THEME_STORAGE_KEY = 'memetrade.theme';
+
+function themesOf(album: { unit: UnitName }): ReadonlyArray<Theme> {
+  return album.unit === 'u4-admin' ? ['light'] : THEMES;
+}
+
+function themedName(name: string, theme: Theme): string {
+  return theme === 'dark' ? `${name}-escuro` : name;
+}
+
+/** Stores the theme choice for the next load (on the origin of the app; a blank page opens the entry first). */
+async function storeTheme(page: Page, theme: Theme): Promise<void> {
+  if (!/^https?:/.test(page.url())) {
+    await page.goto('/entrar');
+  }
+  await page.evaluate(
+    ([key, value]) => window.localStorage.setItem(key as string, value as string),
+    [THEME_STORAGE_KEY, theme],
+  );
+}
 const INVALID_INVITE = 'capturas-convite-invalido-0000';
 
 type UnitName = 'u1-web-foundation' | 'u2-web-paper-screens' | 'u3-web-real-screens' | 'u4-admin';
@@ -208,26 +238,35 @@ async function capture(
   ready: (page: Page) => Locator,
   widths: ReadonlyArray<(typeof WIDTHS)[number]> = WIDTHS,
 ): Promise<void> {
-  for (const size of widths) {
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await page.goto(path);
-    if (!(await isReady(ready(page)))) {
-      notReady(
-        album,
-        `${name}-${size.label}`,
-        `${path} did not get ready in ${READY_TIMEOUT_MS / 1000} s`,
-      );
-      continue;
-    }
-    const narrow = size.width <= 360;
-    const overflow = narrow ? await horizontalOverflow(page) : undefined;
-    await shoot(page, album, `${name}-${size.label}.png`, path, overflow);
-    if (overflow !== undefined) {
-      expect
-        .soft(overflow, `${album.engine}: ${path} scrolls sideways at ${size.width} px`)
-        .toBeLessThanOrEqual(0);
+  for (const theme of themesOf(album)) {
+    await storeTheme(page, theme);
+    const themed = themedName(name, theme);
+    for (const size of widths) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto(path);
+      if (!(await isReady(ready(page)))) {
+        notReady(
+          album,
+          `${themed}-${size.label}`,
+          `${path} did not get ready in ${READY_TIMEOUT_MS / 1000} s`,
+        );
+        continue;
+      }
+      const narrow = size.width <= 360;
+      const overflow = narrow ? await horizontalOverflow(page) : undefined;
+      await shoot(page, album, `${themed}-${size.label}.png`, path, overflow);
+      if (overflow !== undefined) {
+        expect
+          .soft(
+            overflow,
+            `${album.engine}: ${path} (${theme}) scrolls sideways at ${size.width} px`,
+          )
+          .toBeLessThanOrEqual(0);
+      }
     }
   }
+  // The next screen starts from the default theme, as a first visit.
+  await storeTheme(page, 'light');
 }
 
 /** The side menu opened at 360 px (it exists only below 1280 px), closed again with Escape. */
@@ -239,19 +278,24 @@ async function captureMenu(
   ready: (page: Page) => Locator,
   ids: { button: string; sheet: string },
 ): Promise<void> {
-  await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto(path);
-  if (!(await isReady(ready(page)))) {
-    notReady(album, `${name}-360`, `${path} did not get ready in ${READY_TIMEOUT_MS / 1000} s`);
-    return;
+  for (const theme of themesOf(album)) {
+    await storeTheme(page, theme);
+    const themed = themedName(name, theme);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.goto(path);
+    if (!(await isReady(ready(page)))) {
+      notReady(album, `${themed}-360`, `${path} did not get ready in ${READY_TIMEOUT_MS / 1000} s`);
+      continue;
+    }
+    await page.getByTestId(ids.button).click();
+    if (!(await isReady(page.getByTestId(ids.sheet)))) {
+      notReady(album, `${themed}-360`, `the menu ${ids.sheet} did not open`);
+      continue;
+    }
+    await shoot(page, album, `${themed}-360.png`, path);
+    await page.keyboard.press('Escape');
   }
-  await page.getByTestId(ids.button).click();
-  if (!(await isReady(page.getByTestId(ids.sheet)))) {
-    notReady(album, `${name}-360`, `the menu ${ids.sheet} did not open`);
-    return;
-  }
-  await shoot(page, album, `${name}-360.png`, path);
-  await page.keyboard.press('Escape');
+  await storeTheme(page, 'light');
 }
 
 /** The path of the first item of a list, read from its link, or null when the list is empty. */

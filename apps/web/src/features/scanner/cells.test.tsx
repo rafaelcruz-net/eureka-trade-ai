@@ -18,7 +18,11 @@ describe('the cells of the scanner with the new look', () => {
     expect(cell).toHaveAttribute('data-status', 'UNKNOWN');
     expect(cell).toHaveTextContent('? unknown');
     expect(cell).not.toHaveTextContent(/(^|\s)0(\s|$)/);
-    expect(cell.querySelector('[data-slot="badge"]')).toHaveClass('text-unknown');
+    // 261210-restyle-v2 U1 (BR4.5, BR6.3): unknown is now the `neutral` badge of the theme (was `text-unknown`).
+    expect(cell.querySelector('[data-slot="badge"]')).toHaveClass(
+      'bg-badge-neutral-bg',
+      'text-badge-neutral-fg',
+    );
   });
 
   it('keeps its own tooltip inside the cell, hidden until hover or focus (BR1.9)', () => {

@@ -1,0 +1,41 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-10T19:13:10Z
+**Iteration:** 2
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/security-design.md > Cópia do tema no admin (Q1); logical-components.md > Recursos compartilhados | O desenho diz que o `theme.test.ts` de paridade "fica como está" e, ao mesmo tempo, que o `theme.css` do admin leva a cor grafite nas linhas de marca. O teste atual (`apps/web/src/app/theme.test.ts`, "is equal to the theme of apps/admin") compara os dois arquivos byte a byte (só normaliza fim de linha). Com a linha de marca diferente ele falha. Além disso, o `theme.test.ts` do próprio admin lê esse mesmo arquivo e confere valores do tema antigo. | Decidir e escrever no desenho como a diferença grafite é aceita (por exemplo, o teste de paridade passa a normalizar uma lista fechada de linhas de marca, como a prática do time já prevê) e listar os testes do web e do admin que mudam. Ou copiar o arquivo idêntico e aplicar o grafite fora do tema. Corrigir a afirmação "teste de paridade de hoje fica como está" na rastreabilidade (Q1) e em `logical-components.md`. | Resolved (reviewer) |
+| R-02 | Major | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/performance-design.md > Fontes (NFR12.2); security-design.md > Cópia do tema no admin | O novo `theme.css` passa a ler a variável da Plus Jakarta Sans em `--font-sans`. O admin copia esse arquivo, mas o `layout.tsx` dele (que o desenho proíbe tocar) só define `--font-inter`, e o `theme.test.ts` do admin exige `--font-sans: var(--font-inter)`. Resultado: o Jest do admin falha e o admin cai na fonte de reserva. O `jest.setup.ts` do admin também não conhece as fontes novas (só o do web é listado). | Reconciliar a fonte do admin: ou o admin recebe, na U1, o carregamento das fontes novas e o ajuste do teste e do mock (e o desenho deixa de dizer que não mexe no layout), ou a cópia do admin mantém a variável de fonte atual até a U4, com a exceção listada no teste de paridade. Registrar a escolha no desenho. | Resolved (reviewer) |
+| R-03 | Major | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/performance-design.md > Medição (Q2) | A medição lê a classe `dark` no `DOMContentLoaded`. Os scripts do Next são assíncronos e a hidratação ou o `useTheme` pode pôr a classe antes desse evento, então o spec pode passar mesmo que o script do `<head>` não funcione. Ele também não prova que a classe existia antes de o `body` ser analisado, que é o que evita o piscar. | Tornar a medição determinística de verdade: no `addInitScript`, um `MutationObserver` no `documentElement` que registra, na primeira vez que `dark` aparece, se `document.body` ainda é `null` e o `readyState`. O spec falha se `dark` surgiu com o `body` existente. Opcionalmente, repetir o caso com os chunks `/_next/static` bloqueados, para provar que só o script do `<head>` aplica o tema. | Resolved (reviewer) |
+| R-04 | Minor | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/security-design.md > Exceção da react/no-danger (teste de guarda) | O guarda procura `dangerouslySetInnerHTML` em todo `src/**`, mas `real-lint.test.ts` (e o próprio teste de guarda) contêm esse texto como dado de teste. Como escrito, o guarda falha no código que já existe. | Dizer que a busca ignora arquivos `*.test.*` e fixtures de lint, ou casa só o atributo JSX. Citar o mesmo para o `apps/admin`, que também tem o guarda. | Resolved (reviewer) |
+| R-05 | Minor | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/security-design.md > Script do tema sob a CSP estrita | O script põe `dark` no `<html>` antes da hidratação, mas o `<html>` do `layout.tsx` é renderizado pelo React com `className` próprio e sem `suppressHydrationWarning`; no desenvolvimento isso gera aviso de divergência de hidratação. O desenho também não diz onde o `<head>` explícito entra no layout. | Registrar `suppressHydrationWarning` no `<html>` (só nele) e o `<head>` com o `ThemeScript` como primeiro filho, e garantir que o spec de CSP não falhe por esse aviso. | Resolved (reviewer) |
+| R-06 | Minor | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/performance-design.md > Primeira pintura sem piscar, trecho ilustrativo do `addInitScript` | O trecho chama `.observe(document.documentElement, ...)` dentro de um init script do Playwright. Esse script roda na criação do documento, quando `document.documentElement` costuma ser `null`. Nesse caso `observe` lança `TypeError`, o observador nunca é armazenado, `darkBeforeBody` fica `false` e o spec falha sempre, mesmo com o script do `<head>` correto. Falha alta e cedo, não falso positivo, mas é a prova central do R-02 do intent. | Trocar o alvo para `document` com `{ subtree: true, attributes: true, attributeFilter: ['class'] }` e filtrar por `document.documentElement.classList.contains('dark')` dentro do callback, ou registrar o observador só quando o `documentElement` existir. Anotar que o trecho é ilustrativo e que o spec precisa passar nos três motores. | New |
+
+> R-01 Reviewer note: O `security-design.md` ("Cópia do tema no admin") e o `logical-components.md` ("Recursos compartilhados") agora mantêm o `theme.css` do admin igual byte a byte ao do web, com a marca grafite adiada para a U4 junto com a mudança prevista do teste. Conferi no código: `cmp` dos dois `theme.css` hoje dá iguais, então o teste de paridade de hoje segue válido.
+
+> R-02 Reviewer note: A U1 agora troca a fonte do admin (`layout.tsx`, mock em `jest.setup.ts`, expectativa em `theme.test.ts`). Conferi que esses três pontos existem hoje com `Inter` e `--font-inter` (`admin/src/app/layout.tsx`, `admin/jest.setup.ts` linha 18, `admin/src/app/theme.test.ts` linha 75), então a lista de arquivos está completa e coerente com a prática "Fontes nos testes".
+
+> R-03 Reviewer note: A medição agora usa um `MutationObserver` que registra se a classe `dark` apareceu com `document.body` ainda nulo. Isso prova que foi o script do `<head>` e não a hidratação, sem depender de tempo. Resta um ajuste menor no trecho ilustrativo, listado abaixo como novo achado Minor.
+
+> R-04 Reviewer note: O teste de guarda agora procura só o atributo JSX `dangerouslySetInnerHTML=` em `*.ts` e `*.tsx` fora de `*.test.*`. Conferi que hoje os únicos arquivos com o texto são os dois `real-lint.test.ts`, que ficam fora da varredura.
+
+> R-05 Reviewer note: O `<html>` ganha `suppressHydrationWarning` e o layout passa a ter um `<head>` explícito com o `ThemeScript` como primeiro filho ("Hidratação e `<head>`" do `security-design.md`). O `layout.tsx` atual do web não tem `<head>`, então a mudança é concreta e implementável.
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| `cmp apps/web/src/app/theme.css apps/admin/src/app/theme.css` | iguais | A premissa do R-01 (cópia idêntica na U1) é viável a partir do estado atual. |
+| Leitura de `apps/admin/src/app/layout.tsx`, `apps/admin/jest.setup.ts`, `apps/admin/src/app/theme.test.ts` | `Inter` e `--font-inter` presentes nos três | O escopo de arquivos da correção do R-02 está completo. |
+| Busca de `dangerouslySetInnerHTML` em `apps/*/src` | só os dois `real-lint.test.ts` | A varredura do guarda do R-04 não colide com arquivos existentes. |
+| Busca de `react/no-danger` em `eslint.config.mjs` do web e do admin | `error` em todos os blocos atuais | O bloco de exceção novo, último e restrito a um arquivo, é consistente. |
+
+### Summary
+
+As cinco correções da iteração 1 estão feitas e batem com o código atual: o admin fica byte a byte igual ao web, com a troca de fonte completa, a medição da primeira pintura prova de fato que foi o script do `<head>`, o guarda é restrito e o `<head>` e o `suppressHydrationWarning` estão especificados. Sobra só um ajuste Minor no trecho ilustrativo do `MutationObserver` (alvo `documentElement` pode ser nulo no init script); nada bloqueia a implementação.

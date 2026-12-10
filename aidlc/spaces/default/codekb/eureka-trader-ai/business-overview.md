@@ -193,3 +193,43 @@ negócio, contrato da API, rota, texto legal nem `data-testid`.
 
 Os limites técnicos do redesenho estão em [architecture.md](architecture.md#frontends-moldura-visual-e-travas-do-redesenho-2026-12-06)
 e os riscos em [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261206-frontend-redesign).
+
+## Contexto do intent `261210-restyle-v2`
+
+Atualização da varredura focada de 2026-12-10 (`apps/web/` e `apps/admin/`, commit `6dab7e7`). O intent
+`261206-frontend-redesign` foi construído depois da varredura anterior: os dois apps já usam Tailwind CSS v4 e o kit
+shadcn/ui, com um tema escuro único. A reestilização v2 leva os dois apps ao canvas aprovado
+(`docs/design/reestilizacao-v2/`): tema claro por padrão com tema escuro opcional, Plus Jakarta Sans nos textos e
+JetBrains Mono nos números, selos com seis variantes sem ícone e os componentes do canvas, sem mudar regra de negócio,
+rota, contrato da API, os textos e `data-testid` que os specs leem nem a CSP estrita.
+
+As telas são as mesmas da tabela "Telas que o código tem hoje" acima (20 no `apps/web`, 17 no `apps/admin`); nenhuma
+rota entrou ou saiu desde 2026-12-06.
+
+### O que o código garante hoje e a reestilização precisa manter
+
+| Regra de produto | Onde está no código hoje (2026-12-10) |
+|---|---|
+| Tema num lugar só | `src/app/theme.css` em cada app, igual nos dois (paridade conferida por `apps/web/src/app/theme.test.ts`); cores, raio e fontes ligados ao Tailwind por `@theme inline` |
+| Contraste mínimo | 4,5:1 para texto e 3:1 para a borda de campo e o anel de foco, sobre `background`, `card` e `popover` (`lib/theme/contrast.ts`: `TEXT_PAIRS`, `UI_PAIRS`); testes `app/theme.test.ts` dos dois apps, `lib/shell.test.tsx`, `features/real/components/base.test.tsx` e `apps/admin/src/features/real/real-admin.test.tsx` |
+| Cor nunca é o único sinal | Selos com texto e símbolo (`◇ SIMULADO`, `◆ REAL`, estados das ordens REAL de `○` a `⊘`); `unknown` em itálico e com a palavra; valores com sinal e palavra, não só verde ou vermelho |
+| Aviso de dinheiro simulado | Selo "MODO PAPER (simulado)" no topo (`components/shell/TopBar.tsx`) e `SimulatedBadge` nos blocos de P&L |
+| PAPER e REAL nunca somados | Blocos e cartões separados por modo (`DashboardModeCards`, `PnlModeBlock`) |
+| Movimento contido | Animações de 150 a 200 ms (`app/durations.test.ts`) e nenhuma com `prefers-reduced-motion` (`theme.css`) |
+| 360 px sem rolagem lateral | `TableScroll` e as classes de quebra de texto; specs `zz-u2-screen-width`, `u4-admin-width` e os de cada área |
+| CSP estrita no app do convidado | `style-src 'self' 'nonce-…'`; o `<style>` da trava de rolagem do Radix leva o nonce (`lib/csp/NonceProvider.tsx` com `get-nonce`); spec `csp-radix` |
+| Sem promessa de lucro | `content/prohibited-terms.test.ts` sobre o catálogo `lib/i18n/messages.ts` |
+
+### O que ainda não existe no código
+
+- uma segunda paleta, um botão de tema, a escolha guardada no navegador e um script que aplique o tema antes da
+  primeira pintura;
+- Plus Jakarta Sans (os dois apps usam Inter e JetBrains Mono);
+- um selo com seis variantes: o kit tem 4 (`simulated`, `real`, `unknown`, `state`), e o estado de um bot é texto puro
+  (`stateText` de `features/bots/states.ts`), não selo;
+- a marca grafite do admin: o admin mostra só o nome "MemeTrade Admin" em texto, sem marca nem ícone de aba;
+- gráficos: nenhuma biblioteca de gráfico; P&L e scanner são tabelas e números.
+
+As travas técnicas estão em
+[architecture.md](architecture.md#frontends-tema-e-travas-da-reestilização-v2-2026-12-10) e os riscos em
+[code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261210-restyle-v2).

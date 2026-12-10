@@ -20,6 +20,9 @@ import { cn } from '@/lib/utils';
  * 261206-frontend-redesign U1 (contract C4; BR1.11 to BR1.14; AC1.3.1 to AC1.3.4): the same props and the same parts
  * with the new look. From 1280 px a fixed sidebar of 240 px holds the logo and the navigation; below it the top bar
  * opens the navigation in a Sheet. The content goes up to 1200 px, with margins of 24 px (16 px on a phone).
+ *
+ * 261210-restyle-v2 U1 (BR5.1, BR5.2; US1.5): the menu of the canvas (WebNav) is 232 px wide from 1280 px, on the
+ * surface of the theme; below 1280 px the same Sheet opens it.
  */
 export function AppShell({
   current,
@@ -35,12 +38,12 @@ export function AppShell({
   const real = useSessionReal();
   return (
     <NoticesProvider>
-      <div data-testid="app-shell" className="min-h-screen xl:pl-60">
+      <div data-testid="app-shell" className="min-h-screen xl:pl-58">
         <div
-          className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col gap-6 overflow-y-auto border-r border-border bg-sidebar px-3 py-4 xl:flex"
+          className="fixed inset-y-0 left-0 z-30 hidden w-58 flex-col gap-7 overflow-y-auto border-r border-border bg-sidebar px-4 py-6 xl:flex"
           data-testid="app-sidebar"
         >
-          <Logo className="px-3" testId="app-logo" />
+          <Logo className="px-2" testId="app-logo" />
           <PrimaryNav current={current} />
         </div>
         <div className="flex min-h-screen min-w-0 flex-col">
@@ -54,7 +57,7 @@ export function AppShell({
             id="conteudo"
             aria-labelledby={titleId}
             className={cn(
-              'mx-auto w-full max-w-[75rem] min-w-0 flex-1 px-4 py-6 md:px-6',
+              'mx-auto w-full max-w-[75rem] min-w-0 flex-1 px-4 py-6 md:px-8 md:py-8',
               className,
             )}
           >

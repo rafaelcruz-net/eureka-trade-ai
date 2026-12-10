@@ -205,7 +205,8 @@ export function DashboardModeCards({
       className={cn(DASHBOARD_CARD_CLASSES, 'dashboard-mode-cards')}
       data-testid="dashboard-mode-cards"
     >
-      <h2 id="dashboard-modes-title" className="m-0 text-lg leading-7 font-semibold">
+      {/* 261210-restyle-v2 U1 (W2; BR6.1): the title of the card of the canvas, in bold. */}
+      <h2 id="dashboard-modes-title" className="m-0 text-lg leading-7 font-bold">
         {text.title}
       </h2>
       <p className="m-0 text-sm text-muted-foreground">{text.intro}</p>

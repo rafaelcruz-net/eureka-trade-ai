@@ -28,6 +28,8 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
   const zone = timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   // 261206-frontend-redesign U1 (W2; BR1.15, BR1.18): the same card in a Card of the theme; loading adds a decorative
   // Skeleton next to the status of today, without a timer of its own.
+  // 261210-restyle-v2 U1 (W2; BR4.5, BR6.1): the card of the canvas, the title in bold with the `paper` badge (the color
+  // of the simulated mode) and the rows separated by the inner divider of the theme; the same texts and test ids.
   return (
     <CardSection
       aria-labelledby="dashboard-bots-title"
@@ -39,9 +41,9 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
         id="dashboard-bots-title"
         ref={title}
         tabIndex={-1}
-        className="m-0 flex flex-wrap items-center gap-2 text-lg leading-7 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        className="m-0 flex flex-wrap items-center gap-2 text-lg leading-7 font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
-        {text.title} <Badge variant="simulated">{dashboardMessages.paperLabel}</Badge>
+        {text.title} <Badge variant="paper">{dashboardMessages.paperLabel}</Badge>
       </h2>
       {bots.status === 'LOADING' && (
         <div className="grid gap-2">
@@ -61,7 +63,7 @@ export const BotsCard = forwardRef<HTMLHeadingElement>(function BotsCard(_, titl
           <p className="m-0 text-sm tabular-nums" data-testid="dashboard-bots-counts">
             {text.counts(bots.activeCount, bots.activeLimit)} · {text.paused(bots.pausedCount)}
           </p>
-          <ul className="dashboard-bot-rows m-0 list-none divide-y divide-border p-0">
+          <ul className="dashboard-bot-rows m-0 list-none divide-y divide-divider p-0">
             {bots.inUse.map((bot) => (
               <BotRow key={bot.botId} bot={bot} timeZone={zone} />
             ))}

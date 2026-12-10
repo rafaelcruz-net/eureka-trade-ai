@@ -30,6 +30,14 @@ describe('Input and Label', () => {
     );
   });
 
+  // 261210-restyle-v2 U1 (BR5.3; US1.5): the field of the canvas, 44 px high with a radius of 12 px (rounded-md).
+  it('has the height and the radius of the field of the canvas', () => {
+    render(<Input aria-label="campo" />);
+
+    expect(screen.getByRole('textbox')).toHaveClass('h-11', 'rounded-md', 'bg-card');
+    expect(nativeControlClasses.select).toContain('h-11');
+  });
+
   it('passes the value, the type and the aria of the screen', async () => {
     const onChange = jest.fn();
     render(

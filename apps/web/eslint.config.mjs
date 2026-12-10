@@ -260,6 +260,16 @@ const config = [
       ],
     },
   },
+  {
+    // 261210-restyle-v2 U1 (BR3.3, NFR11.2; security-design.md): the named exception of react/no-danger. ThemeScript.tsx
+    // is the single file of the app that renders a fixed script text (the theme script of the <head>, with the nonce of
+    // the request); src/lib/theme/theme-script-guard.test.ts checks that it is the only one and that its text did not
+    // change. A new exception in another file needs a recorded decision of the founder. This block stays the LAST one.
+    files: ['src/lib/theme/ThemeScript.tsx'],
+    rules: {
+      'react/no-danger': 'off',
+    },
+  },
 ];
 
 export default config;

@@ -1,0 +1,27 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-10T19:11:05Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/security-design.md > Cópia do tema no admin (Q1); logical-components.md > Recursos compartilhados | O desenho diz que o `theme.test.ts` de paridade "fica como está" e, ao mesmo tempo, que o `theme.css` do admin leva a cor grafite nas linhas de marca. O teste atual (`apps/web/src/app/theme.test.ts`, "is equal to the theme of apps/admin") compara os dois arquivos byte a byte (só normaliza fim de linha). Com a linha de marca diferente ele falha. Além disso, o `theme.test.ts` do próprio admin lê esse mesmo arquivo e confere valores do tema antigo. | Decidir e escrever no desenho como a diferença grafite é aceita (por exemplo, o teste de paridade passa a normalizar uma lista fechada de linhas de marca, como a prática do time já prevê) e listar os testes do web e do admin que mudam. Ou copiar o arquivo idêntico e aplicar o grafite fora do tema. Corrigir a afirmação "teste de paridade de hoje fica como está" na rastreabilidade (Q1) e em `logical-components.md`. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/performance-design.md > Fontes (NFR12.2); security-design.md > Cópia do tema no admin | O novo `theme.css` passa a ler a variável da Plus Jakarta Sans em `--font-sans`. O admin copia esse arquivo, mas o `layout.tsx` dele (que o desenho proíbe tocar) só define `--font-inter`, e o `theme.test.ts` do admin exige `--font-sans: var(--font-inter)`. Resultado: o Jest do admin falha e o admin cai na fonte de reserva. O `jest.setup.ts` do admin também não conhece as fontes novas (só o do web é listado). | Reconciliar a fonte do admin: ou o admin recebe, na U1, o carregamento das fontes novas e o ajuste do teste e do mock (e o desenho deixa de dizer que não mexe no layout), ou a cópia do admin mantém a variável de fonte atual até a U4, com a exceção listada no teste de paridade. Registrar a escolha no desenho. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/performance-design.md > Medição (Q2) | A medição lê a classe `dark` no `DOMContentLoaded`. Os scripts do Next são assíncronos e a hidratação ou o `useTheme` pode pôr a classe antes desse evento, então o spec pode passar mesmo que o script do `<head>` não funcione. Ele também não prova que a classe existia antes de o `body` ser analisado, que é o que evita o piscar. | Tornar a medição determinística de verdade: no `addInitScript`, um `MutationObserver` no `documentElement` que registra, na primeira vez que `dark` aparece, se `document.body` ainda é `null` e o `readyState`. O spec falha se `dark` surgiu com o `body` existente. Opcionalmente, repetir o caso com os chunks `/_next/static` bloqueados, para provar que só o script do `<head>` aplica o tema. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/security-design.md > Exceção da react/no-danger (teste de guarda) | O guarda procura `dangerouslySetInnerHTML` em todo `src/**`, mas `real-lint.test.ts` (e o próprio teste de guarda) contêm esse texto como dado de teste. Como escrito, o guarda falha no código que já existe. | Dizer que a busca ignora arquivos `*.test.*` e fixtures de lint, ou casa só o atributo JSX. Citar o mesmo para o `apps/admin`, que também tem o guarda. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261210-restyle-v2/construction/u1-theme-base/nfr-design/security-design.md > Script do tema sob a CSP estrita | O script põe `dark` no `<html>` antes da hidratação, mas o `<html>` do `layout.tsx` é renderizado pelo React com `className` próprio e sem `suppressHydrationWarning`; no desenvolvimento isso gera aviso de divergência de hidratação. O desenho também não diz onde o `<head>` explícito entra no layout. | Registrar `suppressHydrationWarning` no `<html>` (só nele) e o `<head>` com o `ThemeScript` como primeiro filho, e garantir que o spec de CSP não falhe por esse aviso. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Leitura de `layout.tsx`, `middleware.ts`, `eslint.config.mjs`, `theme.test.ts` do web e `theme.css`, `layout.tsx`, `theme.test.ts` do admin | `theme.css` do web e do admin idênticos hoje; teste de paridade é igualdade exata; `theme.test.ts` do admin exige `--font-inter`; só o web lê `x-nonce` | Confirma os dois achados Major sobre o admin. A CSP (nonce, `strict-dynamic`, sem `unsafe-inline`), a exceção estreita da `react/no-danger` num último bloco por arquivo, o valor só comparado com `'dark'`, a ausência de pacote novo e de `style` estão corretos no desenho. A rastreabilidade cobre os 14 NFRs da Unit. |
+
+### Summary
+
+O desenho do script (nonce, texto fixo, exceção do ESLint restrita e guardada, sem pacote nem estilo inline) é sólido, e todos os NFR3.1 a NFR12.2 estão desenhados e rastreados. Mas a cópia do `theme.css` para o admin contradiz o teste de paridade e o teste de fontes do admin, e a medição da primeira pintura pode passar sem provar o script do `<head>`; esses pontos precisam de correção antes de a Unit ser implementável sem adivinhação.

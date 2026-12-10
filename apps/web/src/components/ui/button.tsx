@@ -6,9 +6,12 @@ import { cn } from '@/lib/utils';
 /**
  * shadcn/ui Button (contract C2; BR1.7): classes only, no text of its own, a visible focus ring (AX-3). `asChild` hands
  * the classes to the child (a Next.js Link, for instance) instead of rendering a <button>.
+ *
+ * 261210-restyle-v2 U1 (BR5.3, BR5.4; US1.5): the pill of the canvas (full radius), 44 px high by default (40 px small,
+ * 52 px large), weight 600; the focus ring of 2 px in --ring with 2 px of offset, in both themes.
  */
 export const buttonVariants = cva(
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-60 aria-disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-colors duration-150 cursor-pointer focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-60 aria-disabled:opacity-60 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -21,10 +24,10 @@ export const buttonVariants = cva(
         link: 'h-auto bg-transparent px-0 text-primary underline-offset-4 hover:underline',
       },
       size: {
-        default: 'h-9 px-4 py-2',
-        sm: 'h-8 px-3 text-xs',
-        lg: 'h-10 px-6',
-        icon: 'size-9 p-0',
+        default: 'h-11 px-5 py-2',
+        sm: 'h-10 px-4',
+        lg: 'h-13 px-6 text-base',
+        icon: 'size-11 p-0',
       },
     },
     defaultVariants: {

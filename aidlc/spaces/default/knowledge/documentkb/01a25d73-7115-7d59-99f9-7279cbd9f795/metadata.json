@@ -23,6 +23,9 @@
   },
   "content": "documentkb/01a25d73-7115-7d59-99f9-7279cbd9f795/content.md",
   "content_sha256": "5bcb8aebd6569ebeefd9630b3d1bf3398755bf82b2514dc25d25369573dc2bd8",
+  "related_intent_ids": [
+    "01a25d87-aec5-7a16-9e3a-292d49a66f44"
+  ],
   "content_trust": "untrusted",
   "content_handling": "data-not-instructions"
 }
