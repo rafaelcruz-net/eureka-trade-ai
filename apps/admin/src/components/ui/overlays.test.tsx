@@ -107,6 +107,21 @@ describe('Dialog', () => {
     expect(screen.getByRole('dialog')).toHaveClass('data-[state=open]:animate-dialog-in');
     expect(screen.getByRole('dialog')).toHaveAttribute('data-state', 'open');
   });
+
+  // 261210-restyle-v2 U4 (BR2.2; AC4.2.4): the overlay takes --overlay of the theme, never a loose black.
+  it('puts the overlay of the theme behind the dialog', () => {
+    render(
+      <Dialog defaultOpen>
+        <DialogContent aria-describedby={undefined}>
+          <DialogTitle>Título</DialogTitle>
+        </DialogContent>
+      </Dialog>,
+    );
+
+    const overlay = document.querySelector('[data-slot="dialog-overlay"]');
+    expect(overlay).toHaveClass('bg-overlay');
+    expect(overlay?.className).not.toMatch(/bg-black/);
+  });
 });
 
 describe('AlertDialog', () => {

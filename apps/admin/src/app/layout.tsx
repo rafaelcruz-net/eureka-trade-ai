@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
+import { headers } from 'next/headers';
 import type { ReactNode } from 'react';
 import { SkipLink } from '@/components/SkipLink';
 import { ApiProvider } from '@/lib/api/ApiProvider';
 import { messages } from '@/lib/i18n/messages';
+import { ThemeScript } from '@/lib/theme/ThemeScript';
 import { cn } from '@/lib/utils';
 import { AdminSessionProvider } from '@/features/auth/AdminSessionProvider';
 import './globals.css';
@@ -38,11 +40,25 @@ export const metadata: Metadata = {
 // Rendered per request so the CSP nonce set by the middleware applies to the Next.js scripts (security-design.md).
 export const dynamic = 'force-dynamic';
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
   // Runtime (server-side) configuration; never a NEXT_PUBLIC_* variable (R-04 of the Infrastructure Design).
   const apiOrigin = process.env.API_ORIGIN ?? 'http://localhost:8080';
+  // 261210-restyle-v2 U4 (BR1.4; NFR3.1, NFR11.1): the nonce of this request, which the middleware of the admin already
+  // hands over in `x-nonce` and puts in script-src. The middleware itself does not change.
+  const nonce = (await headers()).get('x-nonce');
   return (
-    <html lang="pt-BR" className={cn(plusJakartaSans.variable, jetBrainsMono.variable)}>
+    // 261210-restyle-v2 U4 (BR1.4, as in apps/web): the theme script is the first child of an explicit <head>, before
+    // the stylesheets Next.js injects, so it runs before the first paint; it carries the nonce of this request and is
+    // not rendered without one. It may put the class `dark` on <html> before React hydrates, hence
+    // suppressHydrationWarning on <html> only.
+    <html
+      lang="pt-BR"
+      className={cn(plusJakartaSans.variable, jetBrainsMono.variable)}
+      suppressHydrationWarning
+    >
+      <head>
+        <ThemeScript nonce={nonce} />
+      </head>
       <body>
         {/* 261206-frontend-redesign U4 (BR4.7): still the first focus, now with Tailwind classes. */}
         <SkipLink />

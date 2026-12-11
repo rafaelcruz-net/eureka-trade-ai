@@ -25,6 +25,11 @@ export const messages = {
     area: 'Administração',
     menu: 'Menu',
   },
+  // 261210-restyle-v2 U4 (contract C2; BR1.3; US4.1): the name of the "Tema escuro" button, the same text and key as the
+  // catalog of apps/web, so the copied ThemeToggle reads it unchanged.
+  theme: {
+    darkToggle: 'Tema escuro',
+  },
   banner: {
     on: 'Kill switch ACIONADO: nenhum bot opera enquanto ele estiver ligado.',
     pending: (bots: number) => `Pausa pendente em ${bots} bots; a reconciliação continua tentando.`,

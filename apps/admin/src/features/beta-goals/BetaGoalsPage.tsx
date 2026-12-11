@@ -14,8 +14,10 @@ import {
   subTitleClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
+import { goalVariant } from '@/lib/status-variants';
 import { Table } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
 import { useFailure } from '@/features/auth/use-failure';
@@ -174,9 +176,12 @@ function Indicator({
     <li className={cn(cardClasses, 'gap-2')} data-testid={`beta-goals-${name}`}>
       <h3 className={subTitleClasses}>{text.indicators[name]}</h3>
       <p className={bodyText} data-testid={`beta-goals-${name}-status`}>
-        <strong>{text.status[indicator.status]}</strong>
+        {/* 261210-restyle-v2 U4 (BR3.7): the result in its badge, the text of today. */}
+        <Badge variant={goalVariant(indicator.status)}>
+          {text.status[indicator.status] ?? indicator.status}
+        </Badge>
       </p>
-      <p className={bodyText}>
+      <p className={cn(bodyText, 'font-mono tabular-nums')}>
         {text.ratio(count(indicator.numerator), count(indicator.denominator))}
       </p>
       <p className={bodyText}>

@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/client';
 import { tokenStore } from '@/lib/auth/token-store';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { contrastRatio, themeColors } from '@/lib/theme/contrast';
+import { contrastRatio, themePalettes } from '@/lib/theme/contrast';
 import { fakeAdminApi, Providers } from '@/test-support';
 import {
   AdminActionDialog,
@@ -483,14 +483,18 @@ describe('A1 safety', () => {
     expect(document.cookie).toBe('');
   });
 
-  it('the REAL label keeps 4.5:1 on its amber (U6-NFR6.4)', () => {
+  it('the REAL label keeps 4.5:1 on its background, in both palettes (U6-NFR6.4)', () => {
     // 261206-frontend-redesign U4 (BR4.1): the colors come from theme.css, which replaced tokens.ts.
-    const colors = themeColors(
+    // 261210-restyle-v2 U4 (BR2.1): the label is now the `real` variant of the six-variant badge, so the pair it prints
+    // is --badge-real-fg on --badge-real-bg (no longer --background on --real); the same 4.5:1, in both palettes.
+    const palettes = themePalettes(
       readFileSync(join(__dirname, '..', '..', 'app', 'theme.css'), 'utf8'),
     );
-    expect(
-      contrastRatio(colors.background as string, colors.real as string),
-    ).toBeGreaterThanOrEqual(4.5);
+    for (const colors of [palettes.light, palettes.dark]) {
+      expect(
+        contrastRatio(colors['badge-real-fg'] as string, colors['badge-real-bg'] as string),
+      ).toBeGreaterThanOrEqual(4.5);
+    }
   });
 
   it('Esc closes the dialog without any call and the focus goes back', async () => {
@@ -504,5 +508,138 @@ describe('A1 safety', () => {
     expect(screen.queryByRole('alertdialog')).toBeNull();
     expect(screen.getByTestId('admin-real-kill-switch-toggle')).toHaveFocus();
     expect(api.activateRealKillSwitch).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * 261210-restyle-v2 U4 (BR3.3 to BR3.5, BR4.3; Q1; US4.3, AC4.3.1): the rail of the REAL tabs and the states in the
+ * six-variant badge, with the labels, the test ids and the texts of today.
+ */
+describe('the REAL section in the canvas style', () => {
+  it('the tabs are a rail of pills with the names, order, test ids and aria-current of today', async () => {
+    await renderIn(<RealUsersRoute />, fakeAdminApi());
+
+    const nav = screen.getByRole('navigation', { name: text.nav });
+    expect(nav).toHaveAttribute('data-testid', 'admin-real-nav');
+    expect(nav).toHaveClass('rounded-full', 'bg-muted');
+    const links = within(nav).getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'Usuários',
+      'Tokens bloqueados',
+      'Kill switch REAL',
+      'Divergências',
+      'Restauração',
+    ]);
+    expect(links.map((link) => link.getAttribute('data-testid'))).toEqual([
+      'admin-real-nav-users',
+      'admin-real-nav-tokens',
+      'admin-real-nav-kill-switch',
+      'admin-real-nav-divergences',
+      'admin-real-nav-restore',
+    ]);
+    const current = screen.getByTestId('admin-real-nav-users');
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(current).toHaveClass('rounded-full', 'bg-card', 'text-foreground');
+    expect(screen.getByTestId('admin-real-nav-tokens')).not.toHaveAttribute('aria-current');
+    expect(screen.getByTestId('admin-real-nav-tokens')).not.toHaveClass('bg-card');
+  });
+
+  it('the REAL label is the real badge of the kit, with the hidden "◆"', async () => {
+    await renderIn(<RealUsersRoute />, fakeAdminApi());
+
+    const label = screen.getByTestId('admin-real-badge');
+    expect(label).toHaveClass('bg-badge-real-bg', 'text-badge-real-fg');
+    expect(label.querySelector('[aria-hidden="true"]')).toHaveTextContent('◆');
+  });
+
+  it.each([
+    ['ACTIVE', 'Ativa', 'success'],
+    ['QUARANTINE', 'Em quarentena', 'warning'],
+    ['NONE', 'Sem liberação', 'neutral'],
+    ['BLOCKED', 'Bloqueada', 'error'],
+    ['REVOKED', 'Revogada', 'error'],
+  ])(
+    'the release %s shows "%s" in the %s badge, in the list and in the detail',
+    async (state, label, variant) => {
+      const user = { ...USER, release: { ...USER.release, state } };
+      await renderIn(
+        <>
+          <RealUsersScreen />
+          <RealUserDetailScreen userId={USER_ID} timeZone={ZONE} />
+        </>,
+        fakeAdminApi({
+          listRealUsers: jest.fn(async () => ({ items: [user] })),
+          getRealUser: jest.fn(async () => user),
+        }),
+      );
+
+      for (const cell of [
+        screen.getByTestId(`admin-real-user-release-${USER_ID}`),
+        screen.getByTestId('admin-real-detail-release'),
+      ]) {
+        const badge = cell.querySelector('[data-slot="badge"]');
+        expect(badge).toHaveTextContent(label);
+        expect(badge).toHaveClass(`bg-badge-${variant}-bg`);
+      }
+    },
+  );
+
+  it('the recent REAL orders of the detail stay text, never a badge (BR3.8)', async () => {
+    await renderIn(
+      <RealUserDetailScreen userId={USER_ID} timeZone={ZONE} />,
+      fakeAdminApi({ getRealUser: jest.fn(async () => USER) }),
+    );
+
+    const orders = screen.getByTestId('admin-real-detail-orders');
+    expect(orders).toHaveTextContent('CONFIRMED');
+    expect(orders.querySelector('[data-slot="badge"]')).toBeNull();
+  });
+
+  it.each([
+    ['OPEN', 'Aberta', 'error'],
+    ['COMPENSATED', 'Compensada', 'neutral'],
+    ['RESOLVED', 'Resolvida', 'success'],
+  ])('the divergence %s shows "%s" in the %s badge', async (state, label, variant) => {
+    await renderIn(
+      <RealDivergencesScreen timeZone={ZONE} />,
+      fakeAdminApi({
+        listRealDivergences: jest.fn(async () => ({ items: [{ ...DIVERGENCE, state }] })),
+      }),
+    );
+
+    const badge = screen
+      .getByTestId(`admin-real-divergence-state-${DIVERGENCE.divergenceId}`)
+      .querySelector('[data-slot="badge"]');
+    expect(badge).toHaveTextContent(label);
+    expect(badge).toHaveClass(`bg-badge-${variant}-bg`);
+  });
+
+  it('the REAL kill switch wraps only the word of the state in the highlight badge, with the effect beside it', async () => {
+    await renderIn(
+      <RealKillSwitchScreen timeZone={ZONE} />,
+      fakeAdminApi({
+        getRealKillSwitch: jest.fn(async () => ({
+          active: true,
+          version: 3,
+          activatedAt: '2026-11-16T12:00:00Z',
+          reason: 'incidente',
+        })),
+      }),
+    );
+
+    const state = screen.getByTestId('admin-real-kill-switch-state');
+    const badge = screen.getByTestId('admin-real-kill-switch-badge');
+    expect(state).toContainElement(badge);
+    expect(badge.textContent).toBe(text.killSwitch.on);
+    expect(badge).toHaveClass('bg-badge-error-bg', 'text-base');
+    expect(state).toHaveTextContent(`${text.killSwitch.on} · ${text.killSwitch.onEffect}`);
+  });
+
+  it('the REAL kill switch off is the success highlight badge', async () => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+
+    const badge = screen.getByTestId('admin-real-kill-switch-badge');
+    expect(badge.textContent).toBe(text.killSwitch.off);
+    expect(badge).toHaveClass('bg-badge-success-bg', 'text-base');
   });
 });

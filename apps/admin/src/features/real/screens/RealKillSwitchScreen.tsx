@@ -3,9 +3,11 @@
 import { useCallback, useRef, useState } from 'react';
 import { LoadingState } from '@/components/LoadingState';
 import { bodyText, mutedText, plainTextClasses } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
+import { KILL_SWITCH_BADGE_SIZE, killSwitchVariant } from '@/lib/status-variants';
 import { cn } from '@/lib/utils';
 import type { RealAdminKillSwitch } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -56,16 +58,23 @@ export function RealKillSwitchScreen({ timeZone }: { timeZone?: string }) {
       {shown && (
         // 261206-frontend-redesign U4 (BR4.12; AC4.3.1): the state in text (and icon) at the top of a Card with the side
         // of its tone; today's confirmation dialog, without a new step.
-        <Card
-          className={cn('max-w-2xl border-l-4', active ? 'border-l-destructive' : 'border-l-gain')}
-        >
+        // 261210-restyle-v2 U4 (BR3.3; Q1; artboard AdminRealKillSwitch): the highlight badge wraps only the word of the
+        // state, error while on and success while off, inside the same admin-real-kill-switch-state with the effect. The
+        // "⛔" and "○" of today leave: no test nor spec reads them and the badge says the state in text.
+        <Card className="max-w-2xl">
           <p
             role="status"
-            className="my-0 text-lg font-semibold"
+            className="my-0 flex flex-wrap items-center gap-x-2 gap-y-1 text-lg font-semibold"
             data-testid="admin-real-kill-switch-state"
           >
-            <span aria-hidden="true">{active ? '⛔ ' : '○ '}</span>
-            {active ? copy.on : copy.off} · {active ? copy.onEffect : copy.offEffect}
+            <Badge
+              variant={killSwitchVariant(active)}
+              size={KILL_SWITCH_BADGE_SIZE}
+              data-testid="admin-real-kill-switch-badge"
+            >
+              {active ? copy.on : copy.off}
+            </Badge>{' '}
+            <span>· {active ? copy.onEffect : copy.offEffect}</span>
           </p>
           {active && shown.activatedAt && (
             <p className={mutedText}>{copy.since(dateTime(shown.activatedAt, zone))}</p>

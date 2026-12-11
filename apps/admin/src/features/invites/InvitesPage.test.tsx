@@ -57,6 +57,26 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
     expect(screen.queryByTestId('invite-revoke-i-2')).toBeNull();
   });
 
+  // 261210-restyle-v2 U4 (BR3.1; Q1; AC4.2.1): each state in its badge, with the text of today.
+  it.each([
+    ['PENDING', 'PENDENTE', 'warning'],
+    ['USED', 'USADO', 'success'],
+    ['EXPIRED', 'EXPIRADO', 'neutral'],
+    ['REVOKED', 'REVOGADO', 'neutral'],
+  ] as const)('shows the state %s in the %s badge (%s)', async (status, label, variant) => {
+    renderInvites(
+      fakeAdminApi({
+        listInvites: jest.fn(async () => ({ items: [invite('i-1', status)], nextCursor: null })),
+      }),
+    );
+
+    const cell = within(await screen.findByTestId('invite-row-i-1')).getByTestId('invite-status');
+    const badge = cell.querySelector('[data-slot="badge"]');
+    expect(badge).toHaveTextContent(label);
+    expect(badge).toHaveClass(`bg-badge-${variant}-bg`);
+    expect(text.status[status]).toBe(label);
+  });
+
   it('shows the empty and the error states', async () => {
     renderInvites();
     expect(await screen.findByTestId('invites-empty')).toHaveTextContent(text.empty);

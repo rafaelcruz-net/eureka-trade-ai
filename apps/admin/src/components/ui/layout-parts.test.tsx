@@ -48,6 +48,18 @@ describe('Card', () => {
     );
   });
 
+  // 261210-restyle-v2 U4 (BR2.2; from U1 BR5.3): the card of the canvas, radius of 20 px, border and no shadow.
+  it('has the radius, the border and no shadow of the card of the canvas', () => {
+    render(<Card data-testid="card" />);
+
+    expect(screen.getByTestId('card')).toHaveClass(
+      'rounded-lg',
+      'border',
+      'border-border',
+      'shadow-none',
+    );
+  });
+
   it('accepts the element and role a screen needs through its props', () => {
     render(<Card role="region" aria-label="Painel" className="gap-2" />);
 

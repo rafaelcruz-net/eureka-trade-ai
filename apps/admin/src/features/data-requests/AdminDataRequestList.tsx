@@ -14,6 +14,7 @@ import {
   textLinkClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
@@ -23,6 +24,7 @@ import { cn } from '@/lib/utils';
 import type { AdminDataRequest, DataRequestStatus } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
+import { dataRequestVariant } from '@/lib/status-variants';
 import { AccountState } from '@/features/accounts/AccountState';
 import { useFailure } from '@/features/auth/use-failure';
 import { DeadlineAlert } from '@/features/data-requests/DeadlineAlert';
@@ -180,7 +182,10 @@ export function AdminDataRequestList({
                   <td className="whitespace-nowrap">{dateTime(item.receivedAt, timeZone)}</td>
                   <td className="whitespace-nowrap">{dateTime(item.dueAt, timeZone)}</td>
                   <td data-testid="data-requests-row-status">
-                    {text.status[item.status] ?? item.status}
+                    {/* 261210-restyle-v2 U4 (BR3.2): the state in its badge, the text of today. */}
+                    <Badge variant={dataRequestVariant(item.status)}>
+                      {text.status[item.status] ?? item.status}
+                    </Badge>
                   </td>
                   <td>
                     <DeadlineAlert request={item} now={moment} />

@@ -11,8 +11,10 @@ import {
   screenHeaderClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
+import { inviteVariant } from '@/lib/status-variants';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Invite } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -115,7 +117,12 @@ export function InvitesPage({
             <tbody>
               {items.map((invite) => (
                 <tr key={invite.inviteId} data-testid={`invite-row-${invite.inviteId}`}>
-                  <td data-testid="invite-status">{text.status[invite.status]}</td>
+                  <td data-testid="invite-status">
+                    {/* 261210-restyle-v2 U4 (BR3.1): the state in its badge, the text of today. */}
+                    <Badge variant={inviteVariant(invite.status)}>
+                      {text.status[invite.status] ?? invite.status}
+                    </Badge>
+                  </td>
                   <td className="font-mono">…{invite.codeSuffix}</td>
                   <td className="whitespace-nowrap">{dateTime(invite.expiresAt, timeZone)}</td>
                   <td className="whitespace-nowrap">{dateTime(invite.createdAt, timeZone)}</td>

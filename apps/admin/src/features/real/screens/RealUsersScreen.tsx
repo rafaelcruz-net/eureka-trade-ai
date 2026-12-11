@@ -5,9 +5,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { LoadingState } from '@/components/LoadingState';
 import { denseTableClasses, mutedText, textLinkClasses } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
+import { releaseVariant } from '@/lib/status-variants';
 import type { RealAdminUser } from '@/lib/api/admin-api';
 import { toAdminRealError, type AdminRealError } from '@/features/real/errors';
 import { formatSol, toBaseUnitsOrUnknown, isUnknown } from '@/features/real/money';
@@ -107,7 +109,10 @@ export function RealUsersScreen() {
                   <td>{solText(user.capLamports)}</td>
                   <td>{solText(user.balance?.totalLamports)}</td>
                   <td data-testid={`admin-real-user-release-${user.userId}`}>
-                    {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+                    {/* 261210-restyle-v2 U4 (BR3.4): the release in its badge, the text of today ("Ativa"). */}
+                    <Badge variant={releaseVariant(user.release?.state ?? 'NONE')}>
+                      {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+                    </Badge>
                   </td>
                   <td>
                     {user.openDivergences && user.openDivergences.length > 0

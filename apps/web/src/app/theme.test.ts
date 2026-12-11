@@ -191,10 +191,43 @@ describe('the theme file (C1)', () => {
     expect(offenders).toEqual([]);
   });
 
-  // The theme stays equal byte for byte in both apps in U1; U4 brings the graphite brand of the admin.
-  it('is equal to the theme of apps/admin (line endings normalized)', () => {
-    expect(normalizeLineEndings(readFileSync(ADMIN_THEME_PATH, 'utf8'))).toBe(
-      normalizeLineEndings(CSS),
-    );
+  // 261210-restyle-v2 U4 (BR1.1; contract C1, rows admin_*; NFR2.1): the theme of apps/admin is this file with the
+  // graphite brand. Line by line, the two files differ ONLY in these named lines (palette, variable, value here, value
+  // in the admin); any other difference, a value, a comment or a line more, fails. The same list is in the parity case
+  // of apps/admin/src/app/theme.test.ts.
+  it('differs from the theme of apps/admin only in the admin_* lines of C1', () => {
+    const ADMIN_ROWS = [
+      ['light', 'primary', '#3b5bfd', '#0b0d12'],
+      ['light', 'ring', '#3b5bfd', '#0b0d12'],
+      ['dark', 'primary', '#6f86ff', '#f2f3f5'],
+      ['dark', 'muted', '#1e2025', '#24262c'],
+      ['dark', 'ring', '#6f86ff', '#f2f3f5'],
+    ];
+    const webLines = normalizeLineEndings(CSS).split('\n');
+    const adminLines = normalizeLineEndings(readFileSync(ADMIN_THEME_PATH, 'utf8')).split('\n');
+    expect(adminLines).toHaveLength(webLines.length);
+
+    let block = 'outside';
+    const found: string[][] = [];
+    webLines.forEach((line, index) => {
+      if (/^:root\.dark\s*\{/.test(line)) block = 'dark';
+      else if (/^:root\s*\{/.test(line)) block = 'light';
+      else if (/^\}/.test(line)) block = 'outside';
+      const other = adminLines[index] as string;
+      if (line === other) return;
+      const here = /^\s*--([a-z-]+)\s*:\s*([^;]+);\s*$/.exec(line);
+      const there = /^\s*--([a-z-]+)\s*:\s*([^;]+);\s*$/.exec(other);
+      found.push(
+        here && there && here[1] === there[1]
+          ? [
+              block,
+              here[1] as string,
+              (here[2] as string).toLowerCase(),
+              (there[2] as string).toLowerCase(),
+            ]
+          : [block, `line ${index + 1}`, line, other],
+      );
+    });
+    expect(found).toEqual(ADMIN_ROWS);
   });
 });

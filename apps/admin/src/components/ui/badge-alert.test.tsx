@@ -3,43 +3,81 @@ import { CircleHelp } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 
-/** 261206-frontend-redesign U1 (C2; BR1.7, BR1.17, BR1.18; AC1.2.2, AC5.1.5): Badge and Alert of the UI kit. */
+/**
+ * 261206-frontend-redesign U1 (C2; BR1.7, BR1.17, BR1.18; AC1.2.2, AC5.1.5): Badge and Alert of the UI kit.
+ *
+ * 261210-restyle-v2 U4 (C3; BR2.1, BR2.2; US4.1, AC4.1.1): the Badge of the admin is the copy of the one of apps/web,
+ * with six variants, each with the text and background pair of the theme (no hex, no icon of its own), `neutral` by
+ * default and the `highlight` size. The old variants (`simulated`, `real` on --real, `unknown`, `state`) are gone; the
+ * same behaviors are checked here with the six: a span for display only, the variant by default, the classes of each
+ * variant, the text the screen gives (never color alone) and a hidden glyph the screen puts in its text.
+ */
 describe('Badge', () => {
-  it('is a span for display only, with the state variant by default', () => {
+  it('is a span for display only, with the neutral variant and the default size by default', () => {
     render(<Badge data-testid="b">Ativo</Badge>);
 
     const badge = screen.getByTestId('b');
     expect(badge.tagName).toBe('SPAN');
-    expect(badge).toHaveClass('bg-muted');
+    expect(badge).toHaveAttribute('data-slot', 'badge');
+    expect(badge).toHaveClass(
+      'bg-badge-neutral-bg',
+      'text-badge-neutral-fg',
+      'rounded-sm',
+      'text-xs',
+    );
     expect(badge).not.toHaveAttribute('tabindex');
   });
 
-  it('the unknown variant shows the icon and the text the screen gives (never color alone)', () => {
+  it.each(['paper', 'real', 'success', 'warning', 'error', 'neutral'] as const)(
+    'the %s variant takes only its own pair of the theme',
+    (variant) => {
+      render(
+        <Badge variant={variant} data-testid="b">
+          x
+        </Badge>,
+      );
+
+      const classes = screen.getByTestId('b').className.split(' ');
+      expect(classes).toEqual(
+        expect.arrayContaining([`bg-badge-${variant}-bg`, `text-badge-${variant}-fg`]),
+      );
+      expect(classes.filter((name) => /^(bg|text)-badge-/.test(name))).toHaveLength(2);
+      expect(classes.some((name) => /#|\[rgb/.test(name))).toBe(false);
+    },
+  );
+
+  it('has no icon of its own: it shows only the text the screen gives', () => {
     render(
-      <Badge variant="unknown" data-testid="b">
-        <CircleHelp aria-hidden="true" />
-        unknown
+      <Badge variant="neutral" data-testid="b">
+        desconhecido
       </Badge>,
     );
 
-    const badge = screen.getByTestId('b');
-    expect(badge).toHaveTextContent('unknown');
-    expect(badge.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(badge).toHaveClass('text-unknown', 'border-unknown');
+    expect(screen.getByTestId('b').querySelector('svg')).toBeNull();
+    expect(screen.getByTestId('b')).toHaveTextContent(/^desconhecido$/);
   });
 
-  it.each([
-    ['simulated', 'border-muted-foreground'],
-    ['real', 'bg-real'],
-    ['state', 'bg-muted'],
-  ] as const)('the %s variant carries its classes', (variant, expected) => {
+  it('the highlight size is the same badge in 16 px with a radius of 8 px', () => {
     render(
-      <Badge variant={variant} data-testid="b">
-        x
+      <Badge variant="error" size="highlight" data-testid="b">
+        Ligado
       </Badge>,
     );
 
-    expect(screen.getByTestId('b')).toHaveClass(expected);
+    expect(screen.getByTestId('b')).toHaveClass('text-base', 'rounded-[8px]', 'bg-badge-error-bg');
+    expect(screen.getByTestId('b')).not.toHaveClass('text-xs');
+  });
+
+  it('keeps a hidden glyph the screen puts in its text (◆ REAL), and the class a screen adds', () => {
+    render(
+      <Badge variant="real" className="align-middle" data-testid="b">
+        <span aria-hidden="true">◆</span> REAL
+      </Badge>,
+    );
+
+    expect(screen.getByTestId('b')).toHaveTextContent('◆ REAL');
+    expect(screen.getByTestId('b').querySelector('[aria-hidden="true"]')).toHaveTextContent('◆');
+    expect(screen.getByTestId('b')).toHaveClass('align-middle');
   });
 });
 
@@ -73,6 +111,14 @@ describe('Alert', () => {
     render(<Alert variant={variant} data-testid="a" />);
 
     expect(screen.getByTestId('a')).toHaveClass(expected);
+  });
+
+  // 261210-restyle-v2 U4 (BR2.2, from U1 BR5.2): the warning takes the background and the border of the theme.
+  it('the warning variant takes the warning background and border of the theme', () => {
+    render(<Alert variant="warning" data-testid="a" />);
+
+    expect(screen.getByTestId('a')).toHaveClass('bg-warning-background', 'border-warning-border');
+    expect(screen.getByTestId('a')).not.toHaveClass('bg-card');
   });
 
   it('makes room for an icon placed before the text', () => {

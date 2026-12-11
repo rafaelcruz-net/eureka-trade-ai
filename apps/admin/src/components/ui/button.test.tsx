@@ -56,7 +56,20 @@ describe('Button', () => {
     render(<Button className="h-12">x</Button>);
 
     expect(screen.getByRole('button')).toHaveClass('h-12');
-    expect(screen.getByRole('button')).not.toHaveClass('h-9');
+    // 261210-restyle-v2 U4 (BR2.2): the copied Button is 44 px high by default (h-11); the same override behaviour.
+    expect(screen.getByRole('button')).not.toHaveClass('h-11');
+  });
+
+  // 261210-restyle-v2 U4 (BR2.2; from U1 BR5.3, BR5.4): the pill of the canvas, 44 px high, with the ring offset of 2 px.
+  it('is a pill of 44 px with the ring of 2 px and 2 px of offset', () => {
+    render(<Button>x</Button>);
+
+    expect(screen.getByRole('button')).toHaveClass(
+      'rounded-full',
+      'h-11',
+      'focus-visible:ring-offset-2',
+      'focus-visible:ring-offset-background',
+    );
   });
 
   it('keeps aria and data attributes, and a disabled button sends nothing', async () => {
@@ -73,8 +86,10 @@ describe('Button', () => {
   });
 
   it('exposes the sizes for the screens that compose their own element', () => {
-    expect(buttonVariants({ size: 'sm' })).toContain('h-8');
-    expect(buttonVariants({ size: 'icon' })).toContain('size-9');
+    // 261210-restyle-v2 U4 (BR2.2): the sizes of the copied Button, 40 px small, 52 px large, 44 px square icon.
+    expect(buttonVariants({ size: 'sm' })).toContain('h-10');
+    expect(buttonVariants({ size: 'lg' })).toContain('h-13');
+    expect(buttonVariants({ size: 'icon' })).toContain('size-11');
   });
 
   // Regression of the red ci 279c50b (smoke, real-ui): the specs read outlineStyle on a focused button, so the button

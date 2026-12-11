@@ -1,0 +1,26 @@
+{
+  "stage": "functional-design",
+  "unit": "u4-admin",
+  "upstream_ids": [
+    "AC4.1.1", "AC4.1.2", "AC4.1.3", "AC4.1.4",
+    "AC4.2.1", "AC4.2.2", "AC4.2.3", "AC4.2.4",
+    "AC4.3.1", "AC4.3.2", "AC4.3.3"
+  ],
+  "coverage": [
+    { "id": "AC4.1.1", "status": "OK", "target": "BR1.3, BR1.5, BR2.1, BR4.1, BR4.2, BR4.4" },
+    { "id": "AC4.1.2", "status": "OK", "target": "BR1.1, BR1.2" },
+    { "id": "AC4.1.3", "status": "OK", "target": "BR1.4" },
+    { "id": "AC4.1.4", "status": "OK", "target": "BR1.6" },
+    { "id": "AC4.2.1", "status": "OK", "target": "BR3.1, BR3.2, BR3.3, BR3.6, BR3.7, BR5.1" },
+    { "id": "AC4.2.2", "status": "OK", "target": "BR4.4, BR5.2" },
+    { "id": "AC4.2.3", "status": "OK", "target": "BR3.8, BR5.3" },
+    { "id": "AC4.2.4", "status": "OK", "target": "BR2.2, BR3.9, BR4.1, BR5.4" },
+    { "id": "AC4.3.1", "status": "OK", "target": "BR3.3, BR3.4, BR3.5, BR4.3, BR5.1" },
+    { "id": "AC4.3.2", "status": "OK", "target": "BR4.4, BR5.2" },
+    { "id": "AC4.3.3", "status": "OK", "target": "BR3.9, BR5.4" }
+  ],
+  "reverse": [
+    { "id": "BR2.3", "status": "N/A", "target": "NFR10 e FR1.3: sem CSS escrito à mão e sem cor fora do tema, pela responsabilidade da U4 em unit-of-work.md (saída do CSS antigo do admin)" },
+    { "id": "BR6.1", "status": "N/A", "target": "NFR12 e US1.7: captures no fim da parte B4 e lista do fundador" }
+  ]
+}

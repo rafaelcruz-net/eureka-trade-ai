@@ -4,13 +4,15 @@ import { Menu } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { messages } from '@/lib/i18n/messages';
+import { cn } from '@/lib/utils';
 import { useSession } from '@/features/auth/AdminSessionProvider';
+import { BrandMark } from '@/features/layout/AdminEntryHeader';
 import { AdminNav } from '@/features/layout/AdminNav';
 import { KillSwitchBanner } from '@/features/layout/KillSwitchBanner';
 import { KillSwitchProvider } from '@/features/layout/KillSwitchContext';
+import { ThemeToggle } from '@/features/layout/ThemeToggle';
 
 const text = messages.app;
 
@@ -28,25 +30,37 @@ const text = messages.app;
  * - the kill switch banner sits above the content, the content goes up to 1200 px and the footer closes the page;
  * - the admin never shows the desktop notice of apps/web.
  * The sidebar comes first in the DOM, so the keyboard reaches the navigation right after the skip link.
+ *
+ * 261210-restyle-v2 U4 (BR4.1, BR4.2; Q2; artboards AdminTop and AdminNav; US4.1, AC4.1.1):
+ * - the sidebar takes the width of the canvas (232 px), the graphite mark of the brand beside "MemeTrade Admin" and
+ *   the area below it;
+ * - the top bar is the surface of AdminTop and gains the "Tema escuro" button beside the wallet chip and "Sair";
+ * - the h1 stays on each screen (Q2: the h1 of the artboard in the top bar is on the founder's list); "Administração",
+ *   admin-no-personal-data, the menu button and its Sheet, the kill switch banner and the footer stay those of today.
  */
 export function AdminLayout({ children }: { children: ReactNode }) {
   const session = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
     <KillSwitchProvider>
-      <div className="min-h-screen xl:pl-60" data-testid="admin-shell">
+      <div className="min-h-screen xl:pl-58" data-testid="admin-shell">
         <div
-          className="flex min-w-0 flex-col gap-2 border-b border-border bg-sidebar px-4 py-3 xl:fixed xl:inset-y-0 xl:left-0 xl:z-30 xl:w-60 xl:gap-4 xl:overflow-y-auto xl:border-r xl:border-b-0 xl:px-3 xl:py-4"
+          className="flex min-w-0 flex-col gap-2 border-b border-border bg-sidebar px-4 py-3 xl:fixed xl:inset-y-0 xl:left-0 xl:z-30 xl:w-58 xl:gap-7 xl:overflow-y-auto xl:border-r xl:border-b-0 xl:px-4 xl:py-6"
           data-testid="admin-sidebar"
         >
-          <strong className="text-base font-semibold xl:px-3" data-testid="admin-app-name">
-            {text.name}
-          </strong>
-          <Separator className="hidden xl:block" />
+          <div className="flex min-w-0 items-center gap-2.5 xl:px-2">
+            <BrandMark />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <strong className="text-base font-bold" data-testid="admin-app-name">
+                {text.name}
+              </strong>
+              <span className="text-xs text-muted-foreground">{text.area}</span>
+            </span>
+          </div>
           <AdminNav />
         </div>
         <div className="flex min-h-screen min-w-0 flex-col">
-          <header className="z-40 flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-background/95 px-4 py-2 md:px-6 xl:sticky xl:top-0">
+          <header className="z-40 flex min-h-[4.5rem] flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8 xl:sticky xl:top-0">
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button
@@ -72,23 +86,30 @@ export function AdminLayout({ children }: { children: ReactNode }) {
                 }}
               >
                 <SheetTitle className="sr-only">{text.navigation}</SheetTitle>
-                <strong className="px-3 text-base font-semibold">{text.name}</strong>
+                <span className="flex items-center gap-2.5 px-2">
+                  <BrandMark />
+                  <strong className="text-base font-bold">{text.name}</strong>
+                </span>
                 <AdminNav inPanel onNavigate={() => setMenuOpen(false)} />
               </SheetContent>
             </Sheet>
             <span className="text-sm font-semibold" data-testid="admin-area">
               {text.area}
             </span>
-            <span className="ml-auto flex min-w-0 flex-wrap items-center gap-2">
+            <span className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
+              <ThemeToggle />
               <span
-                className="text-sm text-muted-foreground [overflow-wrap:anywhere]"
+                className={cn(
+                  'text-sm text-text-secondary [overflow-wrap:anywhere]',
+                  session.wallet && 'rounded-full bg-muted px-3.5 py-2',
+                )}
                 data-testid="admin-wallet"
               >
                 {session.wallet ? text.signedAs(session.wallet) : ''}
               </span>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="sm"
                 data-testid="admin-sign-out"
                 onClick={() => void session.signOut()}

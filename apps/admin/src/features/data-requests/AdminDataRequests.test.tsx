@@ -130,6 +130,47 @@ describe('list of the requests (T6, BR4.16, US5.9)', () => {
     ).not.toBeNull();
   });
 
+  // 261210-restyle-v2 U4 (BR3.2; Q1; AC4.2.1): the state and the due date of each row in their badges.
+  it('shows the state of each request in its badge and the due date in error or warning', async () => {
+    const statuses = [
+      'RECEIVED',
+      'AWAITING_VERIFICATION',
+      'IN_PROGRESS',
+      'DONE',
+      'REFUSED',
+    ] as const;
+    const api = fakeAdminApi({
+      listDataRequests: jest.fn(async () => ({
+        items: statuses.map((status, index) =>
+          adminRequest({
+            requestId: status,
+            status,
+            overdue: index === 0,
+            dueSoon: index === 1,
+            dueAt: '2026-11-12T13:00:00Z',
+          }),
+        ),
+      })),
+    });
+    renderIn(api, <AdminDataRequestList timeZone="UTC" now={() => NOW} />);
+
+    const rows = await screen.findAllByTestId('data-requests-row');
+    const expected = ['neutral', 'warning', 'warning', 'success', 'error'];
+    rows.forEach((row, index) => {
+      const badge = within(row)
+        .getByTestId('data-requests-row-status')
+        .querySelector('[data-slot="badge"]');
+      expect(badge).toHaveTextContent(text.status[statuses[index] as string] as string);
+      expect(badge).toHaveClass(`bg-badge-${expected[index]}-bg`);
+    });
+    expect(within(rows[0] as HTMLElement).getByTestId('deadline-alert')).toHaveClass(
+      'bg-badge-error-bg',
+    );
+    expect(within(rows[1] as HTMLElement).getByTestId('deadline-alert')).toHaveClass(
+      'bg-badge-warning-bg',
+    );
+  });
+
   it('filters by situation with a labelled select and pages with "Carregar mais"', async () => {
     const api = fakeAdminApi({
       listDataRequests: jest
@@ -618,6 +659,35 @@ describe('detail of a request (T6a, BR4.5, BR4.8, BR4.9, BR4.17)', () => {
       needsVerification(adminRequest({ type: 'DELETION', origin: 'EMAIL', userId: 'u' })),
     ).toBe(true);
     expect(needsVerification(adminRequest({ type: 'OTHER', origin: 'EMAIL' }))).toBe(false);
+  });
+
+  // 261210-restyle-v2 U4 (BR3.2, BR3.8; Q1): the detail shows the state and the due date in badges; the verification
+  // stays text.
+  it('shows the state of the detail in its badge beside the due date badge, and the verification as text', async () => {
+    renderDetail(
+      fakeAdminApi({
+        getDataRequest: jest.fn(async () =>
+          adminRequest({
+            type: 'ACCESS',
+            origin: 'EMAIL',
+            contact: 'a@b.org',
+            status: 'AWAITING_VERIFICATION',
+            dueSoon: true,
+            verification: VERIFICATION,
+          }),
+        ),
+      }),
+    );
+
+    const status = await screen.findByTestId('data-request-status');
+    const [state, deadline] = Array.from(status.querySelectorAll('[data-slot="badge"]'));
+    expect(state).toHaveTextContent(text.status.AWAITING_VERIFICATION as string);
+    expect(state).toHaveClass('bg-badge-warning-bg');
+    expect(deadline).toHaveAttribute('data-testid', 'deadline-alert');
+    expect(deadline).toHaveClass('bg-badge-warning-bg');
+    expect(
+      screen.getByTestId('verification-panel').querySelector('[data-slot="badge"]'),
+    ).toBeNull();
   });
 
   it('a closed EMAIL request shows the released summary and the reply to the contact', async () => {

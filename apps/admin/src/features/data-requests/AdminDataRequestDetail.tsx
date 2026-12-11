@@ -17,8 +17,10 @@ import {
   textareaClasses,
   textLinkClasses,
 } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardSection } from '@/components/ui/card';
+import { dataRequestVariant } from '@/lib/status-variants';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { ApiError } from '@/lib/api/client';
@@ -192,8 +194,11 @@ export function AdminDataRequestDetail({
       <Card>
         <dl className={definitionListClasses}>
           <dt>{text.columns.status}</dt>
-          <dd data-testid="data-request-status">
-            {text.status[request.status] ?? request.status}{' '}
+          <dd data-testid="data-request-status" className="flex flex-wrap items-center gap-2">
+            {/* 261210-restyle-v2 U4 (BR3.2): the state and the due date in their badges, the text of today. */}
+            <Badge variant={dataRequestVariant(request.status)}>
+              {text.status[request.status] ?? request.status}
+            </Badge>{' '}
             <DeadlineAlert request={request} now={now()} />
           </dd>
           <dt>{text.columns.origin}</dt>

@@ -10,8 +10,10 @@ import {
   pageTitleClasses,
   plainTextClasses,
 } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { KILL_SWITCH_BADGE_SIZE, killSwitchVariant } from '@/lib/status-variants';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { messages } from '@/lib/i18n/messages';
@@ -54,10 +56,22 @@ export function KillSwitchPage({ timeZone = browserTimeZone() }: { timeZone?: st
       <h1 id="kill-switch-title" className={pageTitleClasses}>
         {text.title}
       </h1>
-      <Card className={cn('max-w-2xl border-l-4', on ? 'border-l-destructive' : 'border-l-gain')}>
-        <p className="my-0 text-lg font-semibold" data-testid="kill-switch-state">
-          <span aria-hidden="true">{on ? '🛑 ' : '✅ '}</span>
-          {text.state(on ? text.stateOn : text.stateOff)}
+      {/* 261210-restyle-v2 U4 (BR3.3; Q1; artboard AdminKillSwitch): the state in the highlight badge, error while on
+          and success while off, with the text of today ("Estado: ACIONADO" / "Estado: DESLIGADO"). The "🛑" and "✅"
+          of today leave: no test nor spec reads them and the badge says the state in text (security-design.md). */}
+      <Card className="max-w-2xl">
+        <p
+          className="my-0 flex flex-wrap items-center gap-2 text-lg font-semibold"
+          data-testid="kill-switch-state"
+        >
+          {text.state('')}
+          <Badge
+            variant={killSwitchVariant(on)}
+            size={KILL_SWITCH_BADGE_SIZE}
+            data-testid="kill-switch-state-badge"
+          >
+            {on ? text.stateOn : text.stateOff}
+          </Badge>
         </p>
         {killSwitch.changedAt ? (
           <p className={mutedText} data-testid="kill-switch-change">

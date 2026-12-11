@@ -42,6 +42,27 @@ describe('kill switch screen (BR2.7, BR7.2, AC7.2.1, AC7.2.4)', () => {
     expect(screen.getByTestId('kill-switch-activate')).toHaveTextContent(text.activate);
   });
 
+  // 261210-restyle-v2 U4 (BR3.3; Q1; AC4.2.1): the state in the highlight badge, with the text of today.
+  it('shows OFF in the highlight success badge, inside the same kill-switch-state', async () => {
+    renderPage();
+
+    const state = await screen.findByTestId('kill-switch-state');
+    expect(state.textContent).toBe(text.state(text.stateOff));
+    const badge = screen.getByTestId('kill-switch-state-badge');
+    expect(state).toContainElement(badge);
+    expect(badge).toHaveTextContent(text.stateOff);
+    expect(badge).toHaveClass('bg-badge-success-bg', 'text-base');
+  });
+
+  it('shows ON in the highlight error badge, inside the same kill-switch-state', async () => {
+    renderPage(fakeAdminApi({ getKillSwitch: jest.fn(async () => ON) }));
+
+    const badge = await screen.findByTestId('kill-switch-state-badge');
+    expect(screen.getByTestId('kill-switch-state').textContent).toBe(text.state(text.stateOn));
+    expect(badge).toHaveTextContent(text.stateOn);
+    expect(badge).toHaveClass('bg-badge-error-bg', 'text-base');
+  });
+
   it('shows who, when, why, the pending bots and the reconciliation while ON', async () => {
     renderPage(
       fakeAdminApi({

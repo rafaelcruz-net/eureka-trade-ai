@@ -38,6 +38,41 @@ describe('LegalPageView of the administrator app', () => {
     expect(screen.getByTestId('site-footer')).toBeInTheDocument();
   });
 
+  // 261210-restyle-v2 U4 (BR4.4; Q4; US4.3, AC4.3.2): the header of the screens without the frame on A16 and A17.
+  it.each(['terms', 'privacy'] as const)(
+    'the %s page has the header with the brand link, "Tema escuro" and "Entrar", and no menu of the frame',
+    (kind) => {
+      render(
+        <LegalPageView
+          kind={kind}
+          data={{ state: 'ready', document: CURRENT, currentVersion: 'v2', history: HISTORY }}
+          guestAppOrigin={GUEST}
+        />,
+      );
+
+      const header = screen.getByTestId('admin-entry-header');
+      expect(within(header).getByTestId('legal-brand-link')).toHaveAttribute('href', '/');
+      expect(within(header).getByTestId('legal-brand-link')).toHaveTextContent('MemeTrade Admin');
+      expect(within(header).getByRole('button', { name: 'Tema escuro' })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      );
+      expect(within(header).getByTestId('legal-sign-in-link')).toHaveTextContent('Entrar');
+      expect(within(header).queryByRole('heading')).toBeNull();
+      expect(screen.queryByTestId('admin-navigation')).toBeNull();
+      expect(header.compareDocumentPosition(screen.getByRole('main'))).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    },
+  );
+
+  it('the header stays above an error of the document too', () => {
+    render(<LegalPageView kind="terms" data={{ state: 'error' }} guestAppOrigin={GUEST} />);
+
+    expect(screen.getByTestId('admin-entry-header')).toBeInTheDocument();
+    expect(screen.getByTestId('legal-error')).toBeInTheDocument();
+  });
+
   it('a failure shows "Tentar de novo" for the same address', () => {
     render(
       <LegalPageView

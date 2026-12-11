@@ -26,7 +26,8 @@ const LINKS: ReadonlyArray<[string, string, string]> = [
 
 /**
  * The REAL label: text and icon, never the color alone (BR7.1). 261206-frontend-redesign U4: the `real` Badge of the UI
- * kit (dark text on the amber of the theme), with the same text and test id.
+ * kit, with the same text and test id. 261210-restyle-v2 U4 (BR2.1, BR3.9): the `real` variant of the six-variant badge
+ * (the pair --badge-real-fg/bg); the "◆" stays hidden, because real-admin.test.tsx reads "◆ REAL".
  */
 export function RealLabel() {
   return (
@@ -61,7 +62,13 @@ export function RealSection({
       >
         {title} <RealLabel />
       </h1>
-      <nav aria-label={text.nav} className="border-b border-border" data-testid="admin-real-nav">
+      {/* 261210-restyle-v2 U4 (BR4.3; artboard AdminRealTabs): a rail of pills on --muted, the current part on the card
+          surface; the aria-label, the labels, the order, the aria-current and the admin-real-nav-* stay those of today. */}
+      <nav
+        aria-label={text.nav}
+        className="w-fit max-w-full rounded-full bg-muted p-1"
+        data-testid="admin-real-nav"
+      >
         <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
           {LINKS.map(([href, label, id]) => {
             const active = pathname === href;
@@ -71,8 +78,8 @@ export function RealSection({
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    '-mb-px flex min-h-10 items-center border-b-2 border-transparent px-3 py-2 text-sm font-medium text-muted-foreground no-underline transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-                    active && 'border-real text-foreground',
+                    'flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-text-secondary no-underline transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                    active && 'bg-card text-foreground shadow-sm',
                   )}
                   data-testid={id}
                 >

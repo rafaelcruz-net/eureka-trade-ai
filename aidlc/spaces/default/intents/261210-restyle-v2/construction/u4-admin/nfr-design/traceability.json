@@ -1,0 +1,26 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-admin",
+  "upstream_ids": [
+    "NFR1.1", "NFR2.1", "NFR3.1", "NFR3.2", "NFR4.1", "NFR5.1", "NFR5.2", "NFR6.1",
+    "NFR7.1", "NFR8.1", "NFR9.1", "NFR10.1", "NFR11.1", "NFR12.1", "NFR13.1"
+  ],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "security-design.md: contrast.ts copiado do web lendo as duas paletas; pares do grafite, do item ativo e do anel de foco no theme.test.ts do admin" },
+    { "id": "NFR2.1", "status": "OK", "target": "security-design.md: só as linhas admin_* no theme.css; paridade linha a linha com lista nomeada nos dois apps" },
+    { "id": "NFR3.1", "status": "OK", "target": "security-design.md: middleware sem mudança; script com o nonce de x-nonce; texto constante; exceção da react/no-danger só para ThemeScript.tsx" },
+    { "id": "NFR3.2", "status": "OK", "target": "security-design.md: 'unsafe-inline' do style-src fica e vai para a lista do fundador" },
+    { "id": "NFR4.1", "status": "OK", "target": "performance-design.md: layout lê x-nonce e põe o ThemeScript síncrono no head, com suppressHydrationWarning no html" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: verify.sh inteiro no ponto de controle da U4, pela CI do commit" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: h1 nas telas; topo, menu, abas do REAL, data-state e documentos com os marcadores de hoje" },
+    { "id": "NFR6.1", "status": "OK", "target": "performance-design.md: testes do runtime, do botão, do cabeçalho, do mapa e do kit; jest.config sem mudança" },
+    { "id": "NFR7.1", "status": "OK", "target": "performance-design.md: moldura de hoje, TableScroll, grid e flex-wrap sem largura fixa acima de 328 px; u4-admin-width no claro e capturas no escuro" },
+    { "id": "NFR8.1", "status": "OK", "target": "security-design.md: selo com o texto do catálogo; símbolo só onde um teste lê; kill switch REAL com estado e efeito no mesmo elemento" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design.md: nenhum pacote novo; lista fechada do real-lint.test.ts sem mudança" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design.md: kit copiado, bg-overlay, variantes antigas fora no mesmo commit, guarda de cor solta" },
+    { "id": "NFR11.1", "status": "OK", "target": "security-design.md: exceção da react/no-danger num bloco só do ThemeScript.tsx; localStorage proibido só nas pastas do REAL" },
+    { "id": "NFR12.1", "status": "OK", "target": "performance-design.md: suíte e2e-captures sem mudança; run depois do timeout de 180 minutos" },
+    { "id": "NFR13.1", "status": "OK", "target": "security-design.md: paridade byte a byte do runtime, do botão e do kit, e do theme.css fora do grafite" }
+  ],
+  "reverse": []
+}

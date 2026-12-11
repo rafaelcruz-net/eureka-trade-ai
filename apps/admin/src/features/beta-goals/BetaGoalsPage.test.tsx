@@ -109,6 +109,21 @@ describe('goals of the beta (BR6.4, BR6.5)', () => {
     expect(screen.getByTestId('beta-goals-window')).toHaveTextContent('01/12/2026, 10:00');
   });
 
+  // 261210-restyle-v2 U4 (BR3.7; Q1; AC4.2.1): the result of each goal in its badge, the text of today.
+  it.each([
+    ['MET', 'success'],
+    ['NOT_MET', 'error'],
+    ['NO_DATA', 'neutral'],
+    ['NO_THRESHOLD', 'neutral'],
+  ] as const)('shows the result %s in the %s badge', async (status, variant) => {
+    renderGoals({ ...REPORT, discoveryShare: { ...REPORT.discoveryShare, status } });
+
+    const cell = await screen.findByTestId('beta-goals-discoveryShare-status');
+    const badge = cell.querySelector('[data-slot="badge"]');
+    expect(badge).toHaveTextContent(text.status[status]);
+    expect(badge).toHaveClass(`bg-badge-${variant}-bg`);
+  });
+
   it('says every status in text, never only by a colour', async () => {
     renderGoals(REPORT);
 

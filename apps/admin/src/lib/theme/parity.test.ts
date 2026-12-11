@@ -1,0 +1,56 @@
+/**
+ * @jest-environment node
+ */
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { normalizeLineEndings } from '@/lib/theme/contrast';
+
+/**
+ * 261210-restyle-v2 U4 (BR1.3, BR2.1, BR2.2; contracts C2 and C3; NFR13.1; security-design.md "Tema, contraste e
+ * paridade"): the theme runtime, the "Tema escuro" button, the contrast reader and the UI kit of the admin are copies of
+ * those of apps/web, byte for byte (line endings normalized). A change in one app that does not reach the other fails
+ * here. The theme file itself is compared line by line in src/app/theme.test.ts (it differs in the admin_* rows of C1).
+ */
+const ADMIN_SRC = join(__dirname, '..', '..');
+const WEB_SRC = join(ADMIN_SRC, '..', '..', 'web', 'src');
+
+/** The runtime files: the path in the admin and the path in apps/web. */
+const RUNTIME: ReadonlyArray<readonly [string, string]> = [
+  ['lib/theme/theme.ts', 'lib/theme/theme.ts'],
+  ['lib/theme/useTheme.ts', 'lib/theme/useTheme.ts'],
+  ['lib/theme/ThemeScript.tsx', 'lib/theme/ThemeScript.tsx'],
+  ['lib/theme/contrast.ts', 'lib/theme/contrast.ts'],
+  ['features/layout/ThemeToggle.tsx', 'components/shell/ThemeToggle.tsx'],
+  ['lib/utils.ts', 'lib/utils.ts'],
+];
+
+function text(root: string, path: string): string {
+  return normalizeLineEndings(readFileSync(join(root, path), 'utf8'));
+}
+
+/** The source files of the kit (tests left out: each app tests its own screens with them). */
+function kitFiles(root: string): string[] {
+  return readdirSync(join(root, 'components', 'ui'))
+    .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+    .sort();
+}
+
+describe('the parity of the theme runtime and of the kit with apps/web', () => {
+  it.each(RUNTIME)('%s is the copy of apps/web %s', (admin, web) => {
+    expect(text(ADMIN_SRC, admin)).toBe(text(WEB_SRC, web));
+  });
+
+  it('every file of the kit of the admin exists in apps/web', () => {
+    const missing = kitFiles(ADMIN_SRC).filter(
+      (name) => !existsSync(join(WEB_SRC, 'components', 'ui', name)),
+    );
+    expect(missing).toEqual([]);
+    expect(kitFiles(ADMIN_SRC).length).toBeGreaterThan(10);
+  });
+
+  it.each(kitFiles(ADMIN_SRC))('components/ui/%s is the copy of apps/web', (name) => {
+    expect(text(ADMIN_SRC, join('components', 'ui', name))).toBe(
+      text(WEB_SRC, join('components', 'ui', name)),
+    );
+  });
+});

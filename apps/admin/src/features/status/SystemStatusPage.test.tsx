@@ -53,6 +53,74 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
     expect(screen.getByTestId('status-source-sim-b')).toHaveTextContent(text.sourceNever);
   });
 
+  // 261210-restyle-v2 U4 (BR3.3, BR3.6; Q1; AC4.2.1): the states of A1 in the six-variant badge, text of today.
+  it('shows the kill switch off in the highlight badge, success', async () => {
+    renderStatus();
+
+    const off = await screen.findByTestId('status-kill-switch-badge');
+    expect(off).toHaveTextContent(text.switchOff);
+    expect(off).toHaveClass('bg-badge-success-bg', 'text-base');
+    expect(off).toHaveAttribute('data-slot', 'badge');
+    expect(screen.getByTestId('status-kill-switch')).toHaveAttribute('data-state', 'known');
+  });
+
+  it('shows the kill switch on in the highlight badge, error', async () => {
+    const api = fakeAdminApi();
+    api.getSystemStatus.mockResolvedValue({
+      ...STATUS,
+      killSwitch: { status: 'OK', value: { state: 'ON', pendingBots: 0, reconcileNeeded: false } },
+    });
+    renderStatus(api);
+
+    const on = await screen.findByTestId('status-kill-switch-badge');
+    expect(on).toHaveTextContent(text.switchOn);
+    expect(on).toHaveClass('bg-badge-error-bg', 'text-base');
+  });
+
+  it('shows the state of each source in its badge: OK success, waiting for the first collection warning', async () => {
+    const api = fakeAdminApi();
+    api.getSystemStatus.mockResolvedValue({
+      ...STATUS,
+      sources: {
+        status: 'OK',
+        value: [
+          ...(STATUS.sources.value ?? []),
+          { sourceId: 'sim-c', name: 'Simulada C', simulated: false, status: 'DEGRADED' },
+          { sourceId: 'sim-d', name: 'Simulada D', simulated: false, status: 'FAILED' },
+        ],
+      },
+    });
+    renderStatus(api);
+
+    expect(await screen.findByTestId('status-source-sim-a-badge')).toHaveClass(
+      'bg-badge-success-bg',
+    );
+    expect(screen.getByTestId('status-source-sim-b-badge')).toHaveTextContent(
+      text.sourceStatus.PENDING as string,
+    );
+    expect(screen.getByTestId('status-source-sim-b-badge')).toHaveClass('bg-badge-warning-bg');
+    expect(screen.getByTestId('status-source-sim-c-badge')).toHaveClass('bg-badge-warning-bg');
+    expect(screen.getByTestId('status-source-sim-d-badge')).toHaveClass('bg-badge-error-bg');
+    expect(screen.getByTestId('status-source-sim-d')).toHaveTextContent('Simulada D: Falhou');
+  });
+
+  it('shows the counts in JetBrains Mono and keeps an unknown value as text, never in a badge (BR3.8)', async () => {
+    const api = fakeAdminApi();
+    api.getSystemStatus.mockResolvedValue({
+      ...STATUS,
+      auditOutboxPending: { status: 'UNKNOWN', reason: 'TIMEOUT' },
+    });
+    renderStatus(api);
+
+    const guests = await screen.findByTestId('status-guests');
+    expect(guests.querySelector('dd > span')).toHaveClass('font-mono');
+    const unknown = screen.getByTestId('status-audit-outbox');
+    expect(unknown.querySelector('[data-slot="badge"]')).toBeNull();
+    expect(unknown.querySelector('.text-unknown')).toHaveTextContent(
+      `${text.unknown} (${text.unknownReason.TIMEOUT})`,
+    );
+  });
+
   it('shows the time of the reading in the time zone of the browser', async () => {
     renderStatus(fakeAdminApi(), 'UTC');
 

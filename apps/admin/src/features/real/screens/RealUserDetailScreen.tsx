@@ -13,6 +13,7 @@ import {
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -22,6 +23,7 @@ import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { RealAdminReleaseRequest, RealAdminUser } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
+import { releaseVariant } from '@/lib/status-variants';
 import { useAdminAction } from '@/features/real/hooks/useAdminAction';
 import { useAdminLoad } from '@/features/real/hooks/useAdminLoad';
 import { formatSol, parseSol, toBaseUnits } from '@/features/real/money';
@@ -136,7 +138,10 @@ function Detail({
           <dd>{solText(user.balance?.totalLamports)}</dd>
           <dt>{copy.release}</dt>
           <dd data-testid="admin-real-detail-release">
-            {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+            {/* 261210-restyle-v2 U4 (BR3.4): the release in its badge, the text and the date of today. */}
+            <Badge variant={releaseVariant(user.release?.state ?? 'NONE')}>
+              {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+            </Badge>
             {user.release?.effectiveAt ? ` · ${dateTime(user.release.effectiveAt, zone)}` : ''}
           </dd>
           <dt>{copy.pauses}</dt>

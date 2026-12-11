@@ -121,6 +121,59 @@ describe('the frame of the admin', () => {
     expect(screen.queryByTestId('desktop-only-notice')).toBeNull();
   });
 
+  // 261210-restyle-v2 U4 (BR4.1; Q2; US4.1, AC4.1.1): the "Tema escuro" button in the top bar, beside "Sair".
+  it('puts the "Tema escuro" button in the top bar, which switches the theme of the page', async () => {
+    await renderShell();
+
+    const header = screen.getByRole('banner');
+    const toggle = within(header).getByRole('button', { name: messages.theme.darkToggle });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getAllByTestId('theme-toggle')).toHaveLength(1);
+
+    await userEvent.click(toggle);
+    expect(document.documentElement).toHaveClass('dark');
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    document.documentElement.classList.remove('dark');
+    window.localStorage.clear();
+  });
+
+  it('keeps the h1 on the screen, never in the top bar (Q2)', async () => {
+    await renderShell();
+
+    const header = screen.getByRole('banner');
+    expect(within(header).queryByRole('heading')).toBeNull();
+    expect(within(screen.getByRole('main')).getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Conteúdo',
+    );
+  });
+
+  // 261210-restyle-v2 U4 (BR4.2; artboard AdminNav): the active item in --muted with --foreground in bold, icons hidden.
+  it('draws the active item of the menu in --muted with bold --foreground, and the icons hidden and without text', async () => {
+    await renderShell('/convites');
+
+    const nav = screen.getByTestId('admin-navigation');
+    const active = within(nav).getByTestId('admin-nav-invites');
+    expect(active).toHaveClass('bg-muted', 'text-foreground', 'font-semibold');
+    expect(active).not.toHaveClass('bg-primary');
+    const other = within(nav).getByTestId('admin-nav-status');
+    expect(other).toHaveClass('text-text-secondary', 'font-normal');
+    expect(other).not.toHaveClass('bg-muted');
+    for (const link of within(nav).getAllByRole('link')) {
+      const icon = link.querySelector('svg');
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      expect(icon?.textContent).toBe('');
+    }
+    expect(within(nav).getByTestId('admin-nav-status').textContent).toBe('Estado');
+  });
+
+  it('shows the graphite mark of the brand beside the name of the app in the sidebar', async () => {
+    await renderShell();
+
+    const sidebar = screen.getByTestId('admin-sidebar');
+    expect(within(sidebar).getByTestId('admin-brand-mark')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(sidebar).getByTestId('admin-app-name')).toHaveTextContent(/^MemeTrade Admin$/);
+  });
+
   it('shows the kill switch banner as an Alert, with the state in text', async () => {
     await renderShell(
       '/',

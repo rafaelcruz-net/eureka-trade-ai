@@ -11,6 +11,7 @@ import { LegalDocument } from '@/features/legal/LegalDocument';
 import { LEGAL_PATH, legalMessages, type LegalKind } from '@/features/legal/messages';
 import { RequestButton } from '@/features/legal/RequestButton';
 import { VersionHistory } from '@/features/legal/VersionHistory';
+import { AdminEntryHeader } from '@/features/layout/AdminEntryHeader';
 
 /**
  * `/termos` and `/privacidade` of the administrator app (FR2.1): built on the SERVER from L1, without a session and
@@ -53,11 +54,14 @@ export function LegalPageView({
     // 261206-frontend-redesign U4 (A16, A17; BR4.15): a reading page outside the admin frame, as the legal pages of
     // apps/web (U2): the header with the brand and "Entrar", the reading column and the footer, with the classes of the
     // theme; from 320 px without sideways scroll.
+    // 261210-restyle-v2 U4 (BR4.4, BR5.1; Q4; artboard AdminTermos, also for A17): the header of the screens without
+    // the frame (brand and "Tema escuro"), with the brand link and the "Entrar" of today; still no menu of the frame
+    // (admin-navigation absent); the reading column and the legal text do not change.
     <div className="flex min-h-screen flex-col" data-testid={`legal-page-${kind}`}>
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 md:px-6">
-        <Link href="/" className="text-foreground no-underline" data-testid="legal-brand-link">
-          <strong>{legalMessages.brand}</strong>
-        </Link>
+      <AdminEntryHeader
+        brandLink={{ href: '/', testId: 'legal-brand-link' }}
+        className="border-b border-border bg-card"
+      >
         <Link
           href="/"
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
@@ -65,11 +69,11 @@ export function LegalPageView({
         >
           {legalMessages.signIn}
         </Link>
-      </header>
+      </AdminEntryHeader>
       <main
         id="conteudo"
         aria-labelledby="legal-title"
-        className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-6 [overflow-wrap:anywhere] md:px-6"
+        className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-7 [overflow-wrap:anywhere] md:px-8"
       >
         <LegalContent
           kind={kind}

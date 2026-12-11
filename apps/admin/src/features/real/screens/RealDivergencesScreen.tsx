@@ -4,9 +4,11 @@ import { useCallback, useRef, useState } from 'react';
 import { LoadingState } from '@/components/LoadingState';
 import { bulletListClasses, denseTableClasses, mutedText } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import { useApi } from '@/lib/api/ApiProvider';
+import { divergenceVariant } from '@/lib/status-variants';
 import type { RealAdminDivergence } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { useAdminAction } from '@/features/real/hooks/useAdminAction';
@@ -106,8 +108,11 @@ export function RealDivergencesScreen({ timeZone }: { timeZone?: string }) {
                   key={divergence.divergenceId}
                   data-testid={`admin-real-divergence-${divergence.divergenceId}`}
                 >
-                  <td>
-                    <strong>{copy.states[divergence.state ?? ''] ?? divergence.state}</strong>
+                  <td data-testid={`admin-real-divergence-state-${divergence.divergenceId}`}>
+                    {/* 261210-restyle-v2 U4 (BR3.5): the state in its badge, the text of today. */}
+                    <Badge variant={divergenceVariant(divergence.state ?? '')}>
+                      {copy.states[divergence.state ?? ''] ?? divergence.state}
+                    </Badge>
                   </td>
                   <td className="font-mono">{abbreviate(divergence.botWalletId)}</td>
                   <td className="whitespace-nowrap">

@@ -11,8 +11,10 @@ import {
   screenHeaderClasses,
   unknownValueClasses,
 } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
+import { KILL_SWITCH_BADGE_SIZE, killSwitchVariant, sourceVariant } from '@/lib/status-variants';
 import { useApi } from '@/lib/api/ApiProvider';
 import { cn } from '@/lib/utils';
 import type {
@@ -86,7 +88,7 @@ export function SystemStatusPage({ timeZone = browserTimeZone() }: { timeZone?: 
           </p>
           <dl className="my-0 grid grid-cols-[repeat(auto-fill,minmax(min(100%,17.5rem),1fr))] gap-4">
             <Item label={text.guests} part={status.guestCount} testId="status-guests">
-              {(value: number) => count(value)}
+              {(value: number) => <BigNumber>{count(value)}</BigNumber>}
             </Item>
             <Item label={text.invites} part={status.inviteCounts} testId="status-invites">
               {(value: Record<string, number>) => countList(value, text.inviteStatus)}
@@ -95,18 +97,31 @@ export function SystemStatusPage({ timeZone = browserTimeZone() }: { timeZone?: 
               {(value: Record<string, number>) => countList(value, text.botState)}
             </Item>
             <Item label={text.killSwitch} part={status.killSwitch} testId="status-kill-switch">
-              {(value: NonNullable<KillSwitchPart['value']>) =>
-                value.state === 'ON' ? text.switchOn : text.switchOff
-              }
+              {(value: NonNullable<KillSwitchPart['value']>) => (
+                // 261210-restyle-v2 U4 (BR3.3): the state in the highlight badge, with the text of today.
+                <Badge
+                  variant={killSwitchVariant(value.state === 'ON')}
+                  size={KILL_SWITCH_BADGE_SIZE}
+                  data-testid="status-kill-switch-badge"
+                >
+                  {value.state === 'ON' ? text.switchOn : text.switchOff}
+                </Badge>
+              )}
             </Item>
             <Item label={text.sources} part={status.sources} testId="status-sources">
               {(value: NonNullable<SourcesPart['value']>) => (
                 <ul className={bulletListClasses}>
                   {value.map((source) => (
                     <li key={source.sourceId} data-testid={`status-source-${source.sourceId}`}>
-                      {source.name}
+                      <span className="font-semibold">{source.name}</span>
                       {source.simulated ? ` (${text.simulated})` : ''}:{' '}
-                      {text.sourceStatus[source.status]}
+                      {/* 261210-restyle-v2 U4 (BR3.6): the state of the source in its badge, text of today. */}
+                      <Badge
+                        variant={sourceVariant(source.status)}
+                        data-testid={`status-source-${source.sourceId}-badge`}
+                      >
+                        {text.sourceStatus[source.status] ?? source.status}
+                      </Badge>
                       {', '}
                       {source.lastUpdatedAt
                         ? text.sourceUpdated(time(source.lastUpdatedAt, timeZone))
@@ -121,19 +136,26 @@ export function SystemStatusPage({ timeZone = browserTimeZone() }: { timeZone?: 
               part={status.auditOutboxPending}
               testId="status-audit-outbox"
             >
-              {(value: number) => count(value)}
+              {(value: number) => <BigNumber>{count(value)}</BigNumber>}
             </Item>
             <Item
               label={text.rejectedToday}
               part={status.rejectedOrdersToday}
               testId="status-rejected"
             >
-              {(value: number) => count(value)}
+              {(value: number) => <BigNumber>{count(value)}</BigNumber>}
             </Item>
           </dl>
         </>
       ) : null}
     </section>
+  );
+}
+
+/** 261210-restyle-v2 U4 (BR5.1; artboard AdminEstado): a count of a card, large, in JetBrains Mono. */
+function BigNumber({ children }: { children: ReactNode }) {
+  return (
+    <span className="font-mono text-3xl font-bold tracking-tight tabular-nums">{children}</span>
   );
 }
 
@@ -158,13 +180,14 @@ function Item<T>({
   const known = part.status === 'OK' && part.value !== undefined && part.value !== null;
   // 261206-frontend-redesign U4 (BR4.13; AC4.3.2): the element that carries data-state stays a plain <div> with the
   // classes of the Card, never a Radix component (which would write its own data-state).
+  // 261210-restyle-v2 U4 (BR5.3): the same <div>, dl/dt/dd and order, with the surface and the radius of the kit.
   return (
     <div
-      className={cn(cardClasses, 'gap-1')}
+      className={cn(cardClasses, 'gap-1.5 p-5 md:p-5')}
       data-testid={testId}
       data-state={known ? 'known' : 'unknown'}
     >
-      <dt className="text-sm text-muted-foreground">{label}</dt>
+      <dt className="text-sm font-semibold text-muted-foreground">{label}</dt>
       <dd className="m-0 text-base font-medium">
         {known ? (
           children(part.value as T)

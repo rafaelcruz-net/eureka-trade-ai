@@ -5,6 +5,9 @@ import { cn } from '@/lib/utils';
  * shadcn/ui Table (contract C2; BR1.7, BR1.23): the native markup table/thead/tbody/tr/th/td that the specs read, with
  * the look of the theme. It does not scroll by itself: the screens keep it inside their TableScroll region. Numbers use
  * tabular figures (BR1.4).
+ *
+ * 261210-restyle-v2 U1 (US1.5): the lines between rows take the inner divider of the theme; the header stays small,
+ * in the supporting color, with a little more room (the table of the canvas).
  */
 export function Table({ className, ...props }: ComponentProps<'table'>) {
   return (
@@ -35,7 +38,7 @@ export function TableRow({ className, ...props }: ComponentProps<'tr'>) {
     <tr
       data-slot="table-row"
       className={cn(
-        'border-b border-border transition-colors duration-150 hover:bg-muted/50 aria-selected:bg-muted',
+        'border-b border-divider transition-colors duration-150 hover:bg-muted/50 aria-selected:bg-muted',
         className,
       )}
       {...props}
@@ -48,7 +51,7 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
     <th
       data-slot="table-head"
       className={cn(
-        'h-10 px-3 text-left align-middle text-xs font-medium whitespace-nowrap text-muted-foreground',
+        'h-11 px-3 text-left align-middle text-xs font-semibold whitespace-nowrap text-muted-foreground',
         className,
       )}
       {...props}
@@ -58,7 +61,7 @@ export function TableHead({ className, ...props }: ComponentProps<'th'>) {
 
 export function TableCell({ className, ...props }: ComponentProps<'td'>) {
   return (
-    <td data-slot="table-cell" className={cn('px-3 py-2 align-middle', className)} {...props} />
+    <td data-slot="table-cell" className={cn('px-3 py-2.5 align-middle', className)} {...props} />
   );
 }
 
