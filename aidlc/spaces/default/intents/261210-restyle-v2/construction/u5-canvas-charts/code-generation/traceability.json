@@ -1,0 +1,21 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-canvas-charts",
+  "upstream_ids": [
+    "AC5.1.1", "AC5.1.2", "AC5.1.3", "AC5.1.4",
+    "BR1.1", "BR1.2", "BR1.3", "BR1.4", "BR1.5", "BR1.6"
+  ],
+  "coverage": [
+    { "id": "AC5.1.1", "status": "Deferred", "target": "intent futuro dos gráficos do canvas (lista em code-summary.md)", "note": "a condição não ocorre neste intent: nenhuma resposta da API de hoje traz a série de um gráfico (functional-spec.md); o gráfico só entra depois da mudança de contrato" },
+    { "id": "AC5.1.2", "status": "OK", "target": "apps/web/src/features/dashboard/DashboardScreen.test.tsx", "note": "os três gráficos e a coluna 24h ficam fora e estão na lista de code-summary.md; o painel continua lendo só o agregado C4 uma vez e nunca getPnl (DashboardScreen.test.tsx), e o scanner continua sem coluna nova (ScannerScreen.test.tsx), ambos sem mudança" },
+    { "id": "AC5.1.3", "status": "Deferred", "target": "intent futuro dos gráficos do canvas (lista em code-summary.md)", "note": "nenhum gráfico entra; os valores unknown das telas de hoje continuam como texto, nunca zero (cells.test.tsx, ScannerScreen.test.tsx, DashboardScreen.test.tsx verdes)" },
+    { "id": "AC5.1.4", "status": "Deferred", "target": "intent futuro dos gráficos do canvas (lista em code-summary.md)", "note": "nenhum gráfico entra; a regra de cor e de estilo inline vai para o intent futuro como BR1.6" },
+    { "id": "BR1.1", "status": "OK", "target": "apps/web/src/features/dashboard/DashboardScreen.test.tsx", "note": "conferência do openapi-guest.yaml em functional-spec.md; o teste 'asks C4 once ... never the P&L of the UTC day' prova que o painel lê só o agregado do período, sem série" },
+    { "id": "BR1.2", "status": "OK", "target": "apps/web/src/features/dashboard/DashboardScreen.test.tsx", "note": "nenhum gráfico desenhado nem simulado; painel e scanner sem mudança e com os testes de hoje verdes; lista do fundador em code-summary.md" },
+    { "id": "BR1.3", "status": "OK", "target": "apps/web/src/features/scanner/ScannerScreen.test.tsx", "note": "a tabela do scanner continua com as colunas de hoje, sem 24h; unknown como texto, distinto de zero informado (ScannerScreen.test.tsx e cells.test.tsx)" },
+    { "id": "BR1.4", "status": "OK", "target": "apps/web/src/features/scanner/ScannerScreen.test.tsx", "note": "git status --short apps/ vazio; comando da Unit: 15 suítes, 193 testes, 185 verdes; os 8 vermelhos são do lint-rules.test.ts por falta do eslint-plugin-react-hooks no node_modules local (mesmo caso do R-01 da U4); job frontend da CI verde no commit 903311f (run 48791684956); DashboardScreen.test.tsx e DashboardModeCards.test.tsx também verdes sem mudança" },
+    { "id": "BR1.5", "status": "Deferred", "target": "intent futuro dos gráficos do canvas (lista em code-summary.md)", "note": "vale só quando um gráfico entrar; registrada na lista do fundador" },
+    { "id": "BR1.6", "status": "Deferred", "target": "intent futuro dos gráficos do canvas (lista em code-summary.md)", "note": "vale só quando um gráfico entrar; registrada na lista do fundador, com o desenho sem pacote novo e sem style=" }
+  ],
+  "reverse": []
+}
