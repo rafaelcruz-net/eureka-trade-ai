@@ -113,7 +113,8 @@ export function LedgerList({ botId, timeZone }: { botId?: string; timeZone?: str
         id="ledger-title"
         className={cn(sectionTitleClasses, 'flex flex-wrap items-center gap-2')}
       >
-        {text.ledgerTitle} <Badge variant="state">{text.paperLabel}</Badge>
+        {/* 261210-restyle-v2 U2 (BR6.4): the label of the mode is the `paper` badge. */}
+        {text.ledgerTitle} <Badge variant="paper">{text.paperLabel}</Badge>
       </h2>
       <p className={mutedText}>{text.ledgerIntro}</p>
       {load.kind === 'loading' && (

@@ -6,6 +6,8 @@ import {
   fieldsetClasses,
   legendClasses,
   mutedText,
+  pillRadioClasses,
+  pillRailClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
@@ -230,12 +232,11 @@ export function PeriodSelector({
     <form className="grid gap-1" data-testid="pnl-period" onSubmit={apply} noValidate>
       <fieldset className={fieldsetClasses}>
         <legend className={legendClasses}>{text.legend}</legend>
-        <div className="flex flex-col md:flex-row md:flex-wrap md:gap-x-6 md:gap-y-2">
+        {/* 261210-restyle-v2 U2 (W8; BR2.4): the same native radios with the labels of today ("Desde o início", not the
+            "Tudo" of the artboard), drawn as the rail of pills of WebPnl. */}
+        <div className={pillRailClasses}>
           {PERIOD_KINDS.map((kind) => (
-            <label
-              key={kind}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-0"
-            >
+            <label key={kind} className={pillRadioClasses}>
               <input
                 className={nativeControlClasses.radio}
                 type="radio"

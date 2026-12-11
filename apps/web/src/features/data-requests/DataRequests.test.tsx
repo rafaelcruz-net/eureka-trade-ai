@@ -306,6 +306,52 @@ describe('form of a new request (T5, BR4.1, BR4.2)', () => {
 });
 
 describe('list and detail of the requests (T5, BR4.4)', () => {
+  // 261210-restyle-v2 U2 (BR1.4): the situation of each row is the badge of its variant, with the test id and text.
+  it('shows the situation of each row in the badge of its variant with data-requests-row-status', () => {
+    render(
+      <DataRequestList
+        requests={[
+          request(),
+          request({ requestId: 'b', status: 'REFUSED' }),
+          request({ requestId: 'c', status: 'DONE' }),
+          request({ requestId: 'd', status: 'IN_PROGRESS' }),
+        ]}
+        selectedId={null}
+        timeZone={ZONE}
+        onOpen={jest.fn()}
+      />,
+    );
+
+    const statuses = screen.getAllByTestId('data-requests-row-status');
+    expect(statuses.map((badge) => badge.getAttribute('data-slot'))).toEqual([
+      'badge',
+      'badge',
+      'badge',
+      'badge',
+    ]);
+    expect(statuses[1]).toHaveClass('bg-badge-error-bg');
+    expect(statuses[1]?.textContent).toBe(text.status.REFUSED);
+    expect(statuses[2]).toHaveClass('bg-badge-success-bg');
+    expect(statuses[3]).toHaveClass('bg-badge-warning-bg');
+    expect(statuses[0]?.closest('td')).not.toBeNull();
+  });
+
+  it('shows the situation of the detail in the badge, keeping its test id on the dd', () => {
+    render(
+      <DataRequestDetail
+        request={request({ status: 'REFUSED', reason: 'motivo' } as Partial<DataRequestView>)}
+        timeZone={ZONE}
+        onClose={jest.fn()}
+      />,
+    );
+
+    const status = screen.getByTestId('data-request-detail-status');
+    expect(status.tagName).toBe('DD');
+    const badge = status.querySelector('[data-slot="badge"]');
+    expect(badge).toHaveClass('bg-badge-error-bg');
+    expect(badge?.textContent).toBe(text.status.REFUSED);
+  });
+
   it('shows type, situation and dates in text for each request', () => {
     render(
       <DataRequestList

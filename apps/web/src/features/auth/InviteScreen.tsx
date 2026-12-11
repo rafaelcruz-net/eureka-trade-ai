@@ -41,6 +41,9 @@ const legalText = reacceptanceMessages.invite;
 const READING_CLASSES =
   'grid gap-2 text-sm leading-relaxed [&_[data-testid]]:grid [&_[data-testid]]:gap-2';
 
+/** 261210-restyle-v2 U2 (W10, W11): the title of the central card, as the one of the sign-in (bold, 28 px). */
+const CENTRAL_TITLE_CLASSES = 'text-[1.75rem] leading-9 font-bold tracking-tight';
+
 export const PHANTOM_DOWNLOAD = 'https://phantom.app/download';
 export const SOLFLARE_DOWNLOAD = 'https://solflare.com/download';
 
@@ -225,13 +228,20 @@ export function InviteScreen({
       className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col justify-center px-4 py-10"
     >
       {/* 261210-restyle-v2 U1 (BR2.4): the header of the screens without a session, with the "Tema escuro" button
-          before the h1 (the Tab order from the title is unchanged). The rest of this screen changes in U2. */}
+          before the h1 (the Tab order from the title is unchanged). */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <Logo />
         <ThemeToggle />
       </div>
-      <Card className="gap-4 p-6 md:p-6 [&_p]:my-0">
-        <h1 id="invite-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
+      {/* 261210-restyle-v2 U2 (W10, W11; BR2.1, BR2.2): the central card of WebConvite (radius of 24 px, as the one of
+          the sign-in), with the same texts, states, roles and test ids. */}
+      <Card className="gap-5 rounded-xl p-6 md:p-9 [&_p]:my-0">
+        <h1
+          id="invite-title"
+          ref={heading}
+          tabIndex={-1}
+          className={cn(pageTitleClasses, CENTRAL_TITLE_CLASSES)}
+        >
           {text.title}
         </h1>
         <p className={mutedText}>{text.neverAskSecret}</p>

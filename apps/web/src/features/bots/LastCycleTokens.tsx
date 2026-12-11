@@ -9,8 +9,9 @@ import {
   mutedText,
   noticeClasses,
   subTitleClasses,
-  unknownValueClasses,
+  unknownBadgeClasses,
 } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -59,10 +60,11 @@ export function LastCycleTokens({ botId, timeZone }: { botId: string; timeZone: 
 
   return (
     // 261206-frontend-redesign U2 (W7; BR2.3): a block of the part "Filtros e último ciclo", so its title is an h3.
+    // 261210-restyle-v2 U2 (W7; BR2.1): an inner card of WebBot, apart from the filters in use above it.
     <section
       aria-labelledby="bot-last-cycle-title"
       data-testid="bot-last-cycle"
-      className="grid min-w-0 gap-3"
+      className="grid min-w-0 gap-3 rounded-md border border-border p-4"
     >
       <h3 id="bot-last-cycle-title" className={subTitleClasses}>
         {text.lastCycleTitle}
@@ -164,8 +166,12 @@ function FieldCell({
 }) {
   if (!field || field.status === 'UNKNOWN' || field.value === undefined) {
     return (
+      // 261210-restyle-v2 U2 (BR4.1): the unknown in the neutral badge with the text of today ("? unknown"); the test id
+      // stays on the cell and no data-status is created.
       <TableCell data-testid={testId}>
-        <span className={unknownValueClasses}>? {text.unknown}</span>
+        <Badge variant="neutral" className={unknownBadgeClasses}>
+          ? {text.unknown}
+        </Badge>
       </TableCell>
     );
   }
@@ -177,7 +183,7 @@ function FieldCell({
     .join(' · ');
   return (
     <TableCell data-testid={testId}>
-      <span className="font-mono">{formatDecimal(field.value)}</span>
+      <span className="font-mono tabular-nums">{formatDecimal(field.value)}</span>
       {origin && <span className="text-xs text-muted-foreground"> ({origin})</span>}
     </TableCell>
   );

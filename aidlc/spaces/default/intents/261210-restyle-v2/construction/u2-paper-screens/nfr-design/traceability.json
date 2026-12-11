@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-paper-screens",
+  "upstream_ids": [
+    "NFR3.1", "NFR5.1", "NFR5.2", "NFR6.1", "NFR7.1", "NFR7.2",
+    "NFR8.1", "NFR9.1", "NFR10.1", "NFR11.1", "NFR12.1"
+  ],
+  "coverage": [
+    { "id": "NFR3.1", "status": "OK", "target": "security-design.md: só classes do tema; middleware, layout e ThemeScript sem mudança; diálogos com o <style> com nonce" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: verify.sh inteiro no ponto de controle, referência de 126 casos em 30 arquivos" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: data-testid por prop no selo, só o texto do catálogo; Estado:, bot-header e bot-reasons no lugar" },
+    { "id": "NFR6.1", "status": "OK", "target": "performance-design.md: testes por estado dos dois selos novos; jest.config sem mudança" },
+    { "id": "NFR7.1", "status": "OK", "target": "performance-design.md: TableScroll de hoje; flex-wrap e grid sem largura fixa acima de 328 px; specs no claro e captures no escuro" },
+    { "id": "NFR7.2", "status": "OK", "target": "performance-design.md: whitespace-normal por className no selo neutro com motivo" },
+    { "id": "NFR8.1", "status": "OK", "target": "security-design.md: selos sempre com texto" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design.md: nenhum pacote novo" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design.md: ESLint de estilo inline e o teste badge-variants.test.ts" },
+    { "id": "NFR11.1", "status": "OK", "target": "security-design.md: testes de segurança sem mudança" },
+    { "id": "NFR12.1", "status": "OK", "target": "performance-design.md: suíte e2e-captures sem mudança; run depois do timeout de 180 minutos" }
+  ],
+  "reverse": []
+}

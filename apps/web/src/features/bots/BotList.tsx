@@ -23,10 +23,12 @@ import {
   mutedText,
   noticeClasses,
   signColorClasses,
-  unknownValueClasses,
+  unknownBadgeClasses,
 } from '@/components/screen-classes';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -56,6 +58,7 @@ import { formatSol, formatUsd, solSign, usdSign } from '@/features/pnl/money-for
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { BotsShell } from '@/features/bots/BotsShell';
+import { BotStateBadge } from '@/features/bots/BotStateBadge';
 import { commandErrorText, isUnauthenticated } from '@/features/bots/errors';
 import { botMessages } from '@/features/bots/messages';
 import {
@@ -406,31 +409,39 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
               onShowAll={showAll}
             />
           ) : (
-            <TableScroll label={text.listTable.region} testId="bots-list-scroll">
-              <Table data-testid="bots-list" className="min-w-[48rem]">
-                <TableHeader>
-                  <TableRow>
-                    <TableHead scope="col">{text.listTable.name}</TableHead>
-                    <TableHead scope="col">{listText.modeColumn}</TableHead>
-                    <TableHead scope="col">{text.listTable.state}</TableHead>
-                    <TableHead scope="col">{listText.pnlColumn}</TableHead>
-                    <TableHead scope="col">{text.listTable.actions}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {page.items.map((bot) => (
-                    <BotRow
-                      key={bot.botId}
-                      bot={bot}
-                      zone={zone}
-                      pnl={pnlOf(bot, byMode)}
-                      onCommand={(command) => void run(bot, command)}
-                      onDelete={(opener) => setDeleting({ bot, opener })}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </TableScroll>
+            // 261210-restyle-v2 U2 (W4; BR2.1, BR6.2): the table in the card of WebBots, still inside the TableScroll of
+            // today, which drops its own border so the card draws the only one.
+            <Card className={TABLE_CARD_CLASSES}>
+              <TableScroll
+                label={text.listTable.region}
+                testId="bots-list-scroll"
+                className="rounded-lg border-0"
+              >
+                <Table data-testid="bots-list" className="min-w-[48rem]">
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead scope="col">{text.listTable.name}</TableHead>
+                      <TableHead scope="col">{listText.modeColumn}</TableHead>
+                      <TableHead scope="col">{text.listTable.state}</TableHead>
+                      <TableHead scope="col">{listText.pnlColumn}</TableHead>
+                      <TableHead scope="col">{text.listTable.actions}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {page.items.map((bot) => (
+                      <BotRow
+                        key={bot.botId}
+                        bot={bot}
+                        zone={zone}
+                        pnl={pnlOf(bot, byMode)}
+                        onCommand={(command) => void run(bot, command)}
+                        onDelete={(opener) => setDeleting({ bot, opener })}
+                      />
+                    ))}
+                  </TableBody>
+                </Table>
+              </TableScroll>
+            </Card>
           )}
         </>
       )}
@@ -484,6 +495,9 @@ function EmptyList({
   );
 }
 
+/** 261210-restyle-v2 U2 (W4): the card around the table, with no padding of its own (the cells have theirs). */
+const TABLE_CARD_CLASSES = 'gap-0 p-0 md:p-0';
+
 /** The empty states of the list: a dashed card with the text and the main action (BR2.13). */
 const EMPTY_CLASSES =
   'grid justify-items-start gap-3 rounded-lg border border-dashed border-border bg-card px-4 py-6 text-sm';
@@ -528,10 +542,17 @@ function LinePnlView({ pnl, botId }: { pnl: LinePnl; botId: string }) {
     return <span data-testid={testId}>{listText.pnlUnavailable}</span>;
   }
   if (pnl.amount.status === 'UNKNOWN') {
+    // 261210-restyle-v2 U2 (BR4.1, BR1.3): the unknown in the neutral badge, with the same test id, data-status and text
+    // (the reason included); it wraps so a long reason never widens the page at 360 px (BR6.2).
     return (
-      <span data-testid={testId} data-status="UNKNOWN" className={unknownValueClasses}>
+      <Badge
+        variant="neutral"
+        data-testid={testId}
+        data-status="UNKNOWN"
+        className={unknownBadgeClasses}
+      >
         {modeMessages.unknown(modeMessages.unknownReasons[pnl.amount.reason] ?? pnl.amount.reason)}
-      </span>
+      </Badge>
     );
   }
   const value = pnl.amount.value;
@@ -580,7 +601,9 @@ function BotRow({
         </span>
       </TableCell>
       <TableCell className="[overflow-wrap:anywhere]">
-        <span data-testid={`bots-state-${bot.botId}`}>{stateText(bot.state)}</span>
+        {/* 261210-restyle-v2 U2 (BR1.1, BR1.2): the state in its badge, with the test id and the text of today; the
+            reasons and the restart stay in text next to it. */}
+        <BotStateBadge state={bot.state} testId={`bots-state-${bot.botId}`} />
         {bot.pauseReasons.length > 0 && (
           <span data-testid={`bots-reasons-${bot.botId}`} className="text-muted-foreground">
             : {reasonsText(bot.pauseReasons).join('; ')}

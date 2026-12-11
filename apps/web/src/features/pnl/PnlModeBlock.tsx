@@ -34,8 +34,9 @@ import {
   sectionTitleClasses,
   signColorClasses,
   subTitleClasses,
-  unknownValueClasses,
+  unknownBadgeClasses,
 } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import {
@@ -219,12 +220,29 @@ function Sol({ value, testId }: { value: string; testId: string }) {
   );
 }
 
+/**
+ * 261210-restyle-v2 U2 (BR4.1, BR1.3, BR6.2): an unknown value in the neutral badge, with the test id, data-status and
+ * text of today (the reason included), wrapping at 360 px; never a zero.
+ */
+function UnknownBadge({ testId, children }: { testId: string; children: ReactNode }) {
+  return (
+    <Badge
+      variant="neutral"
+      className={unknownBadgeClasses}
+      data-testid={testId}
+      data-status="UNKNOWN"
+    >
+      {children}
+    </Badge>
+  );
+}
+
 function UsdAmount({ amount, testId }: { amount: PnlAmount; testId: string }) {
   if (amount.status === 'UNKNOWN') {
     return (
-      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
+      <UnknownBadge testId={testId}>
         {text.unknown(text.unknownReasons[amount.reason] ?? amount.reason)}
-      </span>
+      </UnknownBadge>
     );
   }
   return <Usd value={amount.value} testId={testId} />;
@@ -233,9 +251,9 @@ function UsdAmount({ amount, testId }: { amount: PnlAmount; testId: string }) {
 function SolAmount({ amount, testId }: { amount: LamportsAmount; testId: string }) {
   if (amount.status === 'UNKNOWN') {
     return (
-      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
+      <UnknownBadge testId={testId}>
         {text.unknown(text.unknownReasons[amount.reason] ?? amount.reason)}
-      </span>
+      </UnknownBadge>
     );
   }
   return <Sol value={amount.value} testId={testId} />;
@@ -252,11 +270,7 @@ function TotalValue({
   testId: string;
 }) {
   if (amount.status === 'UNKNOWN') {
-    return (
-      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
-        {text.totalUnknown}
-      </span>
-    );
+    return <UnknownBadge testId={testId}>{text.totalUnknown}</UnknownBadge>;
   }
   return market === 'PAPER' ? (
     <Usd value={amount.value} testId={testId} />
@@ -380,9 +394,7 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
         <dt>{text.PAPER.total}</dt>
         <dd aria-live="polite" aria-atomic="true" aria-label={text.PAPER.total}>
           {unknown ? (
-            <span className={unknownValueClasses} data-testid={`${id}-total`} data-status="UNKNOWN">
-              {text.totalUnknown}
-            </span>
+            <UnknownBadge testId={`${id}-total`}>{text.totalUnknown}</UnknownBadge>
           ) : (
             <UsdAmount amount={block.total} testId={`${id}-total`} />
           )}
@@ -511,9 +523,7 @@ function RealContent({
         <dt>{text.REAL.total}</dt>
         <dd aria-live="polite" aria-atomic="true" aria-label={text.REAL.total}>
           {unknown ? (
-            <span className={unknownValueClasses} data-testid={`${id}-total`} data-status="UNKNOWN">
-              {text.totalUnknown}
-            </span>
+            <UnknownBadge testId={`${id}-total`}>{text.totalUnknown}</UnknownBadge>
           ) : (
             <SolAmount amount={block.totalLamports} testId={`${id}-total`} />
           )}

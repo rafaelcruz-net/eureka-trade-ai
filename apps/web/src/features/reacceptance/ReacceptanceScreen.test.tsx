@@ -269,6 +269,32 @@ describe('new acceptance of the terms /novo-aceite', () => {
     await waitFor(() => expect(api.acceptTerms).toHaveBeenCalledTimes(1));
   });
 
+  // 261210-restyle-v2 U2 (BR5.1): the header with the mark and the "Tema escuro" button, before the h1, outside the
+  // card; the focus still opens on the h1, so the Tab order from the title is unchanged.
+  it('has the header with the mark and the "Tema escuro" button before the h1', () => {
+    renderScreen();
+
+    const toggle = screen.getByRole('button', { name: 'Tema escuro' });
+    const heading = screen.getByRole('heading', { level: 1, name: text.title });
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    expect(toggle.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(heading.closest('[data-slot="card"]')).not.toContainElement(toggle);
+    expect(screen.getByRole('main')).toHaveTextContent('MemeTrade Analytics');
+    expect(heading).toHaveFocus();
+  });
+
+  it('switches the theme from the header without leaving the screen', async () => {
+    renderScreen();
+
+    const toggle = screen.getByRole('button', { name: 'Tema escuro' });
+    await userEvent.click(toggle);
+
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(document.documentElement).toHaveClass('dark');
+    await userEvent.click(toggle);
+    expect(document.documentElement).not.toHaveClass('dark');
+  });
+
   it('labels both boxes with visible text', () => {
     renderScreen();
 

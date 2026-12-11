@@ -322,15 +322,17 @@ export function BotWizard() {
       <p className={mutedText} data-testid="wizard-mode">
         {modeStepMessages.modeLine(realBot ? 'REAL' : 'SIMULADO')}
       </p>
+      {/* 261210-restyle-v2 U2 (W6; BR2.2): the same list of steps as the pills of the base of WebBotNovo; the current
+          step takes the accent surface and stays marked by aria-current, the text of today unchanged. */}
       <ol
-        className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm text-muted-foreground"
+        className="my-0 flex list-none flex-wrap gap-2 p-0 text-sm text-muted-foreground"
         aria-label={text.title}
       >
         {steps.map((name, index) => (
           <li
             key={name}
             aria-current={index + 1 === step ? 'step' : undefined}
-            className="aria-[current=step]:font-semibold aria-[current=step]:text-foreground"
+            className="rounded-full border border-border px-3 py-1 aria-[current=step]:border-primary aria-[current=step]:bg-accent aria-[current=step]:font-semibold aria-[current=step]:text-accent-foreground"
           >
             {index + 2}. {name}
           </li>

@@ -1,7 +1,8 @@
 import { messages } from '@/lib/i18n/messages';
 import type { PnlAmount } from '@/lib/api/guest-api';
 import { signedText, signOf } from '@/features/pnl/decimal';
-import { signColorClasses, unknownValueClasses } from '@/components/screen-classes';
+import { signColorClasses, unknownBadgeClasses } from '@/components/screen-classes';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
 const text = messages.pnl;
@@ -12,6 +13,7 @@ export function SignedValue({ value, testId }: { value: string; testId: string }
   const word = sign === 'gain' ? text.gain : sign === 'loss' ? text.loss : text.zero;
   return (
     // 261206-frontend-redesign U2 (BR2.8): the color of the theme for the sign, with the sign and the word in text.
+    // 261210-restyle-v2 U2 (W8): the digits in JetBrains Mono (font-mono), the word in the text font.
     <span
       className={cn('font-mono tabular-nums', signColorClasses(sign))}
       data-testid={testId}
@@ -25,13 +27,17 @@ export function SignedValue({ value, testId }: { value: string; testId: string }
 /** A P&L amount: the signed value, or "unknown" with its reason; never a zero standing for an unknown (BR6.3). */
 export function PnlAmountView({ amount, testId }: { amount: PnlAmount; testId: string }) {
   if (amount.status === 'UNKNOWN') {
+    // 261210-restyle-v2 U2 (BR4.1, BR1.3): the neutral badge with the same test id, data-status and text (the reason
+    // included), wrapping a long reason at 360 px; never a zero.
     return (
-      <span className={unknownValueClasses} data-testid={testId} data-status="UNKNOWN">
-        {text.unknown}{' '}
-        <span className="text-muted-foreground">
-          ({text.unknownReason[amount.reason] ?? amount.reason})
-        </span>
-      </span>
+      <Badge
+        variant="neutral"
+        className={unknownBadgeClasses}
+        data-testid={testId}
+        data-status="UNKNOWN"
+      >
+        {text.unknown} ({text.unknownReason[amount.reason] ?? amount.reason})
+      </Badge>
     );
   }
   return <SignedValue value={amount.value} testId={testId} />;

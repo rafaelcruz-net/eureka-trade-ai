@@ -150,6 +150,22 @@ describe('ComparisonView', () => {
     expect(screen.getByTestId('compare-PAPER')).not.toHaveTextContent('SOL');
   });
 
+  // 261210-restyle-v2 U2 (BR3.1): each side in its own inner card, holding one mode only, never summed.
+  it('puts each side in a separate card of the theme, each holding a single mode', async () => {
+    renderView({}, { paperBotId: PAPER_BOT_ID, realBotId: REAL_BOT_ID });
+
+    await screen.findByTestId('compare-REAL-total');
+    const paperCard = screen.getByTestId('compare-PAPER').parentElement as HTMLElement;
+    const realCard = screen.getByTestId('compare-REAL').parentElement as HTMLElement;
+    expect(paperCard).not.toBe(realCard);
+    for (const card of [paperCard, realCard]) {
+      expect(card).toHaveClass('rounded-md', 'border', 'bg-card');
+      expect(card.parentElement).toBe(screen.getByTestId('compare-sides'));
+    }
+    expect(paperCard).not.toHaveTextContent('SOL');
+    expect(realCard).not.toHaveTextContent('US$');
+  });
+
   it('the real select lists only the REAL bots of the same templateId, and is disabled without a simulated bot', async () => {
     renderView();
     await userEvent.click(screen.getByTestId('compare-toggle'));

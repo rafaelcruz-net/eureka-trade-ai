@@ -121,6 +121,24 @@ describe('LastCycleTokens (261201-bot-delete-discovery U1, US1.2)', () => {
     );
   });
 
+  // 261210-restyle-v2 U2 (BR4.1): "? unknown" in the neutral badge; the test id stays on the cell, no data-status.
+  it('shows an unknown field in the neutral badge, with the test id on the cell and no data-status', async () => {
+    renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
+
+    const cell = await screen.findByTestId(`bot-last-cycle-${OTHER_MINT}-HOLDERS`);
+    expect(cell.tagName).toBe('TD');
+    const badge = cell.querySelector('[data-slot="badge"]');
+    expect(badge).not.toBeNull();
+    expect(badge?.textContent).toBe(`? ${text.unknown}`);
+    expect(badge).toHaveClass(
+      'bg-badge-neutral-bg',
+      'whitespace-normal',
+      '[overflow-wrap:anywhere]',
+    );
+    expect(badge).not.toHaveAttribute('data-status');
+    expect(cell).not.toHaveAttribute('data-status');
+  });
+
   it('keeps the wide table in its own region reachable by the keyboard', async () => {
     renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
 

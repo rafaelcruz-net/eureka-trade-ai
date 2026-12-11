@@ -61,6 +61,23 @@ export const definitionListClasses =
 export const plainTableClasses =
   '[&_caption]:caption-top [&_caption]:px-3 [&_caption]:pt-2 [&_caption]:pb-1 [&_caption]:text-left [&_caption]:text-sm [&_caption]:text-muted-foreground [&_tbody_tr]:border-b [&_tbody_tr]:border-border [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2 [&_th]:text-left [&_th]:align-top [&_thead_th]:text-xs [&_thead_th]:font-medium [&_thead_th]:whitespace-nowrap [&_thead_th]:text-muted-foreground [&_thead_tr]:border-b [&_thead_tr]:border-border';
 
+/**
+ * 261210-restyle-v2 U2 (W5, W6; BR2.1, BR2.2): one option of a group of native radios drawn as the option card of
+ * WebBotNovo: a bordered card that takes the accent surface when its radio is checked (the radio still says it).
+ */
+export const optionCardClasses =
+  'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-md border border-border bg-card p-3 [&>p]:col-start-2 has-[:checked]:border-primary has-[:checked]:bg-accent';
+
+/**
+ * 261210-restyle-v2 U2 (W4, W8; BR2.1, BR2.4): the label of one native radio drawn as a pill of a rail of the canvas
+ * (the filter by mode of WebBots, the periods of WebPnl), 44 px tall; the checked pill takes the accent surface (the
+ * radio still says which one is checked). The rail around them is `pillRailClasses`, which wraps at 360 px.
+ */
+export const pillRadioClasses =
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-border px-4 text-sm font-medium has-[:checked]:border-primary has-[:checked]:bg-accent has-[:checked]:text-accent-foreground';
+
+export const pillRailClasses = 'flex flex-wrap gap-2';
+
 /** A row of actions that wraps at 360 px. */
 export const actionsClasses = 'flex flex-wrap items-center gap-2';
 
@@ -70,8 +87,12 @@ export const dialogActionsClasses = 'mt-2 flex flex-wrap items-center gap-2 md:j
 /** A list without bullets whose items are separated by a line. */
 export const dividedListClasses = 'my-0 grid list-none divide-y divide-border p-0';
 
-/** The value of an unknown market datum: its own color, italic and always with the word (never zero). */
-export const unknownValueClasses = 'text-unknown italic';
+/**
+ * 261210-restyle-v2 U2 (BR4.1, BR6.2): the extra classes of the neutral Badge that shows an unknown value with its
+ * reason (always with the word, never zero): it wraps, even inside a long identifier, so it never widens the page at
+ * 360 px. It replaces the italic `unknownValueClasses` of the previous look, which no screen uses any more.
+ */
+export const unknownBadgeClasses = 'whitespace-normal [overflow-wrap:anywhere]';
 
 /** The color of a signed amount; the sign and the word always come with it (BR2.8). */
 export function signColorClasses(sign: 'gain' | 'loss' | 'zero' | string): string {

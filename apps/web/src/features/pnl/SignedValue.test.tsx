@@ -39,7 +39,9 @@ describe('SignedValue and PnlAmountView', () => {
     expect(value).not.toHaveClass('text-loss');
   });
 
-  it('an unknown amount is the word with its reason, never zero', () => {
+  // 261210-restyle-v2 U2 (BR4.1): adjusted: the unknown is now the neutral badge (was the `text-unknown` italic class);
+  // the same element keeps the test id, data-status and the word with its reason.
+  it('an unknown amount is the word with its reason in the neutral badge, never zero', () => {
     render(
       <PnlAmountView amount={{ status: 'UNKNOWN', reason: 'NO_PRICE' } as never} testId="v" />,
     );
@@ -48,7 +50,37 @@ describe('SignedValue and PnlAmountView', () => {
     expect(value).toHaveAttribute('data-status', 'UNKNOWN');
     expect(value).toHaveTextContent(text.unknown);
     expect(value.textContent).not.toMatch(/\b0[,.]00\b/);
-    expect(value).toHaveClass('text-unknown');
+    expect(value).toHaveAttribute('data-slot', 'badge');
+    expect(value).toHaveClass(
+      'bg-badge-neutral-bg',
+      'whitespace-normal',
+      '[overflow-wrap:anywhere]',
+    );
+  });
+
+  it('an unknown amount keeps its reason in the text of the badge, without italic', () => {
+    render(
+      <PnlAmountView amount={{ status: 'UNKNOWN', reason: 'NO_PRICE' } as never} testId="v" />,
+    );
+
+    const value = screen.getByTestId('v');
+    const reason = text.unknownReason.NO_PRICE ?? 'NO_PRICE';
+    expect(value.textContent).toBe(`${text.unknown} (${reason})`);
+    expect(value).not.toHaveClass('italic');
+  });
+
+  it('an unknown reason outside the catalog shows the code received', () => {
+    render(
+      <PnlAmountView amount={{ status: 'UNKNOWN', reason: 'NEW_REASON' } as never} testId="v" />,
+    );
+
+    expect(screen.getByTestId('v')).toHaveTextContent('(NEW_REASON)');
+  });
+
+  it('the digits of a known amount are in the monospaced font', () => {
+    render(<PnlAmountView amount={{ status: 'KNOWN', value: '1.000000' } as never} testId="v" />);
+
+    expect(screen.getByTestId('v')).toHaveClass('font-mono', 'tabular-nums');
   });
 
   it('the colors come from the theme only', () => {

@@ -53,7 +53,8 @@ export function BotTradesTable({ botId, timeZone }: { botId: string; timeZone?: 
         id={`trades-title-${botId}`}
         className={cn(subTitleClasses, 'flex flex-wrap items-center gap-2')}
       >
-        {text.tradesTitle} <Badge variant="state">{text.paperLabel}</Badge>
+        {/* 261210-restyle-v2 U2 (BR6.4): the label of the mode is the `paper` badge. */}
+        {text.tradesTitle} <Badge variant="paper">{text.paperLabel}</Badge>
       </h3>
       {load.kind === 'loading' && (
         <p role="status" className="my-0 text-sm" data-testid="bot-trades-loading">

@@ -26,7 +26,12 @@ export function BotFilterPanel({
   const kind = kindOf(bot.tokenSelection);
   return (
     // 261206-frontend-redesign U2 (W7; BR2.3): a block of the part "Filtros e último ciclo", so its title is an h3.
-    <section aria-labelledby="bot-filter-title" data-testid="bot-filter" className="grid gap-2">
+    // 261210-restyle-v2 U2 (W7; BR2.1): the filters in use in an inner card of WebBot.
+    <section
+      aria-labelledby="bot-filter-title"
+      data-testid="bot-filter"
+      className="grid gap-2 rounded-md border border-border p-4"
+    >
       <h3 id="bot-filter-title" className={subTitleClasses}>
         {text.kinds[kind]}
       </h3>

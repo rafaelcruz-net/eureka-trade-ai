@@ -167,6 +167,54 @@ describe('BotList with the mode', () => {
     );
   });
 
+  // 261210-restyle-v2 U2 (BR4.1, BR1.3, BR6.2): the unknown is the neutral badge with the same test id, data-status and
+  // text, and it wraps a long reason at 360 px.
+  it('shows an unknown P&L in the neutral badge with data-status UNKNOWN, wrapping', async () => {
+    const real = BY_MODE.real;
+    if (real === undefined || real.status !== 'AVAILABLE') {
+      throw new Error('the fixture BY_MODE has an AVAILABLE REAL block');
+    }
+    renderList({
+      getPnlByMode: jest.fn(async () => ({
+        ...BY_MODE,
+        real: {
+          ...real,
+          bots: real.bots.map((bot) => ({
+            ...bot,
+            totalLamports: { status: 'UNKNOWN' as const, reason: 'PRICE_UNKNOWN' as const },
+          })),
+        },
+      })),
+    });
+
+    const pnl = await screen.findByTestId(`bots-pnl-${REAL_BOT_ID}`);
+    expect(pnl).toHaveAttribute('data-slot', 'badge');
+    expect(pnl).toHaveAttribute('data-status', 'UNKNOWN');
+    expect(pnl).toHaveClass('bg-badge-neutral-bg', 'whitespace-normal', '[overflow-wrap:anywhere]');
+    expect(pnl).not.toHaveClass('italic');
+    expect(pnl.textContent).toBe('desconhecido (sem preço)');
+  });
+
+  // 261210-restyle-v2 U2 (BR1.1, BR1.2): the state of each row in its badge, with the test id and the text of today.
+  it('shows the state of each row in the badge of its variant with bots-state-<id>', async () => {
+    renderList();
+
+    const real = await screen.findByTestId(`bots-state-${REAL_BOT_ID}`);
+    expect(real).toHaveAttribute('data-slot', 'badge');
+    expect(real.textContent).toBe('Pausado');
+    expect(real).toHaveClass('bg-badge-warning-bg');
+    const paper = screen.getByTestId(`bots-state-${PAPER_BOT_ID}`);
+    expect(paper.textContent).toBe('Ativo');
+    expect(paper).toHaveClass('bg-badge-success-bg');
+  });
+
+  it('keeps the table inside a card of the theme', async () => {
+    renderList();
+
+    const region = await screen.findByTestId('bots-list-scroll');
+    expect(region.parentElement).toHaveAttribute('data-slot', 'card');
+  });
+
   it('a list with only REAL bots shows no simulated disclaimer', async () => {
     renderList({
       listBots: jest.fn(async () => ({ ...page(), items: [page().items[0]!] })),

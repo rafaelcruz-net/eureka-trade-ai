@@ -33,6 +33,36 @@ describe('LegalPageView', () => {
     expect(screen.queryByTestId('site-footer-accepted-version')).not.toBeInTheDocument();
   });
 
+  // 261210-restyle-v2 U2 (BR5.1): the header of today gains the mark and the "Tema escuro" button, before the h1.
+  it('has the "Tema escuro" button and the brand in the header, before the h1', () => {
+    renderView(
+      <LegalPageView
+        kind="terms"
+        data={{ state: 'ready', document: CURRENT, currentVersion: 'v2', history: HISTORY }}
+      />,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Tema escuro' });
+    const header = screen.getByRole('banner');
+    expect(header).toContainElement(toggle);
+    expect(header).toContainElement(screen.getByTestId('legal-sign-in-link'));
+    expect(screen.getByTestId('legal-brand-link')).toHaveAccessibleName('MemeTrade Analytics');
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(toggle.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it.each([
+    ['error', { state: 'error' as const }],
+    ['not found', { state: 'not-found' as const }],
+  ])('keeps the "Tema escuro" button in the header on a page in %s', (_, data) => {
+    renderView(<LegalPageView kind="privacy" data={data} />);
+
+    expect(screen.getByRole('banner')).toContainElement(
+      screen.getByRole('button', { name: 'Tema escuro' }),
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+  });
+
   it('a failure shows the error with "Tentar de novo" for the same address', () => {
     renderView(<LegalPageView kind="terms" data={{ state: 'error' }} requestedVersion="v1" />);
 

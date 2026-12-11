@@ -48,7 +48,8 @@ import { Dialog } from '@/features/bots/Dialog';
 import { commandErrorText, fieldErrorsOf, isUnauthenticated } from '@/features/bots/errors';
 import { fromForm, LimitFields, toForm, type LimitsForm } from '@/features/bots/LimitFields';
 import { botMessages } from '@/features/bots/messages';
-import { reasonsText, resumesAtText, stateText, validCommands } from '@/features/bots/states';
+import { reasonsText, resumesAtText, validCommands } from '@/features/bots/states';
+import { BotStateBadge } from '@/features/bots/BotStateBadge';
 import { validateLimits, type FieldErrors } from '@/features/bots/validation';
 import { BotFilterPanel } from '@/features/bots/BotFilterPanel';
 import { EditSelectionButton, EditSelectionDialog } from '@/features/bots/EditSelectionDialog';
@@ -289,12 +290,18 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
     .map((part) => ({ id: partId(part), label: botMessages.detailParts[part] }));
   return (
     <BotsShell title={bot.name} testId="bot" tag={badge}>
-      <section aria-label={text.state} data-testid="bot-header" className="grid gap-3">
-        <p className="my-0 [overflow-wrap:anywhere]">
+      {/* 261210-restyle-v2 U2 (W7; BR1.1, BR1.2, BR2.1): the header of WebBot in its own card; "Estado:", the reasons
+          and the restart stay in text where they were, and only the state itself is the badge of its variant, with the
+          test id and the exact text of today. */}
+      <CardSection aria-label={text.state} data-testid="bot-header" className="gap-3">
+        <p className="my-0 leading-8 [overflow-wrap:anywhere]">
           {text.state}:{' '}
-          <strong data-testid="bot-state" className="font-semibold">
-            {stateText(state)}
-          </strong>
+          <BotStateBadge
+            state={state}
+            testId="bot-state"
+            size="highlight"
+            className="align-middle"
+          />
           {reasons.length > 0 && (
             <span data-testid="bot-reasons">: {reasonsText(reasons).join('; ')}</span>
           )}
@@ -359,7 +366,7 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
             {deletionMessages.action}
           </button>
         </div>
-      </section>
+      </CardSection>
       <DetailShortcuts items={shortcuts} />
       <DetailPartCard part="summary">
         <p data-testid="bot-mode-line" className="my-0 text-sm">

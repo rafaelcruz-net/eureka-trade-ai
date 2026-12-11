@@ -5,6 +5,7 @@ import { definitionListClasses, subTitleClasses } from '@/components/screen-clas
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { AccessSummaryView } from '@/features/data-requests/AccessSummaryView';
+import { DataRequestStatusBadge } from '@/features/data-requests/DataRequestStatusBadge';
 
 const text = messages.dataRequests;
 /** u4-data-requests (NFR2.5): the texts keep their line breaks as plain text (the old `pre-wrap`). */
@@ -36,8 +37,9 @@ export function DataRequestDetail({
       </h3>
       <dl className={definitionListClasses}>
         <dt>{text.columns.status}</dt>
+        {/* 261210-restyle-v2 U2 (BR1.4): the situation in the badge of its variant; the test id stays on the dd. */}
         <dd data-testid="data-request-detail-status">
-          {text.status[request.status] ?? request.status}
+          <DataRequestStatusBadge status={request.status} />
         </dd>
         <dt>{text.columns.receivedAt}</dt>
         <dd>{formatInstant(request.receivedAt, timeZone)}</dd>

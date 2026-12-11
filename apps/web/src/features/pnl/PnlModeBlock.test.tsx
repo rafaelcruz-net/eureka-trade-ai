@@ -158,6 +158,87 @@ describe('PnlModeBlock', () => {
     expect(screen.getByTestId('pnl-block-REAL-realized')).toHaveTextContent('SOL');
   });
 
+  // 261210-restyle-v2 U2 (BR4.1, BR1.3): every unknown of the block is the neutral badge with the same test id,
+  // data-status and text, wrapping at 360 px.
+  it('shows the unknown total and unrealized of the REAL block in neutral badges with data-status UNKNOWN', () => {
+    render(
+      <PnlModeBlock
+        market="REAL"
+        load={{
+          kind: 'ready',
+          block: {
+            ...REAL_BLOCK,
+            totalLamports: { status: 'UNKNOWN', reason: 'PRICE_UNKNOWN' },
+            unrealizedLamports: { status: 'UNKNOWN', reason: 'PRICE_UNKNOWN' },
+          },
+        }}
+        onRetry={jest.fn()}
+        timeZone={ZONE}
+      />,
+    );
+
+    for (const testId of ['pnl-block-REAL-total', 'pnl-block-REAL-unrealized']) {
+      const value = screen.getByTestId(testId);
+      expect(value).toHaveAttribute('data-slot', 'badge');
+      expect(value).toHaveAttribute('data-status', 'UNKNOWN');
+      expect(value).toHaveClass(
+        'bg-badge-neutral-bg',
+        'whitespace-normal',
+        '[overflow-wrap:anywhere]',
+      );
+      expect(value).not.toHaveClass('italic');
+    }
+    expect(screen.getByTestId('pnl-block-REAL-unrealized').textContent).toBe(
+      'desconhecido (sem preço)',
+    );
+  });
+
+  it('shows the unknown unrealized of the PAPER block in the neutral badge, never zero', () => {
+    render(
+      <PnlModeBlock
+        market="PAPER"
+        load={{
+          kind: 'ready',
+          block: {
+            ...PAPER_BLOCK,
+            total: { status: 'UNKNOWN', reason: 'PRICE_UNKNOWN' },
+            unrealized: { status: 'UNKNOWN', reason: 'PRICE_UNKNOWN' },
+          } as never,
+        }}
+        onRetry={jest.fn()}
+        timeZone={ZONE}
+      />,
+    );
+
+    const total = screen.getByTestId('pnl-block-PAPER-total');
+    expect(total).toHaveAttribute('data-slot', 'badge');
+    expect(total).toHaveAttribute('data-status', 'UNKNOWN');
+    expect(total).toHaveTextContent('desconhecido (depende do não realizado)');
+    const unrealized = screen.getByTestId('pnl-block-PAPER-unrealized');
+    expect(unrealized).toHaveClass('bg-badge-neutral-bg');
+    expect(unrealized.textContent).not.toMatch(/\b0[,.]00\b/);
+  });
+
+  // 261210-restyle-v2 U2 (BR3.1, BR3.3): each mode is its own card with its own badge; the disclaimer only in PAPER.
+  it('each full block is a card of its own mode, with the disclaimer only in the PAPER card', () => {
+    render(
+      <>
+        <PnlModeBlock market="PAPER" load={paperLoad(PAPER_BLOCK)} onRetry={jest.fn()} />
+        <PnlModeBlock market="REAL" load={realLoad(REAL_BLOCK)} onRetry={jest.fn()} />
+      </>,
+    );
+
+    const paper = screen.getByTestId('pnl-block-PAPER');
+    const real = screen.getByTestId('pnl-block-REAL');
+    for (const block of [paper, real]) {
+      expect(block).toHaveClass('rounded-lg', 'border', 'bg-card');
+    }
+    expect(within(paper).getByTestId('pnl-block-PAPER-badge')).toHaveClass('bg-badge-paper-bg');
+    expect(within(paper).getByTestId('pnl-block-PAPER-disclaimer')).toBeInTheDocument();
+    expect(within(real).queryByTestId(/disclaimer/)).toBeNull();
+    expect(paper).not.toContainElement(real);
+  });
+
   it('an empty block says so: PAPER offers a simulated bot, REAL the bot wallet, and PAPER hides the disclaimer', () => {
     render(
       <>

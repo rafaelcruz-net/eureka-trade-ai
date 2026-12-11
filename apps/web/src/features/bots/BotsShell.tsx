@@ -17,7 +17,8 @@ export function BotsShell({
   title,
   testId,
   children,
-  tag = <Badge variant="state">{botMessages.paperLabel}</Badge>,
+  // 261210-restyle-v2 U2 (BR6.4): the label of the mode is the `paper` badge, the color of the simulated mode only.
+  tag = <Badge variant="paper">{botMessages.paperLabel}</Badge>,
 }: {
   title: string;
   testId: string;

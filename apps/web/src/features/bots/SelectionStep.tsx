@@ -10,6 +10,7 @@ import {
   legendClasses,
   mutedText,
   noticeClasses,
+  optionCardClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
@@ -189,10 +190,8 @@ export function SelectionStep({
           const id = `${idPrefix}-kind-${kind}`;
           const unavailable = kind === 'DISCOVERY' && !discoveryAvailable;
           return (
-            <div
-              key={kind}
-              className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 [&>p]:col-start-2"
-            >
+            // 261210-restyle-v2 U2 (W5, W6; BR2.1): each kind in an option card of WebBotNovo, the radio still native.
+            <div key={kind} className={optionCardClasses}>
               <input
                 className={nativeControlClasses.radio}
                 type="radio"

@@ -109,6 +109,20 @@ describe('S6 P&L screen /pnl', () => {
     );
   });
 
+  // 261210-restyle-v2 U2 (BR6.4, BR4.1): "parcial" and "sem liquidez" are warning badges and the unknown total is the
+  // neutral badge, with the texts and test ids of today.
+  it('shows "parcial" and "sem liquidez" in warning badges and the unknown total in the neutral badge', async () => {
+    renderPnl(fakeApi({ getPnl: jest.fn(async () => PARTIAL_REPORT) }));
+
+    await screen.findByTestId('pnl-partial');
+    expect(screen.getByTestId('pnl-partial-tag')).toHaveClass('bg-badge-warning-bg');
+    const mark = screen.getByTestId(`pnl-line-mark-${MINT_A}`);
+    expect(within(mark).getByText(text.noLiquidity)).toHaveClass('bg-badge-warning-bg');
+    const unrealized = screen.getByTestId('pnl-total-unrealized');
+    expect(unrealized).toHaveAttribute('data-status', 'UNKNOWN');
+    expect(unrealized).toHaveClass('bg-badge-neutral-bg');
+  });
+
   it('never shows a partial total as complete: unknown with reason, "parcial" and the notice', async () => {
     renderPnl(fakeApi({ getPnl: jest.fn(async () => PARTIAL_REPORT) }));
 

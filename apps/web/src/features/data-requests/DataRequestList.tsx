@@ -6,6 +6,7 @@ import { plainTableClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
+import { DataRequestStatusBadge } from '@/features/data-requests/DataRequestStatusBadge';
 
 const text = messages.dataRequests;
 
@@ -52,8 +53,10 @@ export function DataRequestList({
             <tr key={request.requestId} data-testid="data-requests-row">
               <td>{text.types[request.type] ?? request.type}</td>
               <td>{formatInstant(request.receivedAt, timeZone)}</td>
-              <td data-testid="data-requests-row-status">
-                {text.status[request.status] ?? request.status}
+              {/* 261210-restyle-v2 U2 (BR1.4): the situation in the badge of its variant, with the test id and the text
+                  of today. */}
+              <td>
+                <DataRequestStatusBadge status={request.status} testId="data-requests-row-status" />
               </td>
               <td>{formatInstant(request.dueAt, timeZone)}</td>
               <td>

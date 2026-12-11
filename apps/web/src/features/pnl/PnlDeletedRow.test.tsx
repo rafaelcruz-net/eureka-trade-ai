@@ -30,6 +30,24 @@ describe('PnlBotNameCell (261201-bot-delete-discovery U2, M8; BR6.1)', () => {
     expect(within(cell).queryByRole('link')).toBeNull();
   });
 
+  // 261210-restyle-v2 U2 (BR1.2, BR1.3): "Excluído" is the neutral badge; data-deleted stays on the cell.
+  it('shows "Excluído" in the neutral badge and keeps data-deleted="true" on the cell', () => {
+    inTable(
+      <PnlBotNameCell
+        name="Antigo"
+        deletedAt="2026-12-03T15:30:00Z"
+        timeZone="America/Sao_Paulo"
+        testId="cell"
+      />,
+    );
+
+    const badge = screen.getByTestId('cell-deleted');
+    expect(badge).toHaveAttribute('data-slot', 'badge');
+    expect(badge).toHaveClass('bg-badge-neutral-bg', 'text-badge-neutral-fg', 'whitespace-normal');
+    expect(badge).not.toHaveAttribute('data-deleted');
+    expect(screen.getByTestId('cell')).toHaveAttribute('data-deleted', 'true');
+  });
+
   it('a bot that is not deleted shows only its name', () => {
     inTable(<PnlBotNameCell name="Ativo" timeZone="UTC" testId="cell" />);
 

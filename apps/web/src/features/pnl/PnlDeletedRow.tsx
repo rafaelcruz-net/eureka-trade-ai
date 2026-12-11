@@ -39,7 +39,13 @@ export function PnlBotNameCell({
       className={NAME_CELL}
     >
       {name}{' '}
-      <Badge variant="state" className="ml-1 font-normal" data-testid={`${testId}-deleted`}>
+      {/* 261210-restyle-v2 U2 (BR1.2, BR1.3): "Excluído" is a state without urgency: the neutral badge, wrapping its
+          date at 360 px; data-deleted stays on the cell. */}
+      <Badge
+        variant="neutral"
+        className="ml-1 font-normal whitespace-normal"
+        data-testid={`${testId}-deleted`}
+      >
         {text.deleted(formatInstant(deletedAt, timeZone))}
       </Badge>
     </th>

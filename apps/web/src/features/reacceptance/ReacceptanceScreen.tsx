@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
+import { Logo } from '@/components/shell/Logo';
 import { SessionSiteFooter } from '@/components/shell/SiteFooter';
+import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import {
   mutedText,
   noticeClasses,
@@ -136,8 +138,23 @@ export function ReacceptanceScreen({
         aria-labelledby="reacceptance-title"
         className="mx-auto w-full max-w-3xl flex-1 px-4 py-10"
       >
-        <Card className="gap-4 p-6 md:p-6 [&_p]:my-0">
-          <h1 id="reacceptance-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
+        {/* 261210-restyle-v2 U2 (W12; BR5.1): the header of the screens without a session, with the mark and the "Tema
+            escuro" button before the h1 (the Tab order from the title is unchanged), then the card of WebNovoAceite. */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <Logo />
+          <ThemeToggle />
+        </div>
+        <Card className="gap-5 rounded-xl p-6 md:p-9 [&_p]:my-0">
+          <h1
+            id="reacceptance-title"
+            ref={heading}
+            tabIndex={-1}
+            className={cn(
+              pageTitleClasses,
+              // 261210-restyle-v2 U2 (W12): the title of the central card, as the one of the sign-in.
+              'text-[1.75rem] leading-9 font-bold tracking-tight',
+            )}
+          >
             {text.title}
           </h1>
           <p className="max-w-[70ch] text-sm leading-relaxed">{text.intro}</p>

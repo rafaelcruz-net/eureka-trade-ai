@@ -36,6 +36,11 @@ const text = modeMessages.compare;
 const PAGE = 50;
 /** 261206-frontend-redesign U2 (W8): two columns from 768 px, one below it, each shrinkable. */
 const TWO_COLUMNS = 'grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[repeat(2,minmax(0,1fr))]';
+/**
+ * 261210-restyle-v2 U2 (W8; BR3.1): each side of the comparison in its own inner card, never added to the other; the
+ * card of the side holds a single mode.
+ */
+const SIDE_CARD = 'grid min-w-0 gap-3 rounded-md border border-border bg-card p-4';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** BR5.6: the pair of the comparison, from `?comparar=<paper>,<real>`; either may still be missing. */
@@ -468,14 +473,44 @@ function ComparisonSide({
     const side = load.kind === 'ready' ? (load as { side: PaperComparisonSide }).side : null;
     const label = side?.line.name ?? name;
     return (
+      <div className={SIDE_CARD}>
+        <PnlModeBlock
+          variant="bot"
+          market="PAPER"
+          testId={testId}
+          headingLevel={3}
+          heading={text.paperSide(label)}
+          totalLabel={text.paperTotal}
+          disclaimer={side?.disclaimer}
+          onRetry={onRetry}
+          load={
+            side
+              ? { kind: 'ready', block: side.line }
+              : load.kind === 'error'
+                ? { kind: 'error', code: load.code }
+                : { kind: 'loading' }
+          }
+        >
+          {side && (
+            <p className={mutedText} data-testid={`${testId}-created`}>
+              {text.createdAt(formatDayMonth(side.createdAt, timeZone))}
+            </p>
+          )}
+        </PnlModeBlock>
+      </div>
+    );
+  }
+  const side = load.kind === 'ready' ? (load as { side: RealComparisonSide }).side : null;
+  const label = side?.line.name ?? name;
+  return (
+    <div className={SIDE_CARD}>
       <PnlModeBlock
         variant="bot"
-        market="PAPER"
+        market="REAL"
         testId={testId}
         headingLevel={3}
-        heading={text.paperSide(label)}
-        totalLabel={text.paperTotal}
-        disclaimer={side?.disclaimer}
+        heading={text.realSide(label)}
+        totalLabel={text.realTotal}
         onRetry={onRetry}
         load={
           side
@@ -491,32 +526,6 @@ function ComparisonSide({
           </p>
         )}
       </PnlModeBlock>
-    );
-  }
-  const side = load.kind === 'ready' ? (load as { side: RealComparisonSide }).side : null;
-  const label = side?.line.name ?? name;
-  return (
-    <PnlModeBlock
-      variant="bot"
-      market="REAL"
-      testId={testId}
-      headingLevel={3}
-      heading={text.realSide(label)}
-      totalLabel={text.realTotal}
-      onRetry={onRetry}
-      load={
-        side
-          ? { kind: 'ready', block: side.line }
-          : load.kind === 'error'
-            ? { kind: 'error', code: load.code }
-            : { kind: 'loading' }
-      }
-    >
-      {side && (
-        <p className={mutedText} data-testid={`${testId}-created`}>
-          {text.createdAt(formatDayMonth(side.createdAt, timeZone))}
-        </p>
-      )}
-    </PnlModeBlock>
+    </div>
   );
 }

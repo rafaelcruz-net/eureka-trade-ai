@@ -1,7 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { fieldsetClasses, legendClasses } from '@/components/screen-classes';
+import {
+  fieldsetClasses,
+  legendClasses,
+  pillRadioClasses,
+  pillRailClasses,
+} from '@/components/screen-classes';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { botListModeMessages as text } from '@/features/bots/mode-messages';
 
@@ -50,12 +55,11 @@ export function BotModeFilter({
     <div className="grid gap-1" data-testid="bots-mode-filter">
       <fieldset className={fieldsetClasses}>
         <legend className={legendClasses}>{text.filter.legend}</legend>
-        <div className="flex flex-col md:flex-row md:flex-wrap md:gap-x-6 md:gap-y-2">
+        {/* 261210-restyle-v2 U2 (W4; BR2.1): the same native radios, each in a pill of the canvas that wraps at 360 px;
+            the checked pill takes the accent surface (the radio itself still says which one is checked). */}
+        <div className={pillRailClasses}>
           {BOT_MODE_FILTER_VALUES.map((option) => (
-            <label
-              key={option}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 text-sm md:min-h-0"
-            >
+            <label key={option} className={pillRadioClasses}>
               <input
                 ref={option === value ? checked : undefined}
                 type="radio"

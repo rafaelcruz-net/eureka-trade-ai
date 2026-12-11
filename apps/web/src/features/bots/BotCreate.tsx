@@ -15,6 +15,7 @@ import {
   legendClasses,
   mutedText,
   noticeClasses,
+  optionCardClasses,
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
@@ -200,10 +201,8 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
           <fieldset className={fieldsetClasses}>
             <legend className={legendClasses}>{text.strategy}</legend>
             {templates.map((template) => (
-              <div
-                key={template.templateId}
-                className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 [&>p]:col-start-2"
-              >
+              // 261210-restyle-v2 U2 (W5; BR2.1): each strategy in an option card of WebBotNovo, the radio still native.
+              <div key={template.templateId} className={optionCardClasses}>
                 <input
                   type="radio"
                   id={`bot-create-${template.templateId}`}

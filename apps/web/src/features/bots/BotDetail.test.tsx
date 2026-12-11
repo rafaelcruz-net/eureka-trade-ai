@@ -124,6 +124,34 @@ describe('S5 bot screen /bots/{botId}', () => {
     });
   });
 
+  // 261210-restyle-v2 U2 (BR1.1, BR1.2): after "Estado:", only the text of the state in the badge of its variant, with
+  // bot-state; the header is a card of the theme and the reasons stay outside the badge.
+  it('shows the state in the highlighted badge with bot-state, inside the bot-header card', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE) }));
+
+    const state = await screen.findByTestId('bot-state');
+    expect(state).toHaveAttribute('data-slot', 'badge');
+    expect(state.textContent).toBe('Ativo');
+    expect(state).toHaveClass('bg-badge-success-bg', 'text-base');
+    const header = screen.getByTestId('bot-header');
+    expect(header).toHaveAttribute('data-slot', 'card');
+    expect(header).toContainElement(state);
+    expect(header).toHaveTextContent(`${text.state}: Ativo`);
+  });
+
+  it('keeps the pause reasons outside the warning badge of a paused bot', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => ({ ...ACTIVE, state: 'PAUSED', pauseReasons: ['PERSON'] })),
+      }),
+    );
+
+    const state = await screen.findByTestId('bot-state');
+    expect(state.textContent).toBe('Pausado');
+    expect(state).toHaveClass('bg-badge-warning-bg');
+    expect(state).not.toContainElement(screen.getByTestId('bot-reasons'));
+  });
+
   it('pauses and shows the confirmed state; a refused command keeps the last confirmed state and says so', async () => {
     const getBot = jest
       .fn()

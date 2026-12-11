@@ -211,8 +211,9 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
   const periodLine =
     period.kind === 'ALL' ? modeMessages.sinceStart : periodText.options[period.kind];
   return (
-    // 261206-frontend-redesign U2 (W8; BR2.7): the blocks Simulado (US$) and Real (SOL) are two Cards, side by side from
-    // 1280 px and stacked below it, never added; the rest of the screen keeps its order.
+    // 261206-frontend-redesign U2 (W8; BR2.7): the blocks Simulado (US$) and Real (SOL) are two Cards, never added; the
+    // rest of the screen keeps its order.
+    // 261210-restyle-v2 U2 (W8; BR3.1): as in WebPnl, each mode in its own card, one below the other at every width.
     <AppShell current="pnl" titleId="pnl-title" className="grid content-start gap-4">
       <h1 id="pnl-title" tabIndex={-1} data-testid="pnl-title" className={pageTitleClasses}>
         {modeMessages.title}
@@ -220,7 +221,7 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
       <p className={mutedText}>{modeMessages.intro}</p>
       <PeriodSelector value={period} onChange={applyPeriod} timeZone={zone} now={clock} />
       <div
-        className="grid grid-cols-[minmax(0,1fr)] gap-4 [overflow-wrap:anywhere] xl:grid-cols-[repeat(2,minmax(0,1fr))] [&>*]:min-w-0"
+        className="grid grid-cols-[minmax(0,1fr)] gap-4 [overflow-wrap:anywhere] [&>*]:min-w-0"
         data-testid="pnl-modes"
       >
         <PnlModeBlock
@@ -338,7 +339,8 @@ function Report({ report, timeZone }: { report: PnlReport; timeZone: string }) {
         <dt>
           {text.unrealized}
           {report.partial && (
-            <Badge variant="state" data-testid="pnl-partial-tag">
+            // 261210-restyle-v2 U2 (BR6.4): partial data asks for a look, like the "Dado parcial" notice: warning.
+            <Badge variant="warning" data-testid="pnl-partial-tag">
               {' '}
               {text.partialTag}
             </Badge>
@@ -387,7 +389,8 @@ function Report({ report, timeZone }: { report: PnlReport; timeZone: string }) {
                 </TableCell>
                 <TableCell className="font-mono">{formatDecimal(line.fees)}</TableCell>
                 <TableCell data-testid={`pnl-line-mark-${line.mint}`}>
-                  {line.noLiquidity && <Badge variant="state">{text.noLiquidity}</Badge>}{' '}
+                  {/* 261210-restyle-v2 U2 (BR6.4): "sem liquidez" asks for a look: the warning badge. */}
+                  {line.noLiquidity && <Badge variant="warning">{text.noLiquidity}</Badge>}{' '}
                   {line.mark.status === 'KNOWN'
                     ? text.markAt(
                         `${formatDecimal(line.mark.value)} (${line.mark.source.name})`,
