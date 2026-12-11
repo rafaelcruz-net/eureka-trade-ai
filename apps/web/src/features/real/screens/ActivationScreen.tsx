@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Info } from 'lucide-react';
+import { Info, ShieldCheck } from 'lucide-react';
 import { useQuietApi } from '@/lib/api/ApiProvider';
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
@@ -13,6 +13,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import {
+  actionsClasses,
   mutedText,
   noticeClasses,
   sectionTitleClasses,
@@ -38,6 +39,7 @@ import {
   realChoiceClasses,
   realMainClasses,
   realTitleClasses,
+  realValueClasses,
 } from '@/features/real/components/real-classes';
 import { MoneyConfirmDialog } from '@/features/real/components/MoneyConfirmDialog';
 import { RealBadge } from '@/features/real/components/RealBadge';
@@ -49,6 +51,14 @@ import { updateSessionReal } from '@/features/real/session-real';
 
 const copy = text.activation;
 const TITLE_ID = 'real-activation-title';
+
+/**
+ * 261210-restyle-v2 U3 (W16 WebRealAtivacao; BR2.3): each step in its own REAL card, led by "Passo N de 3" (the text of
+ * today, in the small muted line of the canvas) and the h2 of today in the size of the canvas. The rail with the names
+ * of the steps of the artboard does not come in (decision Q3; on the list of the founder).
+ */
+const stepClasses = 'my-0 text-sm font-semibold text-muted-foreground';
+const stepTitleClasses = cn(sectionTitleClasses, 'text-xl font-bold');
 
 type Step =
   | { kind: 'loading' }
@@ -202,8 +212,8 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
       className={realCardClasses}
       data-testid="real-activation-terms"
     >
-      <p className={mutedText}>{copy.step(1)}</p>
-      <h2 id="real-terms-title" className={sectionTitleClasses}>
+      <p className={stepClasses}>{copy.step(1)}</p>
+      <h2 id="real-terms-title" className={stepTitleClasses}>
         {copy.termsTitle}
       </h2>
       {!documents && !loadError && (
@@ -348,13 +358,15 @@ function ConsentStep({
       className={realCardClasses}
       data-testid="real-activation-consent"
     >
-      <p className={mutedText}>{copy.step(2)}</p>
-      <h2 id="real-consent-title" className={sectionTitleClasses}>
+      <p className={stepClasses}>{copy.step(2)}</p>
+      <h2 id="real-consent-title" className={stepTitleClasses}>
         {copy.consentTitle}
       </h2>
-      <p className="my-0">{copy.consentIntro}</p>
-      <p className="my-0">
-        <strong>{copy.consentNotLogin}</strong>
+      <p className="my-0 text-text-secondary">{copy.consentIntro}</p>
+      {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao): the note of the consent on the muted surface, with the shield. */}
+      <p className="my-0 flex items-start gap-3 rounded-md bg-muted p-3.5 text-sm font-medium">
+        <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
+        <span>{copy.consentNotLogin}</span>
       </p>
       <SolAmountInput
         id="real-activation-cap"
@@ -422,33 +434,43 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
       className={realCardClasses}
       data-testid="real-activation-done"
     >
-      <p className={mutedText}>{copy.step(3)}</p>
-      <h2 id="real-done-title" className={sectionTitleClasses}>
+      <p className={stepClasses}>{copy.step(3)}</p>
+      <h2 id="real-done-title" className={stepTitleClasses}>
         {copy.doneTitle}
       </h2>
-      <p className="my-0">
-        {copy.address}:{' '}
-        <span className="font-mono break-all" data-testid="real-activation-address">
-          {wallet.address}
-        </span>{' '}
-        <button
-          type="button"
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          onClick={() => void copyAddress()}
-          data-testid="real-activation-copy"
-        >
-          {text.copy}
-        </button>
-      </p>
+      {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao; BR2.1): the label, then the address in JetBrains Mono on the muted
+          surface, wrapping inside the card, with "Copiar" next to it (below it at 360 px). */}
+      <div className="grid gap-2">
+        <p className="my-0 text-sm text-muted-foreground">{copy.address}:</p>
+        <p className={cn(actionsClasses, 'my-0')}>
+          <span
+            className={cn(
+              realValueClasses,
+              'min-w-0 flex-[1_1_13rem] rounded-md bg-muted px-3.5 py-3 text-sm break-all',
+            )}
+            data-testid="real-activation-address"
+          >
+            {wallet.address}
+          </span>{' '}
+          <button
+            type="button"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            onClick={() => void copyAddress()}
+            data-testid="real-activation-copy"
+          >
+            {text.copy}
+          </button>
+        </p>
+      </div>
       {copied && (
         <p role="status" className="my-0">
           {copied}
         </p>
       )}
-      <p className="my-0">{copy.next}</p>
+      <p className="my-0 text-text-secondary">{copy.next}</p>
       <Link
         href="/real/deposito-saque"
-        className="self-start"
+        className={cn(buttonVariants(), 'self-start')}
         data-testid="real-activation-deposit-link"
       >
         {copy.goDeposit}

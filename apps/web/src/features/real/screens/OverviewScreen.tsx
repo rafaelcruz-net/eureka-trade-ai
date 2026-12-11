@@ -8,11 +8,17 @@ import { abbreviateMint, formatInstant } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
-import { mutedText, noticeClasses, sectionTitleClasses } from '@/components/screen-classes';
+import {
+  actionsClasses,
+  mutedText,
+  noticeClasses,
+  sectionTitleClasses,
+} from '@/components/screen-classes';
 import {
   realCardClasses,
   realGridClasses,
   realTileClasses,
+  realValueClasses,
 } from '@/features/real/components/real-classes';
 import type { WalletPort } from '@/features/auth/wallets';
 import { realCall, realReads, toBotWallet, toRealError, type BotWallet } from '@/features/real/api';
@@ -55,19 +61,18 @@ export function OverviewScreen({
             <ReleaseStatus release={release.release} timeZone={timeZone} />
           )}
           <BalanceGrid wallet={wallet} timeZone={timeZone} />
-          <p className="my-0" data-testid="real-overview-mode">
-            {copy.mode}: {text.mode.options[wallet.mode]?.name ?? wallet.mode}{' '}
-            <Link href="/real/modo" data-testid="real-overview-mode-link">
-              {copy.changeMode}
-            </Link>
-          </p>
-          <CapSection
-            wallet={wallet}
-            api={api}
-            pickWallet={pickWallet}
-            newKey={newKey}
-            onSaved={setWallet}
-          />
+          {/* 261210-restyle-v2 U3 (W15; BR2.1): the cards of the mode and of the cap side by side when they fit, one
+              below the other at 360 px. */}
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-6">
+            <ModeCard mode={wallet.mode} />
+            <CapSection
+              wallet={wallet}
+              api={api}
+              pickWallet={pickWallet}
+              newKey={newKey}
+              onSaved={setWallet}
+            />
+          </div>
           <PnlPart
             reads={reads}
             api={api}
@@ -77,21 +82,18 @@ export function OverviewScreen({
             timeZone={timeZone}
             newKey={newKey}
           />
-          <p className="my-0">
-            <Link href="/real/deposito-saque" data-testid="real-overview-deposit-link">
-              {copy.deposit}
-            </Link>{' '}
-            ·{' '}
-            <Link href="/real/ordens" data-testid="real-overview-orders-link">
-              {copy.orders}
-            </Link>
-          </p>
         </>
       )}
     </RealArea>
   );
 }
 
+/**
+ * 261210-restyle-v2 U3 (W15 WebReal; BR2.1, BR3.1): the balance card. The total the server sends ("Saldo total", never
+ * a sum made here) in JetBrains Mono, the shortcuts "Depósito e saque" and "Ordens" (the links and test ids of today,
+ * now drawn as the pills of the canvas), and the four parts of the balance as REAL tiles, as many per row as fit and one
+ * per row at 360 px. Every value comes only from money.ts.
+ */
 function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: string }) {
   const balance = wallet.balance;
   const cells: Array<[string, string, bigint | undefined]> = [
@@ -101,15 +103,44 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
     ['above-cap', copy.aboveCap, balance?.aboveCap],
   ];
   return (
-    // 261206-frontend-redesign U3 (BR3.1): the four parts of the balance as REAL tiles of the theme, as many per row as
-    // fit and one per row at 360 px; the values come only from money.ts.
-    <section aria-label={copy.total} className="grid gap-2" data-testid="real-overview-balance">
+    <CardSection
+      aria-label={copy.total}
+      className={realCardClasses}
+      data-testid="real-overview-balance"
+    >
+      <div className="flex flex-wrap items-end gap-4">
+        <p className="my-0 grid min-w-0 gap-1">
+          <span className="text-sm text-muted-foreground">{copy.total}</span>
+          <span
+            className={cn(realValueClasses, 'text-3xl leading-tight font-bold md:text-4xl')}
+            data-testid="real-overview-total"
+          >
+            {balance ? formatSolAmount(balance.total) : text.noData}
+          </span>
+        </p>
+        <p className={cn(actionsClasses, 'my-0 md:ml-auto')}>
+          <Link
+            href="/real/deposito-saque"
+            className={buttonVariants()}
+            data-testid="real-overview-deposit-link"
+          >
+            {copy.deposit}
+          </Link>{' '}
+          <Link
+            href="/real/ordens"
+            className={buttonVariants({ variant: 'outline' })}
+            data-testid="real-overview-orders-link"
+          >
+            {copy.orders}
+          </Link>
+        </p>
+      </div>
       <dl className={realGridClasses}>
         {cells.map(([id, label, value]) => (
-          <div key={id} className={realTileClasses}>
+          <div key={id} className={cn(realTileClasses, 'bg-muted')}>
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd
-              className="m-0 text-lg font-semibold tabular-nums"
+              className={cn(realValueClasses, 'm-0 text-base font-medium')}
               data-testid={`real-overview-${id}`}
             >
               {value === undefined ? text.noData : formatSolAmount(value)}
@@ -122,7 +153,31 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
           {copy.lastReconciliation(formatInstant(balance.asOf, timeZone))}
         </p>
       )}
-    </section>
+    </CardSection>
+  );
+}
+
+/**
+ * 261210-restyle-v2 U3 (W15 WebReal; BR2.1): the card of the mode: "Modo: <name>" (the text the specs read), the
+ * description of the mode from the catalog, and "Trocar modo" (the link of today) as an outline pill.
+ */
+function ModeCard({ mode }: { mode: BotWallet['mode'] }) {
+  const option = text.mode.options[mode];
+  return (
+    <CardSection aria-label={copy.mode} className={cn(realCardClasses, 'gap-3')}>
+      <p className="my-0 grid gap-1" data-testid="real-overview-mode">
+        <span className="text-sm text-muted-foreground">{copy.mode}:</span>{' '}
+        <span className="text-xl leading-7 font-bold">{option?.name ?? mode}</span>
+      </p>
+      {option && <p className={mutedText}>{option.description}</p>}
+      <Link
+        href="/real/modo"
+        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'self-start')}
+        data-testid="real-overview-mode-link"
+      >
+        {copy.changeMode}
+      </Link>
+    </CardSection>
   );
 }
 

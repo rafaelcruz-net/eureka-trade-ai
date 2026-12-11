@@ -9,12 +9,15 @@ import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
 import {
   actionsClasses,
-  definitionListClasses,
   mutedText,
   noticeClasses,
   sectionTitleClasses,
 } from '@/components/screen-classes';
-import { realCardClasses } from '@/features/real/components/real-classes';
+import {
+  realCardClasses,
+  realInsetClasses,
+  realValueClasses,
+} from '@/features/real/components/real-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import {
   realCall,
@@ -36,6 +39,8 @@ import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 import { SolAmountInput } from '@/features/real/components/SolAmountInput';
 
 const copy = text.depositWithdraw;
+/** The h2 of the cards Depositar and Sacar, in the size of WebRealSaque. */
+const cardTitleClasses = cn(sectionTitleClasses, 'text-xl font-bold');
 const FINAL_WITHDRAWAL = ['CONFIRMED', 'FAILED'];
 /** BR6.4: with these pauses the server names the maximum it returns now ("Disponível para saque agora"). */
 const LIMITED_PAUSES = ['DIVERGENCE', 'RESTORE', 'RESTORE_CHECK_PENDING'];
@@ -239,106 +244,122 @@ function DepositWithdraw({
       ) : (
         <PauseBanner reason={wallet.pausedReason} />
       )}
-      <CardSection
-        aria-labelledby="real-deposit-heading"
-        className={realCardClasses}
-        data-testid="real-deposit"
-      >
-        <h2 id="real-deposit-heading" className={sectionTitleClasses}>
-          {copy.depositTitle}
-        </h2>
-        <p className="my-0">
-          {copy.depositText('')}
-          <span className="font-mono break-all" data-testid="real-deposit-address">
-            {wallet.address}
-          </span>{' '}
-          <button
-            type="button"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-            onClick={() => void copyAddress()}
-            data-testid="real-deposit-copy"
-          >
-            {text.copy}
-          </button>
-        </p>
-        {copied && (
-          <p role="status" className="my-0">
-            {copied}
+      {/* 261210-restyle-v2 U3 (W18 WebRealSaque; BR2.1, BR4.1): the cards Depositar and Sacar side by side when they
+          fit, one below the other at 360 px; only their look changed, never when the withdrawal shows or is enabled. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21.25rem),1fr))] items-start gap-6">
+        <CardSection
+          aria-labelledby="real-deposit-heading"
+          className={realCardClasses}
+          data-testid="real-deposit"
+        >
+          <h2 id="real-deposit-heading" className={cardTitleClasses}>
+            {copy.depositTitle}
+          </h2>
+          <p className="my-0 text-text-secondary">{copy.depositText('').trim()}</p>
+          <p className={cn(actionsClasses, 'my-0')}>
+            <span
+              className={cn(
+                realValueClasses,
+                'min-w-0 flex-[1_1_12.5rem] rounded-md bg-muted px-3.5 py-3 text-sm break-all',
+              )}
+              data-testid="real-deposit-address"
+            >
+              {wallet.address}
+            </span>{' '}
+            <button
+              type="button"
+              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              onClick={() => void copyAddress()}
+              data-testid="real-deposit-copy"
+            >
+              {text.copy}
+            </button>
           </p>
-        )}
-        <p className={mutedText}>{copy.depositNote}</p>
-      </CardSection>
-      <CardSection
-        aria-labelledby="real-withdraw-heading"
-        className={realCardClasses}
-        data-testid="real-withdraw"
-      >
-        <h2 id="real-withdraw-heading" className={sectionTitleClasses}>
-          {copy.withdrawTitle}
-        </h2>
-        <p className="my-0" data-testid="real-withdraw-destination">
-          {copy.withdrawTo(main)}
-        </p>
-        <dl className={cn(definitionListClasses, 'tabular-nums')}>
-          <dt>{limited ? copy.availableNow : copy.available}</dt>
-          <dd data-testid="real-withdraw-available">
-            {free === undefined ? text.noData : formatSolAmount(free)}
-          </dd>
-          <dt>{copy.reserved}</dt>
-          <dd data-testid="real-withdraw-reserved">
-            {wallet.balance ? formatSolAmount(wallet.balance.reserved) : text.noData}
-          </dd>
-        </dl>
-        <SolAmountInput
-          id="real-withdraw-amount"
-          label={copy.amountLabel}
-          value={amount}
-          onChange={setAmount}
-          error={amountError}
-          testId="real-withdraw-amount"
-        />
-        <p className={cn(actionsClasses, 'my-0')}>
-          <button
-            type="button"
-            className={buttonVariants()}
-            onClick={(event) => {
-              setTouched(true);
-              if (parsed.ok) {
-                open({ kind: 'amount', lamports: parsed.lamports }, event);
-              }
-            }}
-            data-testid="real-withdraw-submit"
-          >
-            {copy.withdraw}
-          </button>{' '}
-          <button
-            type="button"
-            className={buttonVariants({ variant: 'outline' })}
-            onClick={(event) => open({ kind: 'all' }, event)}
-            data-testid="real-withdraw-all"
-          >
-            {copy.withdrawAll}
-          </button>{' '}
-          <button
-            type="button"
-            className={buttonVariants({ variant: 'outline' })}
-            onClick={(event) => open({ kind: 'sellAll' }, event)}
-            data-testid="real-sell-all"
-          >
-            {copy.sellAll}
-          </button>
-        </p>
-        <Progress
-          withdrawal={withdrawalTracking.tracking}
-          liquidation={liquidationTracking.tracking}
-        />
-        {!pending && withdraw.state.kind === 'error' && (
-          <RealErrorNotice error={withdraw.state.error} testId="real-withdraw-error" />
-        )}
-        {!pending && liquidate.state.kind === 'error' && (
-          <RealErrorNotice error={liquidate.state.error} testId="real-sell-all-error" />
-        )}
-      </CardSection>
+          {copied && (
+            <p role="status" className="my-0">
+              {copied}
+            </p>
+          )}
+          <p className={mutedText}>{copy.depositNote}</p>
+        </CardSection>
+        <CardSection
+          aria-labelledby="real-withdraw-heading"
+          className={realCardClasses}
+          data-testid="real-withdraw"
+        >
+          <h2 id="real-withdraw-heading" className={cardTitleClasses}>
+            {copy.withdrawTitle}
+          </h2>
+          <p className="my-0 text-text-secondary" data-testid="real-withdraw-destination">
+            {copy.withdrawTo(main)}
+          </p>
+          <dl className="my-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+            <div className={realInsetClasses}>
+              <dt className="text-sm text-muted-foreground">
+                {limited ? copy.availableNow : copy.available}
+              </dt>
+              <dd className={cn(realValueClasses, 'm-0')} data-testid="real-withdraw-available">
+                {free === undefined ? text.noData : formatSolAmount(free)}
+              </dd>
+            </div>
+            <div className={realInsetClasses}>
+              <dt className="text-sm text-muted-foreground">{copy.reserved}</dt>
+              <dd className={cn(realValueClasses, 'm-0')} data-testid="real-withdraw-reserved">
+                {wallet.balance ? formatSolAmount(wallet.balance.reserved) : text.noData}
+              </dd>
+            </div>
+          </dl>
+          <SolAmountInput
+            id="real-withdraw-amount"
+            label={copy.amountLabel}
+            value={amount}
+            onChange={setAmount}
+            error={amountError}
+            testId="real-withdraw-amount"
+          />
+          <p className={cn(actionsClasses, 'my-0')}>
+            <button
+              type="button"
+              className={buttonVariants()}
+              onClick={(event) => {
+                setTouched(true);
+                if (parsed.ok) {
+                  open({ kind: 'amount', lamports: parsed.lamports }, event);
+                }
+              }}
+              data-testid="real-withdraw-submit"
+            >
+              {copy.withdraw}
+            </button>{' '}
+            <button
+              type="button"
+              className={buttonVariants({ variant: 'outline' })}
+              onClick={(event) => open({ kind: 'all' }, event)}
+              data-testid="real-withdraw-all"
+            >
+              {copy.withdrawAll}
+            </button>{' '}
+            <button
+              type="button"
+              className={buttonVariants({ variant: 'outline' })}
+              onClick={(event) => open({ kind: 'sellAll' }, event)}
+              data-testid="real-sell-all"
+            >
+              {copy.sellAll}
+            </button>
+          </p>
+          <Progress
+            withdrawal={withdrawalTracking.tracking}
+            liquidation={liquidationTracking.tracking}
+          />
+          {!pending && withdraw.state.kind === 'error' && (
+            <RealErrorNotice error={withdraw.state.error} testId="real-withdraw-error" />
+          )}
+          {!pending && liquidate.state.kind === 'error' && (
+            <RealErrorNotice error={liquidate.state.error} testId="real-sell-all-error" />
+          )}
+        </CardSection>
+      </div>
       {pending && (
         <MoneyConfirmDialog
           title={pending.kind === 'sellAll' ? copy.confirmSellAllTitle : copy.confirmWithdrawTitle}

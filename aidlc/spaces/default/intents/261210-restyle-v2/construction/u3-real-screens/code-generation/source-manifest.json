@@ -1,0 +1,24 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-real-screens",
+  "version": 1,
+  "writes": [
+    { "path": "apps/web/src/features/real/money.ts" },
+    { "path": "apps/web/src/features/real/money.test.ts" },
+    { "path": "apps/web/src/features/real/components/OrderStateBadge.tsx" },
+    { "path": "apps/web/src/features/real/components/OrderStateBadge.test.tsx" },
+    { "path": "apps/web/src/components/ui/badge.tsx" },
+    { "path": "apps/web/src/components/ui/badge-alert.test.tsx" },
+    { "path": "apps/web/src/features/badge-variants.test.ts" },
+    { "path": "apps/web/src/features/real/components/real-classes.ts" },
+    { "path": "apps/web/src/features/real/components/RealPnlCard.tsx" },
+    { "path": "apps/web/src/features/real/components/ModeSelector.tsx" },
+    { "path": "apps/web/src/features/real/components/ConditionalsTab.tsx" },
+    { "path": "apps/web/src/features/real/components/SolAmountInput.tsx" },
+    { "path": "apps/web/src/features/real/screens/OverviewScreen.tsx" },
+    { "path": "apps/web/src/features/real/screens/ActivationScreen.tsx" },
+    { "path": "apps/web/src/features/real/screens/DepositWithdrawScreen.tsx" },
+    { "path": "apps/web/src/features/real/screens/OrdersScreen.tsx" },
+    { "path": "apps/web/src/features/real/real-look.test.tsx" }
+  ]
+}

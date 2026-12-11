@@ -2,9 +2,10 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /**
- * 261210-restyle-v2 U2 (BR6.4; NFR10.1): the transitional synonyms of the Badge (`state`, `simulated` and `unknown`,
- * kept in components/ui/badge.tsx for the screens of the U3) never come back in the screens of the U2. This guard reads
- * the .tsx files (tests excluded) of the folders of the Unit as text and fails on an old variant written:
+ * 261210-restyle-v2 U2 (BR6.4; NFR10.1): the transitional synonyms of the Badge (`state`, `simulated` and `unknown`)
+ * never come back in the screens of the U2. 261210-restyle-v2 U3 (BR1.4): the synonyms left components/ui/badge.tsx,
+ * and the guard reads the screens of the REAL (`features/real`) too. It reads the .tsx files (tests excluded) of the
+ * folders as text and fails on an old variant written:
  *
  * - as `variant="…"` or `variant='…'`;
  * - as a string literal anywhere inside a `variant={…}` expression;
@@ -14,7 +15,16 @@ import { join, relative } from 'node:path';
  * unknown value is `neutral`.
  */
 const FEATURES = __dirname;
-const UNIT_FOLDERS = ['bots', 'pnl', 'account', 'data-requests', 'legal', 'reacceptance', 'auth'];
+const UNIT_FOLDERS = [
+  'bots',
+  'pnl',
+  'account',
+  'data-requests',
+  'legal',
+  'reacceptance',
+  'auth',
+  'real',
+];
 const OLD_VARIANTS = ['state', 'simulated', 'unknown'];
 const OLD = OLD_VARIANTS.join('|');
 
@@ -69,7 +79,7 @@ export function oldVariantsIn(source: string): string[] {
   return found;
 }
 
-describe('the old variants of the Badge stay out of the screens of the U2 (BR6.4)', () => {
+describe('the old variants of the Badge stay out of the screens of the U2 and the U3 (BR6.4; U3 BR1.4)', () => {
   it.each([
     ['<Badge variant="state">Ativo</Badge>', 'variant="state"'],
     ["<Badge variant='simulated'>SIMULADO</Badge>", "variant='simulated'"],

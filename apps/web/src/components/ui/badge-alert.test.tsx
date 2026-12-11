@@ -7,8 +7,8 @@ import { Badge } from '@/components/ui/badge';
  * 261206-frontend-redesign U1 (C2; BR1.7, BR1.17, BR1.18; AC1.2.2, AC5.1.5): Badge and Alert of the UI kit.
  *
  * 261210-restyle-v2 U1 (C3; BR4.2 to BR4.5; US1.4): the Badge has six variants, each with the text and background pair
- * of the theme (no hex, no icon of its own), `neutral` by default, the `highlight` size, and the previous variants as
- * transitional synonyms.
+ * of the theme (no hex, no icon of its own), `neutral` by default and the `highlight` size. 261210-restyle-v2 U3
+ * (BR1.4): the case of the transitional synonyms left with them.
  */
 describe('Badge', () => {
   it('is a span for display only, with the neutral variant and the default size by default', () => {
@@ -64,20 +64,6 @@ describe('Badge', () => {
 
     expect(screen.getByTestId('b')).toHaveClass('text-base', 'rounded-[8px]', 'bg-badge-error-bg');
     expect(screen.getByTestId('b')).not.toHaveClass('text-xs');
-  });
-
-  it.each([
-    ['simulated', 'paper'],
-    ['unknown', 'neutral'],
-    ['state', 'neutral'],
-  ] as const)('the old variant %s still renders, as the %s pair (transitional)', (old, next) => {
-    render(
-      <Badge variant={old} data-testid="b">
-        x
-      </Badge>,
-    );
-
-    expect(screen.getByTestId('b')).toHaveClass(`bg-badge-${next}-bg`, `text-badge-${next}-fg`);
   });
 
   it('keeps a hidden glyph the screen puts in its text (◆ REAL), and the class a screen adds', () => {

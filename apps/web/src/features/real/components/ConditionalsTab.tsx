@@ -6,8 +6,10 @@ import { abbreviateMint, formatInstant } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
 import { TableScroll } from '@/components/TableScroll';
 import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import { noticeClasses, plainTableClasses } from '@/components/screen-classes';
+import { realCardClasses } from '@/features/real/components/real-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import { realCall } from '@/features/real/api';
 import { showUsd, toConditional, type Conditional } from '@/features/real/conditionals';
@@ -64,7 +66,13 @@ export function ConditionalsTab({
   return (
     // 261206-frontend-redesign U3 (BR3.7): the table of the conditionals inside its own scroll region (TableScroll), with
     // the native thead/tbody/tr/td that the specs read and the look of the theme.
-    <section aria-label={copy.tab} className="grid gap-3" data-testid="real-exits-list">
+    //
+    // 261210-restyle-v2 U3 (W20; BR2.5): the list in a REAL card of the canvas (the same section, role and test id).
+    <CardSection
+      aria-label={copy.tab}
+      className={cn(realCardClasses, 'gap-3')}
+      data-testid="real-exits-list"
+    >
       {items.some((item) => item.needsUserCancellation) && (
         <p role="alert" className={noticeClasses('warning')} data-testid="real-exits-stalled">
           {copy.stalled}
@@ -106,7 +114,7 @@ export function ConditionalsTab({
           </Table>
         </TableScroll>
       )}
-    </section>
+    </CardSection>
   );
 }
 

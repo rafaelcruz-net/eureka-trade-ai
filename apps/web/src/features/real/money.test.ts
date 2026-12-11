@@ -6,8 +6,10 @@ import {
   formatToken,
   isUnknown,
   LAMPORTS_PER_SOL,
+  lamportsSign,
   MAX_CAP_LAMPORTS,
   parseSol,
+  signOfLamports,
   toBaseUnits,
   toBaseUnitsOrUnknown,
   UNKNOWN,
@@ -94,6 +96,44 @@ describe('formatSol and formatSolAmount', () => {
     expect(formatSignedSol(84_000_000n)).toBe('+0,084000000 SOL');
     expect(formatSignedSol(-120_000_000n)).toBe('-0,120000000 SOL');
     expect(formatSignedSol(0n)).toBe('0,000000000 SOL');
+  });
+});
+
+/**
+ * 261210-restyle-v2 U3, Step 2, written before the code (BR3.1, BR3.2): the ONE rule of the sign of a REAL P&L, on
+ * bigint, that picks the gain or loss color of the RealPnlCard; lamportsSign(text) goes through it.
+ */
+describe('signOfLamports and lamportsSign', () => {
+  it('a positive amount is a gain, one lamport included', () => {
+    expect(signOfLamports(84_000_000n)).toBe('gain');
+    expect(signOfLamports(1n)).toBe('gain');
+  });
+
+  it('a negative amount is a loss, one lamport included', () => {
+    expect(signOfLamports(-120_000_000n)).toBe('loss');
+    expect(signOfLamports(-1n)).toBe('loss');
+  });
+
+  it('zero is zero, neither gain nor loss', () => {
+    expect(signOfLamports(0n)).toBe('zero');
+  });
+
+  it('keeps the sign of amounts beyond 2^53', () => {
+    expect(signOfLamports(9_007_199_254_740_993n)).toBe('gain');
+    expect(signOfLamports(-9_007_199_254_740_993n)).toBe('loss');
+  });
+
+  it('lamportsSign(text) gives the same answer as signOfLamports of the converted text', () => {
+    for (const text of ['5', '-5', '0', '18446744073709551615', '-9007199254740993']) {
+      expect(lamportsSign(text)).toBe(signOfLamports(toBaseUnits(text)));
+    }
+    expect(lamportsSign('5')).toBe('gain');
+    expect(lamportsSign('-5')).toBe('loss');
+    expect(lamportsSign('0')).toBe('zero');
+  });
+
+  it('lamportsSign refuses a text that is not an integer, like toBaseUnits', () => {
+    expect(() => lamportsSign('1.5')).toThrow(TypeError);
   });
 });
 

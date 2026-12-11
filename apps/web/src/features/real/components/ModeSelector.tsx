@@ -1,9 +1,11 @@
 'use client';
 
 import { nativeControlClasses } from '@/components/ui/native-controls';
-import { fieldsetClasses, legendClasses } from '@/components/screen-classes';
 import { MODES, type Mode } from '@/features/real/api';
-import { realChoiceClasses } from '@/features/real/components/real-classes';
+import {
+  realOptionCardClasses,
+  realOptionGroupClasses,
+} from '@/features/real/components/real-classes';
 import { realMessages as text } from '@/features/real/messages';
 
 /**
@@ -34,15 +36,23 @@ export function ModeSelector({
   const available = availableModes(exitsEnabled);
   return (
     // 261206-frontend-redesign U3 (BR3.8): the native radios (the specs and the Jest tests drive them) with the classes of
-    // the theme, inside the fieldset of the theme with its visible legend.
-    <fieldset data-testid="real-mode-selector" disabled={disabled} className={fieldsetClasses}>
-      <legend className={legendClasses}>{text.mode.title}</legend>
+    // the theme, inside a fieldset with its visible legend.
+    //
+    // 261210-restyle-v2 U3 (W19 WebRealModo; BR2.4): each mode is an option card of the REAL around its native radio:
+    // the label keeps only the name and "(atual)" (the specs find the radio by that label), the description stays
+    // linked by aria-describedby, and the card of the checked radio takes the border and the surface of the accent.
+    <fieldset
+      data-testid="real-mode-selector"
+      disabled={disabled}
+      className={realOptionGroupClasses}
+    >
+      <legend className="mb-3 p-0 text-xl leading-7 font-bold">{text.mode.title}</legend>
       {MODES.map((mode) => {
         const option = text.mode.options[mode] as { name: string; description: string };
         const soon = !available.includes(mode) && mode !== current;
         const id = `real-mode-${mode.toLowerCase()}`;
         return (
-          <p key={mode} className={realChoiceClasses}>
+          <p key={mode} className={realOptionCardClasses} data-testid={`real-mode-card-${mode}`}>
             <input
               id={id}
               type="radio"
@@ -55,14 +65,11 @@ export function ModeSelector({
               onChange={() => onChange(mode)}
               data-testid={`real-mode-option-${mode}`}
             />{' '}
-            <label htmlFor={id} className="m-0 cursor-pointer font-medium">
+            <label htmlFor={id} className="m-0 cursor-pointer font-bold">
               {option.name}
               {mode === current ? ` ${text.mode.current}` : ''}
             </label>{' '}
-            <span
-              id={`${id}-description`}
-              className="basis-full pl-6 text-sm text-muted-foreground"
-            >
+            <span id={`${id}-description`} className="col-start-2 text-sm text-text-secondary">
               {soon ? text.mode.soon : option.description}
             </span>
           </p>

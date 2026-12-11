@@ -124,10 +124,17 @@ export function formatSignedSolCompact(lamportsText: string): string {
   return `${lamports > 0n ? '+' : ''}${formatCompact(lamports)} SOL`;
 }
 
-/** gain, loss or zero of an integer text of lamports. */
-export function lamportsSign(lamportsText: string): LamportsSign {
-  const lamports = toBaseUnits(lamportsText);
+/**
+ * 261210-restyle-v2 U3 (BR3.2): the ONE rule of the sign of an amount in lamports: gain, loss or zero, by comparing
+ * with 0n. It picks the gain or loss color of the REAL P&L, always next to the sign written in the text.
+ */
+export function signOfLamports(lamports: bigint): LamportsSign {
   return lamports > 0n ? 'gain' : lamports < 0n ? 'loss' : 'zero';
+}
+
+/** gain, loss or zero of an integer text of lamports, by {@link signOfLamports}. */
+export function lamportsSign(lamportsText: string): LamportsSign {
+  return signOfLamports(toBaseUnits(lamportsText));
 }
 
 const MAX_TOKEN_DECIMALS = 30;

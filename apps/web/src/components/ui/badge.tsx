@@ -13,28 +13,21 @@ import { cn } from '@/lib/utils';
  *
  * `size="highlight"` is the same badge in 16 px with a radius of 8 px, for the highlighted state of a screen.
  *
- * 261210-restyle-v2 U1: the variants of the previous kit (`simulated`, `unknown`, `state`) stay as transitional synonyms
- * of `paper`, `neutral` and `neutral`, so the screens of U2 and U3 keep building until they switch; the last Unit to
- * switch them removes the synonyms.
+ * 261210-restyle-v2 U3 (BR1.4): the transitional synonyms of the previous kit (`simulated`, `unknown`, `state`) are
+ * gone, now that the screens of the U2 and the OrderStateBadge of the U3 use the six variants; `tsc` refuses any of
+ * them, and features/badge-variants.test.ts keeps them out of the screens.
  */
-const PAPER = 'bg-badge-paper-bg text-badge-paper-fg';
-const NEUTRAL = 'bg-badge-neutral-bg text-badge-neutral-fg';
-
 export const badgeVariants = cva(
   'inline-flex w-fit shrink-0 items-center gap-1 whitespace-nowrap font-semibold tracking-[0.01em]',
   {
     variants: {
       variant: {
-        paper: PAPER,
+        paper: 'bg-badge-paper-bg text-badge-paper-fg',
         real: 'bg-badge-real-bg text-badge-real-fg',
         success: 'bg-badge-success-bg text-badge-success-fg',
         warning: 'bg-badge-warning-bg text-badge-warning-fg',
         error: 'bg-badge-error-bg text-badge-error-fg',
-        neutral: NEUTRAL,
-        // Transitional synonyms (see above).
-        simulated: PAPER,
-        unknown: NEUTRAL,
-        state: NEUTRAL,
+        neutral: 'bg-badge-neutral-bg text-badge-neutral-fg',
       },
       size: {
         default: 'rounded-sm px-2 py-0.5 text-xs',

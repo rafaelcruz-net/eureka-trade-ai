@@ -7,7 +7,13 @@ import { TableScroll } from '@/components/TableScroll';
 import { buttonVariants } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import { plainTableClasses } from '@/components/screen-classes';
-import { realTileClasses } from '@/features/real/components/real-classes';
+import {
+  realCardClasses,
+  realSegmentRailClasses,
+  realSegmentTabClasses,
+  realTileClasses,
+  realValueClasses,
+} from '@/features/real/components/real-classes';
 import type { Order, RealError, RealReads } from '@/features/real/api';
 import { toRealError } from '@/features/real/api';
 import { formatSolAmount, formatToken, isUnknown } from '@/features/real/money';
@@ -93,12 +99,15 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
   ];
   return (
     // 261206-frontend-redesign U3 (BR3.6, decision Q1): the same own tabs (roles, aria-selected, arrows, data-testid)
-    // with the classes of the theme: the selected tab is underlined in the primary color and says it in aria-selected.
+    // with the classes of the theme.
+    //
+    // 261210-restyle-v2 U3 (W20 WebRealOrdens; BR2.5): the tabs in the segmented rail of the canvas; the selected one
+    // takes the card surface and a border, and says it in aria-selected.
     <div className="grid gap-4">
       <div
         role="tablist"
         aria-label={copy.title}
-        className="flex flex-wrap gap-1 border-b border-border"
+        className={realSegmentRailClasses}
         data-testid="real-orders-tabs"
       >
         {tabs.map(([id, label]) => (
@@ -107,10 +116,7 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
             id={`real-orders-tab-${id}`}
             type="button"
             role="tab"
-            className={cn(
-              buttonVariants({ variant: 'ghost' }),
-              '-mb-px rounded-b-none border-b-2 border-transparent text-muted-foreground aria-selected:border-primary aria-selected:font-semibold aria-selected:text-foreground',
-            )}
+            className={cn(buttonVariants({ variant: 'ghost' }), realSegmentTabClasses)}
             aria-selected={tab === id}
             aria-controls={`real-orders-panel-${id}`}
             tabIndex={tab === id ? 0 : -1}
@@ -224,7 +230,12 @@ function OrdersList({
     // 261206-frontend-redesign U3 (BR3.7): the two forms of today, switched at the same 767 px break by Tailwind classes:
     // from 768 px (md) the table inside its own scroll region, below it the cards. Only one is shown at a time.
     <div className="grid gap-3">
-      <TableScroll label={copy.title} testId="real-orders-scroll" className="hidden md:block">
+      {/* 261210-restyle-v2 U3 (W20; BR2.5, BR5.2): the table on the card surface of the canvas, with the REAL side. */}
+      <TableScroll
+        label={copy.title}
+        testId="real-orders-scroll"
+        className={cn('hidden bg-card px-3 py-2 md:block', realCardClasses)}
+      >
         <Table className={cn(plainTableClasses, 'my-0')} data-testid="real-orders-table">
           <thead>
             <tr>
@@ -296,13 +307,15 @@ function OrderCells({
   const link = order.txSignature ? explorerLink(network, order.txSignature) : null;
   const reserved =
     order.side === 'BUY' && order.input.mint === SOL_MINT ? order.input.baseUnits : undefined;
+  // 261210-restyle-v2 U3 (W20; BR2.1): the amounts in JetBrains Mono (a missing one keeps the font of the text).
+  const mono = (value: string) => <span className={realValueClasses}>{value}</span>;
   const cells: Array<[string, React.ReactNode]> = [
     [copy.columns.date, formatInstant(order.createdAt, timeZone)],
     [copy.columns.token, abbreviateMint(token.mint)],
     [copy.columns.side, copy.sides[order.side] ?? order.side],
-    [copy.columns.quantity, amountText(order.input)],
-    [copy.columns.output, order.output ? amountText(order.output) : text.noData],
-    [copy.columns.fee, isUnknown(order.fee) ? text.noData : formatSolAmount(order.fee)],
+    [copy.columns.quantity, mono(amountText(order.input))],
+    [copy.columns.output, order.output ? mono(amountText(order.output)) : text.noData],
+    [copy.columns.fee, isUnknown(order.fee) ? text.noData : mono(formatSolAmount(order.fee))],
     [
       copy.columns.state,
       <OrderStateBadge

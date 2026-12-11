@@ -1,0 +1,23 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-real-screens",
+  "upstream_ids": [
+    "NFR3.1", "NFR5.1", "NFR5.2", "NFR6.1", "NFR7.1", "NFR7.2",
+    "NFR8.1", "NFR8.2", "NFR9.1", "NFR10.1", "NFR11.1", "NFR12.1"
+  ],
+  "coverage": [
+    { "id": "NFR3.1", "status": "OK", "target": "security-design.md: só classes do tema; middleware, layout e ThemeScript sem mudança; diálogos do REAL com o <style> com nonce" },
+    { "id": "NFR5.1", "status": "OK", "target": "security-design.md: verify.sh inteiro no ponto de controle, referência de 126 casos em 30 arquivos" },
+    { "id": "NFR5.2", "status": "OK", "target": "security-design.md: h1, real-badge, test ids, papéis das abas e tabela de hoje; Passo N de 3 e h2 da ativação" },
+    { "id": "NFR6.1", "status": "OK", "target": "performance-design.md: OrderStateBadge.test.tsx, casos de signOfLamports e de real-look; jest.config sem mudança" },
+    { "id": "NFR7.1", "status": "OK", "target": "performance-design.md: tabela e cartões de hoje em W20; realGridClasses; sem largura fixa acima de 328 px; specs no claro e captures no escuro como item obrigatório da lista do fundador" },
+    { "id": "NFR7.2", "status": "OK", "target": "performance-design.md: whitespace-normal no OrderStateBadge com o valor reservado" },
+    { "id": "NFR8.1", "status": "OK", "target": "security-design.md: selos com símbolo e texto; cor do P&L acompanha o sinal escrito" },
+    { "id": "NFR8.2", "status": "OK", "target": "security-design.md: condições dos botões de saque intocadas; testes do kill switch sem mudança" },
+    { "id": "NFR9.1", "status": "OK", "target": "security-design.md: nenhum pacote novo" },
+    { "id": "NFR10.1", "status": "OK", "target": "security-design.md: saída dos sinônimos num só commit, tsc sobre todo o apps/web e a guarda com features/real" },
+    { "id": "NFR11.1", "status": "OK", "target": "security-design.md: testes de segurança e ESLint das pastas do REAL sem mudança" },
+    { "id": "NFR12.1", "status": "OK", "target": "performance-design.md: suíte e2e-captures sem mudança; run depois do timeout de 180 minutos" }
+  ],
+  "reverse": []
+}
