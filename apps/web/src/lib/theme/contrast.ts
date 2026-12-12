@@ -53,6 +53,17 @@ export const UI_PAIRS: ReadonlyArray<readonly [string, string]> = ['input', 'rin
   (part) => SURFACES.map((surface) => [part, surface] as const),
 );
 
+/**
+ * 261211-canvas-charts U1 (BR5.7; NFR9.3): the lines of the charts on the card, at least 3:1 in both palettes: the line
+ * of the series (--primary), the dashed zero line (--muted-foreground) and the dotted gap of the unknown hours
+ * (--unknown). The grid (--divider) is decorative and has no limit.
+ */
+export const CHART_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  'primary',
+  'muted-foreground',
+  'unknown',
+].map((line) => [line, 'card'] as const);
+
 /** The names of the two palettes of the theme file. */
 export type PaletteName = 'light' | 'dark';
 

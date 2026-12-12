@@ -44,8 +44,8 @@ class RuntimeSettingsGuardMismatchPoolTest {
     void theWorkerDoesNotCheckThePoolItNeverOpens() {
         MockEnvironment worker = new MockEnvironment()
                 .withProperty(ProcessRole.PROPERTY, "worker")
-                .withProperty(RuntimeSettingsGuard.POOL_PROPERTY, "39")
-                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "31")
+                .withProperty(RuntimeSettingsGuard.POOL_PROPERTY, "40")
+                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "32")
                 .withProperty(RuntimeSettingsGuard.MISMATCH_AUDIT_POOL_PROPERTY, "9");
 
         assertThatCode(() -> new RuntimeSettingsGuard(worker)).doesNotThrowAnyException();

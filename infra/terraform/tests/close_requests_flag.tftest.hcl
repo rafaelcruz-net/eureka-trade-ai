@@ -58,8 +58,8 @@ run "close_requests_off_by_default" {
     error_message = "the flag of the close requests never goes to app_environment"
   }
   assert {
-    condition     = local.worker_environment["SCHEDULER_POOL_SIZE"] == "31" && local.worker_environment["DB_POOL_MAX_SIZE"] == "39"
-    error_message = "the worker needs 31 scheduler threads and 39 connections (SC-2)"
+    condition     = local.worker_environment["SCHEDULER_POOL_SIZE"] == "32" && local.worker_environment["DB_POOL_MAX_SIZE"] == "40"
+    error_message = "the worker needs 32 scheduler threads and 40 connections (SC-2; 261211-canvas-charts U1, NFR7.8)"
   }
 }
 

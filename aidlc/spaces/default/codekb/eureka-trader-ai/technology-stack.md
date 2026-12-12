@@ -212,3 +212,16 @@ As demais dependências de desenvolvimento e as sobreposições do pnpm (`cross-
 | Fontes | Inter (400, 500, 600) e JetBrains Mono (400) por `next/font/google` | Baixadas no build; `display: swap`; mock no `jest.setup.ts` |
 | Ícones | `lucide-react` e símbolos Unicode nos selos | Sempre `aria-hidden` |
 | Animações | 6 animações de 150 a 200 ms no `@theme` | Zeradas com `prefers-reduced-motion` |
+
+## Atualização de 2026-12-11 (intent `261211-canvas-charts`)
+
+- **Gráficos no web**: nenhuma biblioteca de gráfico nas dependências do `apps/web` (Next.js 15.5.28, React 19.2.9,
+  Radix, `lucide-react` 1.84.0, `clsx`, `tailwind-merge`, `class-variance-authority`, wallet-standard). A lista de
+  produção é fechada pelo `real-lint.test.ts`; um pacote novo exige decisão registrada do fundador. Bibliotecas comuns
+  de gráfico escrevem o atributo `style`, que a CSP estrita do `apps/web` bloqueia e o ESLint proíbe.
+- **Agendamento e travas**: Spring `@Scheduled` com pool contado por método (API 23, worker 31) e ShedLock
+  (`JdbcTemplateLockProvider`, tabela `shedlock`).
+- **Persistência**: PostgreSQL 17 com Liquibase em SQL formatado (34 changesets); séries guardariam `numeric` e
+  `timestamptz`.
+- **Fonte de mercado real**: CoinGecko Pro (`pro-api.coingecko.com`), só no worker, com orçamento de 250 chamadas por
+  minuto e 450 000 por mês.

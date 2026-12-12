@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   BADGE_PAIRS,
+  CHART_PAIRS,
   TEXT_PAIRS,
   UI_PAIRS,
   contrastRatio,
@@ -97,6 +98,16 @@ describe('the theme file (C1)', () => {
   it.each(byPalette(UI_PAIRS))('%s: --%s on --%s keeps at least 3:1', (palette, part, surface) => {
     expect(contrastRatio(color(palette, part), color(palette, surface))).toBeGreaterThanOrEqual(3);
   });
+
+  // 261211-canvas-charts U1 (BR5.7; NFR9.3): the line, the zero line and the gap of the charts on the card.
+  it.each(byPalette(CHART_PAIRS))(
+    '%s: the chart line --%s on --%s keeps at least 3:1',
+    (palette, line, surface) => {
+      expect(contrastRatio(color(palette, line), color(palette, surface))).toBeGreaterThanOrEqual(
+        3,
+      );
+    },
+  );
 
   it('declares every variable of C1 and the twelve badge colors in both palettes', () => {
     for (const palette of PALETTES) {

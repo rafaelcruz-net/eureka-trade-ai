@@ -233,3 +233,28 @@ rota entrou ou saiu desde 2026-12-06.
 As travas técnicas estão em
 [architecture.md](architecture.md#frontends-tema-e-travas-da-reestilização-v2-2026-12-10) e os riscos em
 [code-quality-assessment.md](code-quality-assessment.md#riscos-para-o-intent-261210-restyle-v2).
+
+## Contexto do intent `261211-canvas-charts`
+
+O intent quer gráficos que o canvas desenhou e que o código ainda não alimenta: a evolução do P&L PAPER no painel, a
+tendência por token e a variação em 24 h no scanner e o gráfico de preço no detalhe de um token. A varredura de
+2026-12-11 (commit `c4b3d80`) confirma o que a Unit `u5-canvas-charts` do intent `261210-restyle-v2` registrou: a API
+do convidado não entrega nenhuma série.
+
+### O que o código tem hoje para isso
+
+- **Patrimônio PAPER**: cada bot PAPER tem a própria conta, e o código guarda só o último patrimônio e o maior já
+  visto (`equity_peak`), atualizados a cada preenchimento e a cada minuto. Não há histórico.
+- **Resultado PAPER**: o resultado realizado por dia existe (`pnl_daily`); o não realizado é calculado na hora com o
+  preço atual. O painel mostra o resultado desde o início, em dois blocos (Simulado em US$ e Real em SOL), nunca
+  somados.
+- **Preço dos tokens**: o mercado guarda uma amostra a cada 5 minutos por fonte, mas só por 24 horas; depois a limpeza
+  horária apaga. A lista do scanner mostra só os valores atuais.
+
+### Regras de negócio que valem para as séries
+
+- Dado ausente é `unknown`, nunca zero: uma hora sem preço confiável é uma lacuna na série, visível como tal.
+- PAPER e REAL nunca são somados, nem num gráfico; a série do painel é só do PAPER.
+- Cada leitura de dado de cliente filtra pelo tenant e pela pessoa; o preço dos tokens é dado global, sem tenant.
+- Instantes em UTC, convertidos para o fuso da pessoa só na tela.
+- Nenhum texto promete lucro; o gráfico mostra o que aconteceu, com fonte e horário.

@@ -23,9 +23,49 @@ import org.springframework.stereotype.Component;
 public class BotDirectoryImpl implements BotDirectory, com.memetrade.bots.api.BotOwnership {
 
     private final JdbcBotRepository bots;
+    private final com.memetrade.identity.api.AccountAnonymizationPort accounts;
 
-    public BotDirectoryImpl(JdbcBotRepository bots) {
+    public BotDirectoryImpl(JdbcBotRepository bots, com.memetrade.identity.api.AccountAnonymizationPort accounts) {
         this.bots = bots;
+        this.accounts = accounts;
+    }
+
+    /**
+     * 261211-canvas-charts U1, C8 (BR1.5, BR4.2, BR4.4; NFR4.3, NFR5.4): the accounts with a PAPER bot of the module,
+     * outside the tenant, without the anonymized ones. The status of an account belongs to identity, so the anonymized
+     * accounts of each raw page are left out through its public port ({@code anonymizedAmong}), never by reading its
+     * table; the raw pages go on from the last raw account until {@code limit} accounts are kept or the bots end, so a
+     * page made only of anonymized accounts never ends the walk of the pass early. Only identifiers.
+     */
+    @Override
+    public java.util.List<com.memetrade.pnl.api.AccountRef> accountsWithPaperBots(
+            int limit, Optional<com.memetrade.pnl.api.AccountRef> after) {
+        if (limit < 1) {
+            throw new IllegalArgumentException("The page of accounts has at least one account");
+        }
+        java.util.List<com.memetrade.pnl.api.AccountRef> kept = new java.util.ArrayList<>(limit);
+        Optional<com.memetrade.pnl.api.AccountRef> cursor = after;
+        while (kept.size() < limit) {
+            java.util.List<com.memetrade.pnl.api.AccountRef> raw = bots.accountsWithPaperBots(limit, cursor);
+            if (raw.isEmpty()) {
+                break;
+            }
+            java.util.Set<UUID> anonymized = accounts.anonymizedAmong(
+                    raw.stream().map(com.memetrade.pnl.api.AccountRef::userId).toList());
+            for (com.memetrade.pnl.api.AccountRef account : raw) {
+                if (!anonymized.contains(account.userId())) {
+                    kept.add(account);
+                    if (kept.size() == limit) {
+                        return kept;
+                    }
+                }
+            }
+            if (raw.size() < limit) {
+                break;
+            }
+            cursor = Optional.of(raw.getLast());
+        }
+        return kept;
     }
 
     @Override

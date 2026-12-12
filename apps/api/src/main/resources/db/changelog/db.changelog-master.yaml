@@ -67,3 +67,5 @@ databaseChangeLog:
       file: db/changelog/changes/0033-real-discovery-acceptance.sql
   - include:
       file: db/changelog/changes/0034-real-close-request.sql
+  - include:
+      file: db/changelog/changes/0035-pnl-snapshot.sql

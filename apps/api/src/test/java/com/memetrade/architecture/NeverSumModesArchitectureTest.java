@@ -58,7 +58,18 @@ import org.junit.jupiter.api.Test;
  */
 class NeverSumModesArchitectureTest {
 
-    static final Set<Class<?>> PAPER_DOMAIN = Set.of(PaperModeBlock.class, PaperBotPnlLine.class);
+    static final Set<Class<?>> PAPER_DOMAIN = Set.of(
+            PaperModeBlock.class,
+            PaperBotPnlLine.class,
+            // 261211-canvas-charts U1 (NFR3.1, BR1.7; approved plan, Step 14): the snapshot, the series, its point, its
+            // value with its reasons and the entry of the total of a background task, PAPER only.
+            com.memetrade.pnl.domain.PnlSnapshot.class,
+            com.memetrade.pnl.domain.PnlSeries.class,
+            com.memetrade.pnl.domain.SeriesPoint.class,
+            com.memetrade.pnl.domain.SeriesValue.class,
+            com.memetrade.pnl.domain.SeriesValue.Known.class,
+            com.memetrade.pnl.domain.SeriesValue.Unknown.class,
+            com.memetrade.pnl.application.PaperTotalAt.class);
 
     static final Set<Class<?>> REAL_DOMAIN = Set.of(
             RealModePnl.class,
@@ -112,7 +123,12 @@ class NeverSumModesArchitectureTest {
             PnlDtos.UnknownPnlDto.class,
             // 261121-paper-real-unico U3 (C6): the PAPER side of the comparison.
             ModePnlDtos.PaperComparisonSideResultDto.class,
-            ModePnlDtos.PaperComparisonSideDto.class);
+            ModePnlDtos.PaperComparisonSideDto.class,
+            // 261211-canvas-charts U1 (C1, NFR3.1): the series of the P&L PAPER on the wire.
+            com.memetrade.pnl.web.PnlHistoryDtos.PaperPnlHistoryDto.class,
+            com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesPointDto.class,
+            com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesValueDto.class,
+            com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesUnknownDto.class);
 
     /** The REAL block on the wire, with its lamport amount shapes. */
     static final Set<Class<?>> REAL_DTOS = Set.of(

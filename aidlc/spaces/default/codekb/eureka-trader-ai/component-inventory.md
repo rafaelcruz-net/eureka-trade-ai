@@ -25,6 +25,12 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
 `admin-app`, `admin-styles`, `admin-ui-kit` e `e2e-tests` (os dois kits são entradas novas), cada um com uma linha
 "2026-12-10". As features das telas foram só percorridas; o backend não foi relido.
 
+Atualização de 2026-12-11: a varredura focada do intent `261211-canvas-charts` releu a fundo `pnl` (pico de
+patrimônio, marcação, P&L de período, visão por modo), a leitura pública do `ledger`, `marketdata`, `scanner`,
+`db-migrations`, `openapi-contracts`, `web-dashboard` e as entradas novas `web-scanner` e `load-scenarios`, cada um com
+uma linha "2026-12-11". `apps/web/src/features/pnl/` e os demais arquivos do `ledger` foram só percorridos; os
+frontends fora do painel e do scanner, o `apps/admin` e o restante do backend não foram relidos.
+
 ## Backend (`apps/api`)
 
 ### shared
@@ -76,6 +82,20 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
 - **Relevância para o intent `261201-bot-delete-discovery`**: a descoberta automática depende da listagem e da cobertura
   da fonte real; campo desconhecido nunca passa num filtro.
 - **Profundidade**: profunda no pacote `api` (2026-12-01); superficial em `infra`.
+- **2026-12-11**: o histórico é `observation_sample`, uma amostra por token, fonte e campo (`PRICE`, `LIQUIDITY`,
+  `VOLUME_24H`, `HOLDERS`) em baldes de 5 min UTC (`JdbcMarketStore.BUCKET`, `ON CONFLICT DO NOTHING`), apagada depois
+  de 24 h por `MarketHistoryCleanup` (papel API, toda hora às :07 UTC, ShedLock `market-history-cleanup`, lotes de
+  10 000, uma transação por lote, que também apaga `marketdata_provider_usage` com mais de 13 meses). `window(token,
+  length)` devolve preço e volume por balde, cortado em 24 h, com balde vazio `UNKNOWN(NOT_YET_OBSERVED)`; o único
+  chamador é `bots.worker.CycleMarketReader`. A coleta simulada roda na API a cada 30 s (`MarketCollectorJob`); a
+  CoinGecko roda no worker (`CoinGeckoCollectorJob`) com 30 mints por chamada, descoberta de até 50 tokens a cada 5 min,
+  250 chamadas por minuto e 450 000 por mês (`CoinGeckoProperties`, `CallBudget`). `market_token_resolved` não guarda
+  preço.
+- **Relevância para o intent `261211-canvas-charts`**: a tabela horária de preço por 7 dias pode ser derivada das
+  amostras antes da limpeza, sem chamada nova ao fornecedor.
+- **Profundidade (2026-12-11)**: profunda na leitura C11, no armazenamento, na janela, na limpeza, na coleta e nos
+  limites da CoinGecko; superficial no corpo do adaptador.
+
 
 ### scanner
 - **Local**: `apps/api/src/main/java/com/memetrade/scanner/`
@@ -88,6 +108,15 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
   mas não iguais (o scanner tem `sourceId` e limites só mínimos ou só máximos por campo).
 - **Relevância para o intent `261201-bot-delete-discovery`**: é a lista que o filtro padrão da descoberta reaproveita.
 - **Profundidade**: profunda (2026-12-01).
+- **2026-12-11**: `ScannerRow` tem símbolo, nome, cobertura (de 5), preço, liquidez, volume 24 h e holders
+  (`ResolvedField`), idade em minutos e risco; não tem variação em 24 h nem série. `ScannerService` é criado por
+  `ScannerConfig` (não é `@Service`); limite padrão 50 e máximo 100 por página (`ScannerQueryParser`); limitador por
+  pessoa e rota (`SCANNER_RATE_LIMIT_PER_MINUTE`, `ScannerRateLimitFilter`). A rota é `GLOBAL` no registro de rotas
+  (dado de mercado sem tenant).
+- **Relevância para o intent `261211-canvas-charts`**: a tendência por token e a variação em 24 h entram aqui ou numa
+  rota vizinha de leitura global.
+- **Profundidade (2026-12-11)**: profunda (todos os arquivos).
+
 
 ### riskassessment
 - **Local**: `apps/api/src/main/java/com/memetrade/riskassessment/`
@@ -172,6 +201,13 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
   realizado por fill de cada bot; o REAL não tem nada por bot no ledger.
 - **Profundidade**: profunda (2026-11-21) nas interfaces PAPER e REAL, no domínio e na gravação REAL; superficial nos
   repositórios PAPER e na carga.
+- **2026-12-11**: `LedgerReadModel` é a única leitura do ledger pelo `pnl`; filtra por tenant, pessoa e `PAPER`;
+  `accountsToMark` lista as contas `OPEN` e `CLOSING` por `bot_id`; `lockAccountForMarking` trava a conta
+  (`FOR UPDATE` com `lock_timeout`) e devolve saldo e posições do mesmo instante; `dailySummary` lê `pnl_daily` por dia
+  UTC. Não há leitura de histórico de saldo.
+- **Profundidade (2026-12-11)**: profunda na interface e nas consultas de `LedgerReadModelImpl`; superficial no
+  restante.
+
 
 ### pnl
 - **Local**: `apps/api/src/main/java/com/memetrade/pnl/`
@@ -196,6 +232,18 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
   por modo continuar reconciliável; o diretório hoje é a única lista de bots fora do módulo `bots`.
 - **Profundidade (2026-12-01)**: profunda no `api`, no diretório, nos blocos por modo e no caminho do 404; superficial
   nos motores de cálculo.
+- **2026-12-11**: `equity_peak` (uma linha por bot PAPER, `CHECK (mode = 'PAPER')`, gatilho que impede o pico
+  de baixar) guarda só `last_equity` e o pico; `EquityPeakUpdater` grava no financiamento, em cada preenchimento e na
+  marcação; `EquityMarkingJob` (papel API, ShedLock `pnl-equity-marking`) roda depois de cada coleta do mesmo processo e
+  a cada 60 s, uma transação por conta, `lock_timeout` de 1 s; patrimônio desconhecido vira NULL. `PnlQueryService`
+  calcula o P&L de `[from, to)` com dias inteiros de `pnl_daily` e bordas pelos preenchimentos, não realizado pelo preço
+  de agora, até 366 dias (`reportSince` sem o limite, para a janela `ALL`). `PnlWindow` é `All` ou `Range`;
+  `ModePnlView` manda os dois blocos ao pool com o mesmo prazo (`block-timeout` 1200 ms) e nunca calcula com eles.
+- **Relevância para o intent `261211-canvas-charts`**: dono natural da série horária do patrimônio PAPER e da rota
+  dela; a série é só PAPER e fica fora do `modeview`.
+- **Profundidade (2026-12-11)**: profunda no pico, na marcação, no P&L de período, nas janelas, na visão por modo e
+  nas rotas; superficial nos motores REAL.
+
 
 ### realexecution
 - **Local**: `apps/api/src/main/java/com/memetrade/realexecution/`
@@ -269,6 +317,12 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
   `CHECK` de modo, gatilhos append-only, matriz de privilégios por coluna e papéis de retenção; expand-contract com
   rollback declarado.
 - **Profundidade**: profunda nas estruturas, modos, gatilhos e privilégios.
+- **2026-12-11**: 34 changesets (`0001-identity` a `0034-real-close-request`), aditivos, cada um com
+  `--rollback`. `observation_sample` está em `0006-discovery.sql` (índices por token, campo e instante e por instante;
+  `autovacuum_vacuum_scale_factor = 0.02`); `equity_peak` e `pnl_daily` em `0008-ledger-pnl.sql`; `shedlock` em
+  `0005-audit-trail.sql`; `market_token_resolved` em `0031-market-resolved.sql`. O próximo changeset livre é o `0035`.
+- **Profundidade (2026-12-11)**: profunda nas tabelas da área; lista dos demais.
+
 
 ### api-resources
 - **Local**: `apps/api/src/main/resources/` (exceto `db/`)
@@ -446,6 +500,26 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
   guarda os textos da navegação (`navMessages`) usados pela moldura; `dashboard-layout.test.ts` e `lint-rules.test.ts`
   leem o código.
 - **Profundidade (2026-12-06)**: superficial.
+- **2026-12-11**: `DashboardScreen` monta `BotsCard` e `DashboardModeCards`; os cartões por modo leem
+  `GET /api/v1/pnl/by-mode?period=ALL` (com `market` ao tentar de novo ou por evento) e a elegibilidade REAL em
+  paralelo; cada cartão tem janela de 30 s de atualização (`windowedRefresh`) disparada por `pnl.updated` (PAPER) ou
+  pelos estados finais REAL; os valores são escritos por `PnlModeBlock` (`variant="compact"`). O carregador lê bots,
+  última ordem, reconciliação e o fallback de fontes. Nenhum gráfico.
+- **Relevância para o intent `261211-canvas-charts`**: o gráfico do P&L PAPER entra no bloco Simulado, sem tocar o
+  bloco Real.
+- **Profundidade (2026-12-11)**: profunda na tela, nos cartões por modo, no carregador e nas ações do redutor.
+### web-scanner
+- **Local**: `apps/web/src/features/scanner/`
+- **Responsabilidade**: tela S3 (`ScannerScreen`): filtros no endereço, páginas por cursor, atualização dos valores a
+  cada 15 s na mesma página sem mover foco nem seleção, tokens novos esperando "Atualizar lista"; `ScannerTable` com as
+  colunas token, preço, liquidez, volume 24 h, holders, idade, cobertura e risco dentro de `TableScroll`; células com
+  dica própria (`MarketValueCell`, `RiskCell`); painel lateral não modal de avaliação (`AssessmentPanel`, fatores e
+  pesos) aberto pela linha; avisos de fonte (`DataSourceNotice`).
+- **Relevância para o intent `261211-canvas-charts`**: a tendência por token entra numa coluna ou célula da tabela e o
+  gráfico de preço no painel de detalhe; os specs leem `scanner-row-*`, `scanner-coverage-*` e a estrutura da tabela.
+- **Profundidade (2026-12-11)**: profunda na tela, na tabela e no painel; superficial nos testes.
+
+
 
 ### web-pnl-route
 - **Local**: `apps/web/src/app/pnl/`
@@ -526,6 +600,10 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
 - **Relevância para o intent `261201-bot-delete-discovery`**: a rota de exclusão e a de filtro padrão mudam os dois
   arquivos e os tipos gerados dos dois apps.
 - **Profundidade**: profunda nas rotas de bots, P&L, scanner e administração REAL (2026-12-01).
+- **2026-12-11**: `openapi-guest.yaml` com 69 operações e `openapi-admin.yaml` com 42; nenhum esquema de série,
+  histórico ou variação em 24 h no contrato do convidado.
+- **Profundidade (2026-12-11)**: contagem e busca de esquemas.
+
 
 ### e2e-tests
 - **Local**: `apps/web/e2e/`
@@ -591,6 +669,18 @@ depois da construção do intent `261206-frontend-redesign`: `web-app`, `web-she
   ambiente de teste, espera saúde e a primeira coleta, roda os specs, varre logs atrás de endereço completo, derruba
   tudo), `load-test.sh` e `load/*.mjs` (cenários de carga com testes próprios), `perf-audit.sh`.
 - **Profundidade**: superficial (cabeçalho de `verify.sh` lido a fundo).
+### load-scenarios
+- **Local**: `scripts/load/`, `.github/workflows/load-test.yml`
+- **Responsabilidade**: cenários de carga em `node:test` (`load-test.mjs` e um módulo por cenário, com testes próprios)
+  e o workflow manual com 13 cenários. `pnl-by-mode.mjs`: 20 usuários, um por pessoa semeada
+  (`LoadtestPnlSeed`: 5 bots PAPER e 5 REAL com 730 dias de histórico), uma leitura a cada 2 s, 60 s de aquecimento, 9
+  leituras por ciclo (C4 `ALL`, `RANGE` 30 e 366 dias, `/real/pnl`, linhas por bot, comparação), portões p95 ≤ 1 s,
+  atribuição p95 ≤ 500 ms, nenhuma resposta diferente de 200, `UNAVAILABLE` por tempo ≤ 0,5%; 30% dos bots marcados
+  como excluídos. O job tem limite de 90 min nesse cenário.
+- **Relevância para o intent `261211-canvas-charts`**: as rotas novas de série são leitura do servidor no P&L; o
+  portão do `load-test` vale para elas, e mudar o workflow é com o fundador.
+- **Profundidade (2026-12-11)**: profunda em `pnl-by-mode.mjs` e no workflow; superficial nos demais cenários.
+
 
 ### project-docs
 - **Local**: `README.md`, `docs/adr/`, `docs/api/`, `docs/privacy/`, `PRD_MemeTrade_Analytics_v1.3_SaaS.md`,

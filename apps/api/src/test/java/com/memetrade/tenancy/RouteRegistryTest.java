@@ -109,6 +109,8 @@ class RouteRegistryTest {
                         // 261121-paper-real-unico U3 (C5, C6): the lines of a REAL bot and the comparison.
                         "GET /api/v1/bots/{botId}/pnl/lines",
                         "GET /api/v1/pnl/compare",
+                        // 261211-canvas-charts U1 (C1): the series of the P&L PAPER of the caller.
+                        "GET /api/v1/pnl/paper/history",
                         // 261201-bot-delete-discovery U1 (C1): the selection of a bot and its last cycle.
                         "PUT /api/v1/bots/{botId}/selection",
                         "GET /api/v1/bots/{botId}/selection/last-cycle",

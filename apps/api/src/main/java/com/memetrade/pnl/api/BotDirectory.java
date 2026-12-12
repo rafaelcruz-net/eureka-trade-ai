@@ -23,4 +23,13 @@ public interface BotDirectory {
 
     // 261201-bot-delete-discovery U2 (ADR-006, C8): the query outside the tenant, ownedByAnotherTenant, moved to
     // bots.api.BotOwnership; the directory keeps only the reads inside the tenant of the person.
+
+    /**
+     * 261211-canvas-charts U1, C8 (BR1.5, BR4.4; NFR4.3, NFR5.4): the accounts that have or had a PAPER bot (deleted
+     * included, drafts never), without the anonymized accounts, ordered by tenant and person and paged by cursor: the
+     * page after {@code after}, at most {@code limit}. A query OUTSIDE the tenant, the second exception authorized by
+     * the founder (2026-12-12): only identifiers, never data of a bot, and only the hourly pass of the P&L PAPER
+     * history calls it (ArchUnit).
+     */
+    List<AccountRef> accountsWithPaperBots(int limit, Optional<AccountRef> after);
 }

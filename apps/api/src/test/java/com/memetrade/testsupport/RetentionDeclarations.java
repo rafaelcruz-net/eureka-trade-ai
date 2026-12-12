@@ -50,7 +50,9 @@ public final class RetentionDeclarations {
                         com.memetrade.realexits.infra.RealExitsRetentionDeclarationConfig.class,
                         com.memetrade.botwallet.infra.RealOpsRetentionDeclarationConfig.class,
                         // 261201-bot-delete-discovery U1 (BR2.5): the purge of the cycle selection records.
-                        com.memetrade.decision.infra.DecisionRetentionDeclarationConfig.class);
+                        com.memetrade.decision.infra.DecisionRetentionDeclarationConfig.class,
+                        // 261211-canvas-charts U1 (BR4.3): the purge of the hourly snapshots of the P&L PAPER.
+                        com.memetrade.pnl.infra.PnlRetentionDeclarationConfig.class);
     }
 
     /** The declarations of {@link #context()}, in bean-name order. */

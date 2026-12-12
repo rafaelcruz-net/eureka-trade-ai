@@ -140,6 +140,98 @@ class PnlViewsArchitectureTest {
                 .hasMessageContaining(AskingOtherTenantsSample.class.getName());
     }
 
+    // ----- 261211-canvas-charts U1 (C8; BR1.7, BR4.4; NFR3.2, NFR4.3, NFR7.3)
+
+    private static final JavaClasses ACCOUNTS_SAMPLE = new ClassFileImporter()
+            .importClasses(com.memetrade.architecture.othertenant.AskingForTheAccountsSample.class);
+
+    /** A call of {@code accountsWithPaperBots} on the port of the P&L or on any of its implementations. */
+    private static final DescribedPredicate<JavaMethodCall> ASKS_FOR_THE_ACCOUNTS = DescribedPredicate.describe(
+            "accountsWithPaperBots on BotDirectory or one of its implementations",
+            call -> call.getName().equals("accountsWithPaperBots")
+                    && call.getTargetOwner().isAssignableTo(com.memetrade.pnl.api.BotDirectory.class));
+
+    /** A call of {@code totalAt} on the entry of the totals for a background task or any of its implementations. */
+    private static final DescribedPredicate<JavaMethodCall> READS_THE_TOTAL_AT = DescribedPredicate.describe(
+            "totalAt on PaperTotalAt or one of its implementations",
+            call -> call.getName().equals("totalAt")
+                    && call.getTargetOwner().isAssignableTo(com.memetrade.pnl.application.PaperTotalAt.class));
+
+    /**
+     * The second read outside the tenant (founder exception, 2026-12-12): only the hourly pass asks for the accounts
+     * with a PAPER bot, and only the adapter of the directory runs its query in the repository.
+     */
+    static final ArchRule ONLY_THE_PASS_ASKS_FOR_THE_ACCOUNTS = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(com.memetrade.pnl.infra.PaperPnlHistoryPass.class.getName())
+            .should()
+            .callMethodWhere(ASKS_FOR_THE_ACCOUNTS)
+            .because("the accounts with a PAPER bot are read outside the tenant only by the hourly pass (C8, NFR4.3)");
+
+    static final ArchRule ONLY_THE_DIRECTORY_RUNS_THE_ACCOUNTS_QUERY = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(BotDirectoryImpl.class.getName())
+            .should()
+            .callMethod(JdbcBotRepository.class, "accountsWithPaperBots", int.class, java.util.Optional.class)
+            .because("the read outside the tenant has one entrance, the port of the P&L (C8)");
+
+    /** The entry of the totals without a web principal is called only by the hourly pass (NFR7.3). */
+    static final ArchRule ONLY_THE_PASS_READS_THE_TOTAL_AT = noClasses()
+            .that()
+            .doNotHaveFullyQualifiedName(com.memetrade.pnl.infra.PaperPnlHistoryPass.class.getName())
+            .should()
+            .callMethodWhere(READS_THE_TOTAL_AT)
+            .because("the total of an account for a background task is read only by the hourly pass (NFR7.3)");
+
+    /** The series of the P&L PAPER reads nothing REAL and reads the ledger only through LedgerReadModel. */
+    static final ArchRule THE_PAPER_SERIES_READS_NOTHING_REAL = noClasses()
+            .that()
+            .haveFullyQualifiedName(com.memetrade.pnl.infra.PaperPnlHistoryPass.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.pnl.infra.JdbcPnlSnapshotStore.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.pnl.application.PaperTotalAtService.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.pnl.application.PaperPnlHistoryQuery.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.pnl.web.PnlHistoryController.class.getName())
+            .or()
+            .haveFullyQualifiedName(com.memetrade.pnl.domain.PnlSeriesAssembler.class.getName())
+            .should()
+            .dependOnClassesThat(DescribedPredicate.describe(
+                    "a REAL class or a class of the ledger other than LedgerReadModel",
+                    (com.tngtech.archunit.core.domain.JavaClass target) -> target.getPackageName()
+                                    .startsWith("com.memetrade.pnl.real")
+                            || target.getPackageName().startsWith("com.memetrade.realexecution")
+                            || target.getPackageName().startsWith("com.memetrade.botwallet")
+                            || target.getSimpleName().startsWith("Real")
+                            || (target.getPackageName().startsWith("com.memetrade.ledger")
+                                    && !target.getName()
+                                            .startsWith(com.memetrade.ledger.api.LedgerReadModel.class.getName()))))
+            .because("the series is PAPER only and reads the ledger only through LedgerReadModel (BR1.7, NFR3.2)");
+
+    @Test
+    void onlyTheHourlyPassAsksForTheAccountsAndReadsTheTotalOfABackgroundTask() {
+        ONLY_THE_PASS_ASKS_FOR_THE_ACCOUNTS.check(PRODUCTION);
+        ONLY_THE_DIRECTORY_RUNS_THE_ACCOUNTS_QUERY.check(PRODUCTION);
+        ONLY_THE_PASS_READS_THE_TOTAL_AT.check(PRODUCTION);
+    }
+
+    @Test
+    void theRulesOfTheHourlyPassFailOnAnyOtherCaller() {
+        assertThatThrownBy(() -> ONLY_THE_PASS_ASKS_FOR_THE_ACCOUNTS.check(ACCOUNTS_SAMPLE))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("AskingForTheAccountsSample");
+        assertThatThrownBy(() -> ONLY_THE_PASS_READS_THE_TOTAL_AT.check(ACCOUNTS_SAMPLE))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("AskingForTheAccountsSample");
+    }
+
+    @Test
+    void theSeriesOfThePaperPnlReadsNothingRealAndTheLedgerOnlyThroughItsReadModel() {
+        THE_PAPER_SERIES_READS_NOTHING_REAL.check(PRODUCTION);
+    }
+
     @Test
     void theRuleFailsOnAClassThatAsksThroughTheConcreteAdapter() {
         assertThatThrownBy(() -> ONLY_THE_404_PATH_ASKS_OTHER_TENANTS.check(SAMPLE_THROUGH_THE_IMPLEMENTATION))

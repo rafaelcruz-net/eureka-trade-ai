@@ -55,7 +55,7 @@ public final class PnlDtos {
 
             @Schema(requiredMode = RequiredMode.REQUIRED, pattern = DECIMAL)
             String value)
-            implements PnlAmountDto {}
+            implements PnlAmountDto, PnlHistoryDtos.PnlSeriesValueDto {}
 
     @Schema(name = "PnlUnknown")
     public record UnknownPnlDto(

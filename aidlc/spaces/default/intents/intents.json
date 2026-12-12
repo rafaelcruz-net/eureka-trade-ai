@@ -60,7 +60,15 @@
     "slug": "restyle-v2",
     "dirName": "261210-restyle-v2",
     "scope": "mvp",
-    "status": "in-flight",
+    "status": "complete",
     "request": "d8b80371"
+  },
+  {
+    "uuid": "01a26670-a148-7664-8999-65198e1c40d1",
+    "slug": "canvas-charts",
+    "dirName": "261211-canvas-charts",
+    "scope": "feature",
+    "status": "in-flight",
+    "request": "d4f40f79"
   }
 ]

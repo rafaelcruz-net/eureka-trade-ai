@@ -155,6 +155,9 @@ routes:
   # another tenant is 404 without any data, before any 422.
   - { method: GET, path: '/api/v1/bots/{botId}/pnl/lines', scope: CLIENT, negativeTest: com.memetrade.pnl.BotPnlLinesTenantIT#theLinesOfAnotherTenantAreNeverFoundNorRead }
   - { method: GET, path: /api/v1/pnl/compare, scope: CLIENT, negativeTest: com.memetrade.pnl.PnlCompareTenantIT#aBotOfAnotherTenantWithAnotherStrategyIs404NeverA422 }
+  # 261211-canvas-charts U1 (C1, BR2.1, NFR4.1, NFR4.2): the series of the P&L PAPER, always of the person of the token;
+  # there is no account parameter, a userId in the query is ignored and the series of another account never appears.
+  - { method: GET, path: /api/v1/pnl/paper/history, scope: CLIENT, negativeTest: com.memetrade.pnl.web.PnlHistoryControllerIT#theSeriesIsAlwaysThatOfThePersonOfTheTokenAndAUserIdInTheQueryIsIgnored }
   # 261113-trading-real-bot U7 (R5 of the addendum): the conditional exits and the fiscal export of the caller; another
   # person's conditional is 404 on every route and the export reads only the REAL ledger of the person of the token.
   - { method: POST, path: /api/v1/real/conditional-orders, scope: CLIENT, negativeTest: com.memetrade.realexits.web.ConditionalCreationIT#anotherPersonNeverReachesTheConditional }
@@ -184,8 +187,13 @@ jobs:
   - { name: PendingCloseJob, scope: GLOBAL }
   - { name: EquityMarkingJob, scope: GLOBAL }
   - { name: ReconciliationJob, scope: GLOBAL }
-  # U7: drops idle keys of the "check now" limiter; no customer data.
+  # U7: drops idle keys of the "check now" limiter; no customer data. Since 261211-canvas-charts U1 also the idle keys
+  # of the limiter of the series of the P&L PAPER.
   - { name: ReconciliationRunLimiterEvictionJob, scope: GLOBAL }
+  # 261211-canvas-charts U1 (C5, C8; BR3.4, BR4.4): the worker scheduler of the chart series. Its P&L pass reads the
+  # accounts with a PAPER bot outside the tenant (identifiers only, founder exception), then computes and writes each
+  # snapshot with the tenant and the person OF THAT ACCOUNT only; an account never gets the total of another.
+  - { name: ChartSeriesScheduler, scope: CLIENT, negativeTest: com.memetrade.pnl.application.PaperPnlHistoryPassIT#eachAccountGetsItsOwnTotalNeverTheOneOfAnotherTenant }
   # U6: daily purge of approved evaluations older than 30 days without a rejection citing them, through the retention
   # pool; the only U6 task across tenants: it reads no tenant input, returns nothing per person and logs only totals.
   - { name: RiskEvaluationPurgeJob, scope: GLOBAL }

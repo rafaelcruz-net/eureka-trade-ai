@@ -1,0 +1,134 @@
+/**
+ * @jest-environment node
+ */
+import {
+  chartGeometry,
+  PADDING,
+  tickIndexes,
+  VIEW_HEIGHT,
+  VIEW_WIDTH,
+  xOf,
+  type ChartPoint,
+} from '@/components/charts/chart-geometry';
+
+/** 261211-canvas-charts U1, Step 20 (C7; BR5.7; NFR1.6, NFR2.1): the pure geometry of the line chart. */
+const at = (index: number) => new Date(Date.UTC(2026, 11, 12, index)).toISOString();
+const known = (index: number, amount: string): ChartPoint => ({
+  at: at(index),
+  value: { status: 'KNOWN', amount },
+});
+const unknown = (index: number): ChartPoint => ({ at: at(index), value: { status: 'UNKNOWN' } });
+
+describe('chartGeometry', () => {
+  it('draws one path for a continuous run of known points across the whole width', () => {
+    const geometry = chartGeometry([known(0, '1'), known(1, '2'), known(2, '3')]);
+
+    expect(geometry.segments).toEqual([`M0 ${VIEW_HEIGHT - PADDING} L300 100 L600 ${PADDING}`]);
+    expect(geometry.dots).toEqual([]);
+    expect(geometry.gaps).toEqual([]);
+    expect(geometry.known).toBe(3);
+  });
+
+  it('never joins the neighbours of an unknown run: two paths and one gap on the baseline', () => {
+    const geometry = chartGeometry([
+      known(0, '1'),
+      known(1, '2'),
+      unknown(2),
+      unknown(3),
+      known(4, '3'),
+      known(5, '4'),
+    ]);
+
+    expect(geometry.segments).toHaveLength(2);
+    expect(geometry.gaps).toEqual([{ x1: 120, x2: 480, y: VIEW_HEIGHT - PADDING / 2 }]);
+    expect(geometry.segments.join(' ')).not.toContain('L480');
+  });
+
+  it('makes an isolated known point a dot, never a line', () => {
+    const geometry = chartGeometry([
+      unknown(0),
+      known(1, '5'),
+      unknown(2),
+      known(3, '6'),
+      known(4, '7'),
+    ]);
+
+    expect(geometry.dots).toEqual([{ x: 150, y: VIEW_HEIGHT - PADDING }]);
+    expect(geometry.segments).toHaveLength(1);
+    expect(geometry.gaps).toEqual([{ x1: 150, x2: 450, y: VIEW_HEIGHT - PADDING / 2 }]);
+  });
+
+  it('a leading or trailing unknown run (before the history) is no gap', () => {
+    const geometry = chartGeometry([
+      unknown(0),
+      unknown(1),
+      known(2, '1'),
+      known(3, '2'),
+      unknown(4),
+    ]);
+
+    expect(geometry.gaps).toEqual([]);
+    expect(geometry.segments).toHaveLength(1);
+  });
+
+  it('places the zero line only when the known values cross or touch zero', () => {
+    expect(chartGeometry([known(0, '-1'), known(1, '1')]).zeroY).toBe(VIEW_HEIGHT / 2);
+    expect(chartGeometry([known(0, '0'), known(1, '4')]).zeroY).toBe(VIEW_HEIGHT - PADDING);
+    expect(chartGeometry([known(0, '2'), known(1, '4')]).zeroY).toBeNull();
+    expect(chartGeometry([known(0, '-4'), known(1, '-2')]).zeroY).toBeNull();
+  });
+
+  it('centres a flat series instead of dividing by zero', () => {
+    const geometry = chartGeometry([known(0, '7.5'), known(1, '7.5')]);
+
+    expect(geometry.segments).toEqual(['M0 100 L600 100']);
+  });
+
+  it('draws nothing without a known point and treats a malformed amount as unknown', () => {
+    expect(chartGeometry([unknown(0), unknown(1)])).toEqual({
+      segments: [],
+      dots: [],
+      gaps: [],
+      zeroY: null,
+      known: 0,
+    });
+    expect(chartGeometry([]).known).toBe(0);
+    expect(chartGeometry([known(0, 'abc'), known(1, '1')]).dots).toHaveLength(1);
+  });
+
+  it('keeps the exact decimal text untouched: only the coordinate is a number', () => {
+    const points = [known(0, '0.000001'), known(1, '12345678901234567890.123456')];
+
+    const geometry = chartGeometry(points);
+
+    expect(points[1]?.value).toEqual({ status: 'KNOWN', amount: '12345678901234567890.123456' });
+    expect(geometry.segments[0]).toMatch(/^M0 \d+(\.\d+)? L600 \d+(\.\d+)?$/);
+  });
+
+  it('spreads x over the width and puts a single point in the middle', () => {
+    expect(xOf(0, 1)).toBe(VIEW_WIDTH / 2);
+    expect(xOf(0, 24)).toBe(0);
+    expect(xOf(23, 24)).toBe(VIEW_WIDTH);
+    expect(chartGeometry([known(0, '1')]).dots).toEqual([{ x: VIEW_WIDTH / 2, y: 100 }]);
+  });
+
+  it('counts the ticks back from the last point', () => {
+    expect(tickIndexes(24, 4)).toEqual([3, 7, 11, 15, 19, 23]);
+    expect(tickIndexes(180, 30)).toEqual([29, 59, 89, 119, 149, 179]);
+    expect(tickIndexes(0, 4)).toEqual([]);
+  });
+
+  it('computes 180 points with gaps in less than 16 ms (NFR1.6)', () => {
+    const points = Array.from({ length: 180 }, (_, index) =>
+      index % 17 === 5 ? unknown(index) : known(index, `${(index * 1.37 - 90).toFixed(6)}`),
+    );
+    chartGeometry(points);
+
+    const started = performance.now();
+    const geometry = chartGeometry(points);
+    const elapsed = performance.now() - started;
+
+    expect(elapsed).toBeLessThan(16);
+    expect(geometry.gaps.length).toBeGreaterThan(5);
+  });
+});

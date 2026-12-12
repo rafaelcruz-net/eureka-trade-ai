@@ -23,7 +23,8 @@ import org.springframework.stereotype.Component;
  *       the administrator app ({@code ADMIN_APP_ORIGIN}): an http or https origin, never a wildcard. The U2 of
  *       261121-paper-real-unico checks the pool {@code pnl-mismatch-audit} ({@code memetrade.pnl.mismatch-audit.pool-size},
  *       1 to 2), the 2 connections of the bounded write of the event of a REAL P&L mismatch.
- *   <li><b>worker</b>: one scheduler thread per {@code @Scheduled} method of the worker, 28 to 32 since the U7 of
+ *   <li><b>worker</b>: one scheduler thread per {@code @Scheduled} method of the worker (32 to 33 since
+ *       261211-canvas-charts U1, which adds the scheduler of the chart series; connection pool 40 to 48), 28 to 32 since the U7 of
  *       261113-trading-real-bot (U5-NFR3.7, U7 pools): the bots (3: slot dispatch, midnight, decision purge), the bot wallet (3),
  *       CoinGecko (2), the REAL barrier (3 jobs and the reservation gauge), the REAL execution (7: queue, driver,
  *       confirmation, ambiguous, signing deadline, upstream health, liquidation) and the REAL operations (6: gates,
@@ -57,16 +58,20 @@ public class RuntimeSettingsGuard {
     /**
      * The smallest scheduler pool of the worker: its 30 scheduled methods (28 since the U7 of 261113-trading-real-bot,
      * plus {@code MarketTokenResolvedRefresher} and {@code DiscoveryStarvationJob} of 261201-bot-delete-discovery U1;
-     * 31 since the U4 of 261201-bot-delete-discovery: the job of the closing, SC-2). The count test
-     * ({@code RuntimeSettingsGuardWorkerCountTest}) fails when the worker gets a scheduled method more than this.
+     * 31 since the U4 of 261201-bot-delete-discovery: the job of the closing, SC-2; 32 since 261211-canvas-charts U1:
+     * the {@code ChartSeriesScheduler}, NFR7.8). The count test ({@code RuntimeSettingsGuardWorkerCountTest}) fails
+     * when the worker gets a scheduled method more than this.
      */
-    public static final int MIN_WORKER_SCHEDULER_POOL = 31;
+    public static final int MIN_WORKER_SCHEDULER_POOL = 32;
 
     /** The largest scheduler pool of the worker (the REAL overlay uses 32: one more for the recorded swap). */
     public static final int MAX_WORKER_SCHEDULER_POOL = 33;
 
-    /** The smallest connection pool of the worker: 4 cycles + 4 reserve + 31 scheduled jobs (SC-2). */
-    public static final int MIN_WORKER_POOL = 39;
+    /**
+     * The smallest connection pool of the worker: 4 cycles + 4 reserve + 32 scheduled jobs (SC-2; 261211-canvas-charts
+     * U1, NFR7.8).
+     */
+    public static final int MIN_WORKER_POOL = 40;
 
     /** The largest connection pool of the worker. */
     public static final int MAX_WORKER_POOL = 48;

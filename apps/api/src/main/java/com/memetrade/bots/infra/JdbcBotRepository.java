@@ -129,6 +129,34 @@ public class JdbcBotRepository {
                 .single();
     }
 
+    /**
+     * 261211-canvas-charts U1, C8 (BR1.5, BR4.4; NFR4.3, NFR5.4): the second read of the module outside the tenant of
+     * a caller, authorized by the founder (2026-12-12), only for the hourly pass of the P&L PAPER history: the distinct
+     * accounts with a PAPER bot that entered the P&L (ACTIVE, CLOSING_PENDING, PAUSED or STOPPED, deleted included;
+     * drafts never), ordered by tenant and person, the page after {@code after}. Only the two identifiers.
+     */
+    public List<com.memetrade.pnl.api.AccountRef> accountsWithPaperBots(
+            int limit, Optional<com.memetrade.pnl.api.AccountRef> after) {
+        return jdbc.sql("""
+                        select distinct b.tenant_id, b.owner_user_id from bot b
+                        where b.market = 'PAPER'
+                          and b.state in ('ACTIVE', 'CLOSING_PENDING', 'PAUSED', 'STOPPED')
+                          and (cast(:afterTenant as uuid) is null
+                               or (b.tenant_id, b.owner_user_id) > (cast(:afterTenant as uuid), cast(:afterUser as uuid)))
+                        order by b.tenant_id, b.owner_user_id
+                        limit :limit""")
+                .param(
+                        "afterTenant",
+                        after.map(com.memetrade.pnl.api.AccountRef::tenantId).orElse(null))
+                .param(
+                        "afterUser",
+                        after.map(com.memetrade.pnl.api.AccountRef::userId).orElse(null))
+                .param("limit", limit)
+                .query((rs, row) -> new com.memetrade.pnl.api.AccountRef(
+                        rs.getObject("tenant_id", UUID.class), rs.getObject("owner_user_id", UUID.class)))
+                .list();
+    }
+
     /** One row of {@link #directory}: the minimal projection of a bot for the P&L (ADR-007). */
     public record DirectoryRow(
             UUID botId,

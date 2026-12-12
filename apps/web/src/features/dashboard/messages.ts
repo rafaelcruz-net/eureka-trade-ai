@@ -60,6 +60,28 @@ export const dashboardMessages = {
     intro:
       'O resultado simulado e o resultado real ficam em cartões separados e nunca são somados.',
   },
+  // 261211-canvas-charts U1 (BR5.1 to BR5.9; NFR9.1, NFR9.4, NFR11.3): the card of the chart of the P&L PAPER.
+  chart: {
+    title: 'P&L PAPER',
+    description: 'Evolução do resultado simulado. Só PAPER, nunca somado ao modo real.',
+    period: 'Período',
+    loading: 'Carregando o gráfico…',
+    emptyWithBot: 'Ainda não há histórico. O primeiro ponto aparece em até 1 hora.',
+    emptyNoBot: 'Crie um bot PAPER para ver a evolução do seu resultado.',
+    error: 'Não foi possível carregar o gráfico agora. Os outros quadros continuam funcionando.',
+    unknown: 'unknown',
+    gapLegend: 'horas sem dado no período',
+    historySince: (when: string) => `histórico desde ${when}`,
+    periods: { '1D': '1 dia', '7D': '7 dias', '30D': '30 dias' },
+    directions: {
+      UP: 'em alta',
+      DOWN: 'em baixa',
+      FLAT: 'estável',
+      INSUFFICIENT: 'sem dados suficientes',
+    },
+    label: (period: string, direction: string, withGap: boolean) =>
+      `Gráfico do P&L PAPER simulado, ${period}, ${direction}${withGap ? ', com horas sem dado' : ''}`,
+  },
   reconciliation: {
     loading: 'Carregando a reconciliação…',
     reconciled: (time: string) => `Reconciliado às ${time}`,

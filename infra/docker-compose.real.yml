@@ -153,8 +153,10 @@ services:
       # test profile with RECORDED_MINT only) is one scheduled method more in this run, so the worker keeps one
       # scheduler thread and one connection per scheduled method (RuntimeSettingsGuardWorkerCountTest).
       # 261201-bot-delete-discovery U4 (SC-2): one more of each for the job of the closing (32 and 40).
-      SCHEDULER_POOL_SIZE: '32'
-      DB_POOL_MAX_SIZE: '40'
+      # 261211-canvas-charts U1 (NFR7.8): one more of each for the scheduler of the chart series (33 and 41): the 32 of
+      # the worker plus the test-only recorded swap; 33 is the ceiling of the RuntimeSettingsGuard.
+      SCHEDULER_POOL_SIZE: '33'
+      DB_POOL_MAX_SIZE: '41'
       # U4: the job of the closing sells in this run (the api accepts the request with the same switch).
       MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED: 'true'
     depends_on:

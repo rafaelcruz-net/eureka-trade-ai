@@ -112,3 +112,55 @@ describe('guest api calls of 261121-paper-real-unico U3 (C4, C5, C6, listBots)',
     expect(fetchImpl).toHaveBeenCalledTimes(3);
   });
 });
+
+/** 261211-canvas-charts U1, Step 19 (C1; BR2.1, BR2.2): the series of the P&L PAPER. */
+describe('guest api call of 261211-canvas-charts U1 (C1)', () => {
+  it('maps the three periods to the route with the access token and never a tenant nor a person', async () => {
+    const calls: Array<[string, RequestInit]> = [];
+    const fetchImpl = jest.fn(async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ period: '1D', points: [] }),
+      } as unknown as Response;
+    });
+    const api = guestApi(
+      createApiClient({ baseUrl: 'http://api', fetchImpl: fetchImpl as unknown as typeof fetch }),
+    );
+
+    const answer = await api.getPaperPnlHistory({ period: '1D' });
+    await api.getPaperPnlHistory({ period: '7D' });
+    await api.getPaperPnlHistory({ period: '30D' });
+
+    expect(answer).toEqual({ period: '1D', points: [] });
+    expect(calls.map(([url, init]) => `${init.method} ${url}`)).toEqual([
+      'GET http://api/api/v1/pnl/paper/history?period=1D',
+      'GET http://api/api/v1/pnl/paper/history?period=7D',
+      'GET http://api/api/v1/pnl/paper/history?period=30D',
+    ]);
+    expect(calls.map(([url]) => url).join(' ')).not.toMatch(/tenantId|accountId|userId/);
+    expect((calls[0]?.[1].headers as Record<string, string>)['Idempotency-Key']).toBeUndefined();
+  });
+
+  it('passes the signal so the read of an old period is cancelled while it runs', async () => {
+    const fetchImpl = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        }),
+    );
+    const api = guestApi(
+      createApiClient({ baseUrl: 'http://api', fetchImpl: fetchImpl as unknown as typeof fetch }),
+    );
+    const controller = new AbortController();
+
+    const pending = api.getPaperPnlHistory({ period: '30D' }, { signal: controller.signal });
+    controller.abort();
+
+    await expect(pending).rejects.toBeDefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});

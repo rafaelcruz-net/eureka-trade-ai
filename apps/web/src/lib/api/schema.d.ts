@@ -550,6 +550,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/pnl/paper/history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Série horária do P&L PAPER da conta autenticada (FR1.7). Só PAPER, nunca somada a outro modo (C-01). */
+    get: operations['getPaperPnlHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/privacy/requests': {
     parameters: {
       query?: never;
@@ -2109,6 +2126,27 @@ export interface components {
     PaperModeBlockResult:
       | components['schemas']['PaperModeBlock']
       | components['schemas']['ModeBlockUnavailable'];
+    /** @description Sem parâmetro de conta; a conta vem do token de acesso (NFR4). Moeda sempre USD. */
+    PaperPnlHistory: {
+      /**
+       * @description PT1H no 1D e no 7D; PT4H no 30D
+       * @enum {string}
+       */
+      bucket: 'PT1H' | 'PT4H';
+      /** @enum {string} */
+      currency: 'USD';
+      /**
+       * Format: date-time
+       * @description Primeiro retrato da conta (histórico desde). Ausente, nunca null, quando ainda não há retrato.
+       */
+      firstSnapshotAt?: string;
+      /** @description false quando a conta nunca teve bot PAPER (AC1.3.4) */
+      hasPaperBot: boolean;
+      /** @enum {string} */
+      period: '1D' | '7D' | '30D';
+      /** @description 24 (1D), 168 (7D) ou 180 (30D) pontos, em ordem crescente, início do balde em UTC */
+      points: components['schemas']['PnlSeriesPoint'][];
+    };
     /** @description Uma operação simulada do bot, cada uma uma única vez (AC4.10.3) */
     PaperTrade: {
       chain: string;
@@ -2224,6 +2262,24 @@ export interface components {
        */
       unrealizedAsOf: string;
     };
+    PnlSeriesPoint: {
+      /** Format: date-time */
+      at: string;
+      value: components['schemas']['PnlSeriesValue'];
+    };
+    PnlSeriesUnknown: {
+      /**
+       * @description PRICE_UNKNOWN: retrato gravado como UNKNOWN; NOT_RECORDED: hora sem retrato (FR1.8); BEFORE_HISTORY: antes do primeiro retrato (FR1.10)
+       * @enum {string}
+       */
+      reason: 'PRICE_UNKNOWN' | 'NOT_RECORDED' | 'BEFORE_HISTORY';
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      status: 'UNKNOWN';
+    };
+    PnlSeriesValue: components['schemas']['PnlKnown'] | components['schemas']['PnlSeriesUnknown'];
     PnlTokenLine: {
       chain: string;
       fees: string;
@@ -4309,6 +4365,64 @@ export interface operations {
       };
       /** @description VALIDATION_FAILED com reason TEMPLATE_MISMATCH: os dois bots não têm o mesmo templateId; sem nenhum valor de P&L */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getPaperPnlHistory: {
+    parameters: {
+      query: {
+        period: '1D' | '7D' | '30D';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Série do período, só com horas fechadas (a hora hh a partir de hh:20 UTC, ADR-007) */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaperPnlHistory'];
+        };
+      };
+      /** @description VALIDATION_FAILED: período ausente ou fora de 1D, 7D e 30D */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description TERMS_REACCEPTANCE_REQUIRED: versão nova dos termos sem aceite */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: o limite de leitura por pessoa das rotas do painel (Retry-After diz quando tentar de novo) */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE: não foi possível ler a série agora */
+      503: {
         headers: {
           [name: string]: unknown;
         };

@@ -2,33 +2,29 @@
 
 ## Run Record
 
-- Date: 2026-12-10
-- Commit: 6dab7e7fc8ec68e8845215ce1d5f43dffa9ba0f4
+- Date: 2026-12-11
+- Commit: c4b3d80c30afe32e5409a54123b1965c22787aa5
 
-Varredura focada para o intent `261210-restyle-v2`, profundidade Standard, feita só por leitura de arquivos (nenhum
+Varredura focada para o intent `261211-canvas-charts`, profundidade Standard, feita só por leitura de arquivos (nenhum
 teste, build ou programa do projeto executado). Ela mescla na base de conhecimento existente, que estava desatualizada:
-os caminhos analisados mudaram desde a construção de 2026-12-06 (commit `182af9b`, intent `261206-frontend-redesign`),
-porque esse intent foi construído depois (272 arquivos dos dois apps mudaram). A prosa anterior foi preservada; as
-seções de 2026-12-06 sobre os frontends ficam como registro do estado anterior ao redesenho, e as seções novas
-"2026-12-10" descrevem o estado atual.
+os caminhos analisados da construção de 2026-12-10 (`apps/web/` e `apps/admin/`, commit `6dab7e7`, intent
+`261210-restyle-v2`) mudaram depois, com a construção desse intent. A prosa anterior foi preservada; as seções novas
+"2026-12-11" descrevem a área das séries para os gráficos do canvas.
 
-Área analisada a fundo nesta execução: `apps/web/` e `apps/admin/`, com foco no que a reestilização v2 toca:
-`package.json` (dependências e lista fechada), `postcss.config.mjs`, `theme.css` e `globals.css`, fontes por
-`next/font` nos `layout.tsx`, `middleware.ts` (CSP e nonce), `NonceProvider`, o kit `src/components/ui`, a moldura
-(`components/shell` no web, `features/layout` no admin), os selos, `eslint.config.mjs`, `jest.config.ts` e
-`jest.setup.ts`, os testes que leem o código ou o tema (contraste, paridade, guard de estilos, durações, streaming,
-dependências, termos proibidos), a configuração do Playwright e das capturas e a forma como os 31 specs localizam
-elementos. Percorridos sem leitura a fundo: o corpo das telas em `src/features/` dos dois apps, o corpo dos specs e os
-clientes de API. Ficaram fora, sem abrir: `node_modules/`, `.next/`, `.swc/`, `coverage/`, `test-results/`,
-`playwright-report/`, os tipos gerados `schema.d.ts`, `tsconfig.tsbuildinfo`, `next-env.d.ts` e a instalação do AI-DLC
-(`apps/web/aidlc/`, `aidlc/`, `.claude/` e as demais pastas de ferramentas).
+Área analisada a fundo nesta execução: no backend, o módulo `pnl` (pico de patrimônio, marcação, P&L de período, visão
+por modo, janelas e rotas), a leitura pública do `ledger` (`LedgerReadModel` e as consultas da implementação), os
+módulos `marketdata` (leitura C11, armazenamento das amostras, janela, limpeza, coleta e limites da CoinGecko) e
+`scanner`, as migrações e os contratos OpenAPI; no `apps/web`, as features `dashboard` e `scanner`; o cenário de carga
+`pnl-by-mode` e o workflow `load-test`. Percorridos sem leitura a fundo: os demais arquivos do `ledger`, a feature `pnl`
+do web, os demais cenários de carga, as regras ArchUnit (lidas como contexto), trechos do `application.yml`, do
+`application-worker.yml` e do registro de rotas. Ficaram fora, sem abrir: `node_modules/`, `.next/`, `coverage/`,
+`target/` e a instalação do AI-DLC (`.claude/`, `aidlc/` e as demais pastas de ferramentas).
 
-Os caminhos analisados a fundo são os mesmos da execução anterior e foram reverificados nesta; a lista superficial é a
-da execução anterior. Continuam sem releitura nesta execução: o backend, o app `apps/txsigner`, a infraestrutura e a
-nuvem.
+Os caminhos analisados a fundo nas execuções anteriores não foram reverificados nesta e passam para a lista superficial,
+ao lado da lista superficial anterior.
 
 A cobertura detalhada está no handoff
-`aidlc/spaces/default/intents/261210-restyle-v2/inception/reverse-engineering/developer-scan.md`. A profundidade de
+`aidlc/spaces/default/intents/261211-canvas-charts/inception/reverse-engineering/developer-scan.md`. A profundidade de
 cada componente está em [component-inventory.md](component-inventory.md).
 
 ## Scope of Analysis
@@ -36,31 +32,39 @@ cada componente está em [component-inventory.md](component-inventory.md).
 ```yaml
 scope_version: 1
 kind: partial
-intent: 261210-restyle-v2
-fingerprint: d5d494be98fbb07a7585128d1304c9d2c8dd0b63
+intent: 261211-canvas-charts
+fingerprint: 590acacb19f1d96fb9e2aed8fa0127793fd4ef84
 analyzed:
+  paths:
+    - apps/api/src/main/java/com/memetrade/pnl/
+    - apps/api/src/main/java/com/memetrade/ledger/api/LedgerReadModel.java
+    - apps/api/src/main/java/com/memetrade/ledger/infra/LedgerReadModelImpl.java
+    - apps/api/src/main/java/com/memetrade/marketdata/
+    - apps/api/src/main/java/com/memetrade/scanner/
+    - apps/api/src/main/resources/db/changelog/
+    - apps/api/openapi/
+    - apps/web/src/features/dashboard/
+    - apps/web/src/features/scanner/
+    - scripts/load/pnl-by-mode.mjs
+    - .github/workflows/load-test.yml
+  components:
+    - pnl
+    - ledger
+    - marketdata
+    - scanner
+    - db-migrations
+    - openapi-contracts
+    - web-dashboard
+    - web-scanner
+    - load-scenarios
+shallow:
   paths:
     - apps/web/
     - apps/admin/
-  components:
-    - web-app
-    - web-shell
-    - web-styles
-    - web-ui-kit
-    - admin-app
-    - admin-styles
-    - admin-ui-kit
-    - e2e-tests
-shallow:
-  paths:
     - apps/api/src/main/java/com/memetrade/bots/
     - apps/api/src/main/java/com/memetrade/decision/
-    - apps/api/src/main/java/com/memetrade/scanner/
-    - apps/api/src/main/java/com/memetrade/marketdata/
     - apps/api/src/main/java/com/memetrade/riskcontrol/
-    - apps/api/src/main/java/com/memetrade/pnl/
     - apps/api/src/main/java/com/memetrade/administration/
-    - apps/api/openapi/
     - apps/web/src/features/bots/
     - apps/web/src/app/bots/
     - apps/admin/src/features/
@@ -69,11 +73,11 @@ shallow:
     - apps/api/src/main/java/com/memetrade/ledger/
     - apps/api/src/main/java/com/memetrade/realexits/
     - apps/web/src/features/real/
-    - apps/web/src/features/dashboard/
     - apps/web/src/app/pnl/
     - apps/api/
     - infra/
     - scripts/
+    - scripts/load/
     - docs/
     - .github/
     - .githooks/
@@ -87,11 +91,14 @@ shallow:
     - apps/api/src/main/java/com/memetrade/feedback/
     - apps/api/src/main/java/com/memetrade/riskassessment/
     - apps/api/src/test/
+    - apps/api/src/test/java/com/memetrade/architecture/
+    - apps/api/src/main/resources/application.yml
+    - apps/api/src/main/resources/application-worker.yml
+    - apps/api/src/main/resources/tenancy/route-registry.yml
     - apps/web/e2e/
     - infra/postgres/
     - README.md
     - PromptInicial.txt
-    - apps/api/src/main/resources/db/changelog/changes/
     - apps/web/e2e/real-swap/
     - apps/web/src/features/pnl/
     - apps/web/src/app/real/

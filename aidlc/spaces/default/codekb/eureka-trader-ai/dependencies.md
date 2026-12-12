@@ -299,3 +299,20 @@ dependências Maven e npm, as imagens e as exceções de segurança não foram r
 Atualização de 2026-12-06: os frontends não chamam nenhum serviço externo além da API (`connect-src 'self'
 <API_ORIGIN>`) e da carteira no navegador (Wallet Standard); a imagem `node:24-alpine` dos dois `Dockerfile` continua
 fixada por digest.
+
+## Dependências da área das séries (2026-12-11)
+
+| De | Para | Por onde |
+|---|---|---|
+| `pnl.application.EquityPeakUpdater` | `ledger.api` | `LedgerReadModel` (`lockAccountForMarking`, `balance`, `positions`), eventos `PaperAccountFunded` e `FillRecorded` |
+| `pnl.application.PortfolioMarks` | `marketdata.api` | `MarketDataQuery.referencePrice` e `liquidity` |
+| `pnl.infra.EquityMarkingJob` | `marketdata.api` | evento `MarketCollectionCompleted` (síncrono, só no mesmo processo) |
+| `pnl.application.PnlQueryService` | `ledger.api`, `marketdata.api` | `dailySummary`, `fills`, `openPositions`; `referencePrice` |
+| `scanner.domain.ScannerService` | `marketdata.api`, `riskassessment.api` | `MarketListingQuery`, `RiskAssessmentQuery` |
+| `bots.worker.CycleMarketReader` | `marketdata.api` | `MarketDataQuery.window` (único chamador) |
+| `apps/web` `features/dashboard` | API | `getPnlByMode`, `getRealEligibility`, `listBots`, `listBotTrades`, `getReconciliation`, `listTokens` |
+| `apps/web` `features/scanner` | API | `listTokens`, `getTokenAssessment` |
+| `scripts/load/pnl-by-mode.mjs` | API | `/pnl/by-mode`, `/real/pnl`, `/bots/{botId}/pnl/lines`, `/pnl/compare` |
+
+Nenhuma série nova precisa de dependência externa nova no backend: os dados vêm do ledger PAPER e das amostras de
+mercado já gravadas. No web, um gráfico sem biblioteca não muda a lista de dependências.

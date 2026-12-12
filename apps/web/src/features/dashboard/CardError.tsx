@@ -17,7 +17,8 @@ export function CardError({
   message,
   onRetry,
 }: {
-  card: 'bots' | 'pnl';
+  // 261211-canvas-charts U1 (BR5.3): the card of the chart of the P&L PAPER has its own error.
+  card: 'bots' | 'pnl' | 'chart';
   message: string;
   onRetry: () => void;
 }) {

@@ -1473,6 +1473,58 @@ paths:
         \ sem nenhuma diferença calculada (FR8.1)"
       tags:
       - pnl-controller
+  /api/v1/pnl/paper/history:
+    get:
+      operationId: getPaperPnlHistory
+      parameters:
+      - in: query
+        name: period
+        required: true
+        schema:
+          type: string
+          enum:
+          - 1D
+          - 7D
+          - 30D
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaperPnlHistory"
+          description: "Série do período, só com horas fechadas (a hora hh a partir\
+            \ de hh:20 UTC, ADR-007)"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: período ausente ou fora de 1D, 7D e 30D"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TERMS_REACCEPTANCE_REQUIRED: versão nova dos termos sem aceite"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: o limite de leitura por pessoa das rotas do\
+            \ painel (Retry-After diz quando tentar de novo)"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "SERVICE_UNAVAILABLE: não foi possível ler a série agora"
+      security:
+      - accessToken: []
+      summary: "Série horária do P&L PAPER da conta autenticada (FR1.7). Só PAPER,\
+        \ nunca somada a outro modo (C-01)."
+      tags:
+      - pnl-history-controller
   /api/v1/privacy/requests:
     get:
       operationId: listMyDataRequests
@@ -4749,6 +4801,48 @@ components:
       oneOf:
       - $ref: "#/components/schemas/PaperModeBlock"
       - $ref: "#/components/schemas/ModeBlockUnavailable"
+    PaperPnlHistory:
+      type: object
+      additionalProperties: false
+      description: Sem parâmetro de conta; a conta vem do token de acesso (NFR4).
+        Moeda sempre USD.
+      properties:
+        bucket:
+          type: string
+          description: PT1H no 1D e no 7D; PT4H no 30D
+          enum:
+          - PT1H
+          - PT4H
+        currency:
+          type: string
+          enum:
+          - USD
+        firstSnapshotAt:
+          type: string
+          format: date-time
+          description: "Primeiro retrato da conta (histórico desde). Ausente, nunca\
+            \ null, quando ainda não há retrato."
+        hasPaperBot:
+          type: boolean
+          description: false quando a conta nunca teve bot PAPER (AC1.3.4)
+        period:
+          type: string
+          enum:
+          - 1D
+          - 7D
+          - 30D
+        points:
+          type: array
+          description: "24 (1D), 168 (7D) ou 180 (30D) pontos, em ordem crescente,\
+            \ início do balde em UTC"
+          items:
+            $ref: "#/components/schemas/PnlSeriesPoint"
+      required:
+      - bucket
+      - currency
+      - hasPaperBot
+      - period
+      - points
     PaperTrade:
       type: object
       additionalProperties: false
@@ -5001,6 +5095,47 @@ components:
       - to
       - unrealized
       - unrealizedAsOf
+    PnlSeriesPoint:
+      type: object
+      additionalProperties: false
+      properties:
+        at:
+          type: string
+          format: date-time
+        value:
+          $ref: "#/components/schemas/PnlSeriesValue"
+      required:
+      - at
+      - value
+    PnlSeriesUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          description: "PRICE_UNKNOWN: retrato gravado como UNKNOWN; NOT_RECORDED:\
+            \ hora sem retrato (FR1.8); BEFORE_HISTORY: antes do primeiro retrato\
+            \ (FR1.10)"
+          enum:
+          - PRICE_UNKNOWN
+          - NOT_RECORDED
+          - BEFORE_HISTORY
+        status:
+          type: string
+          enum:
+          - UNKNOWN
+      required:
+      - reason
+      - status
+    PnlSeriesValue:
+      discriminator:
+        mapping:
+          KNOWN: "#/components/schemas/PnlKnown"
+          UNKNOWN: "#/components/schemas/PnlSeriesUnknown"
+        propertyName: status
+      oneOf:
+      - $ref: "#/components/schemas/PnlKnown"
+      - $ref: "#/components/schemas/PnlSeriesUnknown"
     PnlTokenLine:
       type: object
       additionalProperties: false

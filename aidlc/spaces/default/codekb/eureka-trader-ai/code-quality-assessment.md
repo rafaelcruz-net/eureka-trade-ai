@@ -363,3 +363,47 @@ Fatos do código que a reestilização v2 precisa tratar explicitamente:
 10. **Cores fora do tema**: `icon.svg` do web e `bg-black/60` da sobreposição não seguem a paleta escolhida;
     `color-scheme: dark` faz os controles nativos (`<select>`, rádio, caixa, barras de rolagem) ficarem escuros no tema
     claro se não mudar com a paleta.
+
+## Área das séries (2026-12-11)
+
+Releitura do intent `261211-canvas-charts` no commit `c4b3d80`, só por leitura (nenhum teste executado).
+
+- **Testes existentes da área**: `EquityPeakConcurrencyIT` (pico sob concorrência), `LedgerPrivilegesIT`,
+  `MigrationsIT`; testes de arquitetura do `pnl` (`NeverSumModesArchitectureTest`, `PnlViewsArchitectureTest`,
+  `ModeBoundaryArchitectureTest`); testes Jest do painel (10 arquivos) e do scanner (5); cenário de carga com testes
+  próprios (`load-test-pnl-by-mode.test.mjs`).
+- **Documentação**: cada classe da área cita a regra (BR, NFR, ADR) que implementa; o comportamento de lacuna
+  (`unknown` vira NULL, nunca zero) está escrito no Javadoc e no SQL.
+
+### Dívida técnica da área
+
+- `EquityMarkingJob` escuta `MarketCollectionCompleted` na API, mas a coleta da CoinGecko publica o evento no worker;
+  com a fonte real, a marcação só acontece pelo fallback de 60 s. O comportamento é correto, mas o disparo por evento
+  não funciona na mainnet.
+- O pool de agendamento é contado à mão por método `@Scheduled` e conferido pela `RuntimeSettingsGuard`; todo job novo
+  muda o número, a guarda e os testes de configuração.
+- `MarketDataQuery.window` está limitado pela retenção de 24 h das amostras; qualquer janela maior precisa de dado
+  guardado em outro lugar.
+- `PnlModeBlock.tsx` (951 linhas) continua o maior componente do web; o gráfico do painel entra perto dele.
+
+## Riscos para o intent 261211-canvas-charts
+
+1. **Série por conta é série por bot**: a conta PAPER é por bot; a série da pessoa é a soma dos bots PAPER, e uma hora
+   em que um bot tem patrimônio desconhecido deixa a soma desconhecida (nunca zero, nunca a soma parcial como total).
+2. **Patrimônio não é P&L**: o painel mostra resultado (realizado + não realizado − taxas); o patrimônio inclui o valor
+   financiado. A série precisa definir qual dos dois desenha e manter a mesma conta da tela.
+3. **Separação dos modos**: a série é só PAPER; um tipo novo em `pnl.api` ou em `ModePnlDtos` entra nas listas
+   fechadas do `NeverSumModesArchitectureTest`, e nenhuma classe fora do `modeview` pode ver os dois modos.
+4. **Tenant**: a rota e o job da série do patrimônio filtram por tenant e pessoa; a rota entra no registro de rotas
+   com teste de outro tenant; o job valida o tenant da própria linha.
+5. **Retenção e expurgo**: 31 dias de patrimônio por bot e 7 dias de preço por token pedem dois expurgos no modelo de
+   `MarketHistoryCleanup`; volume estimado de preço: 24 × 7 × tokens do scanner (cerca de 8 400 linhas com 50 tokens
+   da CoinGecko, mais com as fontes simuladas, 200 por fonte).
+6. **Fornecedor**: a tabela horária de preço deve vir das amostras já coletadas; uma chamada de histórico à CoinGecko
+   gastaria o orçamento de 250 por minuto e 450 000 por mês.
+7. **Carga**: as rotas novas são leitura do servidor no P&L; uma implantação com elas pede um run verde do
+   `load-test` do mesmo SHA, e acrescentar leituras ao `pnl-by-mode` muda os portões do cenário. Mudar
+   `.github/workflows/load-test.yml` é com o fundador.
+8. **Visual sob a CSP**: sem biblioteca de gráfico permitida e sem `style`, o gráfico é SVG próprio com classes do tema
+   nos dois temas, com texto ao lado (cor nunca é o único sinal) e sem rolagem lateral em 360 px; os specs atuais leem
+   `scanner-row-*`, `scanner-coverage-*`, `dashboard-mode-cards` e a estrutura das tabelas, que não podem mudar.

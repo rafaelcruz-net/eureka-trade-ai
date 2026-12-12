@@ -1,0 +1,186 @@
+'use client';
+
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { LineChart } from '@/components/charts/LineChart';
+import { PeriodToggle } from '@/components/charts/PeriodToggle';
+import { Badge } from '@/components/ui/badge';
+import { CardDescription, CardHeader, CardSection } from '@/components/ui/card';
+import { ApiError, RequestCancelled } from '@/lib/api/client';
+import { useApi } from '@/lib/api/ApiProvider';
+import type { PnlHistoryPeriod } from '@/lib/api/guest-api';
+import { useSession } from '@/features/auth/SessionProvider';
+import { CardError } from '@/features/dashboard/CardError';
+import { useDashboard } from '@/features/dashboard/DashboardProvider';
+import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
+import { dashboardMessages } from '@/features/dashboard/messages';
+import {
+  nextRefreshDelay,
+  pnlChartView,
+  type PnlChartView,
+} from '@/features/dashboard/pnl-chart-view';
+import type { TimerHandle } from '@/features/dashboard/concurrency';
+
+const text = dashboardMessages.chart;
+const PERIODS: readonly PnlHistoryPeriod[] = ['1D', '7D', '30D'];
+
+type CardView = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded'; view: PnlChartView };
+
+/**
+ * 261211-canvas-charts U1, DashboardPnlChart (F3; BR5.1 to BR5.5, BR5.8, BR5.9; NFR1.5, NFR7.10, NFR9.4): the card of
+ * the chart of the P&L PAPER on the dashboard. It opens on 1D; a change of period reads the new period and drops the
+ * answer of an older read (an id per read, and the old request is cancelled). With the screen open it reads again at
+ * the first instant after each hh:20 UTC plus a random delay of 0 to 60 s, with one timer cleared on unmount. A failure
+ * stays inside the card (CardError with "Tentar de novo") and never takes the dashboard down. PAPER only; the values
+ * come as exact decimals and are only drawn. `now`, `random`, `setTimer` and `clearTimer` are injectable for the tests.
+ */
+export function PnlChartCard({
+  now = () => Date.now(),
+  random = Math.random,
+  setTimer = (run, ms) => setTimeout(run, ms),
+  clearTimer = (handle) => clearTimeout(handle),
+}: {
+  now?: () => number;
+  random?: () => number;
+  setTimer?: (run: () => void, ms: number) => TimerHandle;
+  clearTimer?: (handle: TimerHandle) => void;
+} = {}) {
+  const api = useApi();
+  const { expire } = useSession();
+  const { timeZone } = useDashboard();
+  const titleId = useId();
+  const [period, setPeriod] = useState<PnlHistoryPeriod>('1D');
+  const [card, setCard] = useState<CardView>({ kind: 'loading' });
+  const requestId = useRef(0);
+  const controller = useRef<AbortController | null>(null);
+  const timer = useRef<TimerHandle | null>(null);
+  const deps = useRef({ now, random, setTimer, clearTimer });
+  deps.current = { now, random, setTimer, clearTimer };
+
+  const cancelTimer = useCallback(() => {
+    if (timer.current !== null) {
+      deps.current.clearTimer(timer.current);
+      timer.current = null;
+    }
+  }, []);
+
+  const load = useCallback(
+    async (chosen: PnlHistoryPeriod) => {
+      requestId.current += 1;
+      const id = requestId.current;
+      controller.current?.abort();
+      const current = new AbortController();
+      controller.current = current;
+      cancelTimer();
+      setCard({ kind: 'loading' });
+      const schedule = () => {
+        if (id !== requestId.current) {
+          return;
+        }
+        timer.current = deps.current.setTimer(
+          () => {
+            timer.current = null;
+            void load(chosen);
+          },
+          nextRefreshDelay(deps.current.now(), deps.current.random),
+        );
+      };
+      try {
+        const answer = await api.getPaperPnlHistory({ period: chosen }, { signal: current.signal });
+        if (id !== requestId.current) {
+          return;
+        }
+        setCard({ kind: 'loaded', view: pnlChartView(answer, timeZone) });
+        schedule();
+      } catch (failure) {
+        if (failure instanceof RequestCancelled || id !== requestId.current) {
+          return;
+        }
+        if (failure instanceof ApiError && failure.status === 401) {
+          expire();
+          return;
+        }
+        setCard({ kind: 'error' });
+      }
+    },
+    [api, cancelTimer, expire, timeZone],
+  );
+
+  useEffect(() => {
+    void load(period);
+  }, [load, period]);
+
+  useEffect(
+    () => () => {
+      requestId.current += 1;
+      controller.current?.abort();
+      cancelTimer();
+    },
+    [cancelTimer],
+  );
+
+  const loaded = card.kind === 'loaded' ? card.view : null;
+  return (
+    <CardSection
+      aria-labelledby={titleId}
+      data-testid="dashboard-pnl-chart"
+      className={DASHBOARD_CARD_CLASSES}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <CardHeader>
+          <h2 id={titleId} className="m-0 text-lg font-semibold leading-7">
+            {text.title}
+          </h2>
+          <CardDescription>{text.description}</CardDescription>
+        </CardHeader>
+        <PeriodToggle
+          groupLabel={text.period}
+          options={PERIODS}
+          value={period}
+          onChange={(value) => setPeriod(value as PnlHistoryPeriod)}
+        />
+      </div>
+      {loaded?.hasGap ? (
+        <p
+          data-testid="dashboard-pnl-chart-gap-legend"
+          className="m-0 flex items-center gap-2 text-sm text-muted-foreground"
+        >
+          <Badge variant="neutral">{text.unknown}</Badge>
+          <span>{text.gapLegend}</span>
+        </p>
+      ) : null}
+      {card.kind === 'loading' ? (
+        <LineChart
+          state="loading"
+          points={[]}
+          label={text.loading}
+          zeroLine
+          tickFormat="hour"
+          emptyText={text.loading}
+        />
+      ) : card.kind === 'error' ? (
+        <LineChart
+          state="error"
+          points={[]}
+          label={text.error}
+          zeroLine
+          tickFormat="hour"
+          emptyText={text.error}
+          errorSlot={
+            <CardError card="chart" message={text.error} onRetry={() => void load(period)} />
+          }
+        />
+      ) : (
+        <LineChart
+          state={card.view.state}
+          points={card.view.points}
+          historySince={card.view.historySince}
+          label={card.view.label}
+          zeroLine
+          tickFormat={card.view.tickFormat}
+          emptyText={card.view.emptyText ?? text.loading}
+          timeZone={timeZone}
+        />
+      )}
+    </CardSection>
+  );
+}

@@ -41,24 +41,24 @@ class U5SettingsTest {
     }
 
     /**
-     * 261113-trading-real-bot U5 (U5-NFR3.7) and U7; 261201-bot-delete-discovery U1, U4 (SC-2): 31 to 33 threads, 39 to
-     * 48 connections in the worker.
+     * 261113-trading-real-bot U5 (U5-NFR3.7) and U7; 261201-bot-delete-discovery U1, U4 (SC-2); 261211-canvas-charts U1
+     * (NFR7.8): 32 to 33 threads, 40 to 48 connections in the worker.
      */
     @Test
-    void theWorkerGuardAcceptsThirtyOneToThirtyThreeThreadsAndThirtyNineToFortyEightConnections() {
-        assertThatCode(() -> new RuntimeSettingsGuard(environment("worker", "39", "31")))
+    void theWorkerGuardAcceptsThirtyTwoToThirtyThreeThreadsAndFortyToFortyEightConnections() {
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("worker", "40", "32")))
                 .doesNotThrowAnyException();
         assertThatCode(() -> new RuntimeSettingsGuard(environment("worker", "48", "33")))
                 .doesNotThrowAnyException();
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "38", "31")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "39", "32")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE")
-                .hasMessageContaining("between 39 and 48");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "49", "31")))
+                .hasMessageContaining("between 40 and 48");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "49", "32")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "39", "30")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "40", "31")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 31 and 33");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "39", "34")))
+                .hasMessageContaining("between 32 and 33");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("worker", "40", "34")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE");
     }
 
@@ -106,9 +106,9 @@ class U5SettingsTest {
         PropertySource<?> worker = yaml("application-worker.yml");
 
         assertThat(String.valueOf(worker.getProperty("spring.datasource.hikari.maximum-pool-size")))
-                .isEqualTo("${DB_POOL_MAX_SIZE:39}");
+                .isEqualTo("${DB_POOL_MAX_SIZE:40}");
         assertThat(String.valueOf(worker.getProperty("spring.task.scheduling.pool.size")))
-                .isEqualTo("${SCHEDULER_POOL_SIZE:31}");
+                .isEqualTo("${SCHEDULER_POOL_SIZE:32}");
         assertThat(String.valueOf(worker.getProperty("spring.datasource.hikari.connection-timeout")))
                 .isEqualTo("5000");
         assertThat(String.valueOf(worker.getProperty("memetrade.bots.scheduler.enabled")))

@@ -64,10 +64,32 @@ public final class RetentionConformance {
             case PURGE -> checkPurge(rule, byPurge);
             case GUARD ->
                 rule.period().kind() == RetentionPeriod.Kind.WHILE_ACCOUNT_EXISTS
-                        ? Optional.empty()
+                        ? checkGuardedPurges(rule, byPurge)
                         : Optional.of(new Divergence(rule.id(), rule.period().describe(), "a guard of the account"));
             case PLANNED -> checkPlanned(rule, byPurge, pending);
         };
+    }
+
+    /**
+     * 261211-canvas-charts U1 (BR4.3, ADR-004): a purge declared inside a GUARD row, with its fixed period (always
+     * shorter than "while the account exists"), must exist with the same term and the same anchor.
+     */
+    private static Optional<Divergence> checkGuardedPurges(
+            RetentionRule rule, Map<String, RetentionEnforcerDeclaration> byPurge) {
+        for (Enforcer.GuardedPurge guarded : rule.enforcer().guardedPurges()) {
+            RetentionEnforcerDeclaration declaration = byPurge.get(guarded.purgeId());
+            if (declaration == null) {
+                return Optional.of(new Divergence(
+                        rule.id(), guarded.describe(), "nothing: no declaration of the purge " + guarded.purgeId()));
+            }
+            if (!guarded.term().equals(declaration.retention()) || guarded.anchor() != declaration.anchor()) {
+                return Optional.of(new Divergence(
+                        rule.id(),
+                        guarded.describe(),
+                        declaration.retention() + " from " + declaration.anchor() + " (" + guarded.purgeId() + ")"));
+            }
+        }
+        return Optional.empty();
     }
 
     private static Optional<Divergence> checkPurge(

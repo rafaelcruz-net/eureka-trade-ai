@@ -548,6 +548,76 @@ atual, ela substitui a seção de 2026-12-06 acima, que descreve os apps antes d
 | Nenhum CSS escrito à mão | Só `globals.css` e `theme.css` | `app/styles-guard.test.ts` (web) e `app/styles.test.ts` (admin) recusam declaração fora de `@apply` no `globals.css` e as classes antigas; `app/durations.test.ts` limita as durações a 200 ms |
 | Marca grafite do admin | Nome em texto, sem marca nem ícone de aba | Nenhuma trava de teste; o `admin-app-name` é lido pelos testes |
 
+### Séries para os gráficos do canvas (2026-12-11)
+
+Releitura focada do intent `261211-canvas-charts` em `pnl`, `ledger` (leitura pública), `marketdata`, `scanner`, nas
+migrações, nos contratos OpenAPI, nas features `dashboard` e `scanner` do `apps/web` e no cenário de carga
+`pnl-by-mode`, no commit `c4b3d80`. Nada nesta seção substitui as seções anteriores; ela descreve o que existe hoje para
+alimentar séries temporais.
+
+#### O que o código guarda hoje
+
+| Dado | Onde | Granularidade | Retenção | Observação |
+|---|---|---|---|---|
+| Patrimônio PAPER | `equity_peak` (dono: `pnl`) | uma linha por bot: `peak_equity`, `peak_at`, `last_equity`, `last_equity_at` | sem histórico | `last_equity` NULL quando um preço não é confiável; o pico só sobe (gatilho `equity_peak_guard`) |
+| Resultado PAPER por dia | `pnl_daily` (dono: `ledger`, lido por `LedgerReadModel.dailySummary`) | bot, token e dia UTC: realizado, taxas, `fill_count` | sem expurgo | só realizado; o não realizado é calculado na hora com o preço atual |
+| Preço por fonte | `observation_sample` (dono: `marketdata`) | token, fonte, campo e balde de 5 min (`PRICE`, `LIQUIDITY`, `VOLUME_24H`, `HOLDERS`) | 24 h, apagado toda hora às :07 UTC | um balde sem amostra é `UNKNOWN`; o valor exibido é resolvido entre fontes por `FieldResolver` |
+| Valor atual por campo | `market_observation` | token, fonte e campo | substituído a cada coleta | base do scanner e do C11 |
+| Modelo resolvido | `market_token_resolved` | token | atualizado a cada 60 s pelo worker | não tem preço (liquidez, volume, holders e criação) |
+
+Nenhuma rota devolve série: o `openapi-guest.yaml` (69 operações) não tem esquema de série, histórico ou variação em
+24 h. É o que a Unit `u5-canvas-charts` do intent `261210-restyle-v2` registrou ao terminar sem mudança de aplicação.
+
+#### Como o patrimônio PAPER é marcado
+
+- A conta PAPER é **por bot** (`paper_account.bot_id` é a chave). "Série por conta" no código é série por bot; a visão
+  da pessoa soma os bots PAPER dela, sem nunca tocar no REAL (`ALWAYS` separar os modos; `NEVER_SUM_MODES`).
+- `EquityPeakUpdater` (`pnl.application`, `@Transactional(MANDATORY)`) grava o patrimônio em três momentos: no
+  financiamento (`PaperAccountFunded`, pico inicial igual ao valor financiado), em cada preenchimento (`FillRecorded`,
+  na mesma transação, conta já travada) e na marcação.
+- `EquityMarkingJob` (`pnl.infra`, papel API, ShedLock `pnl-equity-marking`, `lockAtMostFor` 5 min) visita as contas
+  `OPEN` e `CLOSING` (`LedgerReadModel.accountsToMark`), uma transação por conta, travando a conta com
+  `lock_timeout` de 1 s (`memetrade.ledger.job-lock-timeout`); conta travada é pulada na rodada. Roda depois de cada
+  `MarketCollectionCompleted` e a cada 60 s (`memetrade.ledger.marking-fallback-interval`).
+- Patrimônio = saldo USDC + valor líquido de saída de cada posição aberta (`EquityCalculator`, `PortfolioMarks`,
+  política de spread e taxa vigente). Qualquer posição sem preço, com preço velho ou sem liquidez deixa o patrimônio
+  vazio (`Optional.empty()`), nunca zero.
+- Com a fonte real, a coleta roda no **worker** (`CoinGeckoCollectorJob`, papel WORKER) e publica o evento lá; o
+  `EquityMarkingJob` vive na API e só escuta eventos do próprio processo. Na mainnet a marcação acontece então pelo
+  fallback de 60 s. Com as fontes simuladas (`MarketCollectorJob`, papel API, a cada 30 s) o evento chega à API.
+
+#### Onde uma série horária pode nascer
+
+- **Patrimônio PAPER por hora**: a leitura já existe (`EquityPeakUpdater.equityNow` ou `last_equity`/`last_equity_at`
+  de `equity_peak`); falta a tabela da série e um job horário com ShedLock. O `last_equity` pode ter até 60 s de idade
+  e pode estar vazio; a série precisa guardar a lacuna como desconhecida. A soma por pessoa só é conhecida quando todos
+  os bots PAPER da pessoa têm valor naquela hora. A diferença entre patrimônio e resultado (P&L) é o valor financiado
+  (`PaperAccountFunded.amount`); a tela de P&L mostra resultado, não patrimônio.
+- **Preço por token por hora (7 dias)**: as amostras de 5 min ficam 24 h em `observation_sample`; um job horário pode
+  resolver o preço exibido da última hora (mesma regra do `FieldResolver`) antes da limpeza, sem chamada nova à
+  CoinGecko. Os tokens do scanner são os que têm observação nas últimas 24 h de uma fonte ativa: com a CoinGecko, até
+  50 descobertos mais os observados por outros módulos (`WatchedTokens`); com as simuladas, 200 por fonte.
+- **Variação em 24 h**: não existe campo; sai da série horária de 7 dias (ou das amostras de 24 h).
+
+#### Travas que o código novo encontra
+
+- **Fronteiras**: `pnl` lê o ledger só por `LedgerReadModel`; `scanner` lê o mercado só por `marketdata.api`. As
+  regras ArchUnit de fronteira cobrem `identity`, `marketdata`, `scanner`, `audit` e `riskassessment`; o `pnl` tem as
+  suas (`PnlViewsArchitectureTest`, `ModeBoundaryArchitectureTest`, `NeverSumModesArchitectureTest`).
+- **Modos**: só `pnl.modeview` vê os dois modos e nunca calcula com eles; os tipos de `pnl.api` que começam com `Real`
+  e todos os tipos de `ModePnlDtos` precisam estar numa lista fechada (PAPER, REAL ou neutro) do teste
+  `theListsAreClosedAndDisjoint`. Uma série só PAPER fica fora do `modeview`.
+- **Agendamento**: um thread por método `@Scheduled`, contado à mão no `application.yml` (API: 23, guarda mínima 22) e
+  no `application-worker.yml` (31, guarda de 31 a 33); um job novo sobe o número e a `RuntimeSettingsGuard`. Jobs e
+  rotas novas entram em `tenancy/route-registry.yml` (rota de cliente com `negativeTest`, rota global sem tenant).
+- **Expurgo**: o modelo é o de `MarketHistoryCleanup` (ShedLock, lotes de 10 000, uma transação por lote, métricas
+  `*_deleted_total`, `*_duration_seconds` e contagem em gauge); os expurgos de dados de cliente sensíveis usam papéis de
+  retenção com gatilho (`risk_retention`, `audit_retention`).
+- **Determinismo**: `Clock` injetado (ArchUnit proíbe `now()`), sem ponto flutuante em `marketdata` e `scanner`,
+  decimal exato no P&L.
+- **Web**: nenhuma biblioteca de gráfico; a lista de dependências de produção é fechada (`real-lint.test.ts`); a CSP
+  estrita e o ESLint proíbem `style`. Um gráfico cabe como SVG próprio, com cores do tema por classe.
+
 ## Interaction Diagrams
 
 ### Ciclo de um bot PAPER (worker)
@@ -945,3 +1015,49 @@ dois apps proíbe; como arquivo próprio com o nonce, ele precisaria de uma past
 hoje. O tema de hoje é um único `:root` escuro, e o leitor dos testes de contraste lê só esse bloco. O botão de tema
 cabe na moldura (`TopBar` no web, `AdminLayout` no admin), onde gravar no `localStorage` é permitido; nas pastas do REAL
 o ESLint o proíbe.
+
+### Marcação do patrimônio PAPER hoje (2026-12-11)
+
+```mermaid
+sequenceDiagram
+    participant Src as Coleta de mercado
+    participant Job as EquityMarkingJob (API)
+    participant Lock as ShedLock pnl-equity-marking
+    participant LRM as LedgerReadModel
+    participant Upd as EquityPeakUpdater
+    participant Mk as PortfolioMarks / C11
+    participant DB as equity_peak
+    Src->>Job: MarketCollectionCompleted (só no mesmo processo)
+    Note over Job: ou fallback a cada 60 s
+    Job->>Lock: executeWithLock
+    Job->>LRM: accountsToMark (OPEN, CLOSING)
+    loop uma transação por conta
+        Job->>Upd: mark(botId)
+        Upd->>LRM: lockAccountForMarking (lock_timeout 1 s)
+        Upd->>Mk: openMarks(posições)
+        Mk-->>Upd: Valued ou Unvalued
+        Upd->>DB: last_equity (NULL se desconhecido), pico só sobe
+    end
+```
+
+Texto: depois de cada coleta no mesmo processo, ou a cada 60 s, o job pega a trava `pnl-equity-marking`, lista as contas
+abertas ou fechando e, para cada uma numa transação própria, trava a conta por até 1 s, lê saldo e posições, avalia cada
+posição pelo preço atual e grava o último patrimônio (vazio se algum preço é desconhecido) e o pico, que só sobe. Não
+existe linha de histórico.
+
+### Histórico de preço do mercado hoje (2026-12-11)
+
+```mermaid
+flowchart LR
+    C[Coleta por fonte] --> MS[JdbcMarketStore]
+    MS --> MO[market_observation valor atual]
+    MS --> OS[observation_sample balde de 5 min]
+    OS --> W[MarketDataQuery.window até 24 h]
+    W --> CR[CycleMarketReader do worker]
+    CL[MarketHistoryCleanup a cada hora] -->|apaga mais de 24 h| OS
+    MO --> SC[Lista do scanner]
+```
+
+Texto: cada coleta grava o valor atual em `market_observation` e uma amostra por balde de 5 min em `observation_sample`.
+A janela de preço e volume do C11 lê as amostras de até 24 h e só o ciclo dos bots a usa. A limpeza horária apaga as
+amostras com mais de 24 h. O scanner lê os valores atuais e não tem série.

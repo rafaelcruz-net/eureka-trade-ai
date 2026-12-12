@@ -287,3 +287,40 @@ Consequências para a reestilização v2:
 - um script de tema embutido no HTML só roda no web com o atributo `nonce` da requisição (`script-src 'nonce-…'
   'strict-dynamic'`, sem `'self'`); no admin, `script-src` tem `'self'`, o nonce e `'strict-dynamic'`;
 - a escolha do tema no navegador não passa pela API: nenhuma rota nova, nenhum campo novo no contrato.
+
+## Superfícies das séries (2026-12-11)
+
+Releitura do intent `261211-canvas-charts` no commit `c4b3d80`. Os contratos têm hoje 69 operações no
+`openapi-guest.yaml` e 42 no `openapi-admin.yaml`; nenhuma devolve série temporal, histórico de preço ou variação em
+24 h.
+
+### Rotas existentes que os gráficos tocam
+
+| Rota | Escopo | O que devolve hoje |
+|---|---|---|
+| `GET /api/v1/pnl/by-mode` | CLIENT | blocos PAPER e REAL de uma janela `ALL` ou `RANGE` (até 366 dias), cada um com o próprio status; nunca somados |
+| `GET /api/v1/pnl` | CLIENT | P&L PAPER de `[from, to)` por token, realizado, não realizado e taxas; até 366 dias |
+| `GET /api/v1/pnl/compare` | CLIENT | um bot PAPER e um REAL lado a lado |
+| `GET /api/v1/scanner/tokens` | GLOBAL | página da foto do scanner (até 100, padrão 50): valores atuais, cobertura e risco; sem série |
+| `GET /api/v1/tokens/{chain}/{mint}/assessment` | GLOBAL | avaliação de risco de um token |
+
+Erros seguem o RFC 7807 com `correlationId`; parâmetro desconhecido é `400 VALIDATION_FAILED` (`QueryParameters` com
+lista fechada); bot de outra pessoa é `404` auditado (`PnlController.refuseNotFound`).
+
+### Contratos internos que alimentam uma série
+
+- `MarketDataQuery.window(TokenId, Duration)` → `PriceVolumeWindow(token, from, to, points)`, um ponto por balde de
+  5 min UTC com `price` e `volume24h` (`MarketValue`), cortado em 24 h; balde vazio `UNKNOWN`.
+- `MarketDataQuery.referencePrice` e `referencePrices(Set<TokenId>)`: preço exibido atual, `Known` com fonte e
+  `observedAt` ou `Unknown` com motivo.
+- `LedgerReadModel.accountsToMark`, `lockAccountForMarking`, `balance`, `positions`, `dailySummary`: leituras do ledger
+  PAPER por bot e pessoa.
+- `EquityPeakUpdater.equityNow(botId)` e `peak(botId)`: patrimônio atual (vazio se desconhecido) e o último gravado.
+
+### O que uma rota de série precisa cumprir
+
+- Rota nova em `tenancy/route-registry.yml`: `CLIENT` com `negativeTest` de outro tenant para a série do patrimônio;
+  `GLOBAL` para preço de token.
+- Contrato gerado do código (`springdoc`) e versionado; `check:api` do `apps/web` e os testes de contrato comparam;
+  os tipos do web são gerados, nunca escritos à mão.
+- Valores em decimal como texto, instantes UTC, `unknown` explícito por ponto (nunca zero nem ausência silenciosa).

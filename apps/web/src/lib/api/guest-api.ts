@@ -463,6 +463,24 @@ export function guestApi(
       );
     },
     /**
+     * 261211-canvas-charts U1 (C1; BR2.1, BR2.2): the hourly series of the P&L PAPER of the person of the token, in
+     * one of the three periods. Never a tenant nor a person id; PAPER only.
+     */
+    getPaperPnlHistory(
+      request: { period: PnlHistoryPeriod },
+      options: { signal?: AbortSignal } = {},
+    ) {
+      return withRenewal(() =>
+        client.request<PaperPnlHistory>(
+          `/api/v1/pnl/paper/history${query({ period: request.period })}`,
+          {
+            authenticated: true,
+            signal: options.signal,
+          },
+        ),
+      );
+    },
+    /**
      * 261121-paper-real-unico U3 (C5; BR4.3, NFR4.10): one page of the lines of a REAL bot, newest first. Never
      * repeated by the client: a failure keeps the lines on screen and the screen offers "Tentar de novo".
      */
@@ -956,6 +974,10 @@ export type RealModeBlock = components['schemas']['RealModeBlock'];
 export type PaperBotPnlLine = components['schemas']['PaperBotPnlLine'];
 export type RealBotPnlLine = components['schemas']['RealBotPnlLine'];
 export type ModeBlockUnavailable = components['schemas']['ModeBlockUnavailable'];
+// 261211-canvas-charts U1 (C1): the series of the P&L PAPER.
+export type PaperPnlHistory = components['schemas']['PaperPnlHistory'];
+export type PnlHistoryPeriod = PaperPnlHistory['period'];
+export type PnlSeriesPoint = components['schemas']['PnlSeriesPoint'];
 // 261121-paper-real-unico U3 (C4 with market and RANGE, C5, C6).
 export type PnlPeriodRequest = { kind: 'ALL' } | { kind: 'RANGE'; from: string; to: string };
 export type PnlByModeRequest = { market?: 'PAPER' | 'REAL'; period?: PnlPeriodRequest };

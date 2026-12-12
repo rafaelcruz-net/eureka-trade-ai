@@ -139,6 +139,38 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
     }
 
     /**
+     * 261211-canvas-charts U1 (C1; BR2.2, BR2.8): the series of the P&L PAPER, its period as a closed enum, its four
+     * problems and its value as a oneOf of the {@code PnlKnown} of today and {@code PnlSeriesUnknown} by status.
+     */
+    @Test
+    void theSeriesOfThePaperPnlIsInTheSpecification() {
+        Map<String, Object> history = operation("/api/v1/pnl/paper/history", "get");
+        assertThat(history.get("operationId")).isEqualTo("getPaperPnlHistory");
+        assertThat(String.valueOf(history.get("parameters")))
+                .contains("name=period")
+                .contains("required=true")
+                .contains("enum=[1D, 7D, 30D]");
+        assertThat(keys(history.get("responses"))).contains("200", "400", "403", "429", "503");
+        assertThat(strings(schema("PaperPnlHistory").get("required")))
+                .containsExactlyInAnyOrder("period", "bucket", "currency", "hasPaperBot", "points")
+                .doesNotContain("firstSnapshotAt");
+        assertThat(keys(schema("PaperPnlHistory").get("properties")))
+                .doesNotContain("userId", "tenantId", "total", "realized");
+        Map<String, Object> value = schema("PnlSeriesValue");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> discriminator = (Map<String, Object>) value.get("discriminator");
+        assertThat(discriminator.get("propertyName")).isEqualTo("status");
+        assertThat(String.valueOf(discriminator.get("mapping")))
+                .contains("#/components/schemas/PnlKnown")
+                .contains("#/components/schemas/PnlSeriesUnknown");
+        assertThat(String.valueOf(schema("PnlSeriesUnknown")))
+                .contains("PRICE_UNKNOWN")
+                .contains("NOT_RECORDED")
+                .contains("BEFORE_HISTORY");
+        assertThat(String.valueOf(schema("PnlKnown"))).contains("pattern");
+    }
+
+    /**
      * 261201-bot-delete-discovery U4 (C4; functional-spec.md section 7): the close request of a REAL bot, its read, the
      * new reasons of the deletion and the refusal of the U2 documented as no longer answered.
      */

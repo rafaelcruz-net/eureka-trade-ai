@@ -9,8 +9,9 @@ spring:
       # Units inside the cycle (the reconciliation executor of the U5 uses them) and one per scheduled method of the
       # worker (25 since the U5, U5-NFR3.7; 28 since the U7: conditional read, conditional cancel and exits gauges;
       # 30 since 261201-bot-delete-discovery U1: resolved model refresh and discovery starvation gauge; 31 since its U4:
-      # the job of the closing, SC-2). RuntimeSettingsGuard: 39 to 48.
-      maximum-pool-size: ${DB_POOL_MAX_SIZE:39}
+      # the job of the closing, SC-2; 32 since 261211-canvas-charts U1: the scheduler of the chart series).
+      # RuntimeSettingsGuard: 40 to 48.
+      maximum-pool-size: ${DB_POOL_MAX_SIZE:40}
       minimum-idle: 2
       connection-timeout: 5000
       pool-name: memetrade-worker-pool
@@ -20,9 +21,10 @@ spring:
       # execution 8 (261201-bot-delete-discovery U4: the job of the closing), REAL operations 6 (U5: gates,
       # reconciliation, kill switch cancel, TxSigner resend, restore check, gauges), REAL exits 3 (U7: conditional read,
       # conditional cancel, exits gauges) and discovery 2 (261201-bot-delete-discovery U1: resolved model refresh,
-      # starvation gauge) = 31 (RuntimeSettingsGuard: 31 to 33 in the worker; RuntimeSettingsGuardWorkerCountTest).
+      # starvation gauge) and the chart series 1 (261211-canvas-charts U1: ChartSeriesScheduler) = 32
+      # (RuntimeSettingsGuard: 32 to 33 in the worker; RuntimeSettingsGuardWorkerCountTest).
       pool:
-        size: ${SCHEDULER_POOL_SIZE:31}
+        size: ${SCHEDULER_POOL_SIZE:32}
 
 server:
   # The embedded server has no controller in the worker; the management port is the only one that answers.

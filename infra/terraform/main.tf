@@ -487,9 +487,10 @@ module "services" {
   worker_environment = {
     # 261201-bot-delete-discovery U1: 30 scheduled methods in the worker (resolved model refresh and discovery
     # starvation gauge added), one thread and one connection each, plus 4 cycles and 4 reserve. U4 (SC-2): 31 with the
-    # job of the closing; the image of before the U4 accepts up to 32, so the rolling update passes.
-    DB_POOL_MAX_SIZE    = "39"
-    SCHEDULER_POOL_SIZE = "31"
+    # job of the closing; the image of before the U4 accepts up to 32, so the rolling update passes. 261211-canvas-charts
+    # U1 (NFR7.8): 32 and 40 with the scheduler of the chart series; the image of before accepts up to 33 and 48.
+    DB_POOL_MAX_SIZE    = "40"
+    SCHEDULER_POOL_SIZE = "32"
     # 261121-paper-real-unico U4 (F4): the REAL cycle sells only the own quantity of each bot.
     MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_worker)
     # 261201-bot-delete-discovery U4 (RD-6): the job of the closing creates sales only with this flag and the REAL on.

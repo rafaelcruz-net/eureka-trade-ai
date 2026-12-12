@@ -24,6 +24,9 @@ class DefaultProfileHasNoSeedIT extends AbstractPostgresIT {
     @Test
     void outsideTheTestProfileTheSeedComponentDoesNotExist() {
         assertThat(context.getBeansOfType(SmokeAccountSeeder.class)).isEmpty();
+        // 261211-canvas-charts U1 (BR6.1, NFR12.6): the seed of the snapshots of the P&L PAPER neither.
+        assertThat(context.getBeansOfType(com.memetrade.pnl.infra.PnlSnapshotTestSeeder.class))
+                .isEmpty();
         assertThat(context.getEnvironment().getProperty("memetrade.auth.login-rate-limit-per-minute"))
                 .isEqualTo("10");
     }

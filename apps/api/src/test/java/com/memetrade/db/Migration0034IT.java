@@ -30,8 +30,9 @@ class Migration0034IT extends AbstractPostgresIT {
 
     @Test
     void theEightChangesetsCreateTheThreeTablesAndTheColumn() throws Exception {
+        // 261211-canvas-charts U1: the 0035 (two: the table of the snapshots and its privileges) comes after it.
         assertThat(AnonymizationMigrationIT.changesetsFrom("0034-real-close-request.sql"))
-                .isEqualTo(8);
+                .isEqualTo(8 + 2);
         assertThat(jdbc.sql("select count(*) from pg_tables where tablename in ('bot_position_close_request',"
                                 + " 'real_close_item', 'real_close_outcome')")
                         .query(Long.class)

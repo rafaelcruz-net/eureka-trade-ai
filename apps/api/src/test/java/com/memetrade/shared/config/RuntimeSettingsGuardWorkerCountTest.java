@@ -123,26 +123,31 @@ class RuntimeSettingsGuardWorkerCountTest {
         String pool = resolve(String.valueOf(worker.getProperty("spring.datasource.hikari.maximum-pool-size")));
         String scheduler = resolve(String.valueOf(worker.getProperty("spring.task.scheduling.pool.size")));
 
-        // 261201-bot-delete-discovery U4 (SC-2): 39 and 31, one more for the job of the closing.
-        assertThat(pool).isEqualTo("39");
-        assertThat(scheduler).isEqualTo("31");
+        // 261201-bot-delete-discovery U4 (SC-2): 39 and 31, one more for the job of the closing; 261211-canvas-charts
+        // U1
+        // (NFR7.8): 40 and 32, one more for the scheduler of the chart series.
+        assertThat(pool).isEqualTo("40");
+        assertThat(scheduler).isEqualTo("32");
+        assertThat(workerScheduledMethods()).contains("ChartSeriesScheduler.tick");
         assertThatCode(() -> new RuntimeSettingsGuard(environment(pool, scheduler)))
                 .doesNotThrowAnyException();
     }
 
     @Test
     void theOldWorkerDefaultsAreRefusedWithTheVariableNamed() {
-        // 261201-bot-delete-discovery U4 (SC-2): the defaults of the U1 (38 and 30) are now refused; the image of
-        // before the U4 accepts up to 32, so 31 lives through the rolling update.
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("38", "31")))
+        // 261201-bot-delete-discovery U4 (SC-2): the defaults of the U1 (38 and 30) are refused. 261211-canvas-charts
+        // U1 (NFR7.8): the defaults of the U4 (39 and 31) are refused too; the image of before accepts up to 33 and 48,
+        // so 32 and 40 live through the rolling update.
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("39", "32")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE")
-                .hasMessageContaining("between 39 and 48");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("39", "30")))
+                .hasMessageContaining("between 40 and 48");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("40", "31")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 31 and 33");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("39", "twenty-five")))
+                .hasMessageContaining("between 32 and 33");
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("40", "twenty-five")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE");
         assertThatCode(() -> new RuntimeSettingsGuard(environment("40", "33"))).doesNotThrowAnyException();
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("40", "32"))).doesNotThrowAnyException();
     }
 
     /** The default of a {@code ${VARIABLE:default}} placeholder. */

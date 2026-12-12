@@ -39,7 +39,9 @@ public final class RetentionCatalog {
                     "Executar a simulação e mostrar resultados",
                     RetentionPeriod.whileAccountExists(WHILE_ACCOUNT),
                     KEEP_UNLINKED,
-                    Enforcer.guard()),
+                    // 261211-canvas-charts U1 (BR4.3, ADR-004): the hourly snapshots of the P&L PAPER are part of this
+                    // row and are deleted 31 days after their hour by the hourly pass; the text of the row is the same.
+                    Enforcer.guard(new Enforcer.GuardedPurge("pnlSnapshotPurge", RetentionTerm.days(31), CREATED))),
             new RetentionRule(
                     "TERMS_ACCEPTANCES",
                     3,

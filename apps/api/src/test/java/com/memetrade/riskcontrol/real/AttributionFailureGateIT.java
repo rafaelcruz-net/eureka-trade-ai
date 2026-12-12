@@ -191,6 +191,13 @@ class AttributionFailureGateIT extends AbstractRealExecutionIT {
             public Optional<BotEntry> botOf(UUID tenantId, UUID userId, UUID botId) {
                 return Optional.empty();
             }
+
+            // 261211-canvas-charts U1 (C8): the method added to the port; not read by this test.
+            @Override
+            public List<com.memetrade.pnl.api.AccountRef> accountsWithPaperBots(
+                    int limit, Optional<com.memetrade.pnl.api.AccountRef> after) {
+                return List.of();
+            }
         };
 
         usableAfterwards(inARound(setup, reader(ledger, orders, empty), 0), RealCostUnknownReason.UNKNOWN_BOT);

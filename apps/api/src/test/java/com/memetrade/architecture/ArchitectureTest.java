@@ -86,6 +86,35 @@ class ArchitectureTest {
                 .check(PRODUCTION);
     }
 
+    /**
+     * 261211-canvas-charts U1 (C5, ADR-003, BR3.4): the scheduler of the chart series and its contract know no business
+     * module; the modules implement {@code SeriesPass} and the scheduler receives them as that interface only.
+     */
+    static final com.tngtech.archunit.lang.ArchRule SHARED_SCHEDULING_KNOWS_NO_MODULE = noClasses()
+            .that()
+            .resideInAPackage("com.memetrade.shared.scheduling..")
+            .should()
+            .dependOnClassesThat(com.tngtech.archunit.base.DescribedPredicate.describe(
+                    "a class of a business module",
+                    (com.tngtech.archunit.core.domain.JavaClass target) ->
+                            target.getPackageName().startsWith("com.memetrade.")
+                                    && !target.getPackageName().startsWith("com.memetrade.shared")))
+            .because("shared.scheduling is neutral: the modules depend on it, never the other way (C5)");
+
+    @Test
+    void theSchedulerOfTheChartSeriesKnowsNoBusinessModule() {
+        SHARED_SCHEDULING_KNOWS_NO_MODULE.check(PRODUCTION);
+    }
+
+    @Test
+    void theRuleOfTheSchedulerFailsOnAClassThatImportsAModule() {
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> SHARED_SCHEDULING_KNOWS_NO_MODULE.check(new ClassFileImporter()
+                                .importClasses(com.memetrade.shared.scheduling.ImportingAModuleSample.class)))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("ImportingAModuleSample");
+    }
+
     @Test
     void productionCodeNeverGeneratesOrImportsKeysOrMnemonics() {
         noClasses()

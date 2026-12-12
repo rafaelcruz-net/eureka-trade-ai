@@ -51,6 +51,17 @@ import {
 } from './pnl-by-mode.mjs';
 import { PNL_SAMPLE_SQL, checkPnlPlan, parsePnlSample, pnlPlanQuery } from './pnl-plans.mjs';
 import { DELETED_SHARE, deletionIo, deletionPlan, markedShare, seedDeletions } from './bot-deletion-seed.mjs';
+import {
+  CHARTS_ACCOUNTS,
+  CHARTS_ACCOUNTS_COUNT_SQL,
+  chartsAccountsSql,
+  chartsFailures,
+  chartsMarkdown,
+  chartsReadStats,
+  chartsSnapshotsSql,
+  chartsTraffic,
+  passBetween,
+} from './charts.mjs';
 import { createRequire } from 'node:module';
 
 const run = promisify(execFile);
@@ -224,7 +235,10 @@ async function watchMemory(deadline, report) {
   const containers = {
     api: process.env.API_CONTAINER,
     postgres: process.env.POSTGRES_CONTAINER,
-    ...(SCENARIO === 'u5' && process.env.WORKER_CONTAINER ? { worker: process.env.WORKER_CONTAINER } : {}),
+    // 261211-canvas-charts U1 (NFR1.2): the worker runs the hourly pass of the scenario charts, below 900 MB too.
+    ...((SCENARIO === 'u5' || SCENARIO === 'charts') && process.env.WORKER_CONTAINER
+      ? { worker: process.env.WORKER_CONTAINER }
+      : {}),
   };
   while (Date.now() < deadline) {
     for (const [name, id] of Object.entries(containers)) {
@@ -2038,6 +2052,104 @@ async function runPnlByModeScenario() {
 
 if (SCENARIO === 'pnl-by-mode') {
   await runPnlByModeScenario();
+}
+
+/**
+ * 261211-canvas-charts U1 (US4.3; NFR1.1 to NFR1.3, NFR7.5; scripts/load/charts.mjs): the route of the series of the
+ * P&L PAPER read by the 20 people of the pnl seed over the three periods, then the hourly pass of the worker measured
+ * over them plus 1 000 synthetic accounts with 30 days of snapshots. The pass writes only from hh:00 to hh:19, so after
+ * the reads the scenario waits (at most CHARTS_PASS_WAIT_S, 65 minutes by default) for a pass that wrote points.
+ */
+async function chartsPsql(text) {
+  if (!process.env.POSTGRES_CONTAINER) throw new Error('the scenario charts needs POSTGRES_CONTAINER for its seed');
+  return (
+    await run(
+      'docker',
+      ['exec', process.env.POSTGRES_CONTAINER, 'psql', '-qAt', '-v', 'ON_ERROR_STOP=1', '-U',
+        process.env.DB_SUPERUSER ?? 'postgres', '-d', process.env.DB_NAME ?? 'memetrade', '-c', text],
+      { maxBuffer: 16 * 1024 * 1024 },
+    )
+  ).stdout;
+}
+
+async function runChartsScenario() {
+  const people = await u7People();
+  await waitForPnlSeed();
+  for (const person of people) await signIn(person);
+  for (const statement of chartsAccountsSql(CHARTS_ACCOUNTS).split('\n')) await chartsPsql(statement);
+  await chartsPsql(chartsSnapshotsSql());
+  const accounts = Number((await chartsPsql(CHARTS_ACCOUNTS_COUNT_SQL)).trim());
+  const workerMetrics = async () => (await fetch(`${WORKER_MANAGEMENT}/actuator/prometheus`)).text();
+  const workerBefore = await workerMetrics();
+  const warmupS = Number(process.env.CHARTS_WARMUP_S ?? 60);
+  const io = {
+    now: () => Date.now(),
+    sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    get: async (route, person) => {
+      let response = await fetch(`${API}${route}`, { headers: { Authorization: `Bearer ${person.token}` } });
+      if (response.status === 401) {
+        await signIn(person);
+        response = await fetch(`${API}${route}`, { headers: { Authorization: `Bearer ${person.token}` } });
+      }
+      await response.arrayBuffer();
+      return { status: response.status };
+    },
+  };
+  const deadline = Date.now() + (warmupS + DURATION_S) * 1_000;
+  const pool = { maxPending: 0, longestPendingSeconds: 0, poolReadErrors: 0 };
+  const memory = { maxMemoryMb: {} };
+  const jvm = { gcPauseMaxSeconds: 0, maxHeapMb: 0 };
+  const traffic = chartsTraffic({ people, warmupS, durationS: DURATION_S, io });
+  const watchers = Promise.all([watchPool(deadline, pool), watchMemory(deadline, memory), watchJvm(deadline, jvm)]);
+  await new Promise((resolve) => setTimeout(resolve, warmupS * 1_000));
+  const before = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
+  const counts = await traffic;
+  await watchers;
+  const after = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
+  const passWaitDeadline = Date.now() + Number(process.env.CHARTS_PASS_WAIT_S ?? 3_900) * 1_000;
+  const passMemory = { maxMemoryMb: {} };
+  let pass = passBetween(workerBefore, await workerMetrics());
+  while (pass.pointsWritten <= 0 && Date.now() < passWaitDeadline) {
+    console.warn('charts: waiting for a pass of the worker that writes points (hh:00 to hh:19)');
+    await watchMemory(Math.min(passWaitDeadline, Date.now() + 60_000), passMemory);
+    pass = passBetween(workerBefore, await workerMetrics());
+  }
+  const maxMemoryMb = { ...memory.maxMemoryMb };
+  for (const [container, megabytes] of Object.entries(passMemory.maxMemoryMb)) {
+    maxMemoryMb[container] = Math.max(maxMemoryMb[container] ?? 0, megabytes);
+  }
+  const report = {
+    scenario: SCENARIO,
+    date: new Date().toISOString().slice(0, 10),
+    users: people.length,
+    warmupSeconds: warmupS,
+    durationSeconds: DURATION_S,
+    reads: chartsReadStats(counts.times),
+    non200: counts.non200,
+    rateLimited: counts.rateLimited,
+    accounts,
+    pass,
+    gc: {
+      pauses: after.gcPauses - before.gcPauses,
+      pauseSeconds: Number((after.gcPauseSeconds - before.gcPauseSeconds).toFixed(3)),
+      maxPauseSeconds: jvm.gcPauseMaxSeconds,
+      maxHeapMb: jvm.maxHeapMb,
+    },
+    longestPendingSeconds: pool.longestPendingSeconds,
+    maxMemoryMb,
+    memoryLimitMb: MEMORY_LIMIT_MB,
+  };
+  report.failures = chartsFailures(report);
+  report.passed = report.failures.length === 0;
+  writeFileSync('load-test-report.json', JSON.stringify(report, null, 2));
+  mkdirSync('docs/perf', { recursive: true });
+  writeFileSync(`docs/perf/u1-pnl-chart-${report.date}.md`, chartsMarkdown(report));
+  console.warn(JSON.stringify({ passed: report.passed, failures: report.failures }));
+  process.exit(report.passed ? 0 : 1);
+}
+
+if (SCENARIO === 'charts') {
+  await runChartsScenario();
 }
 
 const state = { token: await login(), errors: 0, mints: new Set() };

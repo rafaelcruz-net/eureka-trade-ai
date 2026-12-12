@@ -8,6 +8,7 @@ import { DashboardHeader } from '@/features/dashboard/DashboardHeader';
 import { DashboardModeCards } from '@/features/dashboard/DashboardModeCards';
 import { DashboardProvider } from '@/features/dashboard/DashboardProvider';
 import { DataNoticesBanner } from '@/features/dashboard/DataNoticesBanner';
+import { PnlChartCard } from '@/features/dashboard/PnlChartCard';
 import { DASHBOARD_GRID_CLASSES } from '@/features/dashboard/layout';
 
 /**
@@ -33,6 +34,8 @@ export function DashboardScreen({ now, timeZone }: { now?: () => Date; timeZone?
             <BotsCard ref={firstCardTitle} />
             <DashboardModeCards />
           </div>
+          {/* 261211-canvas-charts U1 (BR5.1): the chart of the P&L PAPER, below the cards by mode, the full width. */}
+          <PnlChartCard />
         </div>
       </DashboardProvider>
     </AppShell>

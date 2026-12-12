@@ -1,0 +1,302 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-pnl-chart",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR6.1",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR7.7",
+    "NFR7.8",
+    "NFR7.9",
+    "NFR7.10",
+    "NFR7.11",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR8.7",
+    "NFR8.8",
+    "NFR8.9",
+    "NFR8.10",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR12.4",
+    "NFR12.6",
+    "NFR13.1",
+    "NFR13.2",
+    "NFR13.3",
+    "NFR13.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "cicd-pipeline: cenário de carga em scripts/load e trecho do load-test.yml"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "infrastructure-specification: CPU e memória das tarefas sem mudança, asserção de 900 MB no cenário"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "cicd-pipeline: relatório do cenário com GC e heap"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "infrastructure-specification: tabela nova no RDS de hoje, abaixo de 100 MB"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "infrastructure-specification: trava ShedLock charts_pnl_pass na tabela de hoje"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "infrastructure-specification: worker no ECS e no Compose com o cron UTC"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "infrastructure-specification: lockAtMostFor de 4 min 30 s"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.8",
+      "status": "OK",
+      "target": "infrastructure-specification: SCHEDULER_POOL_SIZE e DB_POOL_MAX_SIZE no Terraform e nos Compose"
+    },
+    {
+      "id": "NFR7.9",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.10",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR7.11",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "monitoring-design: charts_pass_runs_total e alarme de passada parada"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "monitoring-design: charts_pass_duration e alarme de passada lenta"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "monitoring-design: charts_pass_points_written_total e alarme de UNKNOWN demais"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "monitoring-design: charts_pass_purged_rows_total"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "monitoring-design: charts_pass_account_failures_total"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "monitoring-design: charts_series_reads_total na API"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "monitoring-design: logs no CloudWatch Logs do worker"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "OK",
+      "target": "monitoring-design: correlationId no MDC"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "OK",
+      "target": "monitoring-design: três alarmes descritos para a etapa de observabilidade"
+    },
+    {
+      "id": "NFR8.10",
+      "status": "OK",
+      "target": "monitoring-design: SLIs e SLOs candidatos"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR12.4",
+      "status": "OK",
+      "target": "cicd-pipeline: linha do spec da fatia no verify.sh pelo fundador"
+    },
+    {
+      "id": "NFR12.6",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR13.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR13.3",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    },
+    {
+      "id": "NFR13.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação (nfr-design)"
+    }
+  ]
+}

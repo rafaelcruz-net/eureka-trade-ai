@@ -1,0 +1,104 @@
+import { render, screen } from '@testing-library/react';
+import { LineChart, type LineChartProps } from '@/components/charts/LineChart';
+import type { ChartPoint } from '@/components/charts/chart-geometry';
+
+/** 261211-canvas-charts U1, Step 20 (C7; BR5.2, BR5.5, BR5.7 to BR5.9; NFR9.1, NFR9.4, NFR10.1, NFR11.1). */
+const hour = (index: number) => new Date(Date.UTC(2026, 11, 11, 12 + index)).toISOString();
+const series = (amounts: Array<string | null>): ChartPoint[] =>
+  amounts.map((amount, index) => ({
+    at: hour(index),
+    value: amount === null ? { status: 'UNKNOWN' } : { status: 'KNOWN', amount },
+  }));
+
+function props(overrides: Partial<LineChartProps> = {}): LineChartProps {
+  return {
+    state: 'ready',
+    points: series(['1', '2', '3', '4']),
+    label: 'Gráfico do P&L PAPER, 1 dia, em alta',
+    zeroLine: true,
+    tickFormat: 'hour',
+    emptyText: 'Sem dados',
+    timeZone: 'UTC',
+    ...overrides,
+  };
+}
+
+describe('LineChart', () => {
+  it('is an image named by its label, with nothing focusable inside', () => {
+    const { container } = render(<LineChart {...props()} />);
+
+    const chart = screen.getByRole('img', { name: 'Gráfico do P&L PAPER, 1 dia, em alta' });
+    expect(chart.tagName.toLowerCase()).toBe('svg');
+    expect(chart).toHaveAttribute('focusable', 'false');
+    expect(container.querySelectorAll('svg [tabindex], svg a, svg button')).toHaveLength(0);
+    expect(screen.getAllByTestId('line-chart-line')).toHaveLength(1);
+  });
+
+  it('never writes a style attribute nor a <style> element, and paints with the classes of the theme', () => {
+    const { container } = render(
+      <LineChart {...props({ points: series(['-1', '1', null, '2']) })} />,
+    );
+
+    expect(container.querySelectorAll('[style]')).toHaveLength(0);
+    expect(container.querySelectorAll('style')).toHaveLength(0);
+    expect(screen.getByTestId('line-chart-line')).toHaveClass('stroke-primary');
+    expect(screen.getByTestId('line-chart-zero')).toHaveClass('stroke-muted-foreground');
+    expect(screen.getByTestId('line-chart-gap')).toHaveClass('stroke-unknown');
+    expect(screen.getAllByTestId('line-chart-grid')[0]).toHaveClass('stroke-divider');
+    expect(container.querySelector('svg')).toHaveClass('h-40', 'sm:h-56', 'w-full');
+  });
+
+  it('shows the gap apart and a dot for an isolated point', () => {
+    render(
+      <LineChart
+        {...props({ state: 'gap', points: series(['1', '2', null, '4', null, '6', '7']) })}
+      />,
+    );
+
+    expect(screen.getAllByTestId('line-chart-gap')).toHaveLength(2);
+    expect(screen.getAllByTestId('line-chart-dot')).toHaveLength(1);
+    expect(screen.getAllByTestId('line-chart-line')).toHaveLength(2);
+    expect(screen.getByTestId('line-chart')).toHaveAttribute('data-state', 'gap');
+  });
+
+  it('draws the zero line only when asked and when the period touches zero', () => {
+    const { rerender } = render(<LineChart {...props({ points: series(['2', '3']) })} />);
+    expect(screen.queryByTestId('line-chart-zero')).toBeNull();
+
+    rerender(<LineChart {...props({ zeroLine: false, points: series(['-2', '3']) })} />);
+    expect(screen.queryByTestId('line-chart-zero')).toBeNull();
+
+    rerender(<LineChart {...props({ points: series(['-2', '3']) })} />);
+    expect(screen.getByTestId('line-chart-zero')).toBeInTheDocument();
+  });
+
+  it('shows the text of the caller in the loading and empty states and the slot in the error state', () => {
+    const { rerender } = render(
+      <LineChart {...props({ state: 'loading', emptyText: 'Carregando o gráfico…' })} />,
+    );
+    expect(screen.getByText('Carregando o gráfico…')).toBeInTheDocument();
+    expect(screen.queryByRole('img')).toBeNull();
+
+    rerender(<LineChart {...props({ state: 'empty', emptyText: 'Ainda não há histórico.' })} />);
+    expect(screen.getByText('Ainda não há histórico.')).toBeInTheDocument();
+
+    rerender(<LineChart {...props({ state: 'error', errorSlot: <p>falhou</p> })} />);
+    expect(screen.getByText('falhou')).toBeInTheDocument();
+    expect(screen.getByTestId('line-chart')).toHaveAttribute('data-state', 'error');
+  });
+
+  it('labels the axis in the time zone, counting back from the last point, and keeps 4 labels on a narrow screen', () => {
+    const points = series(Array.from({ length: 24 }, (_, index) => `${index}`));
+    const { container } = render(
+      <LineChart
+        {...props({ points, timeZone: 'America/Sao_Paulo', historySince: 'histórico desde 09:00' })}
+      />,
+    );
+
+    const labels = Array.from(container.querySelectorAll('[aria-hidden="true"] span'));
+    expect(labels).toHaveLength(6);
+    expect(labels.at(-1)?.textContent).toBe('08:00');
+    expect(labels.filter((label) => !label.classList.contains('hidden'))).toHaveLength(4);
+    expect(screen.getByText('histórico desde 09:00')).toBeInTheDocument();
+  });
+});

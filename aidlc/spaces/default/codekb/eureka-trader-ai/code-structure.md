@@ -417,3 +417,42 @@ seu teste.
   dentro.
 - **Sem `style` e sem HTML vindo de texto**: `react/forbid-dom-props`, `react/forbid-component-props` e `react/no-danger`
   em todo `src/**`.
+
+## Atualização de 2026-12-11 (intent `261211-canvas-charts`)
+
+Arquivos-chave da área das séries, relidos no commit `c4b3d80` (`apps/api/...` abrevia
+`apps/api/src/main/java/com/memetrade`):
+
+| Arquivo | Papel |
+|---|---|
+| `apps/api/.../pnl/infra/EquityMarkingJob.java` | job de marcação do patrimônio (papel API, ShedLock `pnl-equity-marking`, evento e fallback de 60 s) |
+| `apps/api/.../pnl/application/EquityPeakUpdater.java` | grava patrimônio e pico no financiamento, no preenchimento e na marcação |
+| `apps/api/.../pnl/infra/JdbcEquityPeakStore.java` | SQL de `equity_peak` (pico só sobe por `greatest`) |
+| `apps/api/.../pnl/domain/EquityCalculator.java`, `Mark.java` | patrimônio puro: vazio quando uma posição não tem valor |
+| `apps/api/.../pnl/application/PortfolioMarks.java` | avaliação de saída das posições abertas pelo C11 |
+| `apps/api/.../pnl/application/PnlQueryService.java` | P&L de `[from, to)` por dia (`pnl_daily`) e bordas (preenchimentos) |
+| `apps/api/.../pnl/api/PnlWindow.java`, `web/PnlWindows.java` | janela `ALL` ou `RANGE` (até 366 dias) e a leitura dos parâmetros |
+| `apps/api/.../pnl/modeview/ModePnlView.java` | os dois blocos lado a lado com o mesmo prazo, sem calcular |
+| `apps/api/.../ledger/api/LedgerReadModel.java` | única leitura do ledger pelo `pnl` |
+| `apps/api/.../marketdata/infra/JdbcMarketStore.java` | grava `market_observation` e `observation_sample` (balde de 5 min) |
+| `apps/api/.../marketdata/infra/JdbcMarketDataQuery.java` | leitura C11 e `window` (até 24 h) |
+| `apps/api/.../marketdata/infra/MarketHistoryCleanup.java` | apaga amostras com mais de 24 h toda hora |
+| `apps/api/.../scanner/domain/ScannerService.java`, `ScannerRow.java` | lista do scanner e a linha |
+| `apps/api/src/main/resources/db/changelog/changes/0006-discovery.sql` | DDL de `observation_sample` |
+| `apps/api/src/main/resources/db/changelog/changes/0008-ledger-pnl.sql` | DDL de `equity_peak`, `pnl_daily` e gatilhos |
+| `apps/web/src/features/dashboard/DashboardModeCards.tsx` | cartões Simulado e Real do painel |
+| `apps/web/src/features/scanner/ScannerTable.tsx`, `AssessmentPanel.tsx` | tabela do scanner e painel de detalhe |
+| `scripts/load/pnl-by-mode.mjs` | cenário de carga das leituras de P&L |
+
+Padrões que o código novo segue:
+
+- **Job agendado**: componente com `@ProcessRole`, `@Scheduled` (cron em UTC ou `fixedDelay`), `LockingTaskExecutor`
+  com `LockConfiguration(clock.instant(), nome, lockAtMostFor, Duration.ZERO)`, `CorrelationId.withNew`, contagens no
+  log (nunca mint ou pessoa), métricas Micrometer com rótulos de listas fechadas.
+- **Expurgo**: `delete ... where id in (select id ... where instante < :corte limit :lote)` em lotes, uma transação por
+  lote, até um lote incompleto.
+- **SQL**: `JdbcClient` com texto em bloco e parâmetros nomeados; `numeric` para valores; instantes em `timestamptz`.
+- **Migração**: um arquivo `00NN-<nome>.sql` com `--changeset memetrade:<id>` e `--rollback` por changeset, incluído
+  em `db.changelog-master.yaml`.
+- **Web**: componentes de feature com textos em `messages.ts`, classes do Tailwind combinadas por `cn()`, nenhum
+  `style`, estados de carregando, erro e `unknown` distintos.

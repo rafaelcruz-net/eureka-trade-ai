@@ -198,6 +198,14 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     getRealAccountLimits: jest.fn(async () => {
       throw new ApiError(409, 'REAL_NOT_ELIGIBLE');
     }),
+    // 261211-canvas-charts U1 (C1): an account that never had a PAPER bot and has no snapshot, unless a test says so.
+    getPaperPnlHistory: jest.fn(async ({ period }: { period: '1D' | '7D' | '30D' }) => ({
+      period,
+      bucket: period === '30D' ? ('PT4H' as const) : ('PT1H' as const),
+      currency: 'USD' as const,
+      hasPaperBot: false,
+      points: [],
+    })),
     getPnlByMode: jest.fn(async () => ({
       period: { kind: 'ALL' as const },
       paper: {

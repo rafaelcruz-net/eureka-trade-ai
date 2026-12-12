@@ -108,6 +108,13 @@
 - **Versões e releases**: um único tronco, sem branches de release de longa
   duração. As tags anotadas `vAAAA.MM.DD-N` em `main` marcam versões locais
   (por exemplo, `v2026.11.12-1`) [Q6].
+- **Pendências da CI deste intent, com o responsável** [C-16, D-13, D-20;
+  261211-canvas-charts]: o cenário de carga novo das rotas de série entra no
+  `load-test.yml` pelas mãos do responsável, a partir de um texto pronto que a
+  geração de código entrega; o código do cenário fica em `scripts/load/` com o
+  seu teste `node:test`, como os cenários de hoje. As linhas do `verify.sh` que
+  acrescentam o spec da fatia também são do responsável [Q2, 261211-canvas-charts].
+  Os minutos do Actions do `load-test` ficam por conta do responsável (D-20).
 
 ## Walking Skeleton
 
@@ -207,6 +214,25 @@
   `bash scripts/verify.sh`, mais o run do `captures` da parte nos dois temas
   para a revisão visual do fundador, e nenhum ambiente na nuvem participa da
   fatia.
+- **Fatia do intent `261211-canvas-charts`** [B1 do backlog; D-13, D-15;
+  Q2, 261211-canvas-charts]: o gráfico do P&L PAPER no painel, abrindo no 1D:
+  navegador → painel (`apps/web`, gráfico em SVG desenhado no app, sob a CSP
+  estrita) → rota nova de leitura da série (tenant do contexto de autenticação)
+  → tabela de retratos horários do P&L PAPER, preenchida pelo job novo a partir
+  da marcação do `EquityMarkingJob` → banco, com o adaptador de mercado
+  simulado. A fatia prova que um ponto sem preço chega ao gráfico como lacuna
+  `unknown`, nunca como zero (R-04), que a série é só PAPER (R-03) e que o
+  gráfico não gera violação de CSP (R-07). Para o spec não esperar uma hora, só
+  o perfil de teste encurta o intervalo do job de retratos; a produção continua
+  com um retrato por hora. Um spec de ponta a ponta novo, que o responsável
+  acrescenta ao `verify.sh`, lê o bot PAPER que o `zz-paper-real-unico` já
+  criou na conta do smoke; por depender desse estado, a pasta leva o prefixo
+  `zz-` e roda depois dele (por exemplo, `zz-pnl-chart`). Os specs atuais
+  continuam sem mudança. As colunas do scanner (B2), o gráfico de preço do
+  detalhe (B3) e as purgas entram depois do esqueleto aprovado. A verificação
+  continua sendo `bash scripts/verify.sh`, mais o run do `captures` da parte
+  para a revisão visual do fundador, e nenhum ambiente na nuvem participa da
+  fatia.
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -215,7 +241,7 @@
 ## Testing Posture
 
 - **Methodology**: custom
-- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos) e na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática e nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada.
+- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada [Q1, 261211-canvas-charts].
 - **Methodology evidence**: decisão do responsável do projeto na entrevista
   (Q10, opção A). TDD no núcleo financeiro porque código gerado com IA tende a
   passar em testes escritos depois sobre o próprio código; com o teste escrito
@@ -242,14 +268,23 @@
   os testes dela). O intent `261210-restyle-v2` (escopo `mvp`) também não muda
   a metodologia: é outra troca de visual, sem regra de negócio, rota nem
   contrato novo (C-15); o script do tema e o botão "Tema escuro" são camada de
-  interface e seguem a mesma ordem (implementar e, em seguida, testar).
+  interface e seguem a mesma ordem (implementar e, em seguida, testar). No
+  intent `261211-canvas-charts` (escopo `feature`), a série horária do P&L
+  PAPER e o agrupamento do 30D já estão dentro de "P&L" no núcleo financeiro;
+  na entrevista (Q1, opção A), o responsável estendeu a ordem de testes antes
+  do código à derivação do preço
+  horário, à variação de 24 h, à tendência e às purgas por retenção, porque um
+  ponto sem preço que vire zero ou uma purga que apague dado dentro do prazo
+  mostram ao convidado um resultado falso (R-04); as rotas, o gráfico em SVG e
+  o job como encanamento seguem a ordem das demais camadas
+  [Q1, 261211-canvas-charts].
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
   e o `261201-bot-delete-discovery` também registram `Standard`) [Q8]. O piso
   de cobertura abaixo é somado à estratégia e nunca a substitui. O intent
   `261206-frontend-redesign` também registra `Standard`, e o
-  `261210-restyle-v2` também.
+  `261210-restyle-v2` também, e o `261211-canvas-charts` também.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -436,6 +471,49 @@
   e 360 px, nos três motores, dentro do limite de 180 minutos do job; em 360 px a página não rola para o lado em nenhum
   dos temas. A suíte continua fora do `verify.sh` e é a prova da revisão visual
   do fundador no fim de cada parte.
+- **Séries do intent `261211-canvas-charts`: testes obrigatórios por risco**
+  [C-01, C-03, C-04, C-05, C-07, C-10, C-12, C-19; R-03, R-04;
+  Q1, 261211-canvas-charts]: toda mudança nas séries novas inclui ou mantém
+  verdes os testes de:
+  - a série do P&L é só PAPER: a tabela recusa outro modo e nenhuma rota, tela
+    ou relatório soma PAPER e REAL; as listas fechadas do
+    `NeverSumModesArchitectureTest` e do `ModeBoundaryArchitectureTest` não
+    ganham entrada sem decisão registrada do responsável;
+  - um ponto sem preço confiável (patrimônio vazio na marcação) vira lacuna
+    `unknown` na série, na rota e no gráfico, nunca zero nem uma linha ligando
+    os pontos vizinhos;
+  - o agrupamento do 30D em pontos de 4 h, com cenários determinísticos de
+    resultado conhecido em decimal exato, inclusive um grupo com hora `unknown`;
+  - o preço horário derivado das amostras de 5 min, a variação de 24 h e a
+    tendência, com cenários de resultado conhecido e `unknown` quando faltam
+    amostras; nenhuma chamada nova à CoinGecko;
+  - as purgas por retenção (31 dias dos retratos, 7 dias do preço horário, 24 h
+    das amostras de 5 min) apagam só o que passou do limite, em lotes, com o
+    relógio injetável;
+  - isolamento entre contas nas rotas novas: a série de outra conta nunca
+    aparece, e o job de retratos valida o tenant em cada conta;
+  - a anonimização e a exclusão de conta alcançam a tabela de retratos (C-19);
+  - "histórico desde" e "Ainda não há histórico" quando a conta ainda não tem
+    ponto (C-07, D-17).
+- **Testes do scanner com as colunas novas** [D-14; 261211-canvas-charts]: as
+  colunas "24h" e "Tendência" mudam a tabela que testes e specs leem; os testes
+  Jest e os specs de `apps/web/e2e` que contam colunas ou leem a ordem do Tab
+  são ajustados, cada ajuste confere o mesmo comportamento e é listado no
+  resumo da Unit, e as linhas do `verify.sh` não mudam por isso. Os demais
+  specs continuam sem mudança, e a referência de casos do `verify.sh` é medida
+  no commit de partida `c4b3d80`.
+- **Gráficos em SVG nos testes** [C-09, D-16; 261211-canvas-charts]: o cálculo
+  dos pontos do SVG (escala, caminho e lacunas) fica numa função pura testada
+  pelo Jest; os testes conferem o nome acessível com o período e a direção, a
+  troca 1D/7D/30D e 1h/4h/1D e a ausência do atributo `style`. O spec novo da
+  fatia falha em qualquer violação de CSP.
+- **Portão de carga das rotas novas** [C-08, R-01, R-02; D-13;
+  Q3, 261211-canvas-charts]: as rotas de série do P&L e do preço e a lista do
+  scanner com as colunas novas são leituras pesadas do servidor e entram num
+  cenário de carga novo (20 pessoas, p95 ≤ 1 s, contêiner abaixo de 900 MB),
+  entregue com a parte B1 e ampliado em B2 e B3; o relatório registra as pausas
+  do GC e o heap usado, sem portão. Uma implantação com essas rotas só sai com
+  um run verde desse cenário no mesmo SHA.
 
 ## Guard Policy
 
@@ -548,6 +626,16 @@
   REAL, não conta como "mudança que toca o REAL" e não o aciona; os demais
   itens do portão (`ci` e `security` verdes no SHA e a aprovação do fundador)
   continuam valendo [Q6, 261210-restyle-v2].
+- **Gráficos do canvas e publicação** [D-04, D-20, C-14, C-17;
+  Q4, 261211-canvas-charts]: o intent `261211-canvas-charts` não implanta nada
+  na AWS e não cria recurso AWS novo; a publicação na AWS espera o fim deste
+  intent e segue o fluxo acima. Os estágios de operação deste intent deixam a
+  implantação pronta: o cenário de carga novo verde no SHA, as métricas e os
+  alarmes dos jobs novos (retratos, preço horário e purgas) nas regras de
+  `infra/observability/` e no CloudWatch, e o runbook de rollback com as
+  tabelas novas. As tabelas novas entram por migração aditiva (expand-contract),
+  sem remover coluna, e o rollback volta só as imagens; as tabelas ficam. Os
+  convites esperam alguns dias de dado na mainnet depois da publicação (C-17).
 
 ## Code Style
 
@@ -684,6 +772,25 @@
   Jakarta Sans nos textos e a JetBrains Mono nos números, nos dois apps; a
   Inter sai (C-06, canvas).
 - Exceção única à regra de que toda consulta de dados de cliente filtra pelo tenant: `BotDirectory.ownedByAnotherTenant` consulta fora do tenant para auditar a tentativa de acesso a bot de outra conta; devolve só sim/não, nunca dados do bot, e é restrita por ArchUnit ao caminho do 404 (decisão do responsável, intent 261121-paper-real-unico). (learned 2026-11-24) <!-- cid:261121-paper-real-unico:functional-design:4b1fbf9e0fec15e62daa6053cd036697dd990e782f717c1d40152ee3bbbbfe2c -->
+- **Gráficos sem pacote, em SVG do próprio app** [C-09, R-07;
+  261211-canvas-charts]: os gráficos do `apps/web` são componentes SVG
+  desenhados no app, sem pacote novo de produção (a lista fechada do
+  `real-lint.test.ts` não muda) e sem estilo inline: os valores calculados
+  viram atributos do SVG (`viewBox`, `d`, `x`, `y`), e as cores vêm das classes
+  do tema nos dois temas. O cálculo dos pontos fica numa função pura, separada
+  do componente; o componente não formata valores do REAL e não tem texto
+  próprio (o texto vem do catálogo em português do Brasil). Uma biblioteca de
+  gráfico só entra com decisão registrada do responsável.
+- **Séries no servidor** [C-02, C-10, C-11, C-12; 261211-canvas-charts]: a
+  série do P&L PAPER fica no módulo `pnl`, lendo o ledger só por
+  `LedgerReadModel`; a série de preço fica no `marketdata`, derivada das
+  amostras de 5 min antes da limpeza de 24 h; valores em decimal exato; o ponto
+  ausente é o tipo `unknown` explícito, nunca `null` nem zero; o tenant vem do
+  contexto de autenticação. Cada job novo usa ShedLock, lote e uma transação por
+  conta ou por lote, no padrão dos jobs de hoje; entra no pool de agendamento e
+  na `RuntimeSettingsGuard`, e cada rota nova entra no `tenancy/route-registry.yml`
+  com o seu `negativeTest`. As rotas novas entram no `openapi-guest.yaml`, e os
+  tipos do `apps/web` são gerados dele.
 ## Forbidden
 
 <!-- Team-specific forbidden patterns -->
