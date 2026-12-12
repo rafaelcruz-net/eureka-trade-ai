@@ -55,6 +55,10 @@ class AuditArchitectureTest {
             .doNotHaveFullyQualifiedName("com.memetrade.bots.domain.Bot")
             .and()
             .doNotHaveFullyQualifiedName("com.memetrade.bots.domain.BotRef")
+            // 261211-canvas-charts U1 (BR1.7): the hourly P&L pass acts as the owner of an account with a PAPER bot,
+            // built from the account row the bots directory returns; never from a request.
+            .and()
+            .doNotHaveFullyQualifiedName("com.memetrade.pnl.api.AccountRef")
             .should()
             .callConstructorWhere(new DescribedPredicate<JavaConstructorCall>("a constructor of Principal") {
                 @Override

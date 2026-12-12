@@ -132,6 +132,9 @@ O `AnonymizationIT` passou assim que compilou, porque o comportamento que ele co
 | `ArchitectureTest`, `NeverSumModesArchitectureTest`, `PnlViewsArchitectureTest` | Os tipos novos entram como só PAPER, e há regras novas: `shared.scheduling`, `accountsWithPaperBots` e `PaperTotalAt`. |
 | `app/theme.test.ts`, com o `contrast.ts` | Entram os pares de contraste da linha do gráfico, 3:1 nos dois temas. |
 | `features/auth/test-support.tsx` | O `fakeApi` ganha `getPaperPnlHistory`. |
+| `U7ContractsTest`, `RetentionEnforcerDeclarationTest`, `RuntimeSettingsGuardUndoWindowTest` | Corrigidos depois do primeiro `ci` vermelho do commit `fbfae0e`: a lista de rotas do P&L ganha `GET /api/v1/pnl/paper/history`, a lista de limpezas ganha `pnlSnapshotPurge` (31 dias, a partir da hora do retrato) e o `worker` do teste passa a usar os pools 32 e 40. |
+| `AuditArchitectureTest` | O `PaperTotalAtService` montava o `Principal` direto, e a regra NFR6.1 recusou. Agora quem monta o dono da conta é o `AccountRef.owner()`, no mesmo padrão do `BotRef.owner()`, e a regra ganha o `AccountRef` ao lado do `Bot` e do `BotRef`. |
+| `apps/admin/src/lib/theme/contrast.ts` | O teste de paridade do admin exige a cópia exata do `contrast.ts` do web, que ganhou os pares do gráfico. |
 
 O `DashboardScreen.test.tsx` não precisou de ajuste.
 

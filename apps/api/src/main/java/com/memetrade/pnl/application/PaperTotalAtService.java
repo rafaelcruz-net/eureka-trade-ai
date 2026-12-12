@@ -1,7 +1,6 @@
 package com.memetrade.pnl.application;
 
 import com.memetrade.identity.api.Principal;
-import com.memetrade.identity.api.Role;
 import com.memetrade.pnl.api.AccountRef;
 import com.memetrade.pnl.domain.PnlCalculator.Amount;
 import java.time.Instant;
@@ -36,7 +35,7 @@ public class PaperTotalAtService implements PaperTotalAt {
 
     @Override
     public Amount totalAt(AccountRef account, Instant at) {
-        Principal owner = new Principal(account.tenantId(), account.userId(), Role.BETA_USER);
+        Principal owner = account.owner();
         return readOnly.execute(status ->
                 PaperModeBlockReader.total(pnl.reportSince(owner, PaperModeBlockReader.BEGINNING, at, Optional.empty())
                         .report()));

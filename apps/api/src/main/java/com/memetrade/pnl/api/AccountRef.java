@@ -1,5 +1,7 @@
 package com.memetrade.pnl.api;
 
+import com.memetrade.identity.api.Principal;
+import com.memetrade.identity.api.Role;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -12,5 +14,10 @@ public record AccountRef(UUID tenantId, UUID userId) {
     public AccountRef {
         Objects.requireNonNull(tenantId, "tenantId");
         Objects.requireNonNull(userId, "userId");
+    }
+
+    /** The owner of the account, as the background pass acts for it (BR1.7), like {@code BotRef.owner()}. */
+    public Principal owner() {
+        return new Principal(tenantId, userId, Role.BETA_USER);
     }
 }

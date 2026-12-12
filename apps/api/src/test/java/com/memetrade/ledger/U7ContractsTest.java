@@ -56,6 +56,8 @@ class U7ContractsTest {
                         // comparison, both CLIENT routes; another tenant's bot is 404 without any data.
                         Tuple.tuple("GET /api/v1/bots/{botId}/pnl/lines", "CLIENT"),
                         Tuple.tuple("GET /api/v1/pnl/compare", "CLIENT"),
+                        // 261211-canvas-charts U1 (BR2.1, BR2.4): the hourly series of the P&L PAPER, a CLIENT route.
+                        Tuple.tuple("GET /api/v1/pnl/paper/history", "CLIENT"),
                         Tuple.tuple("GET /api/v1/reconciliation", "CLIENT"),
                         Tuple.tuple("POST /api/v1/reconciliation/run", "CLIENT"));
         // 261121-paper-real-unico U3: each new route names its cross-tenant negative test (RouteRegistryTest checks

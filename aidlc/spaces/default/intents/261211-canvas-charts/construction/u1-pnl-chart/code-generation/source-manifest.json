@@ -94,6 +94,11 @@
     { "path": "apps/web/src/features/dashboard/CardError.tsx" },
     { "path": "apps/web/src/features/auth/test-support.tsx" },
     { "path": "apps/web/src/lib/theme/contrast.ts" },
-    { "path": "apps/web/src/app/theme.test.ts" }
+    { "path": "apps/web/src/app/theme.test.ts" },
+    { "path": "apps/admin/src/lib/theme/contrast.ts" },
+    { "path": "apps/api/src/test/java/com/memetrade/architecture/AuditArchitectureTest.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/ledger/U7ContractsTest.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardUndoWindowTest.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/shared/retention/RetentionEnforcerDeclarationTest.java" }
   ]
 }
