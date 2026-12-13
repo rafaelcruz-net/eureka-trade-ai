@@ -42,6 +42,8 @@ import org.springframework.transaction.support.TransactionTemplate;
             ScannerController.class,
             // 261211-canvas-charts U2 (C3): the 24 h trend of the tokens of the page.
             com.memetrade.scanner.web.ScannerTrendsController.class,
+            // 261211-canvas-charts U3 (C4): the price series of the token detail.
+            com.memetrade.scanner.web.TokenPriceHistoryController.class,
             com.memetrade.scanner.web.AssessmentController.class,
             com.memetrade.identity.web.InviteLookupController.class,
             com.memetrade.identity.web.AccountController.class,
@@ -91,7 +93,7 @@ public abstract class GuestOpenApiSlice {
     @MockitoBean
     ChallengeService challengeService;
 
-    /** 261211-canvas-charts U2 (C3, C6): the price history of MarketData read by the trend. */
+    /** 261211-canvas-charts U2 (C3, C6): the price history of MarketData read by the trend and, since U3, the series. */
     @MockitoBean
     com.memetrade.marketdata.api.PriceHistoryQuery priceHistoryQuery;
 

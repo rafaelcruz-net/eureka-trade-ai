@@ -3,8 +3,10 @@
 import { useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
-import type { Assessment, AssessmentFactor } from '@/lib/api/guest-api';
+import type { Assessment, AssessmentFactor, ScannerRow } from '@/lib/api/guest-api';
 import { DataSourceNotice } from '@/features/scanner/DataSourceNotice';
+import { TokenDetailPriceChart } from '@/features/scanner/TokenDetailPriceChart';
+import { TokenPriceSummary } from '@/features/scanner/TokenPriceSummary';
 import { formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
@@ -44,6 +46,7 @@ export function AssessmentPanel({
   mint,
   symbol,
   timeZone,
+  row,
   onClose,
   onUnauthenticated,
 }: {
@@ -51,6 +54,11 @@ export function AssessmentPanel({
   mint: string;
   symbol: string;
   timeZone?: string;
+  /**
+   * 261211-canvas-charts U3 (BR5.2), additive and optional: the line of the token in the list loaded, for the top of
+   * the detail; absent when the token is no longer in it.
+   */
+  row?: ScannerRow;
   onClose: () => void;
   onUnauthenticated: () => void;
 }) {
@@ -123,6 +131,17 @@ export function AssessmentPanel({
           {text.close}
         </Button>
       </header>
+      {/* 261211-canvas-charts U3 (BR5.1, BR5.2): the top and the price chart, before the assessment and outside its
+          live region, so the quiet re-read of 5 minutes is never announced; the assessment never waits for them. */}
+      <TokenPriceSummary row={row} />
+      <TokenDetailPriceChart
+        key={`${chain}:${mint}`}
+        chain={chain}
+        mint={mint}
+        symbol={symbol}
+        timeZone={timeZone}
+        onUnauthenticated={onUnauthenticated}
+      />
       <div aria-live="polite" aria-busy={load.kind === 'loading'} className="grid gap-3">
         {load.kind === 'loading' && (
           <div className="grid gap-2">

@@ -9,6 +9,8 @@
 //     metrics of the worker (charts_pass_duration_seconds), must stay below 5 minutes. Above 200 ms per account or above
 //     4 minutes, the report says to review the batch and to parallelize the accounts inside the pass before the
 //     publication (review finding of the plan).
+// U2 adds the list and the trend of the scanner and U3 the price series of the token detail with its hourly pass (see
+// the sections below).
 // The pauses of the GC and the heap in use are recorded without a gate (project.md). Everything that touches the
 // network or the database comes through io, so scripts/load/load-test-charts.test.mjs checks the gates without a server.
 
@@ -124,10 +126,11 @@ export function metric(text, name, labels = {}) {
 
 /**
  * What the passes of the P&L did between two readings of the worker metrics: completed runs, points written and the
- * longest duration (charts_pass_duration_seconds_max of the last reading).
+ * longest duration (charts_pass_duration_seconds_max of the last reading). Since 261211-canvas-charts U3 the name of the
+ * pass is an optional argument (`pnl` by default; `price` for the hourly price).
  */
-export function passBetween(before, after) {
-  const labels = { pass: 'pnl' };
+export function passBetween(before, after, passName = 'pnl') {
+  const labels = { pass: passName };
   return {
     runs: metric(after, 'charts_pass_runs_total', { ...labels, result: 'ok' })
       - metric(before, 'charts_pass_runs_total', { ...labels, result: 'ok' }),
@@ -289,10 +292,212 @@ export function scannerFailures(scanner) {
   return failures;
 }
 
+// 261211-canvas-charts U3 (US4.3; BR6.3; NFR1.1 to NFR1.4, NFR5.4 to NFR5.6, NFR7.4; performance-design.md "Cenário de
+// carga"): the price series of the token detail. Before the measure, 5 000 synthetic tokens are seeded by SQL with 24 h
+// of 5-minute samples in the two simulated sources (about 2.9 million samples), the current observation that puts them
+// in the list of the scanner, and 4 hours of hourly points older than 7 days (20 000 rows, more than one batch of the
+// purge). At the end of the warm-up the recent hourly points are deleted, so the first pass of the worker recovers 23
+// hours while the 20 people read. Each person opens the detail of one token and reads 1h, 4h and 1D in turn, one read
+// every 10 s (6 per minute; with the list and the trend, 11 of the 60 reads of the group scanner). Gates: p95 at most 1 s
+// per window and no answer other than 200; the run is an INVALID MEASURE when no price pass that wrote more than one hour
+// ended in the window. The duration of the pass, the slowest hour and purge batch (log charts_price_pass_catchup), the
+// rows purged and pg_total_relation_size of the hourly table only go to the report.
+
+/** NFR5.4: the tokens of the list of the price scenario. */
+export const CHARTS_PRICE_TOKENS = 5_000;
+
+/** The windows of the detail, in the order a person reads them. */
+export const PRICE_WINDOWS = ['1h', '4h', '1D'];
+
+/** One read of the price series every 10 s per person (6 per minute). */
+export const CHARTS_PRICE_PACE_MS = 10_000;
+
+/** Hours of hourly points older than 7 days per token: 4 x 5 000 = 20 000 rows, two batches of the purge. */
+export const CHARTS_PRICE_OLD_HOURS = 4;
+
+const PRICE_MINT_PREFIX = 'ChartsLoadPrice';
+const PRICE_DIGITS = 'abcdefghij';
+
+/**
+ * The synthetic mint of the n-th token of the price scenario: a fixed Base58 prefix and the decimal number with its
+ * digits written as the letters a to j (all Base58), padded with 1 to 44 characters, so the SQL of the seed builds the
+ * same mint (translate and lpad). Never a real mint.
+ */
+export function chartsPriceMint(index) {
+  if (!Number.isInteger(index) || index < 1) throw new Error('index must be a positive integer');
+  const digits = String(index).replace(/\d/g, (digit) => PRICE_DIGITS[Number(digit)]);
+  return PRICE_MINT_PREFIX + digits.padStart(44 - PRICE_MINT_PREFIX.length, '1');
+}
+
+/** The mints of the tokens 1 to `count` of the price scenario. */
+export function chartsPriceMints(count = CHARTS_PRICE_TOKENS) {
+  return Array.from({ length: count }, (_, index) => chartsPriceMint(index + 1));
+}
+
+const PRICE_MINT_SQL = `'${PRICE_MINT_PREFIX}' || lpad(translate(g::text, '0123456789', '${PRICE_DIGITS}'), ${44 - PRICE_MINT_PREFIX.length}, '1')`;
+
+/**
+ * The seed of the price scenario, one statement per line, idempotent: the tokens, 24 h of 5-minute PRICE samples in the
+ * two simulated sources, the current observation that keeps each token in the list, and the old hourly points.
+ */
+export function chartsPriceSeedSql(count = CHARTS_PRICE_TOKENS) {
+  if (!Number.isInteger(count) || count < 1 || count > 10_000) throw new Error('count must be 1 to 10000 tokens');
+  const tokens = `generate_series(1, ${count}) g`;
+  const sources = CHARTS_SAMPLE_SOURCES.map((source) => `'${source}'`).join(', ');
+  return [
+    `insert into token (chain, mint, symbol, decimals, first_seen_at) select 'solana', ${PRICE_MINT_SQL}, 'PRCE', 6, now() - interval '2 days' from ${tokens} on conflict do nothing;`,
+    `insert into observation_sample (sample_id, chain, mint, source_id, field, status, value, unknown_reason, observed_at, bucket_start) select gen_random_uuid(), 'solana', ${PRICE_MINT_SQL}, s.source_id, 'PRICE', 'KNOWN', round(1 + ((g * 7 + i) % 100)::numeric / 1000, 8), null, b, b from ${tokens} cross join (select source_id from data_source where source_id in (${sources})) s cross join generate_series(0, ${CHARTS_SAMPLE_BUCKETS - 1}) i cross join lateral (select to_timestamp(floor(extract(epoch from now()) / 300) * 300) - i * interval '5 minutes' as b) t on conflict do nothing;`,
+    `insert into market_observation (observation_id, chain, mint, source_id, field, status, value, unknown_reason, observed_at) select gen_random_uuid(), 'solana', ${PRICE_MINT_SQL}, '${CHARTS_SAMPLE_SOURCES[0]}', 'PRICE', 'KNOWN', 1, null, now() from ${tokens} on conflict (chain, mint, source_id, field) do update set status = 'KNOWN', value = excluded.value, unknown_reason = null, observed_at = excluded.observed_at;`,
+    `insert into hourly_token_price (chain, mint, hour_start, status, price, recorded_at) select 'solana', ${PRICE_MINT_SQL}, h, 'KNOWN', 1, h + interval '65 minutes' from ${tokens} cross join generate_series(date_trunc('hour', now()) - interval '8 days' - interval '${CHARTS_PRICE_OLD_HOURS - 1} hours', date_trunc('hour', now()) - interval '8 days', interval '1 hour') h on conflict do nothing;`,
+  ].join('\n');
+}
+
+/** At the end of the warm-up: the recent hourly points go, so the next pass recovers 23 hours. */
+export const CHARTS_PRICE_RESET_SQL = "delete from hourly_token_price where hour_start >= now() - interval '7 days';";
+
+/** NFR5.2: the size of the hourly table, for the report. */
+export const CHARTS_PRICE_SIZE_SQL = "select pg_total_relation_size('hourly_token_price');";
+
+/** The route of the price series of `mint` in `window`. */
+export function chartsPriceRoute(mint, window, chain = 'solana') {
+  return `/api/v1/tokens/${chain}/${mint}/price-history?window=${encodeURIComponent(window)}`;
+}
+
+/**
+ * The traffic of the detail: each person reads the three windows of its token in turn, one read every
+ * CHARTS_PRICE_PACE_MS; times are counted per window after the warm-up. `io.get(route, person)` -> { status }.
+ */
+export async function priceTraffic({ people, warmupS, durationS, io, mints = chartsPriceMints() }) {
+  const warmupEnd = io.now() + warmupS * 1_000;
+  const end = warmupEnd + durationS * 1_000;
+  const counts = {
+    times: Object.fromEntries(PRICE_WINDOWS.map((window) => [window, []])),
+    non200: 0,
+    rateLimited: 0,
+  };
+  const reader = async (person, index) => {
+    const mint = mints[(index * 37) % mints.length];
+    await io.sleep((index * 500) % CHARTS_PRICE_PACE_MS);
+    for (let step = 0; io.now() < end; step++) {
+      const window = PRICE_WINDOWS[step % PRICE_WINDOWS.length];
+      const started = io.now();
+      const response = await io.get(chartsPriceRoute(mint, window), person);
+      if (started >= warmupEnd) {
+        if (response.status === 200) {
+          counts.times[window].push((io.now() - started) / 1_000);
+        } else {
+          counts.non200 += 1;
+          if (response.status === 429) counts.rateLimited += 1;
+        }
+      }
+      await io.sleep(Math.max(0, CHARTS_PRICE_PACE_MS - (io.now() - started)));
+    }
+  };
+  await Promise.all(people.map((person, index) => reader(person, index)));
+  return counts;
+}
+
+/** count, p50, p95 and p99 (seconds) of the reads of each window. */
+export function priceReadStats(counts) {
+  return {
+    reads: Object.fromEntries(
+      PRICE_WINDOWS.map((window) => {
+        const values = counts.times[window] ?? [];
+        return [
+          window,
+          {
+            count: values.length,
+            p50: nearestRank(values, 0.5),
+            p95: nearestRank(values, 0.95),
+            p99: nearestRank(values, 0.99),
+          },
+        ];
+      }),
+    ),
+    non200: counts.non200,
+    rateLimited: counts.rateLimited,
+  };
+}
+
+/** What the price passes did between two readings of the worker metrics, with the rows purged. */
+export function pricePassBetween(before, after) {
+  const labels = { pass: 'price' };
+  return {
+    ...passBetween(before, after, 'price'),
+    purgedRows: metric(after, 'charts_pass_purged_rows_total', labels) - metric(before, 'charts_pass_purged_rows_total', labels),
+  };
+}
+
+/**
+ * The run is a valid measure only when a price pass that wrote more than one hour ended in the window: with `tokens`
+ * in the list, at least two hours of points (2 x tokens).
+ */
+export function pricePassValid(pass, tokens = CHARTS_PRICE_TOKENS) {
+  return Boolean(pass) && pass.runs > 0 && pass.pointsWritten >= 2 * tokens;
+}
+
+/** The slowest hour and purge batch of the catch-up lines of the worker log (NFR1.4, NFR7.4). */
+export function priceCatchup(logText) {
+  const result = { lines: 0, hoursWritten: 0, slowestHourMillis: 0, purgeBatches: 0, slowestPurgeBatchMillis: 0 };
+  for (const line of String(logText ?? '').split('\n')) {
+    if (!line.includes('event=charts_price_pass_catchup')) continue;
+    const field = (name) => Number(new RegExp(`${name}=(\\d+)`).exec(line)?.[1] ?? 0);
+    result.lines += 1;
+    result.hoursWritten = Math.max(result.hoursWritten, field('hoursWritten'));
+    result.slowestHourMillis = Math.max(result.slowestHourMillis, field('slowestHourMillis'));
+    result.purgeBatches = Math.max(result.purgeBatches, field('purgeBatches'));
+    result.slowestPurgeBatchMillis = Math.max(result.slowestPurgeBatchMillis, field('slowestPurgeBatchMillis'));
+  }
+  return result;
+}
+
+/** The gates of the price part: p95 at most 1 s per window, only 200 answers, and a valid measure. */
+export function priceFailures(price) {
+  const failures = [];
+  for (const window of PRICE_WINDOWS) {
+    const p95 = price.reads?.[window]?.p95 ?? null;
+    if (p95 === null) failures.push(`no sample of the price series ${window}`);
+    else if (p95 > CHARTS_LIMITS.seriesP95Seconds) failures.push(`p95 of the price series ${window} above 1 s`);
+  }
+  if (price.non200 > 0) failures.push('price series answers other than 200');
+  if (!pricePassValid(price.pass, price.tokens)) {
+    failures.push('invalid measure: no price pass that wrote more than one hour ended in the window');
+  }
+  return failures;
+}
+
+/** The section of the price series in the report (pt-BR); empty without the price part. */
+export function priceMarkdown(price) {
+  if (!price) return '';
+  const seconds = (value) => (value === null || value === undefined ? 'sem dado' : `${value.toFixed(3)} s`);
+  const rows = PRICE_WINDOWS.map((window) => {
+    const read = price.reads?.[window] ?? { count: 0, p50: null, p95: null, p99: null };
+    return `| ${window} | ${read.count} | ${seconds(read.p50)} | ${seconds(read.p95)} | ${seconds(read.p99)} | 1 s |`;
+  }).join('\n');
+  const catchup = price.catchup ?? priceCatchup('');
+  return `
+## Série de preço do detalhe (U3)
+
+| Janela | Leituras | p50 | p95 | p99 | Meta do p95 |
+|---|---|---|---|---|---|
+${rows}
+
+- Respostas diferentes de 200: ${price.non200} (das quais 429: ${price.rateLimited})
+- Tokens na lista do cenário: ${price.tokens} sintéticos, com 24 h de amostras de 5 min nas duas fontes simuladas
+- Passadas do preço na janela: ${price.pass?.runs ?? 'sem dado'}; pontos gravados: ${price.pass?.pointsWritten ?? 'sem dado'}; linhas apagadas pela limpeza: ${price.pass?.purgedRows ?? 'sem dado'}
+- Medida válida (uma passada com mais de uma hora gravada): ${pricePassValid(price.pass, price.tokens) ? 'sim' : 'não'}
+- Maior duração da passada do preço: ${price.pass ? `${price.pass.maxDurationSeconds.toFixed(1)} s` : 'sem dado'} (sem portão; referência de 5 min do C5)
+- Recuperação (log \`charts_price_pass_catchup\`): ${catchup.hoursWritten} horas numa passada; hora mais lenta ${catchup.slowestHourMillis} ms; ${catchup.purgeBatches} lotes de limpeza; lote mais lento ${catchup.slowestPurgeBatchMillis} ms (gatilho de revisão: 20 000 ms)
+- Tamanho da tabela horária (\`pg_total_relation_size\`): ${price.relationBytes ?? 'sem dado'} bytes
+- Nota: a lista e a tendência rodam com ${price.tokens} tokens a mais na lista, um volume maior que o do relatório da U2; os números delas não se comparam diretamente com os da U2.
+`;
+}
+
 /** The gates of the scenario; the GC and the heap are only recorded. */
 export function chartsFailures(report) {
   const failures = [];
   if (report.scanner) failures.push(...scannerFailures(report.scanner));
+  if (report.price) failures.push(...priceFailures(report.price));
   for (const period of CHART_PERIODS) {
     const p95 = report.reads?.[period]?.p95 ?? null;
     if (p95 === null) failures.push(`no sample of ${period}`);
@@ -372,7 +577,7 @@ ${rows}
 - Contas com bot PAPER percorridas: ${report.accounts ?? 'sem dado'} (${CHARTS_ACCOUNTS} sintéticas mais as pessoas da carga), com ${CHARTS_SNAPSHOT_DAYS} dias de retratos cada
 - Passadas concluídas na medida: ${report.pass?.runs ?? 'sem dado'}; pontos gravados: ${report.pass?.pointsWritten ?? 'sem dado'}; falhas de conta: ${report.pass?.accountFailures ?? 'sem dado'}
 - Maior duração da passada: ${report.pass ? `${report.pass.maxDurationSeconds.toFixed(1)} s` : 'sem dado'} (meta abaixo de 300 s; revisão acima de 240 s ou de 200 ms por conta)
-${advice ? `- **Ação antes da publicação:** ${advice}\n` : ''}${scannerMarkdown(report.scanner)}
+${advice ? `- **Ação antes da publicação:** ${advice}\n` : ''}${scannerMarkdown(report.scanner)}${priceMarkdown(report.price)}
 ## Memória, GC e heap (sem portão)
 
 - Memória máxima por contêiner (MB): ${JSON.stringify(report.maxMemoryMb ?? {})} (meta abaixo de 900 MB na api e no worker)

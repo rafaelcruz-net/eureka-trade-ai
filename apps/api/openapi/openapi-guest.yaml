@@ -2584,6 +2584,73 @@ paths:
       summary: "Avaliação de risco com fatores, pesos e versão (FR6.1 a FR6.3)"
       tags:
       - assessment-controller
+  /api/v1/tokens/{chain}/{mint}/price-history:
+    get:
+      operationId: getTokenPriceHistory
+      parameters:
+      - in: path
+        name: chain
+        required: true
+        schema:
+          type: string
+      - in: path
+        name: mint
+        required: true
+        schema:
+          type: string
+      - in: query
+        name: window
+        required: true
+        schema:
+          type: string
+          enum:
+          - 1h
+          - 4h
+          - 1D
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TokenPriceHistory"
+          description: "1h: 12 baldes de 5 min; 4h: 48 baldes de 5 min; 1D: 24 horas.\
+            \ Token conhecido fora da lista: 200 com lacunas"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: janela fora de 1h, 4h e 1D, ou chain ou\
+            \ mint mal formado"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: TERMS_REACCEPTANCE_REQUIRED
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TOKEN_NOT_FOUND: nenhuma coleta trouxe este token"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: o mesmo limite de leitura do scanner"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE
+      security:
+      - accessToken: []
+      summary: Série de preço do token por janela (FR3.4)
+      tags:
+      - token-price-history-controller
 components:
   schemas:
     AcceptTermsRequest:
@@ -5293,6 +5360,61 @@ components:
       required:
       - at
       - price
+    PriceSeriesKnown:
+      type: object
+      additionalProperties: false
+      properties:
+        price:
+          type: string
+          pattern: ^-?\d+(\.\d+)?$
+        status:
+          type: string
+          enum:
+          - KNOWN
+      required:
+      - price
+      - status
+    PriceSeriesPoint:
+      type: object
+      additionalProperties: false
+      properties:
+        at:
+          type: string
+          format: date-time
+        value:
+          $ref: "#/components/schemas/PriceSeriesValue"
+      required:
+      - at
+      - value
+    PriceSeriesUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          description: "NO_SAMPLE: balde ou hora sem amostra válida; NOT_RECORDED:\
+            \ hora sem ponto a partir do primeiro ponto do token (só no 1D); BEFORE_HISTORY:\
+            \ antes do início do histórico do token"
+          enum:
+          - NO_SAMPLE
+          - NOT_RECORDED
+          - BEFORE_HISTORY
+        status:
+          type: string
+          enum:
+          - UNKNOWN
+      required:
+      - reason
+      - status
+    PriceSeriesValue:
+      discriminator:
+        mapping:
+          KNOWN: "#/components/schemas/PriceSeriesKnown"
+          UNKNOWN: "#/components/schemas/PriceSeriesUnknown"
+        propertyName: status
+      oneOf:
+      - $ref: "#/components/schemas/PriceSeriesKnown"
+      - $ref: "#/components/schemas/PriceSeriesUnknown"
     Problem:
       type: object
       additionalProperties: false
@@ -6605,6 +6727,45 @@ components:
       - acceptedVersion
       - currentVersion
       - upToDate
+    TokenPriceHistory:
+      type: object
+      additionalProperties: false
+      description: "Sem campo de conta: dado de mercado comum a todos (GLOBAL)."
+      properties:
+        bucket:
+          type: string
+          description: PT5M no 1h e no 4h; PT1H no 1D
+          enum:
+          - PT5M
+          - PT1H
+        direction:
+          type: string
+          enum:
+          - UP
+          - DOWN
+          - FLAT
+          - INSUFFICIENT
+        firstPointAt:
+          type: string
+          format: date-time
+          description: Ausente quando não há ponto KNOWN na janela
+        points:
+          type: array
+          description: "12 (1h) ou 48 (4h) baldes de 5 min, ou 24 horas (1D), em ordem\
+            \ crescente, início do balde em UTC"
+          items:
+            $ref: "#/components/schemas/PriceSeriesPoint"
+        window:
+          type: string
+          enum:
+          - 1h
+          - 4h
+          - 1D
+      required:
+      - bucket
+      - direction
+      - points
+      - window
     TokenRef:
       type: object
       additionalProperties: false

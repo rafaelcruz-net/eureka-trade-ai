@@ -24,8 +24,6 @@ import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
-import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.util.MultiValueMap;
@@ -58,11 +56,6 @@ public class ScannerTrendsController {
 
     /** The {@code maxLength} of {@code tokens} in C3. */
     static final int MAX_TEXT_LENGTH = 8_000;
-
-    /** The chains of {@code ScannerRow.chain}; today only {@code solana}. */
-    static final Set<String> KNOWN_CHAINS = Set.of("solana");
-
-    private static final Pattern MINT = Pattern.compile("[1-9A-HJ-NP-Za-km-z]{32,44}");
 
     private final PriceHistoryQuery history;
     private final AuthContext auth;
@@ -172,7 +165,8 @@ public class ScannerTrendsController {
             }
             String chain = item.substring(0, colon);
             String mint = item.substring(colon + 1);
-            if (!KNOWN_CHAINS.contains(chain) || !MINT.matcher(mint).matches()) {
+            // 261211-canvas-charts U3 (NFR4.4): the one rule of a token, shared with the price series.
+            if (!TokenInput.knownChain(chain) || !TokenInput.validMint(mint)) {
                 return Optional.empty();
             }
             distinct.add(new TokenId(chain, mint));

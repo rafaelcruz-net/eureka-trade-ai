@@ -1099,6 +1099,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/tokens/{chain}/{mint}/price-history': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Série de preço do token por janela (FR3.4) */
+    get: operations['getTokenPriceHistory'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2344,6 +2361,34 @@ export interface components {
       at: string;
       price: string;
     };
+    PriceSeriesKnown: {
+      price: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      status: 'KNOWN';
+    };
+    PriceSeriesPoint: {
+      /** Format: date-time */
+      at: string;
+      value: components['schemas']['PriceSeriesValue'];
+    };
+    PriceSeriesUnknown: {
+      /**
+       * @description NO_SAMPLE: balde ou hora sem amostra válida; NOT_RECORDED: hora sem ponto a partir do primeiro ponto do token (só no 1D); BEFORE_HISTORY: antes do início do histórico do token
+       * @enum {string}
+       */
+      reason: 'NO_SAMPLE' | 'NOT_RECORDED' | 'BEFORE_HISTORY';
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      status: 'UNKNOWN';
+    };
+    PriceSeriesValue:
+      | components['schemas']['PriceSeriesKnown']
+      | components['schemas']['PriceSeriesUnknown'];
     Problem: {
       code: string;
       correlationId: string;
@@ -2927,6 +2972,25 @@ export interface components {
       currentVersion: string;
       /** @description Verdadeiro quando há um aceite da versão vigente (a trava deixa passar) */
       upToDate: boolean;
+    };
+    /** @description Sem campo de conta: dado de mercado comum a todos (GLOBAL). */
+    TokenPriceHistory: {
+      /**
+       * @description PT5M no 1h e no 4h; PT1H no 1D
+       * @enum {string}
+       */
+      bucket: 'PT5M' | 'PT1H';
+      /** @enum {string} */
+      direction: 'UP' | 'DOWN' | 'FLAT' | 'INSUFFICIENT';
+      /**
+       * Format: date-time
+       * @description Ausente quando não há ponto KNOWN na janela
+       */
+      firstPointAt?: string;
+      /** @description 12 (1h) ou 48 (4h) baldes de 5 min, ou 24 horas (1D), em ordem crescente, início do balde em UTC */
+      points: components['schemas']['PriceSeriesPoint'][];
+      /** @enum {string} */
+      window: '1h' | '4h' | '1D';
     };
     TokenRef: {
       chain: string;
@@ -5572,6 +5636,76 @@ export interface operations {
       };
       /** @description RATE_LIMITED, com Retry-After */
       429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getTokenPriceHistory: {
+    parameters: {
+      query: {
+        window: '1h' | '4h' | '1D';
+      };
+      header?: never;
+      path: {
+        chain: string;
+        mint: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description 1h: 12 baldes de 5 min; 4h: 48 baldes de 5 min; 1D: 24 horas. Token conhecido fora da lista: 200 com lacunas */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['TokenPriceHistory'];
+        };
+      };
+      /** @description VALIDATION_FAILED: janela fora de 1h, 4h e 1D, ou chain ou mint mal formado */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description TERMS_REACCEPTANCE_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description TOKEN_NOT_FOUND: nenhuma coleta trouxe este token */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: o mesmo limite de leitura do scanner */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE */
+      503: {
         headers: {
           [name: string]: unknown;
         };

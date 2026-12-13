@@ -25,6 +25,23 @@ export type LineChartProps = {
   errorSlot?: ReactNode;
   /** Additive and optional (C7 rules): the time zone of the labels; the person's own by default. */
   timeZone?: string;
+  /**
+   * 261211-canvas-charts U3 (C7, BR5.6), additive and optional: the step of the labels in points, counted back from the
+   * last point; by default the step of `tickFormat` (4 in `hour`).
+   */
+  tickStep?: number;
+  /** 261211-canvas-charts U3 (C7, BR5.6), additive and optional: how many labels below 640 px; 4 by default. */
+  narrowTicks?: number;
+  /**
+   * 261211-canvas-charts U3 (C7, BR5.6), additive and optional: `card` (default) is 160 px tall below 640 px and
+   * 224 px from it; `detail` is `h-36` at every width, in every state.
+   */
+  size?: 'card' | 'detail';
+};
+
+const HEIGHT: Record<NonNullable<LineChartProps['size']>, string> = {
+  card: 'h-40 sm:h-56',
+  detail: 'h-36',
 };
 
 /** BR5.9: a label every 4 h in the 1D, one per day in the 7D, one every 5 days in the 30D (blocks of 4 h). */
@@ -42,14 +59,14 @@ function tickLabel(at: string, format: TickFormat, timeZone: string | undefined)
   return new Intl.DateTimeFormat('pt-BR', { ...options, timeZone }).format(new Date(at));
 }
 
-/** The ticks kept below 640 px: 4 spread over the list, always the last one. */
-function narrowSet(count: number): Set<number> {
-  if (count <= NARROW_TICKS) {
+/** The ticks kept below 640 px: `wanted` (4 by default) spread over the list, always the first and the last one. */
+function narrowSet(count: number, wanted: number = NARROW_TICKS): Set<number> {
+  if (count <= wanted) {
     return new Set(Array.from({ length: count }, (_, index) => index));
   }
   const kept = new Set<number>();
-  for (let slot = 0; slot < NARROW_TICKS; slot++) {
-    kept.add(Math.round(((count - 1) * slot) / (NARROW_TICKS - 1)));
+  for (let slot = 0; slot < wanted; slot++) {
+    kept.add(Math.round(((count - 1) * slot) / Math.max(1, wanted - 1)));
   }
   return kept;
 }
@@ -72,7 +89,11 @@ export function LineChart({
   emptyText,
   errorSlot,
   timeZone,
+  tickStep,
+  narrowTicks,
+  size = 'card',
 }: LineChartProps) {
+  const height = HEIGHT[size];
   if (state === 'error') {
     return (
       <div data-testid="line-chart" data-state="error">
@@ -85,15 +106,18 @@ export function LineChart({
       <div
         data-testid="line-chart"
         data-state={state}
-        className="flex h-40 w-full items-center justify-center rounded-md border border-dashed border-border sm:h-56"
+        className={cn(
+          'flex w-full items-center justify-center rounded-md border border-dashed border-border',
+          height,
+        )}
       >
         <p className="m-0 px-4 text-center text-sm text-muted-foreground">{emptyText}</p>
       </div>
     );
   }
   const geometry = chartGeometry(points);
-  const ticks = tickIndexes(points.length, TICK_STEP[tickFormat]);
-  const narrow = narrowSet(ticks.length);
+  const ticks = tickIndexes(points.length, tickStep ?? TICK_STEP[tickFormat]);
+  const narrow = narrowSet(ticks.length, narrowTicks);
   const grid = [0.25, 0.5, 0.75].map((share) => Math.round(VIEW_HEIGHT * share));
   return (
     <figure data-testid="line-chart" data-state={state} className="m-0 grid min-w-0 gap-2">
@@ -103,7 +127,7 @@ export function LineChart({
         viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
         preserveAspectRatio="none"
         focusable="false"
-        className="block h-40 w-full sm:h-56"
+        className={cn('block w-full', height)}
       >
         {grid.map((y) => (
           <line

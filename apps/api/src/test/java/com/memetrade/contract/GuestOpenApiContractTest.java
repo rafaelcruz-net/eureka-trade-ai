@@ -210,6 +210,46 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
     }
 
     /**
+     * 261211-canvas-charts U3 (C4; BR3.7, BR4.1, BR4.2): the price series of the token detail, its window as a closed
+     * enum, its 404 TOKEN_NOT_FOUND and its value as a oneOf by status, the price as decimal text and the unknown with
+     * its three reasons; no account field.
+     */
+    @Test
+    void thePriceSeriesOfTheTokenDetailIsInTheSpecification() {
+        Map<String, Object> series = operation("/api/v1/tokens/{chain}/{mint}/price-history", "get");
+        assertThat(series.get("operationId")).isEqualTo("getTokenPriceHistory");
+        assertThat(String.valueOf(series.get("parameters")))
+                .contains("name=chain")
+                .contains("name=mint")
+                .contains("name=window")
+                .contains("enum=[1h, 4h, 1D]");
+        assertThat(keys(series.get("responses"))).contains("200", "400", "403", "404", "429", "503");
+        assertThat(String.valueOf(responses("/api/v1/tokens/{chain}/{mint}/price-history", "get")
+                        .get("404")))
+                .contains("TOKEN_NOT_FOUND");
+        assertThat(strings(schema("TokenPriceHistory").get("required")))
+                .containsExactlyInAnyOrder("window", "bucket", "direction", "points")
+                .doesNotContain("firstPointAt");
+        assertThat(keys(schema("TokenPriceHistory").get("properties")))
+                .contains("firstPointAt")
+                .doesNotContain("userId", "tenantId", "account");
+        assertThat(strings(schema("PriceSeriesPoint").get("required"))).containsExactlyInAnyOrder("at", "value");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> discriminator =
+                (Map<String, Object>) schema("PriceSeriesValue").get("discriminator");
+        assertThat(discriminator.get("propertyName")).isEqualTo("status");
+        assertThat(String.valueOf(discriminator.get("mapping")))
+                .contains("#/components/schemas/PriceSeriesKnown")
+                .contains("#/components/schemas/PriceSeriesUnknown");
+        assertThat(strings(schema("PriceSeriesKnown").get("required"))).containsExactlyInAnyOrder("status", "price");
+        assertThat(String.valueOf(schema("PriceSeriesKnown"))).contains("pattern");
+        assertThat(String.valueOf(schema("PriceSeriesUnknown")))
+                .contains("NO_SAMPLE")
+                .contains("NOT_RECORDED")
+                .contains("BEFORE_HISTORY");
+    }
+
+    /**
      * 261201-bot-delete-discovery U4 (C4; functional-spec.md section 7): the close request of a REAL bot, its read, the
      * new reasons of the deletion and the refusal of the U2 documented as no longer answered.
      */

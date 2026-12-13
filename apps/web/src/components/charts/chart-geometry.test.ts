@@ -127,13 +127,18 @@ describe('chartGeometry', () => {
     const points = Array.from({ length: 180 }, (_, index) =>
       index % 17 === 5 ? unknown(index) : known(index, `${(index * 1.37 - 90).toFixed(6)}`),
     );
-    chartGeometry(points);
-
-    const started = performance.now();
     const geometry = chartGeometry(points);
-    const elapsed = performance.now() - started;
 
-    expect(elapsed).toBeLessThan(16);
+    // The best of twenty rounds, like the sparklines below, so a pause of the garbage collector or the other Jest
+    // workers of a full run with coverage (CI) do not decide the result; the budget is still the one of a frame.
+    let best = Number.POSITIVE_INFINITY;
+    for (let round = 0; round < 20; round++) {
+      const started = performance.now();
+      chartGeometry(points);
+      best = Math.min(best, performance.now() - started);
+    }
+
+    expect(best).toBeLessThan(16);
     expect(geometry.gaps.length).toBeGreaterThan(5);
   });
 });

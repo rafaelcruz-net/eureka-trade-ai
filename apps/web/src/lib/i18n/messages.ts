@@ -274,6 +274,44 @@ export const messages = {
     } as Record<string, string>,
     trendErrorTitle: 'Não foi possível carregar a tendência.',
     trendRetry: 'Tentar de novo',
+    // 261211-canvas-charts U3 (C4; BR5.1 to BR5.5): the top and the price chart of the token detail. The direction
+    // describes the past and never recommends anything (NFR11.3).
+    priceSummary: {
+      label: 'Preço e variação em 24 h',
+      price: 'Preço',
+      change: 'Variação em 24 h',
+    },
+    priceChart: {
+      group: 'Intervalo',
+      loading: 'Carregando o gráfico…',
+      empty: {
+        '1h': 'Ainda não há histórico. O primeiro ponto aparece até 10 minutos depois da primeira cotação do token.',
+        '4h': 'Ainda não há histórico. O primeiro ponto aparece até 10 minutos depois da primeira cotação do token.',
+        '1D': 'Ainda não há histórico. O primeiro ponto aparece até 1 h 10 min depois da primeira cotação do token.',
+      },
+      historySince: (time: string) => `histórico desde ${time}`,
+      gapLegend: {
+        '1h': 'intervalos de 5 min sem dado no período',
+        '4h': 'intervalos de 5 min sem dado no período',
+        '1D': 'horas sem dado no período',
+      },
+      gapSuffix: {
+        '1h': ', com intervalos sem dado',
+        '4h': ', com intervalos sem dado',
+        '1D': ', com horas sem dado',
+      },
+      windowNames: { '1h': '1 hora', '4h': '4 horas', '1D': '1 dia' },
+      directions: {
+        UP: 'em alta',
+        DOWN: 'em baixa',
+        FLAT: 'estável',
+        INSUFFICIENT: 'sem dados suficientes',
+      },
+      label: (symbol: string, window: string, direction: string, gap: string) =>
+        `Gráfico de preço de ${symbol}, ${window}, ${direction}${gap}`,
+      error: 'Não foi possível carregar o gráfico de preço.',
+      retry: 'Tentar de novo',
+    },
   },
   assessment: {
     title: (symbol: string) => `Avaliação de ${symbol}`,

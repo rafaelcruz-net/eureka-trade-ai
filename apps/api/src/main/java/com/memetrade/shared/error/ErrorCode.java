@@ -20,6 +20,11 @@ public enum ErrorCode {
     RATE_LIMITED(429, "rate-limit", "Too many requests"),
     INTERNAL_ERROR(500, "internal", "Internal error"),
     SERVICE_UNAVAILABLE(503, "unavailable", "Service unavailable"),
+    /**
+     * 261211-canvas-charts U3 (C4, BR4.2): no collection ever brought the token of the price series; market data, not a
+     * resource of an account, so it has a stable type of its own, distinct from {@link #NOT_FOUND}.
+     */
+    TOKEN_NOT_FOUND(404, "token-not-found", "Token not found"),
     /** U4 (BR1.4, AC2.3.3): every market source FAILED; the problem lists the state of each source. */
     SOURCE_UNAVAILABLE(503, "unavailable", "Market sources unavailable"),
     /**

@@ -5,6 +5,8 @@ import com.memetrade.marketdata.api.PriceChange;
 import com.memetrade.marketdata.api.PriceChangeReason;
 import com.memetrade.marketdata.api.PriceHistoryQuery;
 import com.memetrade.marketdata.api.PriceHistoryUnavailableException;
+import com.memetrade.marketdata.api.PriceSeriesView;
+import com.memetrade.marketdata.api.PriceWindow;
 import com.memetrade.marketdata.api.TokenId;
 import com.memetrade.marketdata.api.TokenTrendView;
 import com.memetrade.marketdata.api.TrendDirection;
@@ -14,6 +16,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 /**
  * 261211-canvas-charts U2: test double of {@link PriceHistoryQuery} that records every call and answers the configured
@@ -44,6 +47,21 @@ public final class FakePriceHistory implements PriceHistoryQuery {
                         ? new PriceChange.Unknown(PriceChangeReason.NO_CURRENT_PRICE)
                         : changes.getOrDefault(token, new PriceChange.Unknown(PriceChangeReason.NO_REFERENCE))));
         return answer;
+    }
+
+    /** 261211-canvas-charts U3: the configured series of each token and window; a token not configured has none. */
+    public final Map<String, PriceSeriesView> series = new HashMap<>();
+
+    public final List<Instant> seriesInstants = new ArrayList<>();
+
+    @Override
+    public Optional<PriceSeriesView> series(TokenId token, PriceWindow window, Instant now) {
+        seriesInstants.add(now);
+        if (failing) {
+            throw new PriceHistoryUnavailableException(
+                    PriceHistoryUnavailableException.Reason.TIMEOUT, new IllegalStateException("test"));
+        }
+        return Optional.ofNullable(series.get(token.mint() + "|" + window.wire()));
     }
 
     @Override

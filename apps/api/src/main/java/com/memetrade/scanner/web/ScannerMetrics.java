@@ -28,7 +28,47 @@ final class ScannerMetrics {
         }
     }
 
+    /** 261211-canvas-charts U3 (NFR8.6): the reads of the price series, exported as {@code charts_price_reads_total}. */
+    static final String PRICE_READS = "charts.price.reads";
+
+    /** The label {@code window} when the window did not arrive valid. */
+    static final String NO_WINDOW = "none";
+
+    /** The closed list of results of a read of the price series. */
+    enum PriceResult {
+        OK,
+        NOT_FOUND,
+        INVALID,
+        RATE_LIMITED,
+        ERROR;
+
+        String label() {
+            return name().toLowerCase(java.util.Locale.ROOT);
+        }
+    }
+
     private ScannerMetrics() {}
+
+    /**
+     * 261211-canvas-charts U3 (NFR8.6, NFR13.2): one read of the price series; {@code window} is already a label, one
+     * of {@code 1h}, {@code 4h}, {@code 1D} or {@code none}, never the value received.
+     */
+    static void priceRead(MeterRegistry meters, PriceResult result, String window) {
+        meters.counter(PRICE_READS, "result", result.label(), "window", window).increment();
+    }
+
+    /**
+     * The label of the raw values of {@code window}: the value when there is exactly one and it is exactly {@code 1h},
+     * {@code 4h} or {@code 1D}; {@code none} for an absent, empty, repeated or any other value.
+     */
+    static String windowLabel(String[] values) {
+        if (values == null || values.length != 1) {
+            return NO_WINDOW;
+        }
+        return com.memetrade.marketdata.api.PriceWindow.parse(values[0])
+                .map(com.memetrade.marketdata.api.PriceWindow::wire)
+                .orElse(NO_WINDOW);
+    }
 
     static void trendRead(MeterRegistry meters, TrendResult result) {
         meters.counter(TREND_READS, "result", result.label()).increment();

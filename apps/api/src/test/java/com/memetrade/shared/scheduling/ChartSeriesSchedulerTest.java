@@ -173,6 +173,33 @@ class ChartSeriesSchedulerTest {
         assertThat(health.health().getDetails()).containsKey("pnlLastCompletedAt");
     }
 
+    /**
+     * 261211-canvas-charts U3 (NFR7.9): with the two passes, the health watches each one by its name; the price pass
+     * failing for more than 15 minutes is DOWN with NO_PASS_COMPLETED even while the P&L pass completes.
+     */
+    @Test
+    void theHealthWatchesThePricePassBesideThePnlPass() {
+        boolean[] priceFails = {true};
+        ChartSeriesScheduler scheduler = scheduler(
+                pass("pnl", now -> ok("pnl", now, 0, 0, 0)),
+                pass("price", now -> priceFails[0] ? PassOutcome.failure("price", now, 5) : ok("price", now, 0, 0, 0)));
+        ChartSeriesHealthIndicator health = new ChartSeriesHealthIndicator(scheduler, clock);
+
+        clock.advance(Duration.ofMinutes(16));
+        scheduler.runOnce();
+
+        assertThat(health.health().getStatus()).isEqualTo(Status.DOWN);
+        assertThat(health.health().getDetails())
+                .containsEntry("reason", "NO_PASS_COMPLETED")
+                .containsKey("pnlLastCompletedAt")
+                .doesNotContainKey("priceLastCompletedAt");
+
+        priceFails[0] = false;
+        scheduler.runOnce();
+        assertThat(health.health().getStatus()).isEqualTo(Status.UP);
+        assertThat(health.health().getDetails()).containsKey("priceLastCompletedAt");
+    }
+
     // ----- helpers
 
     private ChartSeriesScheduler scheduler(SeriesPass... passes) {

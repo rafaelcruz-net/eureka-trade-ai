@@ -30,6 +30,18 @@ class ProblemResponseTest {
         assertThat(ErrorCode.TERMS_VERSION_OUTDATED.code()).isEqualTo("TERMS_VERSION_OUTDATED");
     }
 
+    /** 261211-canvas-charts U3 (C4, BR4.2): a token without a record has its own code and type, never NOT_FOUND's. */
+    @Test
+    void theTokenNotFoundCodeIsA404WithATypeOfItsOwn() {
+        assertThat(ErrorCode.TOKEN_NOT_FOUND.status()).isEqualTo(404);
+        assertThat(ErrorCode.TOKEN_NOT_FOUND.code()).isEqualTo("TOKEN_NOT_FOUND");
+        assertThat(ErrorCode.TOKEN_NOT_FOUND.type()).isNotEqualTo(ErrorCode.NOT_FOUND.type());
+        assertThat(ErrorCode.TOKEN_NOT_FOUND.type().toString())
+                .isEqualTo("https://memetrade.app/problems/token-not-found");
+        assertThat(ProblemResponse.of(ErrorCode.TOKEN_NOT_FOUND, "x", "corr").code())
+                .isEqualTo("TOKEN_NOT_FOUND");
+    }
+
     @Test
     void anExceptionWithTheCurrentVersionCarriesItInTheProblem() {
         ApiException refused = ApiException.withCurrentVersion(ErrorCode.TERMS_VERSION_OUTDATED, "Outdated.", "v2");

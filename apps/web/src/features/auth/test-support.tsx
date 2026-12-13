@@ -98,6 +98,21 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
         points: [],
       })),
     })),
+    // 261211-canvas-charts U3 (C4): a token without history in every window unless a test says otherwise.
+    getTokenPriceHistory: jest.fn(async (request: { window: '1h' | '4h' | '1D' }) => {
+      const count = request.window === '1h' ? 12 : request.window === '4h' ? 48 : 24;
+      const step = request.window === '1D' ? 3_600_000 : 300_000;
+      const end = Date.parse('2026-10-28T11:55:00Z');
+      return {
+        window: request.window,
+        bucket: request.window === '1D' ? ('PT1H' as const) : ('PT5M' as const),
+        direction: 'INSUFFICIENT' as const,
+        points: Array.from({ length: count }, (_, index) => ({
+          at: new Date(end - (count - 1 - index) * step).toISOString(),
+          value: { status: 'UNKNOWN' as const, reason: 'BEFORE_HISTORY' as const },
+        })),
+      };
+    }),
     getAssessment: jest.fn(async () => {
       throw new Error('no assessment configured');
     }),

@@ -312,6 +312,22 @@ export function guestApi(
         }),
       );
     },
+    /**
+     * 261211-canvas-charts U3 (C4): the price series of one token in the window chosen in the detail; global market
+     * data, no account parameter. A token without a record answers 404 TOKEN_NOT_FOUND.
+     */
+    getTokenPriceHistory(
+      request: { chain: string; mint: string; window: PriceHistoryWindow },
+      options: { signal?: AbortSignal } = {},
+    ) {
+      return withRenewal(() =>
+        client.request<TokenPriceHistory>(
+          `/api/v1/tokens/${encodeURIComponent(request.chain)}/${encodeURIComponent(request.mint)}` +
+            `/price-history${query({ window: request.window })}`,
+          { authenticated: true, signal: options.signal },
+        ),
+      );
+    },
     getAssessment(chain: string, mint: string) {
       return withRenewal(() =>
         client.request<Assessment>(
@@ -1001,6 +1017,10 @@ export type ScannerTrends = components['schemas']['ScannerTrends'];
 export type TokenTrend = components['schemas']['TokenTrend'];
 export type PricePoint = components['schemas']['PricePoint'];
 export type TrendDirection = TokenTrend['direction'];
+// 261211-canvas-charts U3 (C4): the price series of the token detail.
+export type TokenPriceHistory = components['schemas']['TokenPriceHistory'];
+export type PriceHistoryWindow = TokenPriceHistory['window'];
+export type PriceSeriesPoint = components['schemas']['PriceSeriesPoint'];
 // 261121-paper-real-unico U3 (C4 with market and RANGE, C5, C6).
 export type PnlPeriodRequest = { kind: 'ALL' } | { kind: 'RANGE'; from: string; to: string };
 export type PnlByModeRequest = { market?: 'PAPER' | 'REAL'; period?: PnlPeriodRequest };

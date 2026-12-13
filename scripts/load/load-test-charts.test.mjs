@@ -28,6 +28,21 @@ import {
   scannerMarkdown,
   scannerReadStats,
   scannerTraffic,
+  CHARTS_PRICE_PACE_MS,
+  CHARTS_PRICE_RESET_SQL,
+  CHARTS_PRICE_TOKENS,
+  PRICE_WINDOWS,
+  chartsPriceMint,
+  chartsPriceMints,
+  chartsPriceRoute,
+  chartsPriceSeedSql,
+  priceCatchup,
+  priceFailures,
+  priceMarkdown,
+  pricePassBetween,
+  pricePassValid,
+  priceReadStats,
+  priceTraffic,
 } from './charts.mjs';
 
 /** A virtual clock with a timer queue, so concurrent users never inflate each other's measured times. */
@@ -244,4 +259,108 @@ test('the scanner gates fail on a p95 above 1 s, an answer other than 200 or a t
   assert.match(markdown, /Scanner: lista com a variação de 24 h e tendência de 100 tokens/);
   assert.match(markdown, /Endereço da tendência: 5900 caracteres; respostas sem os 100 itens: 0/);
   assert.equal(scannerMarkdown(undefined), '');
+});
+
+// 261211-canvas-charts U3, Step 16 (US4.3; BR6.3; NFR1.1 to NFR1.4, NFR5.4 to NFR5.6, NFR7.4): the price part.
+
+test('the price seed counts 5 000 synthetic tokens with 24 h of samples in two sources and 20 000 old points', () => {
+  const sql = chartsPriceSeedSql();
+  const statements = sql.split('\n');
+  const mints = chartsPriceMints();
+
+  assert.equal(statements.length, 4);
+  assert.equal(CHARTS_PRICE_TOKENS, 5_000);
+  assert.equal((sql.match(/generate_series\(1, 5000\) g/g) ?? []).length, 4, 'every statement over the 5 000 tokens');
+  assert.match(statements[1], /generate_series\(0, 287\) i/, '288 buckets of 5 minutes');
+  assert.match(statements[1], /'sim-a', 'sim-b'/);
+  assert.equal(5_000 * 288 * 2, 2_880_000, 'about 2.9 million samples');
+  assert.match(statements[2], /on conflict \(chain, mint, source_id, field\) do update/, 'the current observation');
+  assert.match(statements[3], /interval '8 days' - interval '3 hours'/, '4 hours older than 7 days');
+  assert.match(statements[3], /h \+ interval '65 minutes'/);
+  assert.equal((sql.match(/on conflict do nothing/g) ?? []).length, 3);
+  assert.doesNotMatch(sql, /wallet|tenant/);
+  assert.equal(new Set(mints).size, 5_000);
+  assert.ok(mints.every((mint) => /^[1-9A-HJ-NP-Za-km-z]{44}$/.test(mint)), 'Base58 of 44 characters');
+  assert.equal(chartsPriceMint(10), 'ChartsLoadPrice111111111111111111111111111ba', 'the SQL translate of 10');
+  assert.match(CHARTS_PRICE_RESET_SQL, /hour_start >= now\(\) - interval '7 days'/);
+  assert.throws(() => chartsPriceMint(0));
+  assert.throws(() => chartsPriceSeedSql(0));
+});
+
+test('every person reads the three windows of its token in turn, marked by window, within the 60 reads of the group', async () => {
+  const { io, routes } = virtualIo({ latency: (route) => (route.endsWith('window=1D') ? 300 : 150) });
+  const people = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+  const mints = chartsPriceMints(100);
+
+  const counts = await priceTraffic({ people, warmupS: 10, durationS: 120, io, mints });
+  const stats = priceReadStats(counts);
+
+  assert.ok(60_000 / CHARTS_PRICE_PACE_MS + 4 + 1 <= 60, 'with the list and the trend, within 60 per minute');
+  assert.deepEqual(new Set(routes.map((route) => new URL(`http://api${route}`).searchParams.get('window'))), new Set(PRICE_WINDOWS));
+  assert.ok(routes.every((route) => route.startsWith('/api/v1/tokens/solana/ChartsLoadPrice')));
+  assert.equal(stats.reads['1h'].p95, 0.15);
+  assert.equal(stats.reads['4h'].p95, 0.15);
+  assert.equal(stats.reads['1D'].p95, 0.3);
+  assert.ok(stats.reads['1D'].count >= 20, 'every person reads the 1D');
+  assert.equal(stats.non200, 0);
+  assert.equal(chartsPriceRoute(mints[0], '1D'), `/api/v1/tokens/solana/${mints[0]}/price-history?window=1D`);
+});
+
+test('the run is an invalid measure without a price pass that wrote more than one hour, and fails above 1 s', () => {
+  const before = 'charts_pass_runs_total{pass="price",result="ok"} 1.0\ncharts_pass_purged_rows_total{pass="price"} 0.0\n';
+  const after = [
+    'charts_pass_runs_total{pass="price",result="ok"} 3.0',
+    'charts_pass_points_written_total{pass="price",status="KNOWN"} 110000.0',
+    'charts_pass_points_written_total{pass="price",status="UNKNOWN"} 5000.0',
+    'charts_pass_purged_rows_total{pass="price"} 20000.0',
+    'charts_pass_duration_seconds_max{pass="price"} 95.0',
+    'charts_pass_runs_total{pass="pnl",result="ok"} 9.0',
+  ].join('\n');
+  const pass = pricePassBetween(before, after);
+  const reads = Object.fromEntries(PRICE_WINDOWS.map((w) => [w, { count: 10, p50: 0.1, p95: 0.4, p99: 0.5 }]));
+  const price = { reads, non200: 0, rateLimited: 0, tokens: 5_000, pass };
+
+  assert.deepEqual(pass, { runs: 2, pointsWritten: 115_000, accountFailures: 0, maxDurationSeconds: 95, purgedRows: 20_000 });
+  assert.equal(pricePassValid(pass, 5_000), true);
+  assert.deepEqual(priceFailures(price), []);
+  assert.deepEqual(chartsFailures(report({ price })), []);
+  assert.equal(pricePassValid({ ...pass, pointsWritten: 5_200 }, 5_000), false, 'one hour only');
+  assert.deepEqual(priceFailures({ ...price, pass: { ...pass, runs: 0, pointsWritten: 0 } }), [
+    'invalid measure: no price pass that wrote more than one hour ended in the window',
+  ]);
+  assert.deepEqual(priceFailures({ ...price, reads: { ...reads, '4h': { count: 9, p95: 1.4 } } }), [
+    'p95 of the price series 4h above 1 s',
+  ]);
+  assert.deepEqual(priceFailures({ ...price, non200: 1 }), ['price series answers other than 200']);
+});
+
+test('the report reads the slowest hour and purge batch of the catch-up log and records the size of the table', () => {
+  const log = [
+    'INFO event=charts_pass_completed pass=price durationMillis=95000',
+    'INFO event=charts_price_pass_catchup pass=price hoursWritten=23 slowestHourMillis=4100 purgeBatches=2 slowestPurgeBatchMillis=800 correlationId=x',
+    'INFO event=charts_price_pass_catchup pass=price hoursWritten=1 slowestHourMillis=300 purgeBatches=3 slowestPurgeBatchMillis=120 correlationId=y',
+  ].join('\n');
+  const catchup = priceCatchup(log);
+  const reads = Object.fromEntries(PRICE_WINDOWS.map((w) => [w, { count: 10, p50: 0.1, p95: 0.4, p99: 0.5 }]));
+  const pass = { runs: 2, pointsWritten: 115_000, accountFailures: 0, maxDurationSeconds: 95, purgedRows: 20_000 };
+
+  assert.deepEqual(catchup, {
+    lines: 2,
+    hoursWritten: 23,
+    slowestHourMillis: 4_100,
+    purgeBatches: 3,
+    slowestPurgeBatchMillis: 800,
+  });
+  const markdown = chartsMarkdown({
+    ...report({ price: { reads, non200: 0, rateLimited: 0, tokens: 5_000, pass, catchup, relationBytes: 4_194_304 } }),
+    failures: [],
+    passed: true,
+  });
+  assert.match(markdown, /Série de preço do detalhe \(U3\)/);
+  assert.match(markdown, /\| 1D \| 10 \|/);
+  assert.match(markdown, /23 horas numa passada; hora mais lenta 4100 ms/);
+  assert.match(markdown, /4194304 bytes/);
+  assert.match(markdown, /Medida válida \(uma passada com mais de uma hora gravada\): sim/);
+  assert.match(markdown, /não se comparam diretamente com os da U2/);
+  assert.equal(priceMarkdown(undefined), '');
 });

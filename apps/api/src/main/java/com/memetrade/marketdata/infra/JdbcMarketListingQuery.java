@@ -290,7 +290,7 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
 
     static Sql build(ListingRequest request, Instant now) {
         Map<String, Object> params = new java.util.LinkedHashMap<>();
-        params.put(SINCE, Timestamp.from(now.minus(JdbcMarketDataQuery.HISTORY)));
+        params.put(SINCE, Timestamp.from(now.minus(ListingMembership.WINDOW)));
         params.put("snapshot", Timestamp.from(request.snapshotAt()));
         params.put("nowEpoch", BigDecimal.valueOf(now.getEpochSecond()));
         params.put("limit", request.limit() + 1);
@@ -323,13 +323,12 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
         String keyset = keyset(request.after(), descending, params);
         String text = """
                 with live as (
-                  select source_id from data_source where enabled and status <> 'FAILED'
+                  %s
                 ),
                 cand as (
                   select t.chain, t.mint, t.symbol, t.name, t.first_seen_at
                   from token t
-                  where exists (select 1 from market_observation r join live l on l.source_id = r.source_id
-                                where r.chain = t.chain and r.mint = t.mint and r.observed_at >= :since%s)
+                  where %s
                 ),
                 pivot as (
                   select c.chain, c.mint, c.symbol, c.name, c.first_seen_at,
@@ -365,8 +364,11 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
                   limit :limit
                 ) p on true
                 """.formatted(
+                        // 261211-canvas-charts U3 (BR1.4): the membership of the list, shared with the hourly price.
+                        ListingMembership.LIVE_SOURCES,
                         // A source filter narrows the candidates at once: a token of another source fails it anyway.
-                        filters.sourceId().isPresent() ? " and r.source_id = :sourceId" : "",
+                        ListingMembership.observedRecently(
+                                filters.sourceId().isPresent() ? " and r.source_id = :sourceId" : ""),
                         pick("LIQUIDITY"),
                         pick("VOLUME_24H"),
                         pick("HOLDERS"),

@@ -69,3 +69,5 @@ databaseChangeLog:
       file: db/changelog/changes/0034-real-close-request.sql
   - include:
       file: db/changelog/changes/0035-pnl-snapshot.sql
+  - include:
+      file: db/changelog/changes/0036-hourly-token-price.sql

@@ -1,0 +1,33 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-token-price-chart",
+  "upstream_ids": ["AC3.1.1", "AC3.1.2", "AC3.1.3", "AC3.1.4", "AC3.1.5", "AC3.2.1", "AC3.2.2", "AC3.2.3", "AC4.2.1", "AC4.2.2", "AC4.3.1", "AC4.3.2", "AC4.3.3", "AC4.5.1", "AC4.5.2", "AC4.5.3"],
+  "coverage": [
+    { "id": "AC3.1.1", "status": "OK", "target": "BR5.1, BR6.2" },
+    { "id": "AC3.1.2", "status": "OK", "target": "BR3.1, BR3.2, BR3.3, BR3.4, BR5.6" },
+    { "id": "AC3.1.3", "status": "OK", "target": "BR1.1, BR1.2, BR1.3" },
+    { "id": "AC3.1.4", "status": "OK", "target": "BR4.1, BR4.2" },
+    { "id": "AC3.1.5", "status": "OK", "target": "BR3.6, BR5.5, BR5.8, BR6.2" },
+    { "id": "AC3.2.1", "status": "OK", "target": "BR3.3, BR3.4, BR3.5, BR5.3, BR5.6" },
+    { "id": "AC3.2.2", "status": "OK", "target": "BR3.5, BR5.3" },
+    { "id": "AC3.2.3", "status": "OK", "target": "BR5.2, BR5.3" },
+    { "id": "AC4.2.1", "status": "OK", "target": "BR6.1" },
+    { "id": "AC4.2.2", "status": "OK", "target": "BR1.8, BR6.1" },
+    { "id": "AC4.3.1", "status": "OK", "target": "BR6.3" },
+    { "id": "AC4.3.2", "status": "OK", "target": "BR6.3" },
+    { "id": "AC4.3.3", "status": "OK", "target": "BR6.3" },
+    { "id": "AC4.5.1", "status": "OK", "target": "BR1.2, BR1.4, BR1.5, BR1.6, BR1.7" },
+    { "id": "AC4.5.2", "status": "OK", "target": "BR2.1" },
+    { "id": "AC4.5.3", "status": "OK", "target": "BR2.2" }
+  ],
+  "reverse": [
+    { "id": "BR2.3", "status": "N/A", "target": "decisão já registrada nas perguntas desta Unit: o preço horário é dado de mercado e a política de privacidade não muda (NFR13)" },
+    { "id": "BR3.7", "status": "N/A", "target": "exatidão decimal do NFR2 e dos tipos selados do contrato C6" },
+    { "id": "BR4.3", "status": "N/A", "target": "segurança, registro de rotas e limite do scanner do contrato C4 (NFR4)" },
+    { "id": "BR4.4", "status": "N/A", "target": "resposta 503 do contrato C4 para falha técnica" },
+    { "id": "BR4.5", "status": "N/A", "target": "fronteira de módulos do contrato C6 e do ADR-002 (ArchUnit)" },
+    { "id": "BR5.4", "status": "N/A", "target": "decisão Q3 desta Unit: releitura de 5 min com descarte de resposta atrasada" },
+    { "id": "BR5.7", "status": "N/A", "target": "regra de propriedade dos contratos: motivo lido como texto, só o status decide" },
+    { "id": "BR6.4", "status": "N/A", "target": "regra técnica do project.md (listas fechadas antes do push) e do contrato C5 (agendador sem mudança)" }
+  ]
+}

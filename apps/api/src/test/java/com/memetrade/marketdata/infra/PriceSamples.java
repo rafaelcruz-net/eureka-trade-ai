@@ -25,6 +25,32 @@ public final class PriceSamples {
         return id;
     }
 
+    /** 261211-canvas-charts U3: a simulated source switched off in the configuration. */
+    public static String disabledSource(JdbcClient jdbc) {
+        String id = "u3-" + UUID.randomUUID().toString().substring(0, 8);
+        jdbc.sql("""
+                        insert into data_source (source_id, name, simulated, status, enabled)
+                        values (:id, :id, true, 'OK', false)""").param("id", id).update();
+        return id;
+    }
+
+    /**
+     * 261211-canvas-charts U3: the current PRICE observation of {@code token} by {@code source} at {@code at}, which puts
+     * the token in the scanner list while {@code source} is enabled and not FAILED (ListingMembership).
+     */
+    public static void listed(JdbcClient jdbc, TokenId token, String source, Instant at) {
+        jdbc.sql("""
+                        insert into market_observation (observation_id, chain, mint, source_id, field, status, value,
+                          unknown_reason, observed_at)
+                        values (:id, :chain, :mint, :source, 'PRICE', 'KNOWN', 1, null, :at)""")
+                .param("id", UUID.randomUUID())
+                .param("chain", token.chain())
+                .param("mint", token.mint())
+                .param("source", source)
+                .param("at", Timestamp.from(at))
+                .update();
+    }
+
     /** A token with a synthetic mint. */
     public static TokenId token(JdbcClient jdbc, Instant firstSeen) {
         TokenId token = new TokenId("solana", SyntheticIds.mint());
@@ -76,6 +102,40 @@ public final class PriceSamples {
             release.countDown();
             holder.join(30_000);
         }
+    }
+
+    /**
+     * 261211-canvas-charts U3: an hourly point of {@code token} for the hour {@code hourStart}, KNOWN with {@code price}
+     * or UNKNOWN when it is {@code null}, recorded 1 hour and 5 minutes after the start of the hour.
+     */
+    public static void hourly(JdbcClient jdbc, TokenId token, Instant hourStart, String price) {
+        jdbc.sql("""
+                        insert into hourly_token_price (chain, mint, hour_start, status, price, recorded_at)
+                        values (:chain, :mint, :hour, :status, :price, :recorded)""")
+                .param("chain", token.chain())
+                .param("mint", token.mint())
+                .param("hour", Timestamp.from(hourStart))
+                .param("status", price == null ? "UNKNOWN" : "KNOWN")
+                .param("price", price == null ? null : new BigDecimal(price))
+                .param("recorded", Timestamp.from(hourStart.plusSeconds(3_900)))
+                .update();
+    }
+
+    /** 261211-canvas-charts U3: an UNKNOWN PRICE sample of {@code source} observed at {@code at}; it never counts. */
+    public static void unknownPrice(JdbcClient jdbc, TokenId token, String source, Instant at) {
+        Instant bucket = Instant.ofEpochSecond(at.getEpochSecond() - Math.floorMod(at.getEpochSecond(), 300));
+        jdbc.sql("""
+                        insert into observation_sample (sample_id, chain, mint, source_id, field, status, value,
+                          unknown_reason, observed_at, bucket_start)
+                        values (:id, :chain, :mint, :source, 'PRICE', 'UNKNOWN', null, 'SOURCE_UNAVAILABLE', :at,
+                          :bucket)""")
+                .param("id", UUID.randomUUID())
+                .param("chain", token.chain())
+                .param("mint", token.mint())
+                .param("source", source)
+                .param("at", Timestamp.from(at))
+                .param("bucket", Timestamp.from(bucket))
+                .update();
     }
 
     /** A KNOWN PRICE sample of {@code source} observed at {@code at}, in its 5-minute bucket. */

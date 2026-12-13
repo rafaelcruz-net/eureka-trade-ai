@@ -65,6 +65,15 @@ import {
   scannerReadStats,
   scannerTraffic,
   passBetween,
+  CHARTS_PRICE_RESET_SQL,
+  CHARTS_PRICE_SIZE_SQL,
+  CHARTS_PRICE_TOKENS,
+  chartsPriceMints,
+  chartsPriceSeedSql,
+  priceCatchup,
+  pricePassBetween,
+  priceReadStats,
+  priceTraffic,
 } from './charts.mjs';
 import { createRequire } from 'node:module';
 
@@ -2085,6 +2094,10 @@ async function runChartsScenario() {
   // 261211-canvas-charts U2 (BR5.2): 24 h of 5-minute samples of the 100 synthetic tokens of the trend.
   const trendMints = chartsMints();
   for (const statement of chartsSamplesSql(trendMints).split('\n')) await chartsPsql(statement);
+  // 261211-canvas-charts U3 (BR6.3; NFR1.1 to NFR1.4): 5 000 tokens in the list with 24 h of samples and old hourly
+  // points; the recent hourly points are deleted at the end of the warm-up (below).
+  const priceMints = chartsPriceMints(CHARTS_PRICE_TOKENS);
+  for (const statement of chartsPriceSeedSql(CHARTS_PRICE_TOKENS).split('\n')) await chartsPsql(statement);
   const accounts = Number((await chartsPsql(CHARTS_ACCOUNTS_COUNT_SQL)).trim());
   const workerMetrics = async () => (await fetch(`${WORKER_MANAGEMENT}/actuator/prometheus`)).text();
   const workerBefore = await workerMetrics();
@@ -2127,13 +2140,27 @@ async function runChartsScenario() {
   };
   const traffic = chartsTraffic({ people, warmupS, durationS: DURATION_S, io });
   const scannerReads = scannerTraffic({ people, warmupS, durationS: DURATION_S, io: scannerIo, mints: trendMints });
+  const priceReads = priceTraffic({ people, warmupS, durationS: DURATION_S, io, mints: priceMints });
   const watchers = Promise.all([watchPool(deadline, pool), watchMemory(deadline, memory), watchJvm(deadline, jvm)]);
   await new Promise((resolve) => setTimeout(resolve, warmupS * 1_000));
   const before = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
+  // 261211-canvas-charts U3: the next price pass recovers 23 hours while the people read.
+  await chartsPsql(CHARTS_PRICE_RESET_SQL);
+  const priceWorkerBefore = await workerMetrics();
   const counts = await traffic;
   const scannerCounts = await scannerReads;
+  const priceCounts = await priceReads;
   await watchers;
   const after = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
+  const pricePass = pricePassBetween(priceWorkerBefore, await workerMetrics());
+  let workerLog = '';
+  if (process.env.WORKER_CONTAINER) {
+    const { stdout, stderr } = await run('docker', ['logs', process.env.WORKER_CONTAINER], {
+      maxBuffer: 512 * 1024 * 1024,
+    });
+    workerLog = `${stdout}\n${stderr}`;
+  }
+  const relationBytes = Number((await chartsPsql(CHARTS_PRICE_SIZE_SQL)).trim());
   const passWaitDeadline = Date.now() + Number(process.env.CHARTS_PASS_WAIT_S ?? 3_900) * 1_000;
   const passMemory = { maxMemoryMb: {} };
   let pass = passBetween(workerBefore, await workerMetrics());
@@ -2156,6 +2183,13 @@ async function runChartsScenario() {
     non200: counts.non200,
     rateLimited: counts.rateLimited,
     scanner: scannerReadStats(scannerCounts, trendMints),
+    price: {
+      ...priceReadStats(priceCounts),
+      tokens: CHARTS_PRICE_TOKENS,
+      pass: pricePass,
+      catchup: priceCatchup(workerLog),
+      relationBytes,
+    },
     accounts,
     pass,
     gc: {

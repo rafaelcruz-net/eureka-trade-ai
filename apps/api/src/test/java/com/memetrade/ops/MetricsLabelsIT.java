@@ -26,17 +26,24 @@ import org.springframework.test.web.servlet.MockMvc;
 /**
  * NFR9.5: after collection, recalculation, cleanup, list and detail, every U4 metric carries labels from closed lists
  * only ({@code source}, {@code result}, {@code reason}, {@code route}, {@code status}, {@code band}, and since
- * 261211-canvas-charts U2 {@code direction}) and no label value
+ * 261211-canvas-charts U2 {@code direction}, and since U3 the reads of the price series with {@code window}) and no
+ * label value
  * looks like a mint, a chain-qualified token, a wallet, a person or a tenant; the HTTP timer keeps the route template.
  */
 @Tag("u4")
 class MetricsLabelsIT extends AbstractPostgresIT {
 
     // 261211-canvas-charts U2 (NFR8.3): scanner_trend_directions_total carries the closed enum
-    // UP|DOWN|FLAT|INSUFFICIENT.
+    // UP|DOWN|FLAT|INSUFFICIENT. U3 (NFR8.6, NFR13.2): charts_price_reads_total carries window, the closed enum
+    // 1h|4h|1D|none, never the value received.
     private static final Set<String> ALLOWED =
-            Set.of("source", "result", "reason", "route", "status", "band", "direction");
-    private static final Pattern LINE = Pattern.compile("^(market_\\w+|risk_\\w+|scanner_\\w+)\\{([^}]*)\\}");
+            Set.of("source", "result", "reason", "route", "status", "band", "direction", "window");
+    private static final Pattern LINE =
+            Pattern.compile("^(market_\\w+|risk_\\w+|scanner_\\w+|charts_price_\\w+)\\{([^}]*)\\}");
+    private static final Set<String> WINDOWS = Set.of("1h", "4h", "1D", "none");
+    // The HTTP timer keeps the template of the two token routes of the scanner (U4 assessment, U3 price series).
+    private static final Pattern TOKEN_ROUTE_TEMPLATE =
+            Pattern.compile("uri=\"/api/v1/tokens/\\{chain}/\\{mint}/(assessment|price-history)\"");
     private static final Pattern LABEL = Pattern.compile("(\\w+)=\"([^\"]*)\"");
     private static final Pattern BASE58_ID = Pattern.compile("[1-9A-HJ-NP-Za-km-z]{32,44}");
     private static final Pattern UUID_TEXT =
@@ -78,6 +85,13 @@ class MetricsLabelsIT extends AbstractPostgresIT {
                 .single();
         mvc.perform(get("/api/v1/scanner/tokens?minLiquidity=1").header("Authorization", "Bearer " + token));
         mvc.perform(get("/api/v1/tokens/solana/" + mint + "/assessment").header("Authorization", "Bearer " + token));
+        // 261211-canvas-charts U3: the price series with a valid and an invalid window.
+        mvc.perform(get("/api/v1/tokens/solana/" + mint + "/price-history")
+                .param("window", "1h")
+                .header("Authorization", "Bearer " + token));
+        mvc.perform(get("/api/v1/tokens/solana/" + mint + "/price-history")
+                .param("window", "Zz9Marker")
+                .header("Authorization", "Bearer " + token));
 
         String metrics = rest.getForEntity("http://127.0.0.1:" + managementPort + "/actuator/prometheus", String.class)
                 .getBody();
@@ -94,9 +108,12 @@ class MetricsLabelsIT extends AbstractPostgresIT {
                 }
             }
             if (line.startsWith("http_server_requests_seconds") && line.contains("/api/v1/tokens/")) {
-                assertThat(line)
-                        .contains("uri=\"/api/v1/tokens/{chain}/{mint}/assessment\"")
-                        .doesNotContain(mint);
+                assertThat(line).containsPattern(TOKEN_ROUTE_TEMPLATE).doesNotContain(mint);
+            }
+            if (line.startsWith("charts_price_reads_total{")) {
+                Matcher window = Pattern.compile("window=\"([^\"]*)\"").matcher(line);
+                assertThat(window.find()).as(line).isTrue();
+                assertThat(window.group(1)).as(line).isIn(WINDOWS);
             }
         }
 
@@ -106,6 +123,8 @@ class MetricsLabelsIT extends AbstractPostgresIT {
                 .contains("risk_recalculation_total")
                 .contains("market_history_cleanup_deleted_total")
                 .contains("scanner_excluded_by_unknown")
+                .contains("charts_price_reads_total")
+                .doesNotContain("Zz9Marker")
                 .doesNotContain(mint)
                 .doesNotContain(wallet.address());
         assertThat(problems).isEmpty();

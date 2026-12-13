@@ -44,7 +44,11 @@ describe('assessment side panel', () => {
     renderPanel(jest.fn(() => pending.promise));
 
     expect(screen.getByTestId('assessment-loading')).toHaveTextContent(text.loading);
-    expect(screen.getByTestId('assessment-panel')).not.toHaveTextContent(/\d/);
+    // 261211-canvas-charts U3: the panel now also has the buttons 1h, 4h and 1D and the top "Variação em 24 h"; the
+    // region of the assessment is the one that never shows a provisional number.
+    expect(screen.getByTestId('assessment-loading').closest('[aria-live]')).not.toHaveTextContent(
+      /\d/,
+    );
     pending.resolve(assessment());
     expect(await screen.findByTestId('assessment-score')).toHaveTextContent(
       'Indicador: 61 de 100 — Risco médio',

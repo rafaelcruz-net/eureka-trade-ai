@@ -1,0 +1,31 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-13
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Minor | aidlc/spaces/default/intents/261211-canvas-charts/construction/u3-token-price-chart/nfr-design/observability-design.md > linha NFR8.6; infrastructure-design/monitoring-design.md > tabela de métricas e SLO de leituras sem erro | O contador `charts_price_reads_total` sai do código com o rótulo `result` (`ScannerMetrics.priceRead`, `MetricsLabelsIT`), como o contador da tendência da U2. Os dois documentos de desenho, que descrevem o alarme "`error` abaixo de 1% de `ok` + `error`" e o SLO de 99%, falam em `outcome`. Uma consulta ou um alarme escrito a partir desses documentos não casa com nenhuma série e fica mudo. | Registrar o desvio onde a operação vai ler (corrigir `outcome` para `result` nos dois documentos de desenho, ou anotar a decisão na Unit de operação) antes de escrever as regras de `infra/observability/` e os alarmes. | New |
+| R-02 | Minor | apps/web/e2e/u4-discovery/smoke.spec.ts > `expectChartWithoutError`, chamada depois do clique em `1D` | A função lê `data-state` uma vez (`getAttribute`) e decide por ele se espera um `img` com nome acessível ou o texto "Ainda não há histórico". Logo depois do clique, se o primeiro frame ainda mostrar o gráfico `ready` da janela 1h, a leitura única devolve `ready`; se a resposta de 1D chegar vazia (tabela horária sem linhas no ambiente do e2e, o caso provável), o `img` nunca aparece e a asserção `toHaveAccessibleName` falha depois do tempo limite. Hoje o React costuma entrar em `loading` antes de o Playwright perguntar, então o risco é baixo, mas o spec só roda na CI. | Esperar primeiro o `data-state` sair de `loading` e conferir o `data-window` do `section` junto, ou usar uma asserção que aceite as duas formas (`expect.poll` sobre `data-state` e o nome/texto correspondentes), em vez de ramificar numa leitura única. | New |
+| R-03 | Minor | apps/web/src/components/charts/chart-geometry.test.ts > caso "computes 180 points with gaps in less than 16 ms (NFR1.6)" (linha 126) | O teste de tempo faz uma única medida contra 16 ms. O resumo registra uma falha dele na primeira rodada do Jest completo com cobertura, e ele passou na seguinte. O caso vizinho (100 sparklines, linha 197) já usa o melhor de várias rodadas. Na CI esse caso pode deixar o job `frontend` vermelho sem relação com o código desta Unit, e a prática da equipe trata teste instável como defeito. | Aplicar ao caso de 180 pontos o mesmo padrão do melhor de N medidas do caso das sparklines, sem subir o limite de 16 ms, e registrar o ajuste no resumo da Unit. | New |
+| R-04 | Minor | apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcHourlyPriceStore.java > `WRITE_HOUR_SQL` (CTE `listed`) e marketdata/domain/PriceSeriesAssembler.java > `hourlyValue` | A lista de tokens de uma hora é a lista do scanner no instante da passada, não a da hora gravada. Um token que entrou na lista depois do início da hora H (ou numa recuperação de até 23 h) recebe uma linha `UNKNOWN` para H e para as horas recuperadas. O primeiro ponto (`F`) passa a ser essa hora, e o 1D mostra `NO_SAMPLE` (lacuna) no lugar de `BEFORE_HISTORY` (parcial) para horas em que o token ainda nem existia. Não quebra nenhuma regra escrita, mas muda o estado do gráfico para tokens novos. | Confirmar com o desenho (BR1.4, BR3.4) que isso é intencional. Se for, anotar no resumo da Unit; se não, gravar `UNKNOWN` só a partir da primeira observação do token (por exemplo, exigir uma amostra ou observação do token até o fim de H). | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Revisão do diff (`git diff` contra HEAD 9e166fc e arquivos novos) | Sem defeito bloqueante | Passada horária, leitura da série, rota, limitador e tela conferem com o plano. Os testes citados no resumo (`mvnw` por classe, Jest completo) não foram reexecutados aqui, conforme a restrição de memória. Também ficam para o job `ci` do commit o `mvnw verify` completo com o piso JaCoCo de 80% e o spec `u4-discovery`, que só roda na CI. |
+| SQL da gravação horária | `ON CONFLICT DO NOTHING`, `lock_timeout` de 1 s, uma transação `REQUIRES_NEW` por hora, horas de `max(L+1h, C-23h)` até `piso_hora(agora-1h5min)`, orçamento de 4 min antes de cada hora e lote, limpeza de 7 dias em lotes de 10 000 | Coerente com a restrição `recorded_at >= hour_start + 65 min` do changeset 0036: a última hora gravável termina 65 min antes de `now`. |
+| Leitura da série | `statement_timeout` na transação de leitura, 12/48/24 pontos fixos, `unknown` sempre tipo explícito, `BEFORE_HISTORY` e `NOT_RECORDED` separados, preço serializado com `toPlainString` | Atende o padrão do contrato (`^-?\d+(\.\d+)?$`) e nunca vira zero. |
+| Rota | Validação de `window` (uma vez, exata) antes de `chain` e `mint`, 400 sem eco, 404 `TOKEN_NOT_FOUND`, 503 sem token nem SQL no log, rota `GLOBAL` no `route-registry.yml` | Conforme o desenho. |
+| Limitador e métricas | Padrão da série no grupo `scanner`; rótulo `window` da query bruta só quando exatamente `1h`, `4h` ou `1D`, senão `none` | Cardinalidade fechada (3 janelas mais `none`, 5 resultados). |
+| Tela | Hook com `AbortController`, número de pedido que descarta resposta atrasada, releitura quieta de 5 min, `key` por token; nenhum `style`; textos no catálogo; estados na ordem de BR5.3 | Sem defeito. Os seletores e testids do spec `u4-discovery` existem no código (`token-price-summary`, `token-price-chart`, `line-chart`, grupo "Intervalo", nomes "1 hora" e "1 dia", texto "Ainda não há histórico"). |
+
+### Summary
+
+Não achei defeito crítico nem maior: o SQL, a recuperação de até 23 h, o orçamento, a leitura da série, a rota, o limitador e a tela conferem com o plano aprovado e com as listas fechadas. Ficam quatro pontos menores (o rótulo `result` contra `outcome` nos documentos de operação, uma corrida possível no spec do 1D, o teste de tempo instável da U2 e o estado do 1D para tokens novos), nenhum deles bloqueia; o piso JaCoCo e o spec de ponta a ponta dependem do run do `ci`.

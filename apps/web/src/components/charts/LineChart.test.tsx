@@ -101,4 +101,51 @@ describe('LineChart', () => {
     expect(labels.filter((label) => !label.classList.contains('hidden'))).toHaveLength(4);
     expect(screen.getByText('histórico desde 09:00')).toBeInTheDocument();
   });
+
+  // 261211-canvas-charts U3, Step 13 (C7; BR5.6): the additive and optional props of the price detail.
+  const fiveMinutes = (count: number): ChartPoint[] =>
+    Array.from({ length: count }, (_, index) => ({
+      at: new Date(Date.UTC(2026, 11, 11, 10, 5 + index * 5)).toISOString(),
+      value: { status: 'KNOWN', amount: `${index + 1}` },
+    }));
+
+  it('takes the step of the labels, counted back from the last point, when one is given', () => {
+    const { container } = render(
+      <LineChart {...props({ points: fiveMinutes(12), tickStep: 3, zeroLine: false })} />,
+    );
+
+    const labels = Array.from(container.querySelectorAll('[aria-hidden="true"] span')).map(
+      (label) => label.textContent,
+    );
+    expect(labels).toEqual(['10:15', '10:30', '10:45', '11:00']);
+  });
+
+  it('keeps only the first, the middle and the last label on a narrow screen when asked for 3', () => {
+    const { container } = render(
+      <LineChart
+        {...props({ points: fiveMinutes(48), tickStep: 12, narrowTicks: 3, zeroLine: false })}
+      />,
+    );
+
+    const labels = Array.from(container.querySelectorAll('[aria-hidden="true"] span'));
+    const visible = labels.filter((label) => !label.classList.contains('hidden'));
+    expect(labels).toHaveLength(4);
+    expect(visible).toHaveLength(3);
+    expect(visible[0]).toBe(labels[0]);
+    expect(visible.at(-1)).toBe(labels.at(-1));
+  });
+
+  it('is h-36 at every width in every state with the size of the detail, and keeps the card by default', () => {
+    const { container, rerender } = render(<LineChart {...props({ size: 'detail' })} />);
+    expect(container.querySelector('svg')).toHaveClass('h-36', 'w-full');
+    expect(container.querySelector('svg')).not.toHaveClass('h-40');
+    expect(container.querySelectorAll('[style]')).toHaveLength(0);
+
+    rerender(<LineChart {...props({ size: 'detail', state: 'loading', points: [] })} />);
+    expect(screen.getByTestId('line-chart')).toHaveClass('h-36');
+    rerender(<LineChart {...props({ size: 'detail', state: 'empty', points: [] })} />);
+    expect(screen.getByTestId('line-chart')).toHaveClass('h-36');
+    rerender(<LineChart {...props({ state: 'empty', points: [] })} />);
+    expect(screen.getByTestId('line-chart')).toHaveClass('h-40', 'sm:h-56');
+  });
 });

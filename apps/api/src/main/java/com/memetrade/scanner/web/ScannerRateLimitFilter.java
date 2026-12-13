@@ -56,13 +56,19 @@ public class ScannerRateLimitFilter extends OncePerRequestFilter {
     /** 261211-canvas-charts U2 (NFR4.3): the trend of the page, in the same group as the list. */
     static final String TRENDS_PATH = "/api/v1/scanner/trends";
 
+    /** 261211-canvas-charts U3 (NFR4.3): the price series of the detail, in the same group as the list and the trend. */
+    static final Pattern PRICE_HISTORY = Pattern.compile("/api/v1/tokens/[^/]+/[^/]+/price-history");
+
     /**
      * The route name of a U4 request, or empty for any other route. Since 261211-canvas-charts U2 the trend
-     * ({@value #TRENDS_PATH}) shares the group {@code scanner} with the list: one bucket of reads per person.
+     * ({@value #TRENDS_PATH}) shares the group {@code scanner} with the list: one bucket of reads per person. Since U3
+     * the price series of the detail ({@link #PRICE_HISTORY}) shares it too.
      */
     static Optional<String> route(HttpServletRequest request) {
         String path = RequestPaths.normalized(request);
-        if ("/api/v1/scanner/tokens".equals(path) || TRENDS_PATH.equals(path)) {
+        if ("/api/v1/scanner/tokens".equals(path)
+                || TRENDS_PATH.equals(path)
+                || PRICE_HISTORY.matcher(path).matches()) {
             return Optional.of("scanner");
         }
         return ASSESSMENT.matcher(path).matches() ? Optional.of("assessment") : Optional.empty();
@@ -91,9 +97,16 @@ public class ScannerRateLimitFilter extends OncePerRequestFilter {
                 .tag("route", route)
                 .register(meters)
                 .increment();
-        if (TRENDS_PATH.equals(RequestPaths.normalized(request))) {
+        String path = RequestPaths.normalized(request);
+        if (TRENDS_PATH.equals(path)) {
             // NFR8.1: only a 429 on the path of the trend counts as a rate-limited read of the trend.
             ScannerMetrics.trendRead(meters, ScannerMetrics.TrendResult.RATE_LIMITED);
+        } else if (PRICE_HISTORY.matcher(path).matches()) {
+            // 261211-canvas-charts U3 (NFR8.6): the window label comes from the raw query, never the value received.
+            ScannerMetrics.priceRead(
+                    meters,
+                    ScannerMetrics.PriceResult.RATE_LIMITED,
+                    ScannerMetrics.windowLabel(request.getParameterValues("window")));
         }
         log.info("Request rate limited: route={}", route);
         problemWriter.write(

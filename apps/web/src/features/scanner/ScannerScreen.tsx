@@ -482,6 +482,9 @@ export function ScannerScreen({
           mint={panel.mint}
           symbol={panel.symbol}
           timeZone={timeZone}
+          // 261211-canvas-charts U3 (BR5.2): the current line of the token in the list loaded, refreshed every 15 s;
+          // absent when the token left it.
+          row={rows.find((row) => rowKey(row) === rowKey(panel))}
           onClose={closePanel}
           onUnauthenticated={expire}
         />

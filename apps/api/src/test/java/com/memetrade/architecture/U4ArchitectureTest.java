@@ -145,6 +145,81 @@ class U4ArchitectureTest {
                 .check(PRODUCTION);
     }
 
+    /**
+     * 261211-canvas-charts U3 (BR1.7, BR4.5; NFR4.5, NFR6.1; security-design.md "Fronteira de módulos"): the rules of
+     * the hourly price and of the series are pure (no infrastructure, Spring, JDBC nor scanner), and the hourly pass,
+     * its store and its gauge never depend on a market source adapter nor on an HTTP client, so the pass never calls a
+     * provider.
+     */
+    @Test
+    void theHourlyPriceRulesArePureAndThePassNeverCallsAProvider() {
+        noClasses()
+                .that()
+                .haveSimpleNameStartingWith("HourlyPriceRules")
+                .or()
+                .haveSimpleNameStartingWith("PriceSeriesAssembler")
+                .or()
+                .haveSimpleNameStartingWith("PassBudget")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "com.memetrade.marketdata.infra..",
+                        "org.springframework..",
+                        "java.sql..",
+                        "com.memetrade.scanner..")
+                .check(PRODUCTION);
+        noClasses()
+                .that()
+                .haveSimpleNameStartingWith("HourlyPricePass")
+                .or()
+                .haveSimpleNameStartingWith("JdbcHourlyPriceStore")
+                .or()
+                .haveSimpleNameStartingWith("LatestPriceHourTracker")
+                .or()
+                .haveSimpleNameStartingWith("HourlyPriceRules")
+                .or()
+                .haveSimpleNameStartingWith("PriceSeriesAssembler")
+                .should()
+                .dependOnClassesThat()
+                .areAssignableTo(com.memetrade.marketdata.api.MarketSourceAdapter.class)
+                .orShould()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "com.memetrade.marketdata.infra.coingecko..",
+                        "com.memetrade.marketdata.infra.simulated..",
+                        "java.net..",
+                        "org.springframework.web.client..",
+                        "org.springframework.web.reactive..")
+                .orShould()
+                .dependOnClassesThat()
+                .haveSimpleName("SourceCaller")
+                .because("the hourly price reads only the stored samples, never a market source (BR1.7)")
+                .check(PRODUCTION);
+    }
+
+    /** 261211-canvas-charts U3 (BR4.5, NFR4.5): only MarketData names the table of the hourly price. */
+    @Test
+    void onlyMarketDataNamesTheHourlyPriceTable() throws IOException {
+        Path main = Path.of("src", "main", "java", "com", "memetrade");
+        List<String> offenders;
+        try (Stream<Path> files = Files.walk(main)) {
+            offenders = files.filter(path -> path.toString().endsWith(".java"))
+                    .filter(path -> !path.startsWith(main.resolve("marketdata")))
+                    .filter(path -> {
+                        try {
+                            return Files.readString(path, StandardCharsets.UTF_8)
+                                    .contains("hourly_token_price");
+                        } catch (IOException unreadable) {
+                            throw new java.io.UncheckedIOException(unreadable);
+                        }
+                    })
+                    .map(Path::toString)
+                    .toList();
+        }
+
+        assertThat(offenders).isEmpty();
+    }
+
     @Test
     void noU4ModuleDependsOnOrdersLedgerWalletOrSignatures() {
         NO_OPERATION_PATH.check(PRODUCTION);
