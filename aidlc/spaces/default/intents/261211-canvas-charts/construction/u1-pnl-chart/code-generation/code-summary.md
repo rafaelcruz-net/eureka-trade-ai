@@ -134,6 +134,8 @@ O `AnonymizationIT` passou assim que compilou, porque o comportamento que ele co
 | `features/auth/test-support.tsx` | O `fakeApi` ganha `getPaperPnlHistory`. |
 | `U7ContractsTest`, `RetentionEnforcerDeclarationTest`, `RuntimeSettingsGuardUndoWindowTest` | Corrigidos depois do primeiro `ci` vermelho do commit `fbfae0e`: a lista de rotas do P&L ganha `GET /api/v1/pnl/paper/history`, a lista de limpezas ganha `pnlSnapshotPurge` (31 dias, a partir da hora do retrato) e o `worker` do teste passa a usar os pools 32 e 40. |
 | `AuditArchitectureTest` | O `PaperTotalAtService` montava o `Principal` direto, e a regra NFR6.1 recusou. Agora quem monta o dono da conta é o `AccountRef.owner()`, no mesmo padrão do `BotRef.owner()`, e a regra ganha o `AccountRef` ao lado do `Bot` e do `BotRef`. |
+| `Migration0026IT`, `Migration0032IT`, `Migration0033IT` | Corrigidos depois do segundo `ci` (commit `5f1c596`): a contagem de changesets desfeitos ganha +2 por causa da 0035, como o `Migration0034IT`; o rollback da 0035 passa nesses testes. |
+| `PnlHistoryControllerIT` | Também no segundo `ci`: o teste procurava "1d" no corpo inteiro do erro, e o `correlationId` aleatório do run tinha "1d". O teste agora tira o `correlationId` antes de conferir que o valor recebido não volta na resposta. |
 | `apps/admin/src/lib/theme/contrast.ts` | O teste de paridade do admin exige a cópia exata do `contrast.ts` do web, que ganhou os pares do gráfico. |
 
 O `DashboardScreen.test.tsx` não precisou de ajuste.

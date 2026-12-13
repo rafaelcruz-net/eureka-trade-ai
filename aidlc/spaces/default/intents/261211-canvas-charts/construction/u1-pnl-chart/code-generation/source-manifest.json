@@ -99,6 +99,9 @@
     { "path": "apps/api/src/test/java/com/memetrade/architecture/AuditArchitectureTest.java" },
     { "path": "apps/api/src/test/java/com/memetrade/ledger/U7ContractsTest.java" },
     { "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardUndoWindowTest.java" },
-    { "path": "apps/api/src/test/java/com/memetrade/shared/retention/RetentionEnforcerDeclarationTest.java" }
+    { "path": "apps/api/src/test/java/com/memetrade/shared/retention/RetentionEnforcerDeclarationTest.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/db/Migration0026IT.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/db/Migration0032IT.java" },
+    { "path": "apps/api/src/test/java/com/memetrade/db/Migration0033IT.java" }
   ]
 }

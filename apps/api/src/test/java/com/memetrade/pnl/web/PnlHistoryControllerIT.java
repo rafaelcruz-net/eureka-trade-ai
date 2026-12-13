@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memetrade.pnl.PnlViewsRows;
 import com.memetrade.pnl.domain.PnlSnapshot;
 import com.memetrade.pnl.domain.SeriesValue;
@@ -104,7 +105,9 @@ class PnlHistoryControllerIT extends AbstractPaperRealIT {
             JsonNode problem = body(response);
             assertThat(problem.get("code").asText()).isEqualTo("VALIDATION_FAILED");
             assertThat(problem.get("fields").get(0).get("field").asText()).isEqualTo("period");
-            assertThat(response.getContentAsString())
+            // The random correlationId may hold any hex pair (such as "1d"), so it is left out of the check.
+            ((ObjectNode) problem).remove("correlationId");
+            assertThat(problem.toString())
                     .doesNotContain("1d")
                     .doesNotContain("2D")
                     .doesNotContain("<b>");
