@@ -2368,6 +2368,58 @@ paths:
         vel (FR5.1, FR5.2)"
       tags:
       - scanner-controller
+  /api/v1/scanner/trends:
+    get:
+      operationId: getScannerTrends
+      parameters:
+      - description: "Lista separada por vírgula de chain:mint, de 1 a 100 itens.\
+          \ chain é o identificador da rede como em ScannerRow.chain (hoje só solana);\
+          \ mint é o endereço Base58 como em ScannerRow.mint. Itens repetidos são\
+          \ aceitos e respondidos uma vez só"
+        in: query
+        name: tokens
+        required: true
+        schema:
+          type: string
+          maxLength: 8000
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ScannerTrends"
+          description: "Uma entrada por token distinto pedido, na ordem da primeira\
+            \ ocorrência"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: lista vazia, acima de 100 itens distintos\
+            \ ou item mal formado"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: TERMS_REACCEPTANCE_REQUIRED
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: o mesmo limite de leitura do scanner"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE
+      security:
+      - accessToken: []
+      summary: Tendência das últimas 24 h dos tokens pedidos (FR2.4 a FR2.6)
+      tags:
+      - scanner-trends-controller
   /api/v1/strategy-templates:
     get:
       operationId: listStrategyTemplates
@@ -5182,6 +5234,65 @@ components:
       required:
       - reason
       - status
+    PriceChange24h:
+      discriminator:
+        mapping:
+          KNOWN: "#/components/schemas/PriceChangeKnown"
+          UNKNOWN: "#/components/schemas/PriceChangeUnknown"
+        propertyName: status
+      oneOf:
+      - $ref: "#/components/schemas/PriceChangeKnown"
+      - $ref: "#/components/schemas/PriceChangeUnknown"
+    PriceChangeKnown:
+      type: object
+      additionalProperties: false
+      properties:
+        ratio:
+          type: string
+          description: "(atual − referência) / referência, exato; 0.1 é +10%. A tela\
+            \ formata com duas casas."
+          pattern: ^-?\d+(\.\d+)?$
+        referenceObservedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - KNOWN
+      required:
+      - ratio
+      - referenceObservedAt
+      - status
+    PriceChangeUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        reason:
+          type: string
+          enum:
+          - NO_REFERENCE
+          - NO_CURRENT_PRICE
+          - NON_POSITIVE_REFERENCE
+        status:
+          type: string
+          enum:
+          - UNKNOWN
+      required:
+      - reason
+      - status
+    PricePoint:
+      type: object
+      additionalProperties: false
+      properties:
+        at:
+          type: string
+          format: date-time
+        price:
+          type: string
+          pattern: ^-?\d+(\.\d+)?$
+      required:
+      - at
+      - price
     Problem:
       type: object
       additionalProperties: false
@@ -6311,6 +6422,8 @@ components:
           $ref: "#/components/schemas/MarketValue"
         chain:
           type: string
+        change24h:
+          $ref: "#/components/schemas/PriceChange24h"
         coverage:
           $ref: "#/components/schemas/Coverage"
         holders:
@@ -6332,6 +6445,7 @@ components:
       required:
       - ageMinutes
       - chain
+      - change24h
       - coverage
       - holders
       - liquidity
@@ -6340,6 +6454,21 @@ components:
       - risk
       - symbol
       - volume24h
+    ScannerTrends:
+      type: object
+      additionalProperties: false
+      properties:
+        asOf:
+          type: string
+          format: date-time
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TokenTrend"
+          maxItems: 100
+      required:
+      - asOf
+      - items
     SourceRef:
       type: object
       additionalProperties: false
@@ -6540,6 +6669,35 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TokenRef"
+    TokenTrend:
+      type: object
+      additionalProperties: false
+      description: "Um token desconhecido vem com points vazio e direction INSUFFICIENT,\
+        \ nunca com erro"
+      properties:
+        chain:
+          type: string
+        direction:
+          type: string
+          enum:
+          - UP
+          - DOWN
+          - FLAT
+          - INSUFFICIENT
+        mint:
+          type: string
+        points:
+          type: array
+          description: Só as horas com amostra (23 fechadas mais a corrente); uma
+            hora sem amostra não aparece
+          items:
+            $ref: "#/components/schemas/PricePoint"
+          maxItems: 24
+      required:
+      - chain
+      - direction
+      - mint
+      - points
     UnavailableRisk:
       type: object
       additionalProperties: false

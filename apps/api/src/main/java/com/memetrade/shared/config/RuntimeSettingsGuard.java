@@ -94,7 +94,38 @@ public class RuntimeSettingsGuard {
             check(environment, MISMATCH_AUDIT_POOL_PROPERTY, MISMATCH_AUDIT_POOL_PROPERTY, 1, 2);
             checkAdminOrigin(environment.getProperty(ADMIN_ORIGIN_PROPERTY));
             checkUndoWindow(environment.getProperty(UNDO_WINDOW_PROPERTY));
+            checkTrendReadTimeout(environment.getProperty(TREND_READ_TIMEOUT_PROPERTY));
         }
+    }
+
+    /** 261211-canvas-charts U2 (NFR1.12): the statement_timeout of the trend query of the scanner, 1 s to 5 s. */
+    static final String TREND_READ_TIMEOUT_PROPERTY = "memetrade.marketdata.trend-read-timeout";
+
+    static final java.time.Duration MIN_TREND_READ_TIMEOUT = java.time.Duration.ofSeconds(1);
+    static final java.time.Duration MAX_TREND_READ_TIMEOUT = java.time.Duration.ofSeconds(5);
+
+    /**
+     * 261211-canvas-charts U2 (NFR1.12, reliability-design.md): an absent value keeps the default of
+     * {@code application.yml} (2s); anything that is not a duration from 1 s to 5 s stops the api naming the property.
+     */
+    static void checkTrendReadTimeout(String raw) {
+        if (raw == null) {
+            return;
+        }
+        java.time.Duration timeout;
+        try {
+            timeout = org.springframework.boot.convert.DurationStyle.detectAndParse(raw.trim());
+        } catch (IllegalArgumentException malformed) {
+            throw invalidTrendReadTimeout();
+        }
+        if (timeout.compareTo(MIN_TREND_READ_TIMEOUT) < 0 || timeout.compareTo(MAX_TREND_READ_TIMEOUT) > 0) {
+            throw invalidTrendReadTimeout();
+        }
+    }
+
+    private static IllegalArgumentException invalidTrendReadTimeout() {
+        return new IllegalArgumentException(
+                TREND_READ_TIMEOUT_PROPERTY + " is out of range: expected a duration between 1s and 5s");
     }
 
     /** 261201-bot-delete-discovery U2 (NFR10.4, RD-3): the window of the undo of a bot deletion, 10 s to 30 s. */

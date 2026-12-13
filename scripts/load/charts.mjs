@@ -152,9 +152,147 @@ export function passAdvice(pass, accounts) {
   return null;
 }
 
+// 261211-canvas-charts U2 (US4.3; BR5.2; NFR1.1 to NFR1.5, NFR5.4): the scanner part of the scenario. In the same
+// window as the series of the P&L, the 20 people read the list of the scanner every 15 s (its refresh) and the trend of
+// 100 tokens once a minute (the timer of 5 minutes plus the changes of page, NFR5.4), always 100 distinct tokens. Before
+// the measure, 24 hours of 5-minute samples of 100 synthetic tokens in the two simulated sources are seeded by SQL
+// (the heaviest case, two sources). Gates: p95 at most 1 s for the list and for the trend, and every answer of the trend
+// with the 100 items (the URL of about 6 KB is never cut on its way to the api). The list and the trend share the 60
+// reads per minute of the group scanner: 4 + 1 per person and minute.
+
+/** The list of the scanner is read again every 15 s (its quiet refresh). */
+export const SCANNER_LIST_PACE_MS = 15_000;
+
+/** One read of the trend per person and minute: the timer of 5 minutes plus the changes of page (NFR5.4). */
+export const CHARTS_TREND_PACE_MS = 60_000;
+
+/** The trend is always asked for 100 distinct tokens (C3 maximum, NFR1.2). */
+export const CHARTS_TREND_TOKENS = 100;
+
+/** 24 hours of 5-minute samples (288 per token and source). */
+export const CHARTS_SAMPLE_BUCKETS = 288;
+
+/** The two simulated sources of the local environment (the heaviest case, NFR5.2). */
+export const CHARTS_SAMPLE_SOURCES = ['sim-a', 'sim-b'];
+
+export const SCANNER_LIST_ROUTE = '/api/v1/scanner/tokens?limit=100';
+
+const BASE58 = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+
+/**
+ * The synthetic mint of the n-th token of the scenario: a fixed Base58 prefix and the number in Base58, padded to 44
+ * characters, so the trend route accepts it (32 to 44 Base58 characters). Never a real mint.
+ */
+export function chartsMint(index) {
+  if (!Number.isInteger(index) || index < 0) throw new Error('index must be a non-negative integer');
+  let digits = '';
+  let value = index;
+  do {
+    digits = BASE58[value % 58] + digits;
+    value = Math.floor(value / 58);
+  } while (value > 0);
+  const prefix = 'ChartsLoadTrend';
+  return prefix + digits.padStart(44 - prefix.length, '1');
+}
+
+/** The mints of the 100 tokens of the trend. */
+export function chartsMints(count = CHARTS_TREND_TOKENS) {
+  return Array.from({ length: count }, (_, index) => chartsMint(index));
+}
+
+/** The route of the trend of `mints`, as the screen asks it: one `tokens` value with the chain:mint items. */
+export function chartsTrendRoute(mints, chain = 'solana') {
+  const items = mints.map((mint) => `${chain}:${mint}`).join(',');
+  return `/api/v1/scanner/trends?${new URLSearchParams({ tokens: items }).toString()}`;
+}
+
+/**
+ * The seed of the trend: the synthetic tokens and 24 hours of 5-minute PRICE samples of each one in the two simulated
+ * sources (288 x 2 per token), with a deterministic exact price; a second run writes nothing more.
+ */
+export function chartsSamplesSql(mints = chartsMints()) {
+  if (!Array.isArray(mints) || mints.length === 0 || mints.length > CHARTS_TREND_TOKENS) {
+    throw new Error('mints must hold 1 to 100 tokens');
+  }
+  const values = mints.map((mint) => `('solana', '${mint}')`).join(', ');
+  const sources = CHARTS_SAMPLE_SOURCES.map((source) => `'${source}'`).join(', ');
+  return [
+    `insert into token (chain, mint, symbol, decimals, first_seen_at) select k.chain, k.mint, 'CHRT', 6, now() - interval '2 days' from (values ${values}) as k(chain, mint) on conflict do nothing;`,
+    `insert into observation_sample (sample_id, chain, mint, source_id, field, status, value, unknown_reason, observed_at, bucket_start) select gen_random_uuid(), k.chain, k.mint, s.source_id, 'PRICE', 'KNOWN', round(1 + ((g * 7 + length(k.mint) + ascii(right(k.mint, 1))) % 100)::numeric / 1000, 8), null, b, b from (values ${values}) as k(chain, mint) cross join (select source_id from data_source where source_id in (${sources})) s cross join generate_series(0, ${CHARTS_SAMPLE_BUCKETS - 1}) g cross join lateral (select to_timestamp(floor(extract(epoch from now()) / 300) * 300) - g * interval '5 minutes' as b) t on conflict do nothing;`,
+  ].join('\n');
+}
+
+/**
+ * The traffic of the scanner: each person reads the list every SCANNER_LIST_PACE_MS and the trend of `mints` every
+ * CHARTS_TREND_PACE_MS; times are counted after the warm-up. `io.get(route, person)` -> { status, items } where
+ * `items` is the number of items of a trend answer.
+ */
+export async function scannerTraffic({ people, warmupS, durationS, io, mints = chartsMints() }) {
+  const warmupEnd = io.now() + warmupS * 1_000;
+  const end = warmupEnd + durationS * 1_000;
+  const trendRoute = chartsTrendRoute(mints);
+  const counts = { list: [], trend: [], non200: 0, rateLimited: 0, trendIncomplete: 0 };
+  const loop = (person, route, pace, times, offset) => async () => {
+    await io.sleep(offset);
+    while (io.now() < end) {
+      const started = io.now();
+      const response = await io.get(route, person);
+      if (started >= warmupEnd) {
+        if (response.status === 200) {
+          times.push((io.now() - started) / 1_000);
+          if (route === trendRoute && response.items !== mints.length) counts.trendIncomplete += 1;
+        } else {
+          counts.non200 += 1;
+          if (response.status === 429) counts.rateLimited += 1;
+        }
+      }
+      await io.sleep(Math.max(0, pace - (io.now() - started)));
+    }
+  };
+  await Promise.all(
+    people.flatMap((person, index) => [
+      loop(person, SCANNER_LIST_ROUTE, SCANNER_LIST_PACE_MS, counts.list, (index * 250) % SCANNER_LIST_PACE_MS)(),
+      loop(person, trendRoute, CHARTS_TREND_PACE_MS, counts.trend, (index * 3_000) % CHARTS_TREND_PACE_MS)(),
+    ]),
+  );
+  return counts;
+}
+
+/** count, p50, p95 and p99 (seconds) of the list and of the trend, plus the length of the URL of the trend. */
+export function scannerReadStats(counts, mints = chartsMints()) {
+  const stats = (values) => ({
+    count: values.length,
+    p50: nearestRank(values, 0.5),
+    p95: nearestRank(values, 0.95),
+    p99: nearestRank(values, 0.99),
+  });
+  return {
+    list: stats(counts.list),
+    trend: stats(counts.trend),
+    non200: counts.non200,
+    rateLimited: counts.rateLimited,
+    trendIncomplete: counts.trendIncomplete,
+    trendUrlLength: chartsTrendRoute(mints).length,
+  };
+}
+
+/** The gates of the scanner part: p95 at most 1 s per route and every trend answer with its 100 items. */
+export function scannerFailures(scanner) {
+  const failures = [];
+  for (const route of ['list', 'trend']) {
+    const p95 = scanner[route]?.p95 ?? null;
+    if (p95 === null) failures.push(`no sample of the scanner ${route}`);
+    else if (p95 > CHARTS_LIMITS.seriesP95Seconds) failures.push(`p95 of the scanner ${route} above 1 s`);
+  }
+  if (scanner.non200 > 0) failures.push('scanner answers other than 200');
+  if (scanner.trendIncomplete > 0) failures.push('trend answers without the 100 items (URL cut?)');
+  return failures;
+}
+
 /** The gates of the scenario; the GC and the heap are only recorded. */
 export function chartsFailures(report) {
   const failures = [];
+  if (report.scanner) failures.push(...scannerFailures(report.scanner));
   for (const period of CHART_PERIODS) {
     const p95 = report.reads?.[period]?.p95 ?? null;
     if (p95 === null) failures.push(`no sample of ${period}`);
@@ -189,6 +327,26 @@ export function chartsReadStats(times) {
   );
 }
 
+/** 261211-canvas-charts U2: the section of the scanner in the report (pt-BR); empty without the scanner part. */
+export function scannerMarkdown(scanner) {
+  if (!scanner) return '';
+  const seconds = (value) => (value === null || value === undefined ? 'sem dado' : `${value.toFixed(3)} s`);
+  const row = (name, read) =>
+    `| ${name} | ${read?.count ?? 0} | ${seconds(read?.p50)} | ${seconds(read?.p95)} | ${seconds(read?.p99)} | 1 s |`;
+  return `
+## Scanner: lista com a variação de 24 h e tendência de ${CHARTS_TREND_TOKENS} tokens (U2)
+
+| Rota | Leituras | p50 | p95 | p99 | Meta do p95 |
+|---|---|---|---|---|---|
+${row('Lista (a cada 15 s)', scanner.list)}
+${row(`Tendência de ${CHARTS_TREND_TOKENS} tokens (a cada 60 s)`, scanner.trend)}
+
+- Respostas diferentes de 200: ${scanner.non200} (das quais 429: ${scanner.rateLimited})
+- Endereço da tendência: ${scanner.trendUrlLength} caracteres; respostas sem os ${CHARTS_TREND_TOKENS} itens: ${scanner.trendIncomplete}
+- Amostras semeadas: 24 h de 5 min de ${CHARTS_TREND_TOKENS} tokens sintéticos nas duas fontes simuladas
+`;
+}
+
 /** The report of docs/perf/u1-pnl-chart-<date>.md (pt-BR). */
 export function chartsMarkdown(report) {
   const seconds = (value) => (value === null || value === undefined ? 'sem dado' : `${value.toFixed(3)} s`);
@@ -214,7 +372,7 @@ ${rows}
 - Contas com bot PAPER percorridas: ${report.accounts ?? 'sem dado'} (${CHARTS_ACCOUNTS} sintéticas mais as pessoas da carga), com ${CHARTS_SNAPSHOT_DAYS} dias de retratos cada
 - Passadas concluídas na medida: ${report.pass?.runs ?? 'sem dado'}; pontos gravados: ${report.pass?.pointsWritten ?? 'sem dado'}; falhas de conta: ${report.pass?.accountFailures ?? 'sem dado'}
 - Maior duração da passada: ${report.pass ? `${report.pass.maxDurationSeconds.toFixed(1)} s` : 'sem dado'} (meta abaixo de 300 s; revisão acima de 240 s ou de 200 ms por conta)
-${advice ? `- **Ação antes da publicação:** ${advice}\n` : ''}
+${advice ? `- **Ação antes da publicação:** ${advice}\n` : ''}${scannerMarkdown(report.scanner)}
 ## Memória, GC e heap (sem portão)
 
 - Memória máxima por contêiner (MB): ${JSON.stringify(report.maxMemoryMb ?? {})} (meta abaixo de 900 MB na api e no worker)

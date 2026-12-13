@@ -16,6 +16,18 @@ import {
   chartsTraffic,
   passAdvice,
   passBetween,
+  CHARTS_TREND_PACE_MS,
+  CHARTS_TREND_TOKENS,
+  SCANNER_LIST_PACE_MS,
+  SCANNER_LIST_ROUTE,
+  chartsMint,
+  chartsMints,
+  chartsSamplesSql,
+  chartsTrendRoute,
+  scannerFailures,
+  scannerMarkdown,
+  scannerReadStats,
+  scannerTraffic,
 } from './charts.mjs';
 
 /** A virtual clock with a timer queue, so concurrent users never inflate each other's measured times. */
@@ -146,4 +158,90 @@ test('the seeds are synthetic and idempotent and the report records the GC and t
   assert.match(markdown, /maior heap em uso 310 MB/);
   assert.match(markdown, /Ação antes da publicação/);
   assert.match(markdown, /\| 30D \| 10 \|/);
+});
+
+// 261211-canvas-charts U2, Step 16 (US4.3; BR5.2; NFR1.1, NFR1.2, NFR1.5, NFR5.4): the scanner part of the scenario.
+
+test('the trend asks 100 distinct synthetic Base58 mints in one URL within the 8 000 characters of the contract', () => {
+  const mints = chartsMints();
+  const route = chartsTrendRoute(mints);
+  const value = new URL(`http://api${route}`).searchParams.get('tokens');
+
+  assert.equal(mints.length, CHARTS_TREND_TOKENS);
+  assert.equal(new Set(mints).size, 100);
+  assert.ok(mints.every((mint) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(mint)), 'Base58 of 32 to 44 characters');
+  assert.equal(chartsMint(0), chartsMints(1)[0], 'deterministic');
+  assert.ok(route.startsWith('/api/v1/scanner/trends?tokens='));
+  assert.equal(value.split(',').length, 100);
+  assert.ok(value.split(',').every((item) => item.startsWith('solana:')));
+  assert.ok(value.length <= 8_000, `the value has ${value.length} characters`);
+  assert.ok(route.length < 8_000, `the URL has ${route.length} characters`);
+  assert.throws(() => chartsMint(-1));
+});
+
+test('the seed writes 24 hours of 5-minute samples of the 100 tokens in the two simulated sources, idempotent', () => {
+  const sql = chartsSamplesSql();
+
+  assert.equal((sql.match(/on conflict do nothing/g) ?? []).length, 2);
+  assert.match(sql, /generate_series\(0, 287\)/);
+  assert.match(sql, /'sim-a', 'sim-b'/);
+  assert.match(sql, /'PRICE', 'KNOWN'/);
+  assert.equal((sql.match(/'solana', 'ChartsLoadTrend/g) ?? []).length, 200, '100 tokens in each statement');
+  assert.doesNotMatch(sql, /wallet|tenant/);
+  assert.throws(() => chartsSamplesSql([]));
+  assert.throws(() => chartsSamplesSql(chartsMints(101)));
+});
+
+test('every person reads the list every 15 s and the trend once a minute, within the 60 reads of the group scanner', async () => {
+  const mints = chartsMints();
+  const trendRoute = chartsTrendRoute(mints);
+  const { io, routes } = virtualIo({ latency: (route) => (route === trendRoute ? 450 : 120) });
+  const items = new Map();
+  const get = io.get;
+  io.get = async (route, person) => {
+    const answer = await get(route, person);
+    return route === trendRoute ? { ...answer, items: items.get(person.id) ?? 100 } : answer;
+  };
+  const people = Array.from({ length: 20 }, (_, i) => ({ id: i }));
+
+  const counts = await scannerTraffic({ people, warmupS: 10, durationS: 120, io, mints });
+  const stats = scannerReadStats(counts, mints);
+
+  assert.ok(60_000 / SCANNER_LIST_PACE_MS + 60_000 / CHARTS_TREND_PACE_MS <= 60, 'within 60 reads per minute');
+  assert.deepEqual(new Set(routes), new Set([SCANNER_LIST_ROUTE, trendRoute]));
+  assert.equal(stats.list.p95, 0.12);
+  assert.equal(stats.trend.p95, 0.45);
+  assert.ok(stats.trend.count >= 20, 'every person reads the trend');
+  assert.equal(stats.trendIncomplete, 0);
+  assert.equal(stats.trendUrlLength, trendRoute.length);
+  assert.deepEqual(scannerFailures(stats), []);
+});
+
+test('the scanner gates fail on a p95 above 1 s, an answer other than 200 or a trend without its 100 items', () => {
+  const scanner = {
+    list: { count: 10, p50: 0.1, p95: 0.2, p99: 0.3 },
+    trend: { count: 10, p50: 0.3, p95: 0.6, p99: 0.7 },
+    non200: 0,
+    rateLimited: 0,
+    trendIncomplete: 0,
+    trendUrlLength: 5_900,
+  };
+
+  assert.deepEqual(chartsFailures(report({ scanner })), []);
+  assert.deepEqual(chartsFailures(report({ scanner: { ...scanner, trend: { ...scanner.trend, p95: 1.3 } } })), [
+    'p95 of the scanner trend above 1 s',
+  ]);
+  assert.deepEqual(chartsFailures(report({ scanner: { ...scanner, list: { count: 0, p95: null } } })), [
+    'no sample of the scanner list',
+  ]);
+  assert.deepEqual(chartsFailures(report({ scanner: { ...scanner, non200: 2, rateLimited: 2 } })), [
+    'scanner answers other than 200',
+  ]);
+  assert.deepEqual(chartsFailures(report({ scanner: { ...scanner, trendIncomplete: 1 } })), [
+    'trend answers without the 100 items (URL cut?)',
+  ]);
+  const markdown = chartsMarkdown({ ...report({ scanner }), failures: [], passed: true });
+  assert.match(markdown, /Scanner: lista com a variação de 24 h e tendência de 100 tokens/);
+  assert.match(markdown, /Endereço da tendência: 5900 caracteres; respostas sem os 100 itens: 0/);
+  assert.equal(scannerMarkdown(undefined), '');
 });

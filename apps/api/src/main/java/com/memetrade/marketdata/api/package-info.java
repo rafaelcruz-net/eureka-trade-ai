@@ -11,6 +11,8 @@
  *       {@link com.memetrade.marketdata.api.MarketCollectionCompleted}, the event after each collection.
  *   <li>{@link com.memetrade.marketdata.api.MarketSourceAdapter} (contract C19): the port of a market source; only
  *       simulated adapters exist in the beta (C-06).
+ *   <li>{@link com.memetrade.marketdata.api.PriceHistoryQuery} (261211-canvas-charts contract C6): the 24 h change and
+ *       the 24 h trend computed from the 5-minute samples at the instant of the read.
  * </ul>
  *
  * <p>Every market value is a {@link com.memetrade.marketdata.api.MarketValue}: KNOWN with an exact decimal, its source

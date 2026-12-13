@@ -10,9 +10,14 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class ScannerConfig {
 
+    /** 261211-canvas-charts U2: with the price history of MarketData (C6), for the 24 h change of each line. */
     @Bean
-    public ScannerService scannerService(MarketListingQuery market, RiskAssessmentQuery risk, Clock clock) {
-        return new ScannerService(market, risk, clock);
+    public ScannerService scannerService(
+            MarketListingQuery market,
+            RiskAssessmentQuery risk,
+            com.memetrade.marketdata.api.PriceHistoryQuery history,
+            Clock clock) {
+        return new ScannerService(market, risk, history, clock);
     }
 
     /** Per person and route limit of the list and the detail (NFR6.3). */

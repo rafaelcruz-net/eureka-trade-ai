@@ -116,6 +116,35 @@ class U4ArchitectureTest {
                 .check(PRODUCTION);
     }
 
+    /**
+     * 261211-canvas-charts U2 (BR3.4, NFR4.5, NFR6.1): only MarketData implements the price history (C6), and the pure
+     * rules of the 24 h change and of the trend depend on no infrastructure, no web class and no provider adapter.
+     */
+    @Test
+    void onlyMarketDataImplementsThePriceHistoryAndItsRulesArePure() {
+        com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes()
+                .that()
+                .implement(com.memetrade.marketdata.api.PriceHistoryQuery.class)
+                .should()
+                .resideInAPackage("com.memetrade.marketdata.infra..")
+                .check(PRODUCTION);
+        noClasses()
+                .that()
+                .haveSimpleNameStartingWith("PriceChangeCalculator")
+                .or()
+                .haveSimpleNameStartingWith("TrendAssembler")
+                .or()
+                .haveSimpleNameStartingWith("TrendDirections")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        "com.memetrade.marketdata.infra..",
+                        "org.springframework..",
+                        "java.sql..",
+                        "com.memetrade.scanner..")
+                .check(PRODUCTION);
+    }
+
     @Test
     void noU4ModuleDependsOnOrdersLedgerWalletOrSignatures() {
         NO_OPERATION_PATH.check(PRODUCTION);

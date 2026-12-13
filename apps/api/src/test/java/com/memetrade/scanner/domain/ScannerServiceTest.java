@@ -3,19 +3,25 @@ package com.memetrade.scanner.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.memetrade.marketdata.api.CurrentPrice;
 import com.memetrade.marketdata.api.MarketListingQuery.Filters;
 import com.memetrade.marketdata.api.MarketListingQuery.SortField;
 import com.memetrade.marketdata.api.MarketListingQuery.SortOrder;
 import com.memetrade.marketdata.api.MarketValue;
+import com.memetrade.marketdata.api.PriceChange;
+import com.memetrade.marketdata.api.PriceChangeReason;
+import com.memetrade.marketdata.api.PriceHistoryUnavailableException;
 import com.memetrade.marketdata.api.SourceStatus.State;
 import com.memetrade.marketdata.api.TokenId;
 import com.memetrade.riskassessment.api.AssessmentResult;
 import com.memetrade.riskassessment.api.RiskBand;
 import com.memetrade.riskassessment.api.UnavailableReason;
 import com.memetrade.scanner.FakeListing;
+import com.memetrade.scanner.FakePriceHistory;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.testsupport.MutableClock;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -31,12 +37,14 @@ class ScannerServiceTest {
     private final MutableClock clock = new MutableClock();
     private final FakeListing listing = new FakeListing();
     private final List<TokenId> assessed = new ArrayList<>();
+    private final FakePriceHistory history = new FakePriceHistory();
     private final ScannerService service = new ScannerService(
             listing,
             token -> {
                 assessed.add(token);
                 return new AssessmentResult.Unavailable(UnavailableReason.INSUFFICIENT_COVERAGE);
             },
+            history,
             clock);
 
     @Test
@@ -169,6 +177,64 @@ class ScannerServiceTest {
         assertThat(page.excludedByUnknown()).isEqualTo(7);
         assertThat(page.pendingNewTokens()).isEqualTo(3);
         assertThat(page.total()).isEqualTo(1);
+    }
+
+    /** 261211-canvas-charts U2 (BR1.2, NFR1.8, NFR2.4): one read of the change per page, after the list, same instant. */
+    @Test
+    void theChangeOfThePageIsReadOnceWithThePriceEachLineShowsAndTheSameInstant() {
+        listing.add("m1", clock.instant(), Optional.empty(), FakeListing.none());
+        listing.add("m2", clock.instant(), Optional.empty(), FakeListing.none());
+        TokenId m1 = new TokenId("solana", "m1");
+        history.changes.put(
+                m1,
+                new PriceChange.Known(
+                        new BigDecimal("0.10000000"), clock.instant().minus(Duration.ofHours(24))));
+
+        ScannerPage page = service.list(query(Optional.empty(), 10));
+
+        assertThat(history.changeCalls).hasSize(1);
+        assertThat(history.changeCalls.getFirst().get(m1))
+                .isEqualTo(new CurrentPrice.Known(new BigDecimal("0.00001234"), FakeListing.SOURCE.sourceId(), false));
+        assertThat(history.changeInstants).containsExactly(clock.instant());
+        assertThat(page.items().getFirst().change24h()).isInstanceOf(PriceChange.Known.class);
+        assertThat(((PriceChange.Unknown) page.items().get(1).change24h()).reason())
+                .isEqualTo(PriceChangeReason.NO_REFERENCE);
+    }
+
+    @Test
+    void aLineWithoutAKnownPriceGoesAsMissingAndComesBackAsNoCurrentPrice() {
+        listing.add("m1", clock.instant(), Optional.empty(), FakeListing.none());
+        listing.tokens
+                .getFirst()
+                .fields()
+                .put(
+                        com.memetrade.marketdata.api.MarketField.PRICE,
+                        com.memetrade.marketdata.api.ResolvedField.of(
+                                MarketValue.Unknown.notProvided(FakeListing.SOURCE)));
+
+        ScannerRow row = first();
+
+        assertThat(history.changeCalls.getFirst().values()).containsExactly(CurrentPrice.Missing.INSTANCE);
+        assertThat(((PriceChange.Unknown) row.change24h()).reason()).isEqualTo(PriceChangeReason.NO_CURRENT_PRICE);
+    }
+
+    @Test
+    void aFailureOfTheChangeIsATechnicalFailureOfTheListNeverAnUnknownChange() {
+        listing.add("m1", clock.instant(), Optional.empty(), FakeListing.none());
+        history.failing = true;
+
+        assertThatThrownBy(() -> service.list(query(Optional.empty(), 10)))
+                .isInstanceOf(PriceHistoryUnavailableException.class);
+    }
+
+    @Test
+    void anEmptyPageAndAPageWithoutAvailableSourcesNeverReadTheChange() {
+        assertThat(service.list(query(Optional.empty(), 10)).items()).isEmpty();
+        listing.add("m1", clock.instant(), Optional.empty(), FakeListing.none());
+        listing.sources(State.PENDING);
+        assertThat(service.list(query(Optional.empty(), 10)).items()).isEmpty();
+
+        assertThat(history.changeCalls).isEmpty();
     }
 
     private ScannerRow first() {

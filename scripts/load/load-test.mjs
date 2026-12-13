@@ -60,6 +60,10 @@ import {
   chartsReadStats,
   chartsSnapshotsSql,
   chartsTraffic,
+  chartsMints,
+  chartsSamplesSql,
+  scannerReadStats,
+  scannerTraffic,
   passBetween,
 } from './charts.mjs';
 import { createRequire } from 'node:module';
@@ -2078,6 +2082,9 @@ async function runChartsScenario() {
   for (const person of people) await signIn(person);
   for (const statement of chartsAccountsSql(CHARTS_ACCOUNTS).split('\n')) await chartsPsql(statement);
   await chartsPsql(chartsSnapshotsSql());
+  // 261211-canvas-charts U2 (BR5.2): 24 h of 5-minute samples of the 100 synthetic tokens of the trend.
+  const trendMints = chartsMints();
+  for (const statement of chartsSamplesSql(trendMints).split('\n')) await chartsPsql(statement);
   const accounts = Number((await chartsPsql(CHARTS_ACCOUNTS_COUNT_SQL)).trim());
   const workerMetrics = async () => (await fetch(`${WORKER_MANAGEMENT}/actuator/prometheus`)).text();
   const workerBefore = await workerMetrics();
@@ -2099,11 +2106,32 @@ async function runChartsScenario() {
   const pool = { maxPending: 0, longestPendingSeconds: 0, poolReadErrors: 0 };
   const memory = { maxMemoryMb: {} };
   const jvm = { gcPauseMaxSeconds: 0, maxHeapMb: 0 };
+  // 261211-canvas-charts U2 (BR5.2; NFR1.5): the list and the trend of the scanner in the same window; a trend answer
+  // reports how many items it carried, so a cut URL (fewer than 100 items or not 200) fails the run.
+  const scannerIo = {
+    ...io,
+    get: async (route, person) => {
+      const call = () => fetch(`${API}${route}`, { headers: { Authorization: `Bearer ${person.token}` } });
+      let response = await call();
+      if (response.status === 401) {
+        await signIn(person);
+        response = await call();
+      }
+      if (!route.startsWith('/api/v1/scanner/trends') || response.status !== 200) {
+        await response.arrayBuffer();
+        return { status: response.status };
+      }
+      const body = await response.json();
+      return { status: response.status, items: Array.isArray(body.items) ? body.items.length : 0 };
+    },
+  };
   const traffic = chartsTraffic({ people, warmupS, durationS: DURATION_S, io });
+  const scannerReads = scannerTraffic({ people, warmupS, durationS: DURATION_S, io: scannerIo, mints: trendMints });
   const watchers = Promise.all([watchPool(deadline, pool), watchMemory(deadline, memory), watchJvm(deadline, jvm)]);
   await new Promise((resolve) => setTimeout(resolve, warmupS * 1_000));
   const before = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
   const counts = await traffic;
+  const scannerCounts = await scannerReads;
   await watchers;
   const after = snapshot(await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text());
   const passWaitDeadline = Date.now() + Number(process.env.CHARTS_PASS_WAIT_S ?? 3_900) * 1_000;
@@ -2127,6 +2155,7 @@ async function runChartsScenario() {
     reads: chartsReadStats(counts.times),
     non200: counts.non200,
     rateLimited: counts.rateLimited,
+    scanner: scannerReadStats(scannerCounts, trendMints),
     accounts,
     pass,
     gc: {

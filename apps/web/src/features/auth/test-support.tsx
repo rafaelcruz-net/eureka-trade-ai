@@ -88,6 +88,16 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     }),
     logout: jest.fn(async () => undefined),
     listTokens: jest.fn(async () => empty),
+    // 261211-canvas-charts U2 (C3): no sample for any token unless a test says so.
+    getScannerTrends: jest.fn(async (tokens: ReadonlyArray<{ chain: string; mint: string }>) => ({
+      asOf: '2026-10-28T12:00:00Z',
+      items: tokens.map((token) => ({
+        chain: token.chain,
+        mint: token.mint,
+        direction: 'INSUFFICIENT' as const,
+        points: [],
+      })),
+    })),
     getAssessment: jest.fn(async () => {
       throw new Error('no assessment configured');
     }),

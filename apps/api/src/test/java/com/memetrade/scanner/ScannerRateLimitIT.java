@@ -28,6 +28,9 @@ class ScannerRateLimitIT extends AbstractPostgresIT {
     @Autowired
     private ObjectMapper json;
 
+    @Autowired
+    private io.micrometer.core.instrument.MeterRegistry meters;
+
     private String token;
 
     @BeforeEach
@@ -80,6 +83,55 @@ class ScannerRateLimitIT extends AbstractPostgresIT {
         }
 
         assertThat(list(token).getStatus()).isNotEqualTo(429);
+    }
+
+    /**
+     * 261211-canvas-charts U2 (NFR4.3, NFR8.1): the trend shares the group scanner with the list, one bucket of 60 reads
+     * per person; only a 429 on the path of the trend counts as a rate-limited read of the trend.
+     */
+    @Test
+    void theListAndTheTrendShareTheSixtyReadsAndOnlyTheTrendCountsItsOwn429() throws Exception {
+        double trendLimited =
+                meters.counter("scanner.trend.reads", "result", "rate_limited").count();
+        for (int i = 0; i < 30; i++) {
+            assertThat(list(token).getStatus()).as("list %d", i + 1).isNotEqualTo(429);
+            assertThat(trend(token).getStatus()).as("trend %d", i + 1).isNotEqualTo(429);
+        }
+
+        MockHttpServletResponse refusedTrend = trend(token);
+        MockHttpServletResponse refusedList = list(token);
+
+        assertThat(refusedTrend.getStatus()).isEqualTo(429);
+        assertThat(refusedTrend.getHeader("Retry-After")).isNotBlank();
+        assertThat(json.readTree(refusedTrend.getContentAsString()).get("code").asText())
+                .isEqualTo("RATE_LIMITED");
+        assertThat(refusedList.getStatus()).isEqualTo(429);
+        assertThat(meters.counter("scanner.trend.reads", "result", "rate_limited")
+                        .count())
+                .isEqualTo(trendLimited + 1);
+    }
+
+    @Test
+    void aTrendWithoutASessionIs401AndIsNeverCounted() throws Exception {
+        for (int i = 0; i < 70; i++) {
+            assertThat(mvc.perform(get("/api/v1/scanner/trends").param("tokens", TREND_TOKEN))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus())
+                    .isEqualTo(401);
+        }
+
+        assertThat(trend(token).getStatus()).isNotEqualTo(429);
+    }
+
+    private static final String TREND_TOKEN = "solana:FxCommonA1111111111111111111111111111111111";
+
+    private MockHttpServletResponse trend(String bearer) throws Exception {
+        return mvc.perform(get("/api/v1/scanner/trends")
+                        .param("tokens", TREND_TOKEN)
+                        .header("Authorization", "Bearer " + bearer))
+                .andReturn()
+                .getResponse();
     }
 
     private MockHttpServletResponse list(String bearer) throws Exception {

@@ -171,6 +171,45 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
     }
 
     /**
+     * 261211-canvas-charts U2 (C2, C3; BR1.7, BR3.1, BR5.3): the required {@code change24h} of every scanner line as a
+     * oneOf by status, the orders of the list unchanged, and the trend route with its closed shapes.
+     */
+    @Test
+    void theChangeOfTheScannerLineAndTheTrendRouteAreInTheSpecification() {
+        assertThat(strings(schema("ScannerRow").get("required"))).contains("change24h");
+        @SuppressWarnings("unchecked")
+        Map<String, Object> discriminator =
+                (Map<String, Object>) schema("PriceChange24h").get("discriminator");
+        assertThat(discriminator.get("propertyName")).isEqualTo("status");
+        assertThat(String.valueOf(discriminator.get("mapping")))
+                .contains("#/components/schemas/PriceChangeKnown")
+                .contains("#/components/schemas/PriceChangeUnknown");
+        assertThat(strings(schema("PriceChangeKnown").get("required")))
+                .containsExactlyInAnyOrder("status", "ratio", "referenceObservedAt");
+        assertThat(String.valueOf(schema("PriceChangeUnknown")))
+                .contains("NO_REFERENCE")
+                .contains("NO_CURRENT_PRICE")
+                .contains("NON_POSITIVE_REFERENCE");
+        assertThat(String.valueOf(operation("/api/v1/scanner/tokens", "get").get("parameters")))
+                .contains("enum=[AGE, LIQUIDITY, VOLUME_24H, HOLDERS, RISK_SCORE]")
+                .doesNotContain("CHANGE");
+
+        Map<String, Object> trends = operation("/api/v1/scanner/trends", "get");
+        assertThat(trends.get("operationId")).isEqualTo("getScannerTrends");
+        assertThat(String.valueOf(trends.get("parameters")))
+                .contains("name=tokens")
+                .contains("required=true")
+                .contains("maxLength=8000");
+        assertThat(keys(trends.get("responses"))).contains("200", "400", "403", "429", "503");
+        assertThat(strings(schema("ScannerTrends").get("required"))).containsExactlyInAnyOrder("asOf", "items");
+        assertThat(strings(schema("TokenTrend").get("required")))
+                .containsExactlyInAnyOrder("chain", "mint", "direction", "points");
+        assertThat(keys(schema("TokenTrend").get("properties"))).doesNotContain("userId", "tenantId");
+        assertThat(strings(schema("PricePoint").get("required"))).containsExactlyInAnyOrder("at", "price");
+        assertThat(String.valueOf(schema("PricePoint"))).contains("pattern");
+    }
+
+    /**
      * 261201-bot-delete-discovery U4 (C4; functional-spec.md section 7): the close request of a REAL bot, its read, the
      * new reasons of the deletion and the refusal of the U2 documented as no longer answered.
      */

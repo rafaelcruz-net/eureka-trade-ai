@@ -44,6 +44,8 @@ class ScannerControllerTest {
 
     private final MutableClock clock = new MutableClock();
     private final FakeListing listing = new FakeListing();
+    private final com.memetrade.scanner.FakePriceHistory history = new com.memetrade.scanner.FakePriceHistory();
+    private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
     private Optional<Principal> principal =
             Optional.of(new Principal(UUID.randomUUID(), UUID.randomUUID(), Role.BETA_USER));
     private MockMvc mvc;
@@ -65,15 +67,19 @@ class ScannerControllerTest {
                 .findAndRegisterModules()
                 .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS)
                 .setSerializationInclusion(JsonInclude.Include.NON_NULL);
+        // 261211-canvas-charts U2: the service reads the 24 h change of the page from the price history (C6).
         ScannerService service = new ScannerService(
-                listing, token -> new AssessmentResult.Unavailable(UnavailableReason.INSUFFICIENT_COVERAGE), clock);
+                listing,
+                token -> new AssessmentResult.Unavailable(UnavailableReason.INSUFFICIENT_COVERAGE),
+                history,
+                clock);
         // U2: the page carries the kind of the active source (here the simulated ones, as in the beta).
         com.memetrade.marketdata.api.MarketDataQuery market =
                 org.mockito.Mockito.mock(com.memetrade.marketdata.api.MarketDataQuery.class);
         org.mockito.Mockito.when(market.activeSourceKind())
                 .thenReturn(com.memetrade.marketdata.api.SourceKind.SIMULATED);
         org.mockito.Mockito.when(market.attribution()).thenReturn(Optional.empty());
-        mvc = MockMvcBuilders.standaloneSetup(new ScannerController(service, auth, market, new SimpleMeterRegistry()))
+        mvc = MockMvcBuilders.standaloneSetup(new ScannerController(service, auth, market, meters))
                 .setControllerAdvice(new ProblemDetailsHandler((request, code, reason) -> {}))
                 .setMessageConverters(new MappingJackson2HttpMessageConverter(mapper))
                 .build();
@@ -91,6 +97,45 @@ class ScannerControllerTest {
                 .andExpect(jsonPath("$.items[0].liquidity.value").value("0"))
                 .andExpect(jsonPath("$.total").value(1))
                 .andExpect(jsonPath("$.nextCursor").value((Object) null));
+    }
+
+    /** 261211-canvas-charts U2 (C2, BR1.5, BR1.7; NFR8.2): every line carries change24h, ratio as decimal text. */
+    @Test
+    void everyLineCarriesTheChangeAsTextOrUnknownWithItsReasonAndItIsCounted() throws Exception {
+        listing.add("MintTwo", clock.instant(), Optional.of(clock.instant()), FakeListing.none());
+        history.changes.put(
+                new com.memetrade.marketdata.api.TokenId("solana", "MintOne"),
+                new com.memetrade.marketdata.api.PriceChange.Known(
+                        new BigDecimal("0.10000000"), java.time.Instant.parse("2026-10-27T12:00:00Z")));
+
+        mvc.perform(get("/api/v1/scanner/tokens"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.items[0].change24h.status").value("KNOWN"))
+                .andExpect(jsonPath("$.items[0].change24h.ratio").value("0.10000000"))
+                .andExpect(jsonPath("$.items[0].change24h.referenceObservedAt").value("2026-10-27T12:00:00Z"))
+                .andExpect(jsonPath("$.items[1].change24h.status").value("UNKNOWN"))
+                .andExpect(jsonPath("$.items[1].change24h.reason").value("NO_REFERENCE"))
+                .andExpect(jsonPath("$.items[1].change24h.ratio").doesNotExist());
+
+        org.assertj.core.api.Assertions.assertThat(
+                        meters.counter(ScannerMetrics.CHANGE_24H, "status", "KNOWN", "reason", "NONE")
+                                .count())
+                .isEqualTo(1.0);
+        org.assertj.core.api.Assertions.assertThat(
+                        meters.counter(ScannerMetrics.CHANGE_24H, "status", "UNKNOWN", "reason", "NO_REFERENCE")
+                                .count())
+                .isEqualTo(1.0);
+    }
+
+    /** 261211-canvas-charts U2 (NFR2.3): a failure of the change is the 503 of the list, never an unknown change. */
+    @Test
+    void aFailureOfTheChangeIsTheServiceUnavailableOfTheList() throws Exception {
+        history.failing = true;
+
+        mvc.perform(get("/api/v1/scanner/tokens"))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.code").value("SERVICE_UNAVAILABLE"))
+                .andExpect(jsonPath("$.items").doesNotExist());
     }
 
     @Test

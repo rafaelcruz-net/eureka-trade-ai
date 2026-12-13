@@ -1,5 +1,6 @@
 package com.memetrade.scanner.domain;
 
+import com.memetrade.marketdata.api.CurrentPrice;
 import com.memetrade.marketdata.api.MarketField;
 import com.memetrade.marketdata.api.MarketListingQuery;
 import com.memetrade.marketdata.api.MarketListingQuery.ListedRisk;
@@ -7,8 +8,12 @@ import com.memetrade.marketdata.api.MarketListingQuery.ListedToken;
 import com.memetrade.marketdata.api.MarketListingQuery.ListingRequest;
 import com.memetrade.marketdata.api.MarketListingQuery.ListingResult;
 import com.memetrade.marketdata.api.MarketValue;
+import com.memetrade.marketdata.api.PriceChange;
+import com.memetrade.marketdata.api.PriceChangeReason;
+import com.memetrade.marketdata.api.PriceHistoryQuery;
 import com.memetrade.marketdata.api.ResolvedField;
 import com.memetrade.marketdata.api.SourceStatus;
+import com.memetrade.marketdata.api.TokenId;
 import com.memetrade.riskassessment.api.AssessmentResult;
 import com.memetrade.riskassessment.api.RiskAssessmentQuery;
 import com.memetrade.riskassessment.api.RiskBand;
@@ -17,7 +22,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -39,11 +46,17 @@ public class ScannerService {
 
     private final MarketListingQuery market;
     private final RiskAssessmentQuery risk;
+    private final PriceHistoryQuery history;
     private final Clock clock;
 
-    public ScannerService(MarketListingQuery market, RiskAssessmentQuery risk, Clock clock) {
+    /**
+     * @param history 261211-canvas-charts U2 (C6): the 24 h change of the page; a failure of it is a technical failure
+     *     of the whole list ({@code 503}), never an unknown change (NFR2.3)
+     */
+    public ScannerService(MarketListingQuery market, RiskAssessmentQuery risk, PriceHistoryQuery history, Clock clock) {
         this.market = market;
         this.risk = risk;
+        this.history = history;
         this.clock = clock;
     }
 
@@ -66,8 +79,21 @@ public class ScannerService {
                 cursor.map(ScannerCursor::last),
                 query.limit()));
         Instant now = clock.instant();
-        List<ScannerRow> rows =
-                result.tokens().stream().map(token -> row(token, now)).toList();
+        // 261211-canvas-charts U2 (BR1.2, NFR1.8, NFR2.4): one read of the 24 h change for the whole page, after the
+        // list, at the same instant, with the resolved price each line shows; MarketData never recomputes it.
+        Map<TokenId, CurrentPrice> currentPrices = new LinkedHashMap<>();
+        result.tokens()
+                .forEach(token -> currentPrices.put(
+                        token.token(),
+                        CurrentPrice.of(token.fields().get(MarketField.PRICE).value())));
+        Map<TokenId, PriceChange> changes = currentPrices.isEmpty() ? Map.of() : history.change24h(currentPrices, now);
+        List<ScannerRow> rows = result.tokens().stream()
+                .map(token -> row(
+                        token,
+                        now,
+                        changes.getOrDefault(
+                                token.token(), new PriceChange.Unknown(PriceChangeReason.NO_CURRENT_PRICE))))
+                .toList();
         long shownBefore = cursor.map(ScannerCursor::offsetShown).orElse(0L);
         Optional<String> next = result.hasMore()
                 ? Optional.of(new ScannerCursor(
@@ -83,7 +109,7 @@ public class ScannerService {
                 rows, next, result.total(), sources, result.excludedByUnknown(), result.pendingNewTokens());
     }
 
-    ScannerRow row(ListedToken token, Instant now) {
+    ScannerRow row(ListedToken token, Instant now, PriceChange change24h) {
         ResolvedField price = token.fields().get(MarketField.PRICE);
         ResolvedField liquidity = token.fields().get(MarketField.LIQUIDITY);
         ResolvedField volume = token.fields().get(MarketField.VOLUME_24H);
@@ -104,7 +130,8 @@ public class ScannerService {
                 volume,
                 holders,
                 age,
-                riskOf(token));
+                riskOf(token),
+                change24h);
     }
 
     private AssessmentResult riskOf(ListedToken token) {

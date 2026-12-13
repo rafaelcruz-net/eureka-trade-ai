@@ -1014,6 +1014,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/scanner/trends': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Tendência das últimas 24 h dos tokens pedidos (FR2.4 a FR2.6) */
+    get: operations['getScannerTrends'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/strategy-templates': {
     parameters: {
       query?: never;
@@ -2299,6 +2316,34 @@ export interface components {
        */
       status: 'UNKNOWN';
     };
+    PriceChange24h:
+      | components['schemas']['PriceChangeKnown']
+      | components['schemas']['PriceChangeUnknown'];
+    PriceChangeKnown: {
+      /** @description (atual − referência) / referência, exato; 0.1 é +10%. A tela formata com duas casas. */
+      ratio: string;
+      /** Format: date-time */
+      referenceObservedAt: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      status: 'KNOWN';
+    };
+    PriceChangeUnknown: {
+      /** @enum {string} */
+      reason: 'NO_REFERENCE' | 'NO_CURRENT_PRICE' | 'NON_POSITIVE_REFERENCE';
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      status: 'UNKNOWN';
+    };
+    PricePoint: {
+      /** Format: date-time */
+      at: string;
+      price: string;
+    };
     Problem: {
       code: string;
       correlationId: string;
@@ -2811,6 +2856,7 @@ export interface components {
     ScannerRow: {
       ageMinutes: components['schemas']['MarketValue'];
       chain: string;
+      change24h: components['schemas']['PriceChange24h'];
       coverage: components['schemas']['Coverage'];
       holders: components['schemas']['MarketValue'];
       liquidity: components['schemas']['MarketValue'];
@@ -2820,6 +2866,11 @@ export interface components {
       risk: components['schemas']['RiskSummary'];
       symbol: string;
       volume24h: components['schemas']['MarketValue'];
+    };
+    ScannerTrends: {
+      /** Format: date-time */
+      asOf: string;
+      items: components['schemas']['TokenTrend'][];
     };
     SourceRef: {
       name: string;
@@ -2898,6 +2949,15 @@ export interface components {
       realDiscoveryAccepted?: boolean;
       rules?: components['schemas']['TokenRule'][];
       tokens?: components['schemas']['TokenRef'][];
+    };
+    /** @description Um token desconhecido vem com points vazio e direction INSUFFICIENT, nunca com erro */
+    TokenTrend: {
+      chain: string;
+      /** @enum {string} */
+      direction: 'UP' | 'DOWN' | 'FLAT' | 'INSUFFICIENT';
+      mint: string;
+      /** @description Só as horas com amostra (23 fechadas mais a corrente); uma hora sem amostra não aparece */
+      points: components['schemas']['PricePoint'][];
     };
     UnavailableRisk: {
       /** @enum {string} */
@@ -5285,6 +5345,65 @@ export interface operations {
         };
         content: {
           'application/problem+json': components['schemas']['SourceUnavailableProblem'];
+        };
+      };
+    };
+  };
+  getScannerTrends: {
+    parameters: {
+      query: {
+        /** @description Lista separada por vírgula de chain:mint, de 1 a 100 itens. chain é o identificador da rede como em ScannerRow.chain (hoje só solana); mint é o endereço Base58 como em ScannerRow.mint. Itens repetidos são aceitos e respondidos uma vez só */
+        tokens: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Uma entrada por token distinto pedido, na ordem da primeira ocorrência */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ScannerTrends'];
+        };
+      };
+      /** @description VALIDATION_FAILED: lista vazia, acima de 100 itens distintos ou item mal formado */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description TERMS_REACCEPTANCE_REQUIRED */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: o mesmo limite de leitura do scanner */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
         };
       };
     };

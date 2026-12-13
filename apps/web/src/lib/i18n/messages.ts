@@ -255,6 +255,25 @@ export const messages = {
     coverage: (informed: number, total: number) => `${informed} de ${total}`,
     detail: (source: string, time: string, freshness: string) =>
       `Fonte: ${source} · Horário: ${time} · Frescor: ${freshness}`,
+    // 261211-canvas-charts U2 (C2, C3; BR1.6, BR2.4, BR4.3, BR4.4): the columns "24h" and "Tendência". The direction
+    // describes the past and never recommends anything (NFR11.3).
+    change24hColumn: '24h',
+    change24hHelp: 'Variação do preço nas últimas 24 horas, na mesma fonte.',
+    change24hUp: (percent: string) => `▲ +${percent}%`,
+    change24hDown: (percent: string) => `▼ −${percent}%`,
+    change24hZero: (percent: string) => `${percent}%`,
+    trendColumn: 'Tendência',
+    trendHelp: 'Preço das últimas 24 horas, um ponto por hora.',
+    trendLoading: 'Carregando a tendência…',
+    trendFailed: '—',
+    trendDirection: {
+      UP: 'em alta',
+      DOWN: 'em baixa',
+      FLAT: 'estável',
+      INSUFFICIENT: 'sem dados suficientes',
+    } as Record<string, string>,
+    trendErrorTitle: 'Não foi possível carregar a tendência.',
+    trendRetry: 'Tentar de novo',
   },
   assessment: {
     title: (symbol: string) => `Avaliação de ${symbol}`,

@@ -485,6 +485,82 @@ describe('S3 scanner list', () => {
     expect(screen.queryByTestId('scanner-error')).toBeNull();
   });
 
+  /** 261211-canvas-charts U2 (BR1.6, BR4.1, BR4.3; NFR1.11). */
+  it('puts "24h" right after the price and "Tendência" last, with the change ready and the trend read after', async () => {
+    const api = renderScanner(
+      jest.fn(async () =>
+        page([
+          row(MINT_A, {
+            change24h: {
+              status: 'KNOWN',
+              ratio: '0.10000000',
+              referenceObservedAt: '2026-10-27T12:00:00Z',
+            },
+          }),
+          row(MINT_B),
+        ]),
+      ),
+    );
+
+    const table = await screen.findByTestId('scanner-table');
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((header) => header.textContent);
+    expect(headers.indexOf(text.change24hColumn)).toBe(headers.indexOf(text.columns.price) + 1);
+    expect(headers[headers.length - 1]).toBe(text.trendColumn);
+    expect(screen.getByTestId(`scanner-change24h-${MINT_A}`)).toHaveTextContent('▲ +10,00%');
+    expect(screen.getByTestId(`scanner-change24h-${MINT_B}`)).toHaveTextContent(text.unknown);
+    await waitFor(() =>
+      expect(screen.getByTestId(`scanner-trend-${MINT_A}`)).toHaveAttribute('data-state', 'none'),
+    );
+    expect(api.getScannerTrends).toHaveBeenCalledTimes(1);
+  });
+
+  it('a failure of the trend shows a dash and the notice, keeps the list, and the retry repeats only the trend', async () => {
+    const listTokens = jest.fn(async () => page([row(MINT_A)]));
+    tokenStore.set('token');
+    const getScannerTrends = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+      .mockResolvedValue({
+        asOf: '2026-12-13T12:30:00Z',
+        items: [
+          {
+            chain: 'solana',
+            mint: MINT_A,
+            direction: 'UP',
+            points: [
+              { at: '2026-12-13T11:10:00Z', price: '1.00' },
+              { at: '2026-12-13T12:10:00Z', price: '1.10' },
+            ],
+          },
+        ],
+      });
+    render(
+      <Providers api={fakeApi({ listTokens, getScannerTrends })}>
+        <ScannerScreen refreshMs={60_000} timeZone="UTC" />
+      </Providers>,
+    );
+
+    expect(await screen.findByTestId('scanner-trend-error')).toHaveTextContent(
+      text.trendErrorTitle,
+    );
+    expect(screen.getByTestId(`scanner-trend-${MINT_A}`)).toHaveAttribute('data-state', 'error');
+    expect(screen.getByTestId('scanner-table')).toBeInTheDocument();
+    expect(screen.queryByTestId('scanner-error')).toBeNull();
+    const listCalls = listTokens.mock.calls.length;
+
+    await userEvent.click(screen.getByTestId('scanner-trend-retry'));
+
+    await waitFor(() =>
+      expect(screen.getByTestId(`scanner-trend-${MINT_A}`)).toHaveAttribute('data-state', 'ready'),
+    );
+    expect(screen.queryByTestId('scanner-trend-error')).toBeNull();
+    expect(screen.getByText(text.trendDirection.UP as string)).toHaveClass('sr-only');
+    expect(listTokens.mock.calls.length).toBe(listCalls);
+    expect(getScannerTrends).toHaveBeenCalledTimes(2);
+  });
+
   it('the /scanner route renders the scanner screen', async () => {
     tokenStore.set('token');
     render(

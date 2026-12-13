@@ -41,6 +41,30 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
     .filter({ hasText: /^0(?!,)/ });
   await expect(zeroLiquidity.first()).toBeVisible();
 
+  // 261211-canvas-charts U2 (BR5.1; NFR12.4): the columns "24h" (right after "Price") and "Tendência". The database of
+  // the smoke is born empty, so no sample of 24 h ago exists: the change is unknown in the neutral badge, never 0,00%.
+  const headers = await page
+    .getByTestId('scanner-table')
+    .getByRole('columnheader')
+    .allTextContents();
+  expect(headers.indexOf('24h')).toBe(headers.indexOf('Price') + 1);
+  expect(headers).toContain('Tendência');
+  const change = page.locator('[data-testid^="scanner-change24h-"]').first();
+  await expect(change).toHaveAttribute('data-status', 'UNKNOWN');
+  await expect(change).toContainText('unknown');
+  await expect(change).not.toContainText('%');
+  // The trend cell is never empty: the sparkline with the direction only for screen readers, or the unknown badge.
+  const trend = page.locator('[data-testid^="scanner-trend-"]').first();
+  await expect(trend).toHaveAttribute('data-state', /^(ready|none)$/);
+  if ((await trend.getAttribute('data-state')) === 'ready') {
+    await expect(trend.locator('svg')).toHaveAttribute('aria-hidden', 'true');
+    await expect(trend.locator('.sr-only')).toHaveText(
+      /^(em alta|em baixa|estável|sem dados suficientes)$/,
+    );
+  } else {
+    await expect(trend).toContainText('unknown');
+  }
+
   const replay = await request.post(`${API}/api/v1/auth/verify`, {
     headers: { 'Content-Type': 'application/json', 'Idempotency-Key': randomUUID() },
     data: replayPayload,

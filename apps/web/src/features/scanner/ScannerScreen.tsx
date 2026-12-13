@@ -20,6 +20,7 @@ import {
 } from '@/features/scanner/filters';
 import { ScannerFiltersForm } from '@/features/scanner/ScannerFiltersForm';
 import { rowKey, ScannerTable } from '@/features/scanner/ScannerTable';
+import { useScannerTrends } from '@/features/scanner/useScannerTrends';
 import { CircleAlert, Inbox, SearchX, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -197,6 +198,13 @@ export function ScannerScreen({
       return null;
     });
   }, []);
+
+  // 261211-canvas-charts U2 (BR4.2, BR4.3): the trend of the visible page, read after the list and never blocking it;
+  // a new page, filter or order reads it again, the quiet refresh of 15 s does not.
+  const trend = useScannerTrends(rows, `${current ?? ''}|${JSON.stringify(query)}`, {
+    enabled: status === 'authenticated' && rows.length > 0,
+    onUnauthenticated: expire,
+  });
 
   const sources = page?.sources ?? (load.kind === 'allFailed' ? load.sources : knownSources);
   const filtering = hasActiveFilters(query.filters);
@@ -404,7 +412,30 @@ export function ScannerScreen({
               >
                 {text.showing(from, from + rows.length - 1, page.total)}
               </p>
-              <ScannerTable rows={rows} selected={selected} onSelect={select} timeZone={timeZone} />
+              {trend.state === 'error' && (
+                <Alert role="status" variant="warning" data-testid="scanner-trend-error">
+                  <TriangleAlert aria-hidden="true" />
+                  <AlertDescription className="flex flex-wrap items-center gap-2 text-foreground">
+                    <p className="m-0">{text.trendErrorTitle}</p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      data-testid="scanner-trend-retry"
+                      onClick={trend.retry}
+                    >
+                      {text.trendRetry}
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              <ScannerTable
+                rows={rows}
+                selected={selected}
+                onSelect={select}
+                timeZone={timeZone}
+                trend={trend}
+              />
             </>
           )}
         </section>

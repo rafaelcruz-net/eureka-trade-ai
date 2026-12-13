@@ -1,6 +1,7 @@
 package com.memetrade.scanner.web;
 
 import com.memetrade.identity.api.AuthContext;
+import com.memetrade.marketdata.api.PriceHistoryUnavailableException;
 import com.memetrade.scanner.domain.ScannerPage;
 import com.memetrade.scanner.domain.ScannerQuery;
 import com.memetrade.scanner.domain.ScannerQueryParser;
@@ -9,6 +10,7 @@ import com.memetrade.scanner.domain.SourcesUnavailableException;
 import com.memetrade.scanner.web.ScannerDtos.ScannerPageDto;
 import com.memetrade.scanner.web.ScannerDtos.SourceStatusDto;
 import com.memetrade.scanner.web.ScannerDtos.SourceUnavailableProblemDto;
+import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.ProblemResponse;
 import com.memetrade.shared.web.CorrelationId;
@@ -21,6 +23,8 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
@@ -39,10 +43,13 @@ import org.springframework.web.bind.annotation.RestController;
 @com.memetrade.shared.config.ProcessRole(com.memetrade.shared.config.ProcessRole.Kind.API)
 public class ScannerController {
 
+    private static final Logger log = LoggerFactory.getLogger(ScannerController.class);
+
     private final ScannerService scanner;
     private final AuthContext auth;
     private final com.memetrade.marketdata.api.MarketDataQuery market;
     private final DistributionSummary excluded;
+    private final MeterRegistry meters;
 
     /** @param market M4: the kind of the active source and its attribution on every page (U2 BR1.8) */
     public ScannerController(
@@ -53,6 +60,7 @@ public class ScannerController {
         this.scanner = scanner;
         this.auth = auth;
         this.market = market;
+        this.meters = registry;
         this.excluded =
                 DistributionSummary.builder("scanner_excluded_by_unknown").register(registry);
     }
@@ -121,10 +129,19 @@ public class ScannerController {
             @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
         auth.current();
         ScannerQuery query = ScannerQueryParser.parse(parameters);
-        ScannerPage page = scanner.list(query);
+        ScannerPage page;
+        try {
+            page = scanner.list(query);
+        } catch (PriceHistoryUnavailableException failure) {
+            // 261211-canvas-charts U2 (NFR2.3): a failure of the read of the 24 h change is the 503 of the list of
+            // today, never an unknown change on a line.
+            log.error("Database unavailable: {}", failure.getCause().getClass().getSimpleName());
+            throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "Service temporarily unavailable.");
+        }
         if (query.filters().anyActive()) {
             excluded.record(page.excludedByUnknown());
         }
+        page.items().forEach(row -> ScannerMetrics.change24h(meters, row.change24h()));
         return ScannerPageDto.of(page, ScannerDtos.DataSourceDto.of(market));
     }
 

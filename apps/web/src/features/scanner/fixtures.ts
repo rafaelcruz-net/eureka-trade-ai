@@ -36,6 +36,8 @@ export function row(mint: string, overrides: Partial<ScannerRow> = {}): ScannerR
     holders: known('321'),
     ageMinutes: known('12'),
     risk: { status: 'AVAILABLE', score: 45, band: 'MEDIUM' },
+    // 261211-canvas-charts U2 (C2, BR5.3): the required 24 h change; no reference 24 h ago by default.
+    change24h: { status: 'UNKNOWN', reason: 'NO_REFERENCE' },
     ...overrides,
   };
 }

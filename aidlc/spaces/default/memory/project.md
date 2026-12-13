@@ -21,6 +21,8 @@
 <!-- The walking skeleton must exercise the legacy service adapter as well -->
 <!-- as the new service boundary. -->
 
+- Desde 2026-12-12, a prova de cada ponto de controle do AI-DLC é só o run verde do `ci` do commit (jobs `smoke` e `e2e`), com a árvore limpa fora dos registros do AI-DLC e o commit no remoto; o `scripts/verify-checkpoint.sh` não roda mais o `verify.sh` na máquina local, que não aguenta por falta de memória. Uma falha 429 do Maven Central na CI se resolve repetindo só o job que falhou. (learned 2026-12-13) <!-- cid:261211-canvas-charts:code-generation:a70ebfa903a29b581f965686b3a8b64dfcb0678aad74937f4f9b805b85c75b64 -->
+
 ## Testing Posture
 
 <!-- Project-specific specialisation. -->
@@ -28,6 +30,8 @@
 - Um spec de ponta a ponta que muda a conta do smoke (por exemplo, com uma operação PAPER) roda por último no verify.sh, com o prefixo `zz-` na pasta, porque o Playwright roda os arquivos em ordem alfabética e os specs anteriores esperam a conta sem essas operações. (learned 2026-11-22) <!-- cid:261121-paper-real-unico:code-generation:e2e43ca4edddcaf336eb0bbe3da9898d8543747c21735b19871bf9ee3330774e -->
 
 - Todo cenário de carga da API registra no relatório, sem portão, as pausas do GC e o heap usado; num contêiner de 1 GB a JVM escolhe o GC serial, e uma pausa da JVM inteira derruba todas as leituras ao mesmo tempo. (learned 2026-12-01) <!-- cid:261121-paper-real-unico:performance-validation:5c369386d5e45dd5775ff857813a10ab58499c633b6c4f5a07c797b224e9a838 -->
+
+- Antes do push de uma Unit que cria rota, limpeza por retenção, migração ou arquivo copiado entre os apps, rodar os testes antigos com lista fechada que a mudança alcança (listas de rotas como `U7ContractsTest` e `RouteRegistryTest`, `RetentionEnforcerDeclarationTest`, as contagens de changesets dos `Migration00xxIT` e os testes de paridade entre `apps/web` e `apps/admin`), porque são eles que deixam a CI vermelha quando entra algo novo. (learned 2026-12-13) <!-- cid:261211-canvas-charts:code-generation:41546373224ad8f2b897661b1d8b5fadb652ce282ca6d38bcc05255b38bac685 -->
 
 ## Guard Policy
 

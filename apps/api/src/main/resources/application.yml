@@ -469,6 +469,10 @@ memetrade:
       lock-at-most-for: 45m
       selection-age: 31d
       trigger-age: 30d
+  marketdata:
+    # 261211-canvas-charts U2 (NFR1.12): statement_timeout of the trend query of the scanner, 1s to 5s (checked by
+    # RuntimeSettingsGuard); above the p95 of 1 s, so only an abnormal query is cut and answered with 503.
+    trend-read-timeout: 2s
   scanner:
     # Per person and route, sliding window of 60 s (NFR6.3).
     rate-limit-per-minute: ${SCANNER_RATE_LIMIT_PER_MINUTE:60}

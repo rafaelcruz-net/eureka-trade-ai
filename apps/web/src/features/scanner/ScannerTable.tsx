@@ -1,6 +1,6 @@
 'use client';
 
-import type { ScannerRow } from '@/lib/api/guest-api';
+import type { ScannerRow, TokenTrend } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
 import { Address } from '@/components/Address';
 import { TableScroll } from '@/components/TableScroll';
@@ -16,6 +16,8 @@ import {
 } from '@/components/ui/table';
 import { MarketValueCell } from '@/features/scanner/MarketValueCell';
 import { RiskCell } from '@/features/scanner/RiskCell';
+import { Change24hCell } from '@/features/scanner/Change24hCell';
+import { TrendCell, type TrendCellState } from '@/features/scanner/TrendCell';
 
 const text = messages.scanner;
 
@@ -25,6 +27,15 @@ export function rowKey(row: Pick<ScannerRow, 'chain' | 'mint'>): string {
 
 const numeric = 'text-right';
 
+/** The part of the read of the trend the table shows. */
+export type TableTrend = {
+  state: TrendCellState | 'idle';
+  trends: ReadonlyMap<string, TokenTrend>;
+  asOf?: string;
+};
+
+const NO_TREND: TableTrend = { state: 'idle', trends: new Map() };
+
 /**
  * The 7 fields of S3 plus the column "Risco" (U4). Rows are keyed by chain + mint, so data refreshes keep the selected
  * row and the focus where they were. The symbol button of a row opens the assessment panel with a click or Enter
@@ -33,17 +44,23 @@ const numeric = 'text-right';
  * 261206-frontend-redesign U1 (W3; BR1.4, BR1.9, BR1.15, BR1.23): the Table of the theme over the same native markup
  * (tbody, tr, th[title], td), inside its own TableScroll region so the page never scrolls sideways at 360 px. The
  * coverage column keeps its text and test id; the cells keep their own tooltip.
+ *
+ * 261211-canvas-charts U2 (BR4.1, BR4.6): "24h" right after the price and "Tendência" last; neither takes the focus,
+ * so the Tab order of a row does not change, and both scroll inside the same TableScroll at 360 px.
  */
 export function ScannerTable({
   rows,
   selected,
   onSelect,
   timeZone,
+  trend = NO_TREND,
 }: {
   rows: ScannerRow[];
   selected: string | null;
   onSelect: (key: string) => void;
   timeZone?: string;
+  /** 261211-canvas-charts U2: the read of the trend of the page (the cells stay in loading without it). */
+  trend?: TableTrend;
 }) {
   return (
     <TableScroll label={text.regionLabel} testId="scanner-table-scroll">
@@ -56,6 +73,9 @@ export function ScannerTable({
             </TableHead>
             <TableHead scope="col" className={numeric} title={text.columnHelp.price}>
               {text.columns.price}
+            </TableHead>
+            <TableHead scope="col" className={numeric} title={text.change24hHelp}>
+              {text.change24hColumn}
             </TableHead>
             <TableHead scope="col" className={numeric} title={text.termHelp.liquidity}>
               {text.columns.liquidity}
@@ -74,6 +94,9 @@ export function ScannerTable({
             </TableHead>
             <TableHead scope="col" className={numeric}>
               {text.riskColumn}
+            </TableHead>
+            <TableHead scope="col" title={text.trendHelp}>
+              {text.trendColumn}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -122,6 +145,9 @@ export function ScannerTable({
                   />
                 </TableCell>
                 <TableCell className={numeric}>
+                  <Change24hCell change={row.change24h} testId={`scanner-change24h-${id}`} />
+                </TableCell>
+                <TableCell className={numeric}>
                   <MarketValueCell
                     value={row.liquidity}
                     testId={`scanner-liquidity-${id}`}
@@ -155,6 +181,14 @@ export function ScannerTable({
                 </TableCell>
                 <TableCell className={numeric}>
                   <RiskCell risk={row.risk} testId={`scanner-risk-${id}`} />
+                </TableCell>
+                <TableCell>
+                  <TrendCell
+                    state={trend.state === 'idle' ? 'loading' : trend.state}
+                    trend={trend.trends.get(key)}
+                    asOf={trend.asOf}
+                    testId={`scanner-trend-${id}`}
+                  />
                 </TableCell>
               </TableRow>
             );

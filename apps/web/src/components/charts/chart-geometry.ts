@@ -43,10 +43,17 @@ export function xOf(index: number, count: number, width = VIEW_WIDTH): number {
   return count <= 1 ? round(width / 2) : round((index / (count - 1)) * width);
 }
 
-/** The geometry of `points` in a viewBox of `width` by `height`. */
+/**
+ * The geometry of `points` in a viewBox of `width` by `height`; `padding` is the space above the highest and below the
+ * lowest value (261211-canvas-charts U2: optional, so the small sparkline keeps room for its line).
+ */
 export function chartGeometry(
   points: readonly ChartPoint[],
-  { width = VIEW_WIDTH, height = VIEW_HEIGHT }: { width?: number; height?: number } = {},
+  {
+    width = VIEW_WIDTH,
+    height = VIEW_HEIGHT,
+    padding = PADDING,
+  }: { width?: number; height?: number; padding?: number } = {},
 ): ChartGeometry {
   const count = points.length;
   const values: Array<number | null> = new Array(count);
@@ -73,9 +80,9 @@ export function chartGeometry(
   const touchesZero = min <= 0 && max >= 0;
   const low = min === max ? min - 1 : min;
   const high = min === max ? max + 1 : max;
-  const usable = height - 2 * PADDING;
-  const yOf = (value: number) => round(PADDING + ((high - value) / (high - low)) * usable);
-  const baseline = round(height - PADDING / 2);
+  const usable = height - 2 * padding;
+  const yOf = (value: number) => round(padding + ((high - value) / (high - low)) * usable);
+  const baseline = round(height - padding / 2);
 
   const segments: string[] = [];
   const dots: ChartDot[] = [];
@@ -114,6 +121,65 @@ export function chartGeometry(
     closeRun(count - 1);
   }
   return { segments, dots, gaps, zeroY: touchesZero ? yOf(0) : null, known };
+}
+
+/** 261211-canvas-charts U2 (C7): a point of a trend, the last valid sample of one UTC hour. */
+export type TrendChartPoint = { at: string; price: string };
+
+/** The viewBox of the sparkline of the scanner (BR4.5): 96 by 28. */
+export const SPARK_WIDTH = 96;
+export const SPARK_HEIGHT = 28;
+export const SPARK_PADDING = 3;
+/** The 23 closed UTC hours and the current one (BR2.1). */
+export const TREND_HOURS = 24;
+
+const HOUR_MS = 3_600_000;
+
+/**
+ * 261211-canvas-charts U2 (C7; BR2.1, BR4.5): the points of a trend placed in the 24 UTC hour slots that end at the hour
+ * of `endAt` (the `asOf` of the read; the last point when absent). An hour without a point is an UNKNOWN slot, so the
+ * line is interrupted there and an isolated point becomes a dot; a point out of the 24 hours is left out. Only the
+ * slot index comes from the instant; the price stays text until `chartGeometry` places it.
+ */
+export function hourSlots(points: readonly TrendChartPoint[], endAt?: string): ChartPoint[] {
+  const slots: ChartPoint[] = new Array<ChartPoint>(TREND_HOURS);
+  for (let index = 0; index < TREND_HOURS; index++) {
+    slots[index] = EMPTY_SLOT;
+  }
+  const end = endAt ?? points[points.length - 1]?.at;
+  if (end === undefined) {
+    return slots;
+  }
+  const endHour = Math.floor(Date.parse(end) / HOUR_MS);
+  if (!Number.isFinite(endHour)) {
+    return slots;
+  }
+  for (let position = 0; position < points.length; position++) {
+    const point = points[position] as TrendChartPoint;
+    const index = TREND_HOURS - 1 - (endHour - Math.floor(Date.parse(point.at) / HOUR_MS));
+    if (index >= 0 && index < TREND_HOURS) {
+      slots[index] = { at: point.at, value: { status: 'KNOWN', amount: point.price } };
+    }
+  }
+  return slots;
+}
+
+/** The shared value of an hour without a point (never changed). */
+const EMPTY_SLOT: ChartPoint = Object.freeze({
+  at: '',
+  value: Object.freeze({ status: 'UNKNOWN' as const }),
+});
+
+/** 261211-canvas-charts U2 (C7; BR4.5; NFR1.10): the geometry of a sparkline of 96 by 28, one linear pass. */
+export function sparklineGeometry(
+  points: readonly TrendChartPoint[],
+  endAt?: string,
+): ChartGeometry {
+  return chartGeometry(hourSlots(points, endAt), {
+    width: SPARK_WIDTH,
+    height: SPARK_HEIGHT,
+    padding: SPARK_PADDING,
+  });
 }
 
 /** The indexes of the tick labels, counted back from the last point every `step` points, oldest first. */

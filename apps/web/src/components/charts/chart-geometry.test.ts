@@ -3,7 +3,12 @@
  */
 import {
   chartGeometry,
+  hourSlots,
   PADDING,
+  SPARK_HEIGHT,
+  SPARK_WIDTH,
+  sparklineGeometry,
+  TREND_HOURS,
   tickIndexes,
   VIEW_HEIGHT,
   VIEW_WIDTH,
@@ -130,5 +135,82 @@ describe('chartGeometry', () => {
 
     expect(elapsed).toBeLessThan(16);
     expect(geometry.gaps.length).toBeGreaterThan(5);
+  });
+});
+
+/** 261211-canvas-charts U2, Step 13 (C7; BR2.1, BR4.5; NFR1.10): the 24 hour slots of the sparkline. */
+describe('hourSlots and sparklineGeometry', () => {
+  const END = '2026-12-13T12:30:00Z';
+  const point = (hoursBack: number, price: string, minute = 10) => ({
+    at: new Date(Date.UTC(2026, 11, 13, 12 - hoursBack, minute)).toISOString(),
+    price,
+  });
+
+  it('places each point in its UTC hour, the current hour last, and leaves the empty hours unknown', () => {
+    const slots = hourSlots([point(23, '1.00'), point(2, '1.10'), point(0, '1.20')], END);
+
+    expect(slots).toHaveLength(TREND_HOURS);
+    expect(slots[0]?.value).toEqual({ status: 'KNOWN', amount: '1.00' });
+    expect(slots[21]?.value).toEqual({ status: 'KNOWN', amount: '1.10' });
+    expect(slots[23]?.value).toEqual({ status: 'KNOWN', amount: '1.20' });
+    expect(slots.filter((slot) => slot.value.status === 'UNKNOWN')).toHaveLength(21);
+  });
+
+  it('leaves out a point older than the 24 hours and ends at the last point without endAt', () => {
+    expect(
+      hourSlots([point(24, '9'), point(0, '1')], END).filter((s) => s.value.status === 'KNOWN'),
+    ).toHaveLength(1);
+    expect(hourSlots([point(3, '1')])[23]?.value).toEqual({ status: 'KNOWN', amount: '1' });
+    expect(hourSlots([]).every((slot) => slot.value.status === 'UNKNOWN')).toBe(true);
+  });
+
+  it('interrupts the line at an hour without a point and draws an isolated point as a dot', () => {
+    const geometry = sparklineGeometry(
+      [point(5, '1.00'), point(4, '1.05'), point(2, '1.10'), point(0, '1.20'), point(1, '1.15')],
+      END,
+    );
+
+    expect(geometry.segments).toHaveLength(2);
+    expect(geometry.dots).toEqual([]);
+    const lonely = sparklineGeometry([point(6, '1.00'), point(3, '1.30'), point(2, '1.40')], END);
+    expect(lonely.segments).toHaveLength(1);
+    expect(lonely.dots).toHaveLength(1);
+  });
+
+  it('keeps every coordinate inside the 96 by 28 box, a single point in the middle height', () => {
+    const geometry = sparklineGeometry([point(0, '0.00001234')], END);
+
+    expect(geometry.dots).toEqual([{ x: SPARK_WIDTH, y: SPARK_HEIGHT / 2 }]);
+    expect(geometry.segments).toEqual([]);
+    const full = sparklineGeometry(
+      Array.from({ length: 24 }, (_, index) => point(23 - index, `${1 + index / 100}`)),
+      END,
+    );
+    const numbers =
+      full.segments
+        .join(' ')
+        .match(/-?\d+(\.\d+)?/g)
+        ?.map(Number) ?? [];
+    expect(numbers.every((value) => value >= 0 && value <= SPARK_WIDTH)).toBe(true);
+  });
+
+  it('computes the 100 sparklines of a page (2 400 points) in less than 16 ms (NFR1.10)', () => {
+    const page = Array.from({ length: 100 }, (_, token) =>
+      Array.from({ length: 24 }, (_, index) =>
+        point(23 - index, `${(1 + ((index * 7 + token) % 13) / 100).toFixed(8)}`),
+      ),
+    );
+    page.forEach((points) => sparklineGeometry(points, END));
+
+    // The best of twenty rounds, so a pause of the garbage collector or the other Jest workers of a full run with
+    // coverage (CI) do not decide the result; the budget is the one of a frame.
+    let best = Number.POSITIVE_INFINITY;
+    for (let round = 0; round < 20; round++) {
+      const started = performance.now();
+      page.forEach((points) => sparklineGeometry(points, END));
+      best = Math.min(best, performance.now() - started);
+    }
+
+    expect(best).toBeLessThan(16);
   });
 });

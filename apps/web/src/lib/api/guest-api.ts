@@ -295,6 +295,23 @@ export function guestApi(
         }),
       );
     },
+    /**
+     * 261211-canvas-charts U2 (C3; BR3.1, BR4.2): the trend of the last 24 hours of the tokens of the visible page (1
+     * to 100), as `chain:mint` items in one query value. Read only, never a tenant nor a person id; the signal lets the
+     * screen cancel the read of an old page.
+     */
+    getScannerTrends(
+      tokens: ReadonlyArray<Pick<ScannerRow, 'chain' | 'mint'>>,
+      options: { signal?: AbortSignal } = {},
+    ) {
+      const items = tokens.map((token) => `${token.chain}:${token.mint}`).join(',');
+      return withRenewal(() =>
+        client.request<ScannerTrends>(`/api/v1/scanner/trends${query({ tokens: items })}`, {
+          authenticated: true,
+          signal: options.signal,
+        }),
+      );
+    },
     getAssessment(chain: string, mint: string) {
       return withRenewal(() =>
         client.request<Assessment>(
@@ -978,6 +995,12 @@ export type ModeBlockUnavailable = components['schemas']['ModeBlockUnavailable']
 export type PaperPnlHistory = components['schemas']['PaperPnlHistory'];
 export type PnlHistoryPeriod = PaperPnlHistory['period'];
 export type PnlSeriesPoint = components['schemas']['PnlSeriesPoint'];
+// 261211-canvas-charts U2 (C2, C3): the 24 h change of a scanner line and the trend of the page.
+export type PriceChange24h = components['schemas']['PriceChange24h'];
+export type ScannerTrends = components['schemas']['ScannerTrends'];
+export type TokenTrend = components['schemas']['TokenTrend'];
+export type PricePoint = components['schemas']['PricePoint'];
+export type TrendDirection = TokenTrend['direction'];
 // 261121-paper-real-unico U3 (C4 with market and RANGE, C5, C6).
 export type PnlPeriodRequest = { kind: 'ALL' } | { kind: 'RANGE'; from: string; to: string };
 export type PnlByModeRequest = { market?: 'PAPER' | 'REAL'; period?: PnlPeriodRequest };

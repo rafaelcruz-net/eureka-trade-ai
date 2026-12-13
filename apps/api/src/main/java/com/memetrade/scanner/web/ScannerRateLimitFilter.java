@@ -53,10 +53,16 @@ public class ScannerRateLimitFilter extends OncePerRequestFilter {
         this.meters = meters;
     }
 
-    /** The route name of a U4 request, or empty for any other route. */
+    /** 261211-canvas-charts U2 (NFR4.3): the trend of the page, in the same group as the list. */
+    static final String TRENDS_PATH = "/api/v1/scanner/trends";
+
+    /**
+     * The route name of a U4 request, or empty for any other route. Since 261211-canvas-charts U2 the trend
+     * ({@value #TRENDS_PATH}) shares the group {@code scanner} with the list: one bucket of reads per person.
+     */
     static Optional<String> route(HttpServletRequest request) {
         String path = RequestPaths.normalized(request);
-        if ("/api/v1/scanner/tokens".equals(path)) {
+        if ("/api/v1/scanner/tokens".equals(path) || TRENDS_PATH.equals(path)) {
             return Optional.of("scanner");
         }
         return ASSESSMENT.matcher(path).matches() ? Optional.of("assessment") : Optional.empty();
@@ -85,6 +91,10 @@ public class ScannerRateLimitFilter extends OncePerRequestFilter {
                 .tag("route", route)
                 .register(meters)
                 .increment();
+        if (TRENDS_PATH.equals(RequestPaths.normalized(request))) {
+            // NFR8.1: only a 429 on the path of the trend counts as a rate-limited read of the trend.
+            ScannerMetrics.trendRead(meters, ScannerMetrics.TrendResult.RATE_LIMITED);
+        }
         log.info("Request rate limited: route={}", route);
         problemWriter.write(
                 response,
