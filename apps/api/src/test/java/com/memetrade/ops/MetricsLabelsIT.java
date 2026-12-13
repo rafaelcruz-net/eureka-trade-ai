@@ -25,13 +25,17 @@ import org.springframework.test.web.servlet.MockMvc;
 
 /**
  * NFR9.5: after collection, recalculation, cleanup, list and detail, every U4 metric carries labels from closed lists
- * only ({@code source}, {@code result}, {@code reason}, {@code route}, {@code status}, {@code band}) and no label value
+ * only ({@code source}, {@code result}, {@code reason}, {@code route}, {@code status}, {@code band}, and since
+ * 261211-canvas-charts U2 {@code direction}) and no label value
  * looks like a mint, a chain-qualified token, a wallet, a person or a tenant; the HTTP timer keeps the route template.
  */
 @Tag("u4")
 class MetricsLabelsIT extends AbstractPostgresIT {
 
-    private static final Set<String> ALLOWED = Set.of("source", "result", "reason", "route", "status", "band");
+    // 261211-canvas-charts U2 (NFR8.3): scanner_trend_directions_total carries the closed enum
+    // UP|DOWN|FLAT|INSUFFICIENT.
+    private static final Set<String> ALLOWED =
+            Set.of("source", "result", "reason", "route", "status", "band", "direction");
     private static final Pattern LINE = Pattern.compile("^(market_\\w+|risk_\\w+|scanner_\\w+)\\{([^}]*)\\}");
     private static final Pattern LABEL = Pattern.compile("(\\w+)=\"([^\"]*)\"");
     private static final Pattern BASE58_ID = Pattern.compile("[1-9A-HJ-NP-Za-km-z]{32,44}");

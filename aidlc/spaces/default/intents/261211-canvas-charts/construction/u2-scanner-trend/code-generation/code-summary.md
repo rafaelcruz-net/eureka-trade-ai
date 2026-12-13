@@ -151,6 +151,7 @@ Nesta máquina, os testes rodaram em grupos pequenos, com essas mesmas classes.
 
 | Teste | Por quê |
 |---|---|
+| `MetricsLabelsIT` | Corrigido depois do primeiro `ci` vermelho do commit `bb5a4eb`: a lista fechada de rótulos das métricas do scanner ganha `direction` (enum fechado `UP`, `DOWN`, `FLAT` e `INSUFFICIENT`), que a `scanner_trend_directions_total` usa (NFR8.3). |
 | `ScannerServiceTest` | O construtor do `ScannerService` ganha a `PriceHistoryQuery` (dublê `FakePriceHistory`). Entram 4 casos da variação. |
 | `ScannerControllerTest` | O mesmo construtor e 2 casos: `change24h` no JSON com a métrica, e `503` na falha da variação. |
 | `ScannerRateLimitIT` | Entram 2 casos: a lista e a tendência dividem as 60 leituras, e o `401` da tendência não conta. |
