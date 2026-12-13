@@ -1,31 +1,19 @@
 #!/usr/bin/env bash
 # Verification command of the AI-DLC Construction checkpoints.
 #
-# The first attempt for a commit runs the full local verification (scripts/verify.sh). The development machine is
-# short on memory, and Claude Code may kill a long local run before it ends; such a run leaves its attempt marker
-# behind. The next attempt for the same commit then takes the GitHub Actions "ci" run of that commit as the proof
-# (its smoke job runs the same scripts/verify.sh), and only when:
+# Since 2026-12-12 (founder's decision, intent 261211-canvas-charts) the proof is only the GitHub Actions "ci" run of
+# the commit (its smoke and e2e jobs run scripts/verify.sh); scripts/verify.sh no longer runs on the development
+# machine, which is short on memory. The run is taken only when:
 #   - the working tree has no change outside the AI-DLC records (aidlc/ and the stray apps/web/aidlc/);
 #   - the commit is on a remote branch;
 #   - the "ci" run of the commit ended with success (it is awaited when still running).
-# A local run that ends, green or red, removes its marker: a real failure is never replaced by the CI result.
 set -euo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
 sha="$(git rev-parse HEAD)"
-marker="$(git rev-parse --git-dir)/aidlc-verify-attempt-${sha}"
 
-if [[ ! -f "$marker" ]]; then
-  echo "[verify-checkpoint] local verification of ${sha} (first attempt)"
-  : > "$marker"
-  status=0
-  bash scripts/verify.sh || status=$?
-  rm -f "$marker"
-  exit "$status"
-fi
-
-echo "[verify-checkpoint] the local attempt of ${sha} did not finish; using the GitHub Actions run of the commit"
+echo "[verify-checkpoint] using the GitHub Actions \"ci\" run of ${sha}"
 
 changed="$(git status --porcelain --untracked-files=all | grep -v -E '^.. (aidlc/|apps/web/aidlc/)' || true)"
 if [[ -n "$changed" ]]; then
@@ -59,5 +47,4 @@ if [[ "$smoke" != "success" ]]; then
   exit 1
 fi
 
-rm -f "$marker"
 echo "[verify-checkpoint] ${sha} verified by the GitHub Actions run ${run_id}"
