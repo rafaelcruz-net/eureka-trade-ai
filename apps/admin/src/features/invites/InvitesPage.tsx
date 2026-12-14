@@ -7,7 +7,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   screenHeaderClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
@@ -74,9 +73,6 @@ export function InvitesPage({
   return (
     <section aria-labelledby="invites-title" className={pageClasses} data-testid="invites-page">
       <div className={screenHeaderClasses}>
-        <h1 id="invites-title" className={pageTitleClasses}>
-          {text.title}
-        </h1>
         <Button
           type="button"
           data-testid="invites-issue"

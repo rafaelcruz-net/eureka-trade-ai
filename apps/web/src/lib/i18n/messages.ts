@@ -113,6 +113,18 @@ export const messages = {
     sessionExpired: 'Sua sessão expirou. Entre de novo para continuar.',
     rejectedTitle: 'Não foi possível entrar',
     tryAgain: 'Tentar de novo',
+    // 261213-canvas-fidelity U1 (BR4.1 to BR4.3, BR5.1; artboard Entrar): the presentation panel, the list of the
+    // wallets and the two public legal links of the entry. The sentence "Ao entrar, você aceita…" is gone.
+    hero: {
+      label: 'Sobre o MemeTrade',
+      headline: 'Memecoins analisadas com fonte, horário e cobertura.',
+      body: 'Teste estratégias no modo simulado antes de qualquer decisão. Quando um dado falta, a tela mostra “desconhecido”, nunca zero.',
+      pills: ['Beta por convite', 'Simulado em US$, real em SOL, nunca somados'],
+    },
+    walletsLabel: 'Carteiras disponíveis',
+    phantom: 'Phantom',
+    termsLink: 'Termos de uso',
+    privacyLink: 'Política de privacidade',
     rejected: {
       EXPIRED: 'O pedido de assinatura expirou. Tente de novo.',
       NONCE_ALREADY_USED: 'Este pedido de assinatura já foi usado. Tente de novo.',
@@ -141,7 +153,7 @@ export const messages = {
     emptyFiltered: 'Nenhum token passa nos filtros escolhidos.',
     clearFilters: 'Limpar filtros',
     excludedByUnknown: (count: number) =>
-      `${count} ${count === 1 ? 'token ficou fora' : 'tokens ficaram fora'} por dado ausente (unknown) nos campos filtrados.`,
+      `${count} ${count === 1 ? 'token ficou fora' : 'tokens ficaram fora'} por dado ausente (desconhecido) nos campos filtrados.`,
     pendingNew: (count: number) => `${count} ${count === 1 ? 'novo token' : 'novos tokens'}`,
     refreshList: 'Atualizar lista',
     allSourcesFailedTitle: 'As fontes de dados estão indisponíveis',
@@ -217,12 +229,14 @@ export const messages = {
     riskCell: (score: number, band: string) => `${score} — ${band}`,
     openAssessment: (symbol: string) => `Abrir avaliação de ${symbol}`,
     showing: (from: number, to: number, total: number) => `Exibindo ${from}–${to} de ${total}`,
+    // 261213-canvas-fidelity U1 (BR5.1): the name of the navigation between the pages, out of the code.
+    pagination: 'Paginação',
     nextPage: 'Próxima página',
     previousPage: 'Página anterior',
     firstPage: 'Primeira página',
     updatedAt: (time: string) => `Atualizado às ${time}`,
     partial: (count: number) =>
-      `Dados parciais: ${count} ${count === 1 ? 'token tem' : 'tokens têm'} campos unknown.`,
+      `Dados parciais: ${count} ${count === 1 ? 'token tem' : 'tokens têm'} campos desconhecidos.`,
     source: (name: string) => `Fonte: ${name}`,
     simulated: 'simulada — dados de teste, não são de mercado real',
     sourceFailed: 'A fonte falhou na última coleta; exibindo os últimos valores com seus horários.',
@@ -243,7 +257,8 @@ export const messages = {
       age: 'Tempo desde a criação do token.',
       coverage: 'Quantos dos 5 campos a fonte informou.',
     },
-    unknown: 'unknown',
+    // 261213-canvas-fidelity U1 (BR3.1, BR3.2; C-04): the screen text of a missing value; the code keeps `unknown`.
+    unknown: 'desconhecido',
     unknownReason: {
       NOT_PROVIDED: 'A fonte não informou este campo.',
       SOURCE_UNAVAILABLE: 'A fonte estava indisponível.',
@@ -337,7 +352,7 @@ export const messages = {
       contribution: 'Contribuição',
     },
     weight: (weight: string) => `${weight}%`,
-    contributionUnknown: 'unknown (conta como risco máximo)',
+    contributionUnknown: 'desconhecido (conta como risco máximo)',
     noSource: 'sem fonte',
     factorLabel: {
       LIQUIDITY: 'Liquidity',
@@ -370,7 +385,7 @@ export const messages = {
     fees: 'Taxas',
     unrealizedNow: (time: string) => `Não realizado: posições abertas agora (marcação às ${time})`,
     partial:
-      'Parcial: há posição sem preço confiável, e o não realizado total fica unknown até o preço voltar.',
+      'Parcial: há posição sem preço confiável, e o não realizado total fica desconhecido até o preço voltar.',
     partialTag: 'parcial',
     gain: 'ganho',
     loss: 'perda',
@@ -384,7 +399,8 @@ export const messages = {
       fees: 'Taxas',
       mark: 'Marcação',
     },
-    unknown: 'unknown',
+    // 261213-canvas-fidelity U1 (BR3.1, BR3.2): the screen text of a missing value; the code keeps `unknown`.
+    unknown: 'desconhecido',
     unknownReason: {
       PRICE_UNKNOWN: 'sem preço',
       STALE: 'preço desatualizado',

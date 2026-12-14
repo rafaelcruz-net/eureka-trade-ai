@@ -10,6 +10,7 @@ import { DashboardProvider } from '@/features/dashboard/DashboardProvider';
 import { DataNoticesBanner } from '@/features/dashboard/DataNoticesBanner';
 import { PnlChartCard } from '@/features/dashboard/PnlChartCard';
 import { DASHBOARD_GRID_CLASSES } from '@/features/dashboard/layout';
+import { dashboardMessages } from '@/features/dashboard/messages';
 
 /**
  * S2 - Painel, route `/` (US5.3, US5.4; FR12.1, FR12.2; BR1.1, BR6.5). The first screen after the entry without a
@@ -25,7 +26,14 @@ export function DashboardScreen({ now, timeZone }: { now?: () => Date; timeZone?
   const firstCardTitle = useRef<HTMLHeadingElement>(null);
   useEffect(() => firstCardTitle.current?.focus(), []);
   return (
-    <AppShell current="dashboard" titleId="dashboard-title">
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 "Painel" (dashboard-title) is drawn by the frame; the focus
+    // still goes to the title of the first card.
+    <AppShell
+      current="dashboard"
+      titleId="dashboard-title"
+      titleTestId="dashboard-title"
+      title={dashboardMessages.title}
+    >
       <DashboardProvider now={now} timeZone={timeZone}>
         <div className="grid gap-6">
           <DashboardHeader />

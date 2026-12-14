@@ -237,7 +237,12 @@ describe('Account screen /conta', () => {
       screen.getByTestId('app-sign-out-button'),
     );
     expect(screen.getByTestId('app-sign-out-button')).toHaveTextContent(messages.app.signOut);
-    expect(screen.getByRole('heading', { level: 1, name: text.title })).toHaveFocus();
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7, BR2.11): the h1 is in the top bar (header), with the mode badge inside
+    // it, and still takes the focus when the screen opens.
+    const heading = screen.getByRole('heading', { level: 1, name: new RegExp(`^${text.title}`) });
+    expect(screen.getByRole('banner')).toContainElement(heading);
+    expect(heading).toHaveAttribute('id', 'account-title');
+    expect(heading).toHaveFocus();
     expect(await screen.findByTestId('account-details')).toBeInTheDocument();
   });
 });

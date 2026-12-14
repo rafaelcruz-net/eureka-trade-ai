@@ -71,13 +71,23 @@ describe('the root layout of the admin', () => {
     calls.forEach((call) => expect(call.display).toBe('swap'));
   });
 
-  it('loads Plus Jakarta Sans in 400, 600 and 700 and JetBrains Mono in 400', () => {
+  // 261213-canvas-fidelity U1 (BR1.3, BR1.4; NFR13.2): JetBrains Mono in the weights of apps/web, the 500 included.
+  it('loads Plus Jakarta Sans in 400, 600 and 700 and JetBrains Mono in 400, 500 and 600', () => {
     expect(fontWith('--font-plus-jakarta-sans').src.map((file) => file.weight)).toEqual([
       '400',
       '600',
       '700',
     ]);
-    expect(fontWith('--font-jetbrains-mono').src.map((file) => file.weight)).toEqual(['400']);
+    expect(fontWith('--font-jetbrains-mono').src.map((file) => file.weight)).toEqual([
+      '400',
+      '500',
+      '600',
+    ]);
+    expect(fontWith('--font-jetbrains-mono').src[1]).toEqual({
+      path: './fonts/jetbrains-mono-latin-500-normal.woff2',
+      weight: '500',
+      style: 'normal',
+    });
   });
 
   it('points every font source at a WOFF2 file that exists in src/app/fonts', () => {

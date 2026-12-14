@@ -106,7 +106,14 @@ describe('S2 dashboard: loading, errors and empty state', () => {
       </Providers>,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: text.title })).toBeInTheDocument();
+    // 261213-canvas-fidelity U1 (BR2.1): the h1 "Painel" (dashboard-title) is in the top bar, with the mode badge.
+    const heading = screen.getByRole('heading', { level: 1, name: new RegExp(`^${text.title}`) });
+    expect(screen.getByRole('banner')).toContainElement(heading);
+    expect(heading).toHaveAttribute('data-testid', 'dashboard-title');
+    // "Atualizado às" stays in the content and the focus still goes to the title of the first card, not to the h1.
+    expect(screen.getByRole('main')).toContainElement(screen.getByTestId('dashboard-updated-at'));
+    expect(heading).not.toHaveFocus();
+    expect(heading).not.toHaveAttribute('tabindex');
   });
 
   it('shows the loading of the three cards at the first render, before any answer', () => {

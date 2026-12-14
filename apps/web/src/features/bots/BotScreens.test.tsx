@@ -62,6 +62,9 @@ describe('bot list /bots', () => {
     // 261121-paper-real-unico U1 (BR4.2): one list for both modes, titled "Meus bots" without a mode label.
     expect(screen.getByTestId('bots-title')).toHaveTextContent('Meus bots');
     expect(screen.getByTestId('bots-title')).not.toHaveTextContent(text.paperLabel);
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is in the top bar and the list passes null, so no badge at all.
+    expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bots-title'));
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
     expect(screen.getByTestId('bots-loading')).toBeInTheDocument();
     expect(await screen.findByTestId('bots-empty')).toHaveTextContent(text.empty);
     expect(screen.getByTestId('bots-counter')).toHaveTextContent('0 de 3 bots ativos');

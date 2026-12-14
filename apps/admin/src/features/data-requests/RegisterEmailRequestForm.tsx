@@ -8,7 +8,6 @@ import {
   formClasses,
   mutedText,
   pageClasses,
-  pageTitleClasses,
   textareaClasses,
 } from '@/components/screen-classes';
 import { Button } from '@/components/ui/button';
@@ -130,7 +129,6 @@ export function RegisterEmailRequestForm({
       className={pageClasses}
       data-testid="register-form"
     >
-      <h1 className={pageTitleClasses}>{text.form.title}</h1>
       <Card className={cn(formClasses, 'max-w-2xl')}>
         <div className={fieldClasses}>
           <Label htmlFor="register-type">{text.form.type}</Label>

@@ -7,7 +7,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   plainTextClasses,
 } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
@@ -53,9 +52,6 @@ export function KillSwitchPage({ timeZone = browserTimeZone() }: { timeZone?: st
       className={pageClasses}
       data-testid="kill-switch-page"
     >
-      <h1 id="kill-switch-title" className={pageTitleClasses}>
-        {text.title}
-      </h1>
       {/* 261210-restyle-v2 U4 (BR3.3; Q1; artboard AdminKillSwitch): the state in the highlight badge, error while on
           and success while off, with the text of today ("Estado: ACIONADO" / "Estado: DESLIGADO"). The "🛑" and "✅"
           of today leave: no test nor spec reads them and the badge says the state in text (security-design.md). */}

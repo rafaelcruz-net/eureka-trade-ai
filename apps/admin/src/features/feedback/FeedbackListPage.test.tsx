@@ -24,7 +24,7 @@ function item(id: string, body: string): FeedbackItem {
 function renderList(api = fakeAdminApi()) {
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title={messages.feedback.title} titleId="feedback-title">
         <FeedbackListPage timeZone="UTC" />
       </AdminShell>
     </Providers>,

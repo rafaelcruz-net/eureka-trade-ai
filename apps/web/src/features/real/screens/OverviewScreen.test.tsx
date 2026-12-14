@@ -74,6 +74,10 @@ describe('R2 overview', () => {
     await act(async () => settle(20));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Visão geral');
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the RealArea gives its title to the frame; the REAL badge is in the h1.
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(screen.getByRole('banner')).toContainElement(heading);
+    expect(heading.querySelector('[data-testid$="-title-badge"]')).toHaveTextContent('REAL');
     expect(() => BotWalletPage()).toThrow('redirect:/real');
   });
 

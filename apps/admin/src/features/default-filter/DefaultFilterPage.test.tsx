@@ -50,7 +50,7 @@ function renderPage(
 ) {
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title={messages.defaultFilter.title} titleId="default-filter-title">
         <DefaultFilterPage timeZone="UTC" />
       </AdminShell>
     </Providers>,

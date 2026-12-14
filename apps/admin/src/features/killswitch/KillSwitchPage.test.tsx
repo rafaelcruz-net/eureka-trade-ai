@@ -21,7 +21,7 @@ const ON = {
 function renderPage(api = fakeAdminApi()) {
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title={messages.killSwitch.title} titleId="kill-switch-title">
         <KillSwitchPage timeZone="UTC" />
       </AdminShell>
     </Providers>,

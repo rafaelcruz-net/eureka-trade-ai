@@ -11,6 +11,22 @@ describe('middleware CSP', () => {
     process.env.API_ORIGIN = original;
   });
 
+  // 261213-canvas-fidelity U1 (BR6.3; NFR12.2): the whole policy of today, the nonce replaced by a marker. Any
+  // directive tightened, loosened, added or removed fails here; the U1 changes nothing of the CSP.
+  it('keeps the whole CSP of today, with the nonce of the request in script-src and style-src', () => {
+    process.env.API_ORIGIN = 'http://api.example:8080';
+    const csp = middleware(new NextRequest('http://localhost:3000/entrar')).headers.get(
+      'Content-Security-Policy',
+    );
+    const nonce = /'nonce-([^']+)'/.exec(csp ?? '')?.[1] as string;
+
+    expect(csp?.split(nonce).join('NONCE')).toBe(
+      "default-src 'self'; script-src 'nonce-NONCE' 'strict-dynamic'; style-src 'self' 'nonce-NONCE'; " +
+        "img-src 'self' data:; font-src 'self'; connect-src 'self' http://api.example:8080; " +
+        "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+    );
+  });
+
   it('uses a different nonce on every request', () => {
     process.env.API_ORIGIN = 'http://localhost:8080';
     const first = middleware(new NextRequest('http://localhost:3000/scanner'));

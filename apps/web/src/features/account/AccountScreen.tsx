@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Account } from '@/lib/api/guest-api';
@@ -11,7 +11,6 @@ import {
   definitionListClasses,
   mutedText,
   noticeClasses,
-  pageTitleClasses,
   sectionTitleClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
@@ -50,7 +49,6 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
   const status = useRequireSession('/conta');
   const api = useApi();
   const { expire } = useSession();
-  const heading = useRef<HTMLHeadingElement>(null);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [showTerms, setShowTerms] = useState(false);
 
@@ -72,15 +70,18 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
       void fetchAccount();
     }
   }, [status, fetchAccount]);
-  useEffect(() => heading.current?.focus(), []);
 
   return (
     // 261206-frontend-redesign U2 (W9; BR2.9, BR2.13): the same account in Cards of the theme; the forms of the data
     // requests use Label and Input.
-    <AppShell current="account" titleId="account-title" className="grid content-start gap-4">
-      <h1 id="account-title" ref={heading} tabIndex={-1} className={pageTitleClasses}>
-        {text.title}
-      </h1>
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 is drawn by the frame and takes the focus when the screen opens.
+    <AppShell
+      current="account"
+      titleId="account-title"
+      title={text.title}
+      focusTitleKey="account"
+      className="grid content-start gap-4"
+    >
       {load.kind === 'loading' && (
         <div className="grid gap-2">
           <p role="status" className="my-0 text-sm" data-testid="account-loading">

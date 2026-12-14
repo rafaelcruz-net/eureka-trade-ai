@@ -14,12 +14,14 @@ export function SignedValue({ value, testId }: { value: string; testId: string }
   return (
     // 261206-frontend-redesign U2 (BR2.8): the color of the theme for the sign, with the sign and the word in text.
     // 261210-restyle-v2 U2 (W8): the digits in JetBrains Mono (font-mono), the word in the text font.
+    // 261213-canvas-fidelity U1 (BR1.3): the digits in JetBrains Mono 500 (font-medium), as on the canvas.
     <span
-      className={cn('font-mono tabular-nums', signColorClasses(sign))}
+      className={cn('font-mono font-medium tabular-nums', signColorClasses(sign))}
       data-testid={testId}
       data-sign={sign}
     >
-      {signedText(value)} <span className="font-sans text-muted-foreground">({word})</span>
+      {signedText(value)}{' '}
+      <span className="font-sans font-normal text-muted-foreground">({word})</span>
     </span>
   );
 }

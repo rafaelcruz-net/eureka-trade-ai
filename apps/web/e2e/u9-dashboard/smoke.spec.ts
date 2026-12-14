@@ -25,7 +25,8 @@ test('U9: the dashboard shows a pause made in another tab without reloading', as
   await page.waitForURL((url) => url.pathname === '/');
 
   // The three cards and the shell.
-  await expect(page.getByTestId('dashboard-title')).toHaveText('Painel');
+  // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after "Painel".
+  await expect(page.getByTestId('dashboard-title')).toHaveText(/^Painel/);
   await expect(page.getByTestId('app-nav-dashboard-link')).toHaveAttribute('aria-current', 'page');
   await expect(page.getByTestId('dashboard-bots-card')).toContainText('MODO PAPER (simulado)');
   // 261121-paper-real-unico U3 (BR7.1): the card of the UTC day became the two cards by mode, since the start.

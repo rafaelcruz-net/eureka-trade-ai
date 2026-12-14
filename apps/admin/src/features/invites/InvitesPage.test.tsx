@@ -26,7 +26,7 @@ function invite(id: string, status: Invite['status'], suffix = 'Ab12'): Invite {
 function renderInvites(api = fakeAdminApi()) {
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title={messages.invites.title} titleId="invites-title">
         <InvitesPage guestAppOrigin="http://localhost:3000/" timeZone="UTC" />
       </AdminShell>
     </Providers>,

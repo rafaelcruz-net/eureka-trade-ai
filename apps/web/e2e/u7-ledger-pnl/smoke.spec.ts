@@ -20,7 +20,8 @@ test('U7: P&L, ledger and reconciliation of an account without operations', asyn
   // 261121-paper-real-unico U1 (BR9.2): the h1 is "Resultado" with the two blocks by mode. U3 (BR2.1, BR2.9): /pnl
   // opens on "Desde o início" and the table by token ("Ver por token", inside the block Simulado) needs a concrete
   // period, so the smoke chooses the last 7 days.
-  await expect(page.getByTestId('pnl-title')).toHaveText('Resultado');
+  // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after "Resultado".
+  await expect(page.getByTestId('pnl-title')).toHaveText(/^Resultado/);
   await expect(page.getByTestId('pnl-paper-section')).toHaveText('Ver por token');
   await page.getByTestId('pnl-period-LAST_7').check();
   await expect(page.getByTestId('pnl-empty')).toHaveText('Nenhuma operação neste período');

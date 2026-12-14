@@ -7,7 +7,7 @@ import { useApi, useQuietApi } from '@/lib/api/ApiProvider';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { AppShell } from '@/components/shell/AppShell';
 import { noticeClasses } from '@/components/screen-classes';
-import { realMainClasses, realTitleClasses } from '@/features/real/components/real-classes';
+import { realMainClasses } from '@/features/real/components/real-classes';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { realReads, type BotWallet, type RealReads, type Release } from '@/features/real/api';
@@ -91,10 +91,14 @@ export function RealArea({
   }, [unauthorized, expire]);
 
   return (
-    <AppShell current="real" titleId={titleId} className={realMainClasses}>
-      <h1 id={titleId} className={realTitleClasses}>
-        {title} <RealBadge testId={`${titleId}-badge`} />
-      </h1>
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is drawn by the frame, with the REAL badge of today inside it.
+    <AppShell
+      current="real"
+      titleId={titleId}
+      title={title}
+      titleTag={<RealBadge testId={`${titleId}-badge`} />}
+      className={realMainClasses}
+    >
       {body()}
     </AppShell>
   );

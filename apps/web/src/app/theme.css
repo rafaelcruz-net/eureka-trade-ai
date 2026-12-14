@@ -57,6 +57,13 @@
   --badge-error-bg: #fdecea;
   --badge-neutral-fg: #3d4350;
   --badge-neutral-bg: #f1f3f7;
+  /* 261213-canvas-fidelity U1 (BR6.1; contract C5): the roles of the canvas that had no variable. */
+  --hero: #eef1ff;
+  --hero-border: #c9d2ff;
+  --row-selected: #f7f8ff;
+  --segment-active: #ffffff;
+  --option-selected: #f5f7ff;
+  --trend-flat: #9aa0ad;
 }
 
 /* Dark palette: the same variables, with the class `dark` on <html>. */
@@ -104,6 +111,13 @@
   --badge-error-bg: #3a1512;
   --badge-neutral-fg: #c5c9d2;
   --badge-neutral-bg: #1e2025;
+  /* 261213-canvas-fidelity U1 (BR6.1; contract C5): the roles of the canvas that had no variable. */
+  --hero: #11131a;
+  --hero-border: #33363d;
+  --row-selected: #181b24;
+  --segment-active: #2a2d34;
+  --option-selected: #161b2e;
+  --trend-flat: #6b7180;
 }
 
 /*
@@ -153,6 +167,12 @@
   --color-badge-error-bg: var(--badge-error-bg);
   --color-badge-neutral-fg: var(--badge-neutral-fg);
   --color-badge-neutral-bg: var(--badge-neutral-bg);
+  --color-hero: var(--hero);
+  --color-hero-border: var(--hero-border);
+  --color-row-selected: var(--row-selected);
+  --color-segment-active: var(--segment-active);
+  --color-option-selected: var(--option-selected);
+  --color-trend-flat: var(--trend-flat);
 }
 
 /*
@@ -174,6 +194,18 @@
 @theme {
   --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, 'SFMono-Regular', monospace;
+}
+
+/*
+ * 261213-canvas-fidelity U1 (BR1.1, BR1.2; contract C5): the typography of the canvas. The base text is 15 px with a
+ * line height of 1.5 (the body of globals.css and every text-base class); every h1 is bold (700) with -0.02em of
+ * tracking (the base rule of the h1 in globals.css, class tracking-title). The numbers take JetBrains Mono 500
+ * (font-mono font-medium), served by the app itself (layout.tsx).
+ */
+@theme {
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5;
+  --tracking-title: -0.02em;
 }
 
 /*

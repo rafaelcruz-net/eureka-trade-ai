@@ -38,7 +38,6 @@ import {
   realCardClasses,
   realChoiceClasses,
   realMainClasses,
-  realTitleClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 import { MoneyConfirmDialog } from '@/features/real/components/MoneyConfirmDialog';
@@ -140,10 +139,14 @@ export function ActivationScreen({
 
   return (
     // 261206-frontend-redesign U3 (BR3.1): the main and the title of the REAL area; each step in a REAL Card.
-    <AppShell current="real" titleId={TITLE_ID} className={realMainClasses}>
-      <h1 id={TITLE_ID} className={realTitleClasses}>
-        {copy.title} <RealBadge testId="real-activation-badge" />
-      </h1>
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is drawn by the frame, with the REAL badge of today inside it.
+    <AppShell
+      current="real"
+      titleId={TITLE_ID}
+      title={copy.title}
+      titleTag={<RealBadge testId="real-activation-badge" />}
+      className={realMainClasses}
+    >
       {step.kind === 'loading' && (
         <p role="status" className="my-0" data-testid="real-loading">
           {text.loading}

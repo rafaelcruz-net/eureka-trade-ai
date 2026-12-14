@@ -18,7 +18,7 @@
   }
 
   body {
-    @apply min-h-screen bg-background text-foreground font-sans leading-normal;
+    @apply min-h-screen bg-background text-foreground font-sans text-base leading-normal;
   }
 
   /* Visible focus on every interactive element (AX-3); the components draw their own ring over it. */
@@ -26,9 +26,12 @@
     @apply outline-2 outline-offset-2 outline-ring;
   }
 
-  /* Headings without classes take the scale of the theme; the screens give their own (pageTitleClasses and others). */
+  /*
+   * Headings without classes take the scale of the theme; the screens give their own (pageTitleClasses and others).
+   * 261213-canvas-fidelity U1 (BR1.1): every h1 is bold (700) with the -0.02em tracking of the canvas.
+   */
   h1 {
-    @apply my-0 text-2xl leading-8 font-semibold;
+    @apply my-0 text-2xl leading-8 font-bold tracking-title;
   }
 
   h2 {

@@ -106,6 +106,9 @@ describe('S5 bot screen /bots/{botId}', () => {
     // 261121-paper-real-unico U3 (BR9.3): the badge of the mode replaces "MODO PAPER (simulado)" in the title.
     expect(screen.getByTestId('bot-title')).toHaveTextContent('SIMULADO');
     expect(screen.getByTestId('bot-title')).not.toHaveTextContent(botMessages.paperLabel);
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is in the top bar, with the badge of the bot inside it.
+    expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bot-title'));
+    expect(screen.getByTestId('bot-title')).toContainElement(screen.getByTestId('bot-mode-badge'));
     expect(screen.getByText(text.limitsVersion(2))).toBeInTheDocument();
     expect(screen.getByTestId('bot-limit-maxOrderSize')).toHaveTextContent('100,000000 USDC');
     expect(await screen.findByTestId('bot-day-loss')).toHaveTextContent(
@@ -348,7 +351,8 @@ describe('S5 bot screen /bots/{botId}', () => {
     const buy = await screen.findByTestId('bot-decision-d-1');
     expect(buy).toHaveTextContent('Comprar');
     expect(buy).toHaveTextContent('Variação de preço: 3,5 (2)');
-    expect(buy).toHaveTextContent('volume: unknown');
+    // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing input is "desconhecido".
+    expect(buy).toHaveTextContent('volume: desconhecido');
     expect(screen.getByTestId('bot-factor-d-1-1')).toHaveTextContent(text.notSatisfied);
     expect(screen.getByTestId('bot-decision-d-2')).toHaveTextContent('Não operar');
 
@@ -553,6 +557,9 @@ describe('S5 bot screen with the P&L of its mode', () => {
     expect(await screen.findByTestId('bot-pnl-total')).toHaveTextContent('+0,0312 SOL');
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Real B');
     expect(screen.getByTestId('bot-title')).toHaveTextContent('REAL');
+    // 261213-canvas-fidelity U1 (BR2.7): the REAL badge of the bot sits inside the h1 of the top bar.
+    expect(screen.getByTestId('bot-title')).toContainElement(screen.getByTestId('bot-mode-badge'));
+    expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bot-title'));
     expect(screen.getByTestId('bot-mode-line')).toHaveTextContent(
       'Modo: Real · não pode ser trocado',
     );

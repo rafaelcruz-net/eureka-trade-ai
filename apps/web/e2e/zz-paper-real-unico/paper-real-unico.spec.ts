@@ -306,7 +306,8 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
 
   test('/pnl shows each bot and its result only in the block of its mode and currency, and no general total', async () => {
     await page.goto('/pnl');
-    await expect(page.getByTestId('pnl-title')).toHaveText('Resultado');
+    // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after "Resultado".
+    await expect(page.getByTestId('pnl-title')).toHaveText(/^Resultado/);
     const paper = page.getByTestId('pnl-block-PAPER');
     const real = page.getByTestId('pnl-block-REAL');
     const paperRow = paper.getByTestId(`pnl-block-PAPER-bot-${paperBotId}`);

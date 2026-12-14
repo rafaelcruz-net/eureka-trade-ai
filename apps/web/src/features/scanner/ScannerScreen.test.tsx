@@ -199,8 +199,9 @@ describe('S3 scanner list', () => {
       ),
     );
 
+    // 261213-canvas-fidelity U1 (BR3.1, BR3.3): the sentence of the partial data says "desconhecidos".
     expect(await screen.findByTestId('scanner-partial')).toHaveTextContent(
-      '1 token tem campos unknown',
+      '1 token tem campos desconhecidos',
     );
     expect(screen.queryByTestId('scanner-error')).toBeNull();
   });

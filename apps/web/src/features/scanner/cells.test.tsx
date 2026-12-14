@@ -16,7 +16,8 @@ describe('the cells of the scanner with the new look', () => {
 
     const cell = screen.getByTestId('v');
     expect(cell).toHaveAttribute('data-status', 'UNKNOWN');
-    expect(cell).toHaveTextContent('? unknown');
+    // 261213-canvas-fidelity U1 (BR3.3): the word of the badge is "desconhecido"; data-status stays UNKNOWN.
+    expect(cell).toHaveTextContent('? desconhecido');
     expect(cell).not.toHaveTextContent(/(^|\s)0(\s|$)/);
     // 261210-restyle-v2 U1 (BR4.5, BR6.3): unknown is now the `neutral` badge of the theme (was `text-unknown`).
     expect(cell.querySelector('[data-slot="badge"]')).toHaveClass(

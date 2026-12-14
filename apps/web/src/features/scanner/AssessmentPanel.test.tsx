@@ -80,7 +80,10 @@ describe('assessment side panel', () => {
     expect(screen.getByTestId('assessment-factor-PRICE_CHANGE_1H-contribution')).toHaveTextContent(
       text.contributionUnknown,
     );
-    expect(screen.getByTestId('assessment-factor-PRICE_CHANGE_1H')).toHaveTextContent('unknown');
+    // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing factor is "desconhecido".
+    expect(screen.getByTestId('assessment-factor-PRICE_CHANGE_1H')).toHaveTextContent(
+      'desconhecido',
+    );
   });
 
   it('explains a level raised by an unknown factor', async () => {

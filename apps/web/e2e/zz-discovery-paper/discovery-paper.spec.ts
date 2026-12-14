@@ -95,6 +95,8 @@ test.describe
       );
     } else {
       // BR2.3: a token chosen by the discovery never has an unknown field.
+      // 261213-canvas-fidelity U1 (BR3.3): the negation follows the screen text of a missing value, "desconhecido".
+      await expect(page.getByTestId('bot-last-cycle-table')).not.toContainText('desconhecido');
       await expect(page.getByTestId('bot-last-cycle-table')).not.toContainText('unknown');
       await expect(page.getByTestId('bot-last-cycle-table').getByRole('columnheader')).toHaveText([
         'Token',

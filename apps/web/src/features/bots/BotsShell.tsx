@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { AppShell } from '@/components/shell/AppShell';
 import { Badge } from '@/components/ui/badge';
 import { botMessages } from '@/features/bots/messages';
@@ -12,6 +12,11 @@ import { botMessages } from '@/features/bots/messages';
  *
  * 261206-frontend-redesign U2 (W4 to W7; BR2.12): the same title with the classes of the theme; the content of the
  * screen stacks with a gap of 16 px. The focused h1 keeps the global focus outline.
+ *
+ * 261213-canvas-fidelity U1 (contract C3; BR2.1, BR2.7, BR2.11): the h1 (`<testId>-title`) is drawn by the frame, with
+ * the focus when the screen opens. The `tag` of the screen becomes the `titleTag` of the frame: the default of today
+ * ("MODO PAPER (simulado)") when the screen gives none, `null` (no badge) passed through untouched, or the badge of
+ * the screen. The mode badge of the account is never drawn on these screens, so the h1 has one badge at most.
  */
 export function BotsShell({
   title,
@@ -25,23 +30,20 @@ export function BotsShell({
   children: ReactNode;
   /**
    * 261121-paper-real-unico U1 (BR4.2, BR1.6): the label next to the title. The list and the creation hold both modes
-   * and show none; the wizard shows the label of the mode of its bot; the bot screen keeps the PAPER label.
+   * and show none (`null`); the wizard and the bot screen, once ready, show the label of the mode of their bot.
    */
-  tag?: ReactNode;
+  tag?: ReactNode | null;
 }) {
-  const heading = useRef<HTMLHeadingElement>(null);
-  useEffect(() => heading.current?.focus(), []);
   return (
-    <AppShell current="bots" titleId={`${testId}-title`} className="grid content-start gap-4">
-      <h1
-        id={`${testId}-title`}
-        ref={heading}
-        tabIndex={-1}
-        data-testid={`${testId}-title`}
-        className="my-0 flex flex-wrap items-center gap-2 text-2xl leading-8 font-semibold"
-      >
-        {title} {tag}
-      </h1>
+    <AppShell
+      current="bots"
+      titleId={`${testId}-title`}
+      titleTestId={`${testId}-title`}
+      title={title}
+      titleTag={tag ?? null}
+      focusTitleKey={testId}
+      className="grid content-start gap-4"
+    >
       {children}
     </AppShell>
   );

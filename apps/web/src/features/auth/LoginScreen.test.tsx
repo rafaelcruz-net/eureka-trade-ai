@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api/client';
 import { tokenStore } from '@/lib/auth/token-store';
@@ -39,11 +39,17 @@ describe('S1 login screen', () => {
     tokenStore.clear();
   });
 
-  it('explains that no compatible wallet was found', () => {
-    renderLogin(fakeApi(), []);
+  // 261213-canvas-fidelity U1 (BR4.3): "Conectar Phantom" is always visible now, as on the canvas; without a wallet
+  // the same explanation of today is shown and the button connects nothing (it was hidden before).
+  it('explains that no compatible wallet was found, with "Conectar Phantom" still visible', async () => {
+    const api = renderLogin(fakeApi(), []);
 
     expect(screen.getByTestId('login-no-wallet')).toHaveTextContent(messages.login.noWallet);
-    expect(screen.queryByRole('button', { name: /Conectar/ })).toBeNull();
+    const phantom = screen.getByRole('button', { name: 'Conectar Phantom' });
+    expect(phantom).toHaveAttribute('aria-describedby', 'login-no-wallet');
+    await userEvent.click(phantom);
+    expect(api.requestChallenge).not.toHaveBeenCalled();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('offers Phantom and Solflare through the same path', () => {
@@ -174,4 +180,110 @@ describe('S1 login screen', () => {
       await screen.findByRole('heading', { level: 1, name: messages.login.title }),
     ).toBeInTheDocument();
   });
+});
+
+/**
+ * 261213-canvas-fidelity U1 (BR4.1 to BR4.3, BR2.8; NFR10.1, NFR10.2, NFR15.3; artboard Entrar): the presentation
+ * panel, the single h1, the two public legal links, no sentence of the acceptance, "Conectar Phantom" always visible
+ * and the Tab order measured from the skip link of the root layout.
+ */
+describe('the entry of the canvas', () => {
+  beforeEach(() => {
+    replace.mockReset();
+    search = new URLSearchParams();
+    tokenStore.clear();
+  });
+
+  it('shows the panel "Sobre o MemeTrade" with its sentences, pills and the brand "MemeTrade"', () => {
+    renderLogin();
+
+    const hero = screen.getByRole('region', { name: messages.login.hero.label });
+    expect(hero).toHaveTextContent(messages.login.hero.headline);
+    expect(hero).toHaveTextContent(messages.login.hero.body);
+    for (const pill of messages.login.hero.pills) {
+      expect(within(hero).getByText(pill)).toBeInTheDocument();
+    }
+    expect(hero).toHaveTextContent(messages.nav.brand);
+    expect(hero).not.toHaveTextContent(messages.nav.appName);
+    expect(within(hero).queryByRole('heading')).toBeNull();
+    expect(hero).toHaveClass('bg-hero');
+  });
+
+  it('has a single h1, "Entrar", in the card of the main', () => {
+    renderLogin();
+
+    const headings = screen.getAllByRole('heading', { level: 1 });
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent(/^Entrar$/);
+    expect(screen.getByRole('main')).toContainElement(headings[0] as HTMLElement);
+  });
+
+  it('links "Termos de uso" and "Política de privacidade" to the public pages of the app', () => {
+    renderLogin();
+
+    expect(screen.getByRole('link', { name: messages.login.termsLink })).toHaveAttribute(
+      'href',
+      '/termos',
+    );
+    expect(screen.getByRole('link', { name: messages.login.privacyLink })).toHaveAttribute(
+      'href',
+      '/privacidade',
+    );
+  });
+
+  it('never shows the sentence "Ao entrar, você aceita…"', () => {
+    renderLogin();
+
+    expect(document.body).not.toHaveTextContent(/Ao entrar, você aceita/i);
+  });
+
+  it('keeps "Conectar Phantom" in the list "Carteiras disponíveis" when only Solflare is found', () => {
+    renderLogin(fakeApi(), [fakeWallet({ name: 'Solflare', provider: 'SOLFLARE' })]);
+
+    const list = screen.getByRole('list', { name: messages.login.walletsLabel });
+    expect(within(list).getByRole('button', { name: 'Conectar Phantom' })).toBeVisible();
+    expect(within(list).getByRole('button', { name: 'Conectar Solflare' })).toBeVisible();
+    expect(screen.queryByTestId('login-no-wallet')).toBeNull();
+  });
+
+  it('has "Pular para o conteúdo" as the first stop of the Tab, from the root layout', async () => {
+    renderWithSkipLink();
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: messages.app.skipToContent })).toHaveFocus();
+  });
+
+  it('reaches "Conectar Phantom" in 3 stops from the start and 1 from the focused h1 (NFR10.2)', async () => {
+    renderWithSkipLink();
+    const phantom = screen.getByTestId('login-connect-phantom');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+    await userEvent.tab();
+    expect(phantom).toHaveFocus();
+
+    (document.activeElement as HTMLElement | null)?.blur();
+    const stops: string[] = [];
+    while (document.activeElement !== phantom && stops.length < 10) {
+      await userEvent.tab();
+      stops.push(document.activeElement?.textContent ?? '');
+    }
+    expect(stops).toEqual([
+      messages.app.skipToContent,
+      messages.theme.darkToggle,
+      'Conectar Phantom',
+    ]);
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: messages.login.termsLink })).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole('link', { name: messages.login.privacyLink })).toHaveFocus();
+  });
+
+  function renderWithSkipLink() {
+    render(
+      <Providers api={fakeApi()}>
+        <a href="#conteudo">{messages.app.skipToContent}</a>
+        <LoginScreen walletSource={walletsSource([fakeWallet()])} />
+      </Providers>,
+    );
+  }
 });

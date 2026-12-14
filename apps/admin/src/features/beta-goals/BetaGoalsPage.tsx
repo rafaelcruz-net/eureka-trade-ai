@@ -9,7 +9,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   sectionTitleClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
@@ -64,9 +63,6 @@ export function BetaGoalsPage({ timeZone = browserTimeZone() }: { timeZone?: str
       className={pageClasses}
       data-testid="beta-goals-page"
     >
-      <h1 id="beta-goals-title" className={pageTitleClasses}>
-        {text.title}
-      </h1>
       {report === null && !failed ? (
         <LoadingState testId="beta-goals-loading">{text.loading}</LoadingState>
       ) : null}

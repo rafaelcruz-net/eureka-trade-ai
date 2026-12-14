@@ -65,7 +65,7 @@ function renderGoals(report: BetaGoalsReport) {
   const api = fakeAdminApi({ getBetaGoals: jest.fn(async () => report) });
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title={messages.betaGoals.title} titleId="beta-goals-title">
         <BetaGoalsPage timeZone="UTC" />
       </AdminShell>
     </Providers>,
@@ -163,7 +163,7 @@ describe('goals of the beta (BR6.4, BR6.5)', () => {
     });
     render(
       <Providers api={api}>
-        <AdminShell>
+        <AdminShell title={messages.betaGoals.title} titleId="beta-goals-title">
           <BetaGoalsPage timeZone="UTC" />
         </AdminShell>
       </Providers>,

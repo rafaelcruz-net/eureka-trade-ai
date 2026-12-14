@@ -2,18 +2,14 @@
 
 import Link from 'next/link';
 import type { ReactNode } from 'react';
-import {
-  mutedText,
-  noticeClasses,
-  pageClasses,
-  pageTitleClasses,
-} from '@/components/screen-classes';
+import { mutedText, noticeClasses, pageClasses } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import type { AdminRealError } from '@/features/real/errors';
 import { adminRealMessages as text } from '@/features/real/messages';
 import { useCurrentPath } from '@/features/layout/AdminNav';
+import { AdminShell } from '@/features/layout/AdminShell';
 
 /** BR9.1: the parts of the REAL section; "Kill switch REAL" is apart from the "Kill switch" of the PAPER (BR9.4). */
 const LINKS: ReadonlyArray<[string, string, string]> = [
@@ -43,6 +39,10 @@ export function RealLabel() {
  *
  * 261206-frontend-redesign U4 (BR4.7, BR4.10): the title and the navigation of the parts with the look of the theme;
  * the navigation is a row of tabs that wraps at 360 px, with `aria-current` on the part of the current route.
+ *
+ * 261213-canvas-fidelity U1 (contract C4; BR2.1, BR2.7, BR2.10): the section mounts its own AdminShell, which draws
+ * the h1 (`<testId>-title`, the id of today) in the top bar with the REAL label inside it; the route delivers the screen
+ * inside the session gate.
  */
 export function RealSection({
   title,
@@ -55,13 +55,25 @@ export function RealSection({
 }) {
   const pathname = useCurrentPath();
   return (
+    <AdminShell title={title} titleId={`${testId}-title`} titleTag={<RealLabel />}>
+      <RealSectionBody testId={testId} pathname={pathname}>
+        {children}
+      </RealSectionBody>
+    </AdminShell>
+  );
+}
+
+function RealSectionBody({
+  testId,
+  pathname,
+  children,
+}: {
+  testId: string;
+  pathname: string | null;
+  children: ReactNode;
+}) {
+  return (
     <section aria-labelledby={`${testId}-title`} className={pageClasses} data-testid={testId}>
-      <h1
-        id={`${testId}-title`}
-        className={cn(pageTitleClasses, 'flex flex-wrap items-center gap-2')}
-      >
-        {title} <RealLabel />
-      </h1>
       {/* 261210-restyle-v2 U4 (BR4.3; artboard AdminRealTabs): a rail of pills on --muted, the current part on the card
           surface; the aria-label, the labels, the order, the aria-current and the admin-real-nav-* stay those of today. */}
       <nav

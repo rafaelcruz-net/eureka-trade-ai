@@ -12,7 +12,7 @@ const text = messages.status;
 function renderStatus(api = fakeAdminApi(), timeZone = 'America/Sao_Paulo') {
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title={messages.status.title} titleId="status-title">
         <SystemStatusPage timeZone={timeZone} />
       </AdminShell>
     </Providers>,

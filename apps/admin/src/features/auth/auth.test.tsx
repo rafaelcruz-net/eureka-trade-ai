@@ -25,7 +25,7 @@ describe('administrator entry (F1, BR1.1, BR1.2, BR7.4)', () => {
   it('shows the entry and no page when the cookie cannot be renewed', async () => {
     render(
       <Providers api={anonymousApi()}>
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p data-testid="protected-page">conteúdo</p>
         </AdminShell>
       </Providers>,
@@ -59,7 +59,7 @@ describe('administrator entry (F1, BR1.1, BR1.2, BR7.4)', () => {
   it('the entry of the shell reads the Wallet Standard registry, empty in this browser', async () => {
     render(
       <Providers api={anonymousApi()}>
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p data-testid="protected-page">conteúdo</p>
         </AdminShell>
       </Providers>,
@@ -106,7 +106,7 @@ describe('administrator entry (F1, BR1.1, BR1.2, BR7.4)', () => {
     render(
       <Providers api={api}>
         <Entry />
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p>conteúdo</p>
         </AdminShell>
       </Providers>,
@@ -173,7 +173,7 @@ describe('administrator session (BR1.3, BR1.6)', () => {
     const api = fakeAdminApi({ refreshSession: refresh });
     render(
       <Providers api={api}>
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p data-testid="protected-page">conteúdo</p>
         </AdminShell>
       </Providers>,
@@ -202,7 +202,7 @@ describe('administrator session (BR1.3, BR1.6)', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     render(
       <Providers api={api}>
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p data-testid="protected-page">conteúdo</p>
         </AdminShell>
       </Providers>,
@@ -220,7 +220,7 @@ describe('administrator session (BR1.3, BR1.6)', () => {
     const api = fakeAdminApi({ refreshSession: jest.fn(() => new Promise(() => undefined)) });
     render(
       <Providers api={api}>
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p>conteúdo</p>
         </AdminShell>
       </Providers>,

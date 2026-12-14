@@ -9,7 +9,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   screenHeaderClasses,
   textLinkClasses,
 } from '@/components/screen-classes';
@@ -94,9 +93,6 @@ export function AdminDataRequestList({
       data-testid="data-requests-page"
     >
       <div className={screenHeaderClasses}>
-        <h1 id="data-requests-title" className={pageTitleClasses}>
-          {text.title}
-        </h1>
         <p className="my-0">
           <Button asChild variant="outline">
             <Link href="/pedidos/novo" data-testid="data-requests-register">

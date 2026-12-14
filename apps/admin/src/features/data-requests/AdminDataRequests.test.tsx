@@ -22,6 +22,7 @@ import { copyText, reasonOf } from '@/features/data-requests/errors';
 import DataRequestsRoute from '@/app/pedidos/page';
 import RegisterDataRequestRoute from '@/app/pedidos/novo/page';
 import DataRequestRoute from '@/app/pedidos/[id]/page';
+import { AdminSessionGate } from '@/features/layout/AdminShell';
 
 const push = jest.fn();
 
@@ -511,27 +512,40 @@ describe('reply to the contact (BR4.17)', () => {
 });
 
 describe('detail of a request (T6a, BR4.5, BR4.8, BR4.9, BR4.17)', () => {
+  // 261213-canvas-fidelity U1 (BR2.10): the detail mounts its own AdminShell and its route delivers it inside the session
+  // gate, so the tests render it the same way (the read of the request starts with the session).
   function renderDetail(api: ReturnType<typeof fakeAdminApi>) {
     let key = 0;
     renderIn(
       api,
-      <AdminDataRequestDetail
-        requestId="req-1"
-        timeZone="UTC"
-        now={() => NOW}
-        newKey={() => `key-${++key}`}
-      />,
+      <AdminSessionGate>
+        <AdminDataRequestDetail
+          requestId="req-1"
+          timeZone="UTC"
+          now={() => NOW}
+          newKey={() => `key-${++key}`}
+        />
+      </AdminSessionGate>,
     );
     return api;
   }
 
   it('shows loading, then the text of the request literally even with a script tag', async () => {
     const hostile = '<script>alert(1)</script>';
+    let answer: (request: AdminDataRequest) => void = () => undefined;
     renderDetail(
-      fakeAdminApi({ getDataRequest: jest.fn(async () => adminRequest({ details: hostile })) }),
+      fakeAdminApi({
+        getDataRequest: jest.fn(
+          () => new Promise<AdminDataRequest>((resolve) => (answer = resolve)),
+        ),
+      }),
     );
 
-    expect(screen.getByTestId('data-request-loading')).toHaveTextContent(text.detailLoading);
+    // 261213-canvas-fidelity U1 (BR2.2, BR2.10): while loading, the frame already draws the single h1.
+    expect(await screen.findByTestId('data-request-loading')).toHaveTextContent(text.detailLoading);
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveFocus();
+    answer(adminRequest({ details: hostile }));
     const details = await screen.findByTestId('data-request-details');
     expect(details.textContent).toBe(hostile);
     expect(details.querySelector('script')).toBeNull();

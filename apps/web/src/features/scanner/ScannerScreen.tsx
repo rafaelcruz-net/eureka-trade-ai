@@ -225,17 +225,15 @@ export function ScannerScreen({
   return (
     // 261206-frontend-redesign U1 (W3; BR1.15 to BR1.18, BR1.23): the same states, texts, roles and test ids with the
     // new look; the list and the assessment panel sit side by side from 1280 px and stack below it.
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 "Scanner" is drawn by the frame, with the mode badge of the
+    // account inside it; the content has no h1.
     <AppShell
       current="scanner"
       titleId="scanner-title"
+      title={text.title}
       className="scanner-layout flex flex-col items-start gap-6 xl:flex-row"
     >
-      {/* 261210-restyle-v2 U1 (W3; BR6.1): the title of the canvas (24 px, bold); the same structure and order. */}
       <div className="scanner-main grid w-full min-w-0 flex-1 gap-4">
-        <h1 id="scanner-title" className="m-0 text-2xl leading-8 font-bold tracking-tight">
-          {text.title}
-        </h1>
-
         {sources.length > 0 && (
           <p className="m-0 text-sm text-muted-foreground" data-testid="scanner-source">
             {text.sources(sourceNames)}
@@ -440,7 +438,7 @@ export function ScannerScreen({
           )}
         </section>
 
-        <nav aria-label="Paginação" className="pagination flex flex-wrap gap-2">
+        <nav aria-label={text.pagination} className="pagination flex flex-wrap gap-2">
           {pageIndex > 0 && (
             <>
               <Button

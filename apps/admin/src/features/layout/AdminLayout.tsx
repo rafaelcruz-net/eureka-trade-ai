@@ -4,6 +4,7 @@ import { Menu } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { SiteFooter } from '@/components/SiteFooter';
 import { Button } from '@/components/ui/button';
+import { PageHeading } from '@/components/ui/page-heading';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
@@ -37,8 +38,28 @@ const text = messages.app;
  * - the top bar is the surface of AdminTop and gains the "Tema escuro" button beside the wallet chip and "Sair";
  * - the h1 stays on each screen (Q2: the h1 of the artboard in the top bar is on the founder's list); "Administração",
  *   admin-no-personal-data, the menu button and its Sheet, the kill switch banner and the footer stay those of today.
+ *
+ * 261213-canvas-fidelity U1 (contract C4; BR2.1, BR2.3, BR2.9, BR2.10; artboard AdminTop): the h1 of the screen moves
+ * to the top bar, drawn here with PageHeading (the screens lose theirs), with "Administração" below it; the main is
+ * labelled by it. From 1280 px one sticky row; below it two rows, never sticky: 1 — the menu button and the h1; 2 —
+ * "Tema escuro", the wallet and "Sair"; the note about the data of the guests closes the top bar. The menu uses the
+ * NavItem of the kit.
  */
-export function AdminLayout({ children }: { children: ReactNode }) {
+export const ADMIN_TITLE_ID = 'admin-title';
+
+export function AdminLayout({
+  title,
+  titleId = ADMIN_TITLE_ID,
+  titleTag,
+  focusTitleKey,
+  children,
+}: {
+  title: ReactNode;
+  titleId?: string;
+  titleTag?: ReactNode | null;
+  focusTitleKey?: string;
+  children: ReactNode;
+}) {
   const session = useSession();
   const [menuOpen, setMenuOpen] = useState(false);
   return (
@@ -60,43 +81,62 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <AdminNav />
         </div>
         <div className="flex min-h-screen min-w-0 flex-col">
-          <header className="z-40 flex min-h-[4.5rem] flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8 xl:sticky xl:top-0">
-            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className="xl:hidden"
-                  data-testid="admin-menu-button"
+          <header
+            className="z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8 xl:sticky xl:top-0 xl:min-h-[4.5rem]"
+            data-testid="admin-top-bar"
+          >
+            <div
+              className="flex min-w-0 basis-full items-center gap-3 xl:flex-1 xl:basis-auto"
+              data-testid="admin-top-title-row"
+            >
+              <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+                <SheetTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0 xl:hidden"
+                    data-testid="admin-menu-button"
+                  >
+                    <Menu aria-hidden="true" />
+                    {text.menu}
+                  </Button>
+                </SheetTrigger>
+                <SheetContent
+                  aria-describedby={undefined}
+                  data-testid="admin-menu-sheet"
+                  onOpenAutoFocus={(event) => {
+                    // The focus goes to the first item of the navigation (Radix would skip links).
+                    event.preventDefault();
+                    (event.currentTarget as HTMLElement | null)
+                      ?.querySelector<HTMLElement>('a[href]')
+                      ?.focus();
+                  }}
                 >
-                  <Menu aria-hidden="true" />
-                  {text.menu}
-                </Button>
-              </SheetTrigger>
-              <SheetContent
-                aria-describedby={undefined}
-                data-testid="admin-menu-sheet"
-                onOpenAutoFocus={(event) => {
-                  // The focus goes to the first item of the navigation (Radix would skip links).
-                  event.preventDefault();
-                  (event.currentTarget as HTMLElement | null)
-                    ?.querySelector<HTMLElement>('a[href]')
-                    ?.focus();
-                }}
-              >
-                <SheetTitle className="sr-only">{text.navigation}</SheetTitle>
-                <span className="flex items-center gap-2.5 px-2">
-                  <BrandMark />
-                  <strong className="text-base font-bold">{text.name}</strong>
+                  <SheetTitle className="sr-only">{text.navigation}</SheetTitle>
+                  <span className="flex items-center gap-2.5 px-2">
+                    <BrandMark />
+                    <strong className="text-base font-bold">{text.name}</strong>
+                  </span>
+                  <AdminNav inPanel onNavigate={() => setMenuOpen(false)} />
+                </SheetContent>
+              </Sheet>
+              <span className="flex min-w-0 flex-col gap-0.5">
+                <PageHeading id={titleId} tag={titleTag ?? undefined} focusKey={focusTitleKey}>
+                  {title}
+                </PageHeading>
+                <span
+                  className="text-sm font-semibold text-text-secondary"
+                  data-testid="admin-area"
+                >
+                  {text.area}
                 </span>
-                <AdminNav inPanel onNavigate={() => setMenuOpen(false)} />
-              </SheetContent>
-            </Sheet>
-            <span className="text-sm font-semibold" data-testid="admin-area">
-              {text.area}
-            </span>
-            <span className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
+              </span>
+            </div>
+            <span
+              className="flex min-w-0 flex-wrap items-center gap-3 xl:ml-auto"
+              data-testid="admin-top-actions"
+            >
               <ThemeToggle />
               <span
                 className={cn(
@@ -127,6 +167,7 @@ export function AdminLayout({ children }: { children: ReactNode }) {
           <KillSwitchBanner />
           <main
             id="conteudo"
+            aria-labelledby={titleId}
             className="mx-auto w-full max-w-[75rem] min-w-0 flex-1 px-4 py-6 md:px-6"
           >
             {children}

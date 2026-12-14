@@ -1,6 +1,7 @@
 /**
  * @jest-environment node
  */
+import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
@@ -16,6 +17,8 @@ const FONTS = join(__dirname, 'fonts');
 const ADMIN_FONTS = join(__dirname, '..', '..', '..', 'admin', 'src', 'app', 'fonts');
 const FONT_FILES = [
   'jetbrains-mono-latin-400-normal.woff2',
+  // 261213-canvas-fidelity U1 (BR1.4; NFR13.4): the 500 of the canvas, a decision of the canvas and not a test fix.
+  'jetbrains-mono-latin-500-normal.woff2',
   'jetbrains-mono-latin-600-normal.woff2',
   'plus-jakarta-sans-latin-400-normal.woff2',
   'plus-jakarta-sans-latin-600-normal.woff2',
@@ -24,6 +27,16 @@ const FONT_FILES = [
 /** An import, a re-export, a require or a dynamic import of next/font/google. */
 const GOOGLE_FONT_IMPORT =
   /(?:\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*|\bimport\s+)['"]next\/font\/google['"]/;
+
+/** NFR13.1: the WOFF2 files of each app sum at most 105 KB. */
+const FONT_BUDGET_BYTES = 107_520;
+/** NFR13.5 (security-design.md): the origin line of JetBrains Mono 500 in OFL.txt. */
+const ORIGIN_500 =
+  /^jetbrains-mono-latin-500-normal\.woff2\s+(\d+) bytes\s+sha256:([0-9a-f]{64})\s+@fontsource\/jetbrains-mono@5\.3\.0\s+integrity:sha512-[A-Za-z0-9+/=]+$/m;
+
+function woff2Files(): string[] {
+  return readdirSync(FONTS).filter((name) => name.endsWith('.woff2'));
+}
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -59,7 +72,48 @@ describe('the fonts of the web are local files', () => {
     );
   });
 
-  it('keeps exactly the five WOFF2 files and the SIL OFL 1.1 licence in src/app/fonts', () => {
+  // 261213-canvas-fidelity U1 (NFR13.1): the budget of the fonts of the page.
+  it('keeps the WOFF2 files of src/app/fonts at no more than 107 520 bytes in total', () => {
+    const total = woff2Files().reduce((sum, name) => sum + statSync(join(FONTS, name)).size, 0);
+    expect(total).toBeGreaterThan(0);
+    expect(total).toBeLessThanOrEqual(FONT_BUDGET_BYTES);
+  });
+
+  // 261213-canvas-fidelity U1 (NFR13.4): the licence names every file it covers.
+  it('lists every WOFF2 file of the folder in OFL.txt', () => {
+    const licence = readFileSync(join(FONTS, 'OFL.txt'), 'utf8');
+    expect(woff2Files().filter((name) => !licence.includes(name))).toEqual([]);
+  });
+
+  // 261213-canvas-fidelity U1 (NFR13.5): the origin line of the 500, with the size and the SHA-256 of the file kept here.
+  it('records the size and the SHA-256 of JetBrains Mono 500 in OFL.txt, from @fontsource/jetbrains-mono@5.3.0', () => {
+    const line = ORIGIN_500.exec(readFileSync(join(FONTS, 'OFL.txt'), 'utf8'));
+    expect(line).not.toBeNull();
+    const file = readFileSync(join(FONTS, 'jetbrains-mono-latin-500-normal.woff2'));
+    expect(Number(line?.[1])).toBe(file.length);
+    expect(line?.[2]).toBe(createHash('sha256').update(file).digest('hex'));
+  });
+
+  it('the origin rule refuses a line without the integrity of the tarball or with another version', () => {
+    const sha = 'a'.repeat(64);
+    expect(
+      ORIGIN_500.test(
+        `jetbrains-mono-latin-500-normal.woff2  1 bytes  sha256:${sha}  @fontsource/jetbrains-mono@5.3.0`,
+      ),
+    ).toBe(false);
+    expect(
+      ORIGIN_500.test(
+        `jetbrains-mono-latin-500-normal.woff2  1 bytes  sha256:${sha}  @fontsource/jetbrains-mono@5.2.0  integrity:sha512-AA==`,
+      ),
+    ).toBe(false);
+    expect(
+      ORIGIN_500.test(
+        `jetbrains-mono-latin-500-normal.woff2  1 bytes  sha256:${sha}  @fontsource/jetbrains-mono@5.3.0  integrity:sha512-AA==`,
+      ),
+    ).toBe(true);
+  });
+
+  it('keeps exactly the six WOFF2 files and the SIL OFL 1.1 licence in src/app/fonts', () => {
     expect(readdirSync(FONTS).sort()).toEqual([...FONT_FILES, 'OFL.txt'].sort());
     FONT_FILES.forEach((name) => {
       expect(readFileSync(join(FONTS, name)).subarray(0, 4).toString('latin1')).toBe('wOF2');

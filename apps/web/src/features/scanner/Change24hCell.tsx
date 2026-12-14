@@ -41,7 +41,8 @@ export function Change24hCell({ change, testId }: { change: PriceChange24h; test
   return (
     <span
       className={cn(
-        'inline-flex justify-end font-mono whitespace-nowrap tabular-nums',
+        // 261213-canvas-fidelity U1 (BR1.3): the numbers in JetBrains Mono 500 (font-medium), as on the canvas.
+        'inline-flex justify-end font-mono font-medium whitespace-nowrap tabular-nums',
         format.sign > 0 && 'text-gain',
         format.sign < 0 && 'text-loss',
         format.sign === 0 && 'text-text-secondary',

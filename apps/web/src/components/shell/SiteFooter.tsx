@@ -9,7 +9,14 @@ const text = legalMessages.footer;
  * The footer of every screen (FR2.2, BR1.11): links to "Termos de uso" and "Privacidade"; with a session also
  * "Versão aceita: vX". Plain links, so the legal pages open without a session.
  */
-export function SiteFooter({ acceptedVersion }: { acceptedVersion?: string | null }) {
+export function SiteFooter({
+  acceptedVersion,
+  brand = false,
+}: {
+  acceptedVersion?: string | null;
+  /** 261213-canvas-fidelity U1 (BR2.6): the brand "MemeTrade Analytics" at the end of the legal footer of the frame. */
+  brand?: boolean;
+}) {
   const link =
     'text-sm text-primary underline-offset-4 hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm';
   return (
@@ -30,12 +37,16 @@ export function SiteFooter({ acceptedVersion }: { acceptedVersion?: string | nul
           {text.acceptedVersion(acceptedVersion)}
         </span>
       ) : null}
+      {brand ? <span data-testid="site-footer-brand">{legalMessages.brand}</span> : null}
     </footer>
   );
 }
 
-/** The footer with the accepted version of the session, read once per session with the masked wallet. */
+/**
+ * The footer with the accepted version of the session, read once per session with the masked wallet. 261213-canvas-
+ * fidelity U1 (BR2.6): the last block of the frame, a <footer> with the legal links, the version and the brand.
+ */
 export function SessionSiteFooter() {
   const account = useSessionAccount();
-  return <SiteFooter acceptedVersion={account?.acceptedVersion ?? null} />;
+  return <SiteFooter acceptedVersion={account?.acceptedVersion ?? null} brand />;
 }

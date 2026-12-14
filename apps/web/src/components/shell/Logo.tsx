@@ -8,7 +8,16 @@ import { cn } from '@/lib/utils';
  *
  * 261210-restyle-v2 U1 (BR5.1; US1.5): the mark of the canvas (32 px, rounded) and the name in bold.
  */
-export function Logo({ className, testId }: { className?: string; testId?: string }) {
+export function Logo({
+  className,
+  testId,
+  name = navMessages.appName,
+}: {
+  className?: string;
+  testId?: string;
+  /** 261213-canvas-fidelity U1 (BR2.4): the menu and the entry show the brand "MemeTrade" of the canvas. */
+  name?: string;
+}) {
   return (
     <span
       className={cn('inline-flex items-center gap-2.5 font-bold text-foreground', className)}
@@ -20,7 +29,7 @@ export function Logo({ className, testId }: { className?: string; testId?: strin
       >
         M
       </span>
-      <span className="app-name tracking-tight">{navMessages.appName}</span>
+      <span className="app-name tracking-tight">{name}</span>
     </span>
   );
 }

@@ -22,6 +22,8 @@ const RUNTIME: ReadonlyArray<readonly [string, string]> = [
   ['lib/theme/contrast.ts', 'lib/theme/contrast.ts'],
   ['features/layout/ThemeToggle.tsx', 'components/shell/ThemeToggle.tsx'],
   ['lib/utils.ts', 'lib/utils.ts'],
+  // 261213-canvas-fidelity U1 (BR5.3; NFR14.3): the pure functions of the scan of prohibited terms.
+  ['lib/i18n/prohibited-terms-scan.ts', 'lib/i18n/prohibited-terms-scan.ts'],
 ];
 
 function text(root: string, path: string): string {

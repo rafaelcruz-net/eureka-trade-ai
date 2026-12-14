@@ -7,7 +7,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   screenHeaderClasses,
   unknownValueClasses,
 } from '@/components/screen-classes';
@@ -61,9 +60,6 @@ export function SystemStatusPage({ timeZone = browserTimeZone() }: { timeZone?: 
   return (
     <section aria-labelledby="status-title" className={pageClasses} data-testid="system-status">
       <div className={screenHeaderClasses}>
-        <h1 id="status-title" className={pageTitleClasses}>
-          {text.title}
-        </h1>
         <Button
           type="button"
           variant="outline"

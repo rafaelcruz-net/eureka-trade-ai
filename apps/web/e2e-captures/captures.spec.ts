@@ -46,13 +46,19 @@ const READY_TIMEOUT_MS = 30_000;
  * screen is opened, so the theme script of the <head> applies it from the first paint. The light image keeps the name
  * of today (`<name>-<width>.png`); the dark one is `<name>-escuro-<width>.png`. The admin gets its theme script in U4;
  * until then its screens are captured in the light theme only.
+ *
+ * 261213-canvas-fidelity U1 (BR7.10; NFR4.2; team.md "Capturas nos dois temas"): the admin has the same theme script
+ * and key, so its screens are captured in both themes too, in the same run; the entry of the admin is captured as A00.
  */
 const THEMES = ['light', 'dark'] as const;
 type Theme = (typeof THEMES)[number];
 const THEME_STORAGE_KEY = 'memetrade.theme';
 
+/** The albums captured in the light theme only: none since 261213-canvas-fidelity U1 (u4-admin was the last one). */
+const LIGHT_ONLY: ReadonlyArray<UnitName> = [];
+
 function themesOf(album: { unit: UnitName }): ReadonlyArray<Theme> {
-  return album.unit === 'u4-admin' ? ['light'] : THEMES;
+  return LIGHT_ONLY.includes(album.unit) ? ['light'] : THEMES;
 }
 
 function themedName(name: string, theme: Theme): string {
@@ -528,10 +534,23 @@ test.describe('captures of the administrator app (U4)', () => {
     await page?.close();
   });
 
-  test('U4: A1 to A17 and the menu at 360 px', async () => {
+  test('U4: A1 to A17 and the menu at 360 px', async ({ browser }) => {
     test.skip(!page, missingAdmin);
     const admin = page as Page;
     const album = albumOf('u4-admin');
+
+    // 261213-canvas-fidelity U1 (BR7.10): A00, the entry of the admin without a session (a fresh page without a wallet
+    // nor a cookie), in both themes like every other screen.
+    const anonymous = await browser.newPage({
+      locale: 'pt-BR',
+      timezoneId: 'America/Sao_Paulo',
+      baseURL: process.env.ADMIN_BASE_URL,
+    });
+    // The theme choice is stored on the origin of the admin before the first capture.
+    await anonymous.goto('/');
+    await capture(anonymous, album, 'A00-entrar', '/', (p) => p.getByTestId('admin-sign-in'));
+    await anonymous.close();
+
     await capture(admin, album, 'A01-estado', '/', (p) => p.getByTestId('status-guests'));
     await captureMenu(admin, album, 'A01-estado-menu', '/', (p) => p.getByTestId('status-guests'), {
       button: 'admin-menu-button',

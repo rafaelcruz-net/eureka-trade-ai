@@ -11,7 +11,7 @@ describe('SiteFooter of the administrator app', () => {
   it('is part of the layout of every signed-in screen', async () => {
     render(
       <Providers api={fakeAdminApi()}>
-        <AdminShell>
+        <AdminShell title="Estado do sistema">
           <p>conteúdo</p>
         </AdminShell>
       </Providers>,

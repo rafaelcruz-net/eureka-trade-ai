@@ -13,7 +13,6 @@ import {
   definitionListClasses,
   mutedText,
   noticeClasses,
-  pageTitleClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
@@ -214,10 +213,15 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
     // 261206-frontend-redesign U2 (W8; BR2.7): the blocks Simulado (US$) and Real (SOL) are two Cards, never added; the
     // rest of the screen keeps its order.
     // 261210-restyle-v2 U2 (W8; BR3.1): as in WebPnl, each mode in its own card, one below the other at every width.
-    <AppShell current="pnl" titleId="pnl-title" className="grid content-start gap-4">
-      <h1 id="pnl-title" tabIndex={-1} data-testid="pnl-title" className={pageTitleClasses}>
-        {modeMessages.title}
-      </h1>
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 (pnl-title) is drawn by the frame, still with tabIndex=-1.
+    <AppShell
+      current="pnl"
+      titleId="pnl-title"
+      titleTestId="pnl-title"
+      title={modeMessages.title}
+      titleFocusable
+      className="grid content-start gap-4"
+    >
       <p className={mutedText}>{modeMessages.intro}</p>
       <PeriodSelector value={period} onChange={applyPeriod} timeZone={zone} now={clock} />
       <div

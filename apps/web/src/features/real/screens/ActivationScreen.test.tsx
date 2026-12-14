@@ -82,6 +82,11 @@ describe('R1 activation', () => {
     await act(async () => settle(20));
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Carteira do bot');
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is in the top bar, with the REAL badge of today inside it.
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(screen.getByRole('banner')).toContainElement(heading);
+    expect(heading).toContainElement(screen.getByTestId('real-activation-badge'));
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
   });
 
   it('with the REAL off it says the REAL is not available (S1)', async () => {

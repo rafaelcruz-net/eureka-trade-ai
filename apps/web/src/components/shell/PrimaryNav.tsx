@@ -1,11 +1,11 @@
 'use client';
 
-import Link from 'next/link';
+import { Bot, ChartLine, House, Search, User, Wallet, type LucideIcon } from 'lucide-react';
 import { navMessages } from '@/features/dashboard/messages';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { realMessages } from '@/features/real/messages';
 import { useSessionReal } from '@/features/real/session-real';
-import { cn } from '@/lib/utils';
+import { NavItem } from '@/components/ui/nav-item';
 
 /**
  * The item of the main navigation a screen belongs to (S4 wizard and S5 bot screen belong to "Bots PAPER"). 261113-
@@ -13,16 +13,17 @@ import { cn } from '@/lib/utils';
  */
 export type ShellSection = 'dashboard' | 'scanner' | 'bots' | 'pnl' | 'account' | 'real';
 
-export const NAV_ITEMS: ReadonlyArray<{ section: ShellSection; href: string }> = [
-  { section: 'dashboard', href: '/' },
-  { section: 'scanner', href: '/scanner' },
-  { section: 'bots', href: '/bots' },
-  { section: 'pnl', href: '/pnl' },
-  { section: 'account', href: '/conta' },
+/** 261213-canvas-fidelity U1 (BR2.4; artboard WebNav): each item has the lucide-react icon of the canvas. */
+export const NAV_ITEMS: ReadonlyArray<{ section: ShellSection; href: string; icon: LucideIcon }> = [
+  { section: 'dashboard', href: '/', icon: House },
+  { section: 'scanner', href: '/scanner', icon: Search },
+  { section: 'bots', href: '/bots', icon: Bot },
+  { section: 'pnl', href: '/pnl', icon: ChartLine },
+  { section: 'account', href: '/conta', icon: User },
 ];
 
 /** U6 (BR1.1): "Carteira do bot" with the REAL label, only while the REAL is on in the server. */
-export const REAL_NAV_ITEM = { section: 'real' as const, href: '/real' };
+export const REAL_NAV_ITEM = { section: 'real' as const, href: '/real', icon: Wallet };
 
 /**
  * "Navegação principal" (BR6.1, BR6.2; mockups "navegação principal"): Painel, Scanner, Bots PAPER, P&L PAPER and
@@ -56,35 +57,26 @@ export function PrimaryNav({
       data-testid={inPanel ? undefined : 'app-primary-nav'}
     >
       <ul className="m-0 flex list-none flex-col gap-1 p-0">
-        {items.map((item) => {
-          const active = item.section === current;
-          return (
-            <li key={item.section}>
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                data-testid={inPanel ? undefined : `app-nav-${item.section}-link`}
-                onClick={onNavigate}
-                className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-[0.9375rem] font-normal text-text-secondary no-underline transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar',
-                  active &&
-                    'bg-accent font-semibold text-accent-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
-              >
-                {item.section === 'real' ? (
-                  <>
-                    {realMessages.navItem}{' '}
-                    <RealBadge
-                      testId={inPanel ? 'app-nav-real-badge-panel' : 'app-nav-real-badge'}
-                    />
-                  </>
-                ) : (
-                  navMessages.items[item.section]
-                )}
-              </Link>
-            </li>
-          );
-        })}
+        {items.map((item) => (
+          <li key={item.section}>
+            {/* 261213-canvas-fidelity U1 (BR2.4, BR2.5): the NavItem of the kit, with the icon of the canvas. */}
+            <NavItem
+              href={item.href}
+              icon={item.icon}
+              current={item.section === current}
+              testId={inPanel ? undefined : `app-nav-${item.section}-link`}
+              onClick={onNavigate}
+              label={
+                item.section === 'real' ? realMessages.navItem : navMessages.items[item.section]
+              }
+              badge={
+                item.section === 'real' ? (
+                  <RealBadge testId={inPanel ? 'app-nav-real-badge-panel' : 'app-nav-real-badge'} />
+                ) : undefined
+              }
+            />
+          </li>
+        ))}
       </ul>
     </nav>
   );

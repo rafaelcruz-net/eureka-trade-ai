@@ -8,7 +8,7 @@ import { KILL_SWITCH_OFF, Providers, fakeAdminApi } from '@/test-support';
 function renderShell(api = fakeAdminApi()) {
   render(
     <Providers api={api}>
-      <AdminShell>
+      <AdminShell title="Estado do sistema" titleId="status-title">
         <p data-testid="protected-page">conteúdo</p>
       </AdminShell>
     </Providers>,

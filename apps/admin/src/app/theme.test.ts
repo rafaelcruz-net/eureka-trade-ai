@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   BADGE_PAIRS,
+  CANVAS_VARIABLES,
   TEXT_PAIRS,
   UI_PAIRS,
   contrastRatio,
@@ -210,6 +211,42 @@ describe('the theme file of the admin (C1)', () => {
     expect(paletteColorScheme(CSS, 'dark')).toBe('dark');
     expect(CSS).toMatch(/@custom-variant dark \(&:where\(\.dark, \.dark \*\)\);/);
     expect(CSS).not.toMatch(/prefers-color-scheme/);
+  });
+
+  // 261213-canvas-fidelity U1 (BR6.1, BR6.2; contract C5; NFR9.1, NFR9.2): the six roles of the canvas, the same
+  // values as in apps/web (the parity case below accepts only the admin_* lines).
+  it('declares the six new variables of the canvas in both palettes and maps them to Tailwind', () => {
+    for (const palette of PALETTES) {
+      expect(paletteVariables(CSS, palette)).toEqual(expect.arrayContaining([...CANVAS_VARIABLES]));
+    }
+    for (const name of CANVAS_VARIABLES) {
+      expect(CSS).toContain(`--color-${name}: var(--${name});`);
+    }
+    expect(color('light', 'hero')).toBe('#eef1ff');
+    expect(color('dark', 'hero')).toBe('#11131a');
+  });
+
+  it('the graphite focus ring keeps 3:1 on every new surface of the canvas, in both palettes', () => {
+    for (const palette of PALETTES) {
+      for (const surface of ['hero', 'row-selected', 'segment-active', 'option-selected']) {
+        expect(UI_PAIRS).toContainEqual(['ring', surface]);
+        expect(
+          contrastRatio(color(palette, 'ring'), color(palette, surface)),
+        ).toBeGreaterThanOrEqual(3);
+      }
+    }
+    expect(color('light', 'ring')).toBe('#0b0d12');
+    expect(color('dark', 'ring')).toBe('#f2f3f5');
+  });
+
+  // 261213-canvas-fidelity U1 (BR1.1, BR1.2): the typography of the canvas, the same as in apps/web.
+  it('sets the base text at 15 px with a line height of 1.5 and every h1 bold with -0.02em', () => {
+    expect(CSS).toMatch(/--text-base:\s*0\.9375rem;/);
+    expect(CSS).toMatch(/--text-base--line-height:\s*1\.5;/);
+    expect(CSS).toMatch(/--tracking-title:\s*-0\.02em;/);
+    const globals = readFileSync(join(__dirname, 'globals.css'), 'utf8');
+    expect(globals).toMatch(/body\s*\{\s*@apply[^;]*\btext-base\b[^;]*\bleading-normal\b/);
+    expect(globals).toMatch(/h1\s*\{\s*@apply[^;]*\bfont-bold\b[^;]*\btracking-title\b/);
   });
 
   it('keeps fixed radii in place of --radius', () => {

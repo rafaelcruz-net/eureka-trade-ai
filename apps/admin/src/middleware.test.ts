@@ -11,6 +11,22 @@ describe('security headers of the administrator app (security-design.md, NFR6.4)
     process.env.API_ORIGIN = original;
   });
 
+  // 261213-canvas-fidelity U1 (BR6.3; NFR12.2): the whole policy of today, the nonce replaced by a marker, with the
+  // style-src 'self' 'unsafe-inline' of today. Any directive tightened, loosened, added or removed fails here.
+  it('keeps the whole CSP of today, the inline styles of Next.js included', () => {
+    process.env.API_ORIGIN = 'http://api.example:8080';
+    const csp = middleware(new NextRequest('http://localhost:3001/')).headers.get(
+      'Content-Security-Policy',
+    );
+    const nonce = /'nonce-([^']+)'/.exec(csp ?? '')?.[1] as string;
+
+    expect(csp?.split(nonce).join('NONCE')).toBe(
+      "default-src 'self'; script-src 'self' 'nonce-NONCE' 'strict-dynamic'; " +
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' http://api.example:8080; " +
+        "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'",
+    );
+  });
+
   it('uses a fresh nonce of 128 bits on every request', () => {
     const nonceOf = (csp: string | null) => /'nonce-([^']+)'/.exec(csp ?? '')?.[1];
     const first = middleware(new NextRequest('http://localhost:3001/'));

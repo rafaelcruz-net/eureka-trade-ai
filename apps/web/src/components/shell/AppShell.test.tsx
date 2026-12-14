@@ -26,8 +26,8 @@ function renderShell(current: ShellSection = 'dashboard', api = fakeApi()) {
   tokenStore.set('access-token-value');
   render(
     <Providers api={api}>
-      <AppShell current={current} titleId="screen-title">
-        <h1 id="screen-title">Tela</h1>
+      <AppShell current={current} titleId="screen-title" title="Tela">
+        <p>conteúdo</p>
       </AppShell>
     </Providers>,
   );
@@ -97,7 +97,8 @@ describe('AppShell', () => {
     expect(screen.getByRole('navigation', { name: 'Navegação principal' })).toBeInTheDocument();
     const main = screen.getByRole('main');
     expect(main).toHaveAttribute('id', 'conteudo');
-    expect(main).toHaveAccessibleName('Tela');
+    // 261213-canvas-fidelity U1 (BR2.7): the main is still named by the h1, which carries the mode badge inside it.
+    expect(main).toHaveAccessibleName(`Tela ${nav.paperMode}`);
     const notices = screen.getByRole('region', { name: 'Avisos' });
     expect(notices).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByText(nav.paperMode)).toBeInTheDocument();
@@ -137,8 +138,8 @@ describe('AppShell', () => {
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
     render(
       <Providers api={api}>
-        <AppShell current="pnl" titleId="other">
-          <h1 id="other">Outra</h1>
+        <AppShell current="pnl" titleId="other" title="Outra">
+          <p>outra</p>
         </AppShell>
       </Providers>,
     );
@@ -151,8 +152,8 @@ describe('AppShell', () => {
     tokenStore.set('access-token-value');
     render(
       <Providers api={api}>
-        <AppShell current="scanner" titleId="third">
-          <h1 id="third">Terceira</h1>
+        <AppShell current="scanner" titleId="third" title="Terceira">
+          <p>terceira</p>
         </AppShell>
       </Providers>,
     );
@@ -280,8 +281,8 @@ describe('AppShell with the REAL', () => {
     await screen.findByTestId('app-nav-real-link');
     render(
       <Providers api={api}>
-        <AppShell current="pnl" titleId="other">
-          <h1 id="other">Outra</h1>
+        <AppShell current="pnl" titleId="other" title="Outra">
+          <p>outra</p>
         </AppShell>
       </Providers>,
     );
@@ -316,6 +317,107 @@ describe('AppShell with the REAL', () => {
   });
 });
 
+/**
+ * 261213-canvas-fidelity U1 (contract C3; BR2.1 to BR2.3, BR2.7, BR2.11; NFR10.4): only the frame draws the h1, in the
+ * top bar, with one badge at most inside it.
+ */
+describe('AppShell draws the single h1 of the screen', () => {
+  function renderTitled(props: Partial<Parameters<typeof AppShell>[0]> = {}, api = fakeApi()) {
+    tokenStore.set('access-token-value');
+    return render(
+      <Providers api={api}>
+        <AppShell current="scanner" titleId="screen-title" title="Scanner" {...props}>
+          <p>conteúdo</p>
+        </AppShell>
+      </Providers>,
+    );
+  }
+
+  it('draws one h1 in the header, in every state of a dynamic title', async () => {
+    const { rerender } = renderTitled({ title: 'Bots PAPER' });
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('banner')).toContainElement(screen.getByRole('heading', { level: 1 }));
+    rerender(
+      <Providers api={fakeApi()}>
+        <AppShell current="bots" titleId="screen-title" title="Meu bot">
+          <p>conteúdo</p>
+        </AppShell>
+      </Providers>,
+    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Meu bot/);
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('keeps the main labelled by the h1 through aria-labelledby, with the id and test id given', async () => {
+    renderTitled({ titleTestId: 'scanner-title-testid' });
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveAttribute('id', 'screen-title');
+    expect(heading).toHaveAttribute('data-testid', 'scanner-title-testid');
+    expect(screen.getByRole('main')).toHaveAttribute('aria-labelledby', 'screen-title');
+    expect(screen.getByRole('main')).not.toContainElement(heading);
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('with no titleTag (undefined) puts the mode badge of the account inside the h1', async () => {
+    renderTitled();
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toContainElement(screen.getByTestId('app-simulated-badge'));
+    expect(heading).toHaveTextContent(`Scanner${nav.paperMode}`);
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('with titleTag null draws no badge at all', async () => {
+    renderTitled({ title: 'Bots PAPER', titleTag: null });
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent(/^Bots PAPER$/);
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
+    expect(screen.queryByTestId('app-mode-tags')).toBeNull();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('with an element draws the badge of the screen in place of the mode badge of the account', async () => {
+    renderTitled({ titleTag: <span data-testid="screen-badge">REAL</span> });
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toContainElement(screen.getByTestId('screen-badge'));
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('never draws two badges in the top bar, whatever the titleTag', async () => {
+    for (const titleTag of [
+      undefined,
+      null,
+      <span key="b" data-slot="badge">
+        REAL
+      </span>,
+    ]) {
+      const { unmount } = renderTitled({ titleTag });
+      const banner = screen.getByRole('banner');
+      expect(banner.querySelectorAll('[data-slot="badge"]').length).toBeLessThanOrEqual(1);
+      await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+      unmount();
+      resetWalletCache();
+    }
+  });
+
+  it('with focusTitleKey focuses the h1 when the screen opens', async () => {
+    renderTitled({ title: 'Conta', focusTitleKey: 'account' });
+    const heading = screen.getByRole('heading', { level: 1, name: /^Conta/ });
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).toHaveFocus();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('with titleFocusable only gives the h1 tabIndex=-1, without the focus', async () => {
+    renderTitled({ title: 'P&L PAPER', titleFocusable: true });
+    const heading = screen.getByRole('heading', { level: 1, name: /^P&L PAPER/ });
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    expect(heading).not.toHaveFocus();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+});
+
 describe('NoticesRegion', () => {
   it('joins the messages of 2 s into one announcement, without moving the focus', async () => {
     jest.useFakeTimers();
@@ -331,8 +433,7 @@ describe('NoticesRegion', () => {
     }
     render(
       <Providers api={fakeApi()}>
-        <AppShell current="dashboard" titleId="t">
-          <h1 id="t">Painel</h1>
+        <AppShell current="dashboard" titleId="t" title="Painel">
           <Speaker />
         </AppShell>
       </Providers>,

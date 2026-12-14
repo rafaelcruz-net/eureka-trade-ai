@@ -13,7 +13,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
@@ -187,9 +186,6 @@ export function DefaultFilterPage({ timeZone = browserTimeZone() }: { timeZone?:
       className={pageClasses}
       data-testid="default-filter-page"
     >
-      <h1 id="default-filter-title" className={pageTitleClasses}>
-        {text.title}
-      </h1>
       {load === 'loading' ? (
         <LoadingState testId="default-filter-loading">{text.loading}</LoadingState>
       ) : null}

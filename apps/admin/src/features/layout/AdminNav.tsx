@@ -11,8 +11,8 @@ import {
   Wallet,
   type LucideIcon,
 } from 'lucide-react';
-import Link from 'next/link';
 import * as navigation from 'next/navigation';
+import { NavItem } from '@/components/ui/nav-item';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 
@@ -95,27 +95,20 @@ export function AdminNav({
           inPanel ? 'flex-col' : 'overflow-x-auto pb-1 xl:flex-col xl:overflow-visible xl:pb-0',
         )}
       >
-        {ADMIN_NAV_ITEMS.map((item) => {
-          const active = isCurrent(item.href, pathname);
-          const Icon = item.icon;
-          return (
-            <li key={item.href} className="shrink-0">
-              <Link
-                href={item.href}
-                aria-current={active ? 'page' : undefined}
-                data-testid={inPanel ? undefined : item.testId}
-                onClick={onNavigate}
-                className={cn(
-                  'flex min-h-11 items-center gap-3 rounded-md px-3 py-2 text-sm font-normal whitespace-nowrap text-text-secondary no-underline transition-colors duration-150 outline-none hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-                  active && 'bg-muted font-semibold text-foreground',
-                )}
-              >
-                <Icon aria-hidden="true" className="size-5 shrink-0" />
-                {item.label}
-              </Link>
-            </li>
-          );
-        })}
+        {ADMIN_NAV_ITEMS.map((item) => (
+          <li key={item.href} className="shrink-0">
+            {/* 261213-canvas-fidelity U1 (contract C4; BR2.4): the NavItem of the kit, in the `neutral` tone. */}
+            <NavItem
+              href={item.href}
+              icon={item.icon}
+              label={item.label}
+              current={isCurrent(item.href, pathname)}
+              tone="neutral"
+              testId={inPanel ? undefined : item.testId}
+              onClick={onNavigate}
+            />
+          </li>
+        ))}
       </ul>
     </nav>
   );

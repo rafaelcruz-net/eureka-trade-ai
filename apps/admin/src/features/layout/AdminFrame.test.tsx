@@ -3,9 +3,35 @@ import userEvent from '@testing-library/user-event';
 import { SkipLink } from '@/components/SkipLink';
 import { messages } from '@/lib/i18n/messages';
 import { tokenStore } from '@/lib/auth/token-store';
-import { AdminShell } from '@/features/layout/AdminShell';
+import type { AdminDataRequest } from '@/lib/api/admin-api';
+import { AdminDataRequestDetail } from '@/features/data-requests/AdminDataRequestDetail';
+import { RealLabel, RealSection } from '@/features/real/components/RealSection';
+import { AdminSessionGate, AdminShell } from '@/features/layout/AdminShell';
 import { isCurrent } from '@/features/layout/AdminNav';
 import { KILL_SWITCH_OFF, Providers, fakeAdminApi } from '@/test-support';
+
+/** A data request of an access, for the dynamic title of its detail. */
+const DATA_REQUEST: AdminDataRequest = {
+  requestId: 'req-1',
+  type: 'ACCESS',
+  status: 'RECEIVED',
+  origin: 'ACCOUNT',
+  receivedAt: '2026-11-01T12:00:00Z',
+  dueAt: '2026-11-16T12:00:00Z',
+  details: 'Texto do pedido',
+  userId: 'user-1',
+  contact: null,
+  response: null,
+  refusalReason: null,
+  identityVerified: false,
+  verification: null,
+  accessSummary: null,
+  accessSummaryPreview: null,
+  replySentAt: null,
+  overdue: false,
+  dueSoon: false,
+  accountAnonymized: false,
+};
 
 let mockPath = '/';
 jest.mock('next/navigation', () => ({
@@ -25,8 +51,8 @@ async function renderShell(path = '/', api = fakeAdminApi()) {
   mockPath = path;
   render(
     <Providers api={api}>
-      <AdminShell>
-        <h1>Conteúdo</h1>
+      <AdminShell title="Conteúdo" titleId="content-title">
+        <p>conteúdo</p>
       </AdminShell>
     </Providers>,
   );
@@ -137,14 +163,22 @@ describe('the frame of the admin', () => {
     window.localStorage.clear();
   });
 
-  it('keeps the h1 on the screen, never in the top bar (Q2)', async () => {
+  // 261213-canvas-fidelity U1 (contract C4; BR2.1, BR2.10): the decision Q2 of the restyle-v2 is reversed by the canvas
+  // fidelity: the h1 of the screen is in the top bar now, drawn by the frame, and the main has none.
+  it('draws the single h1 in the top bar, with "Administração" below it, and none in the main', async () => {
     await renderShell();
 
     const header = screen.getByRole('banner');
-    expect(within(header).queryByRole('heading')).toBeNull();
-    expect(within(screen.getByRole('main')).getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Conteúdo',
-    );
+    const heading = within(header).getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent('Conteúdo');
+    expect(heading).toHaveAttribute('id', 'content-title');
+    expect(within(screen.getByRole('main')).queryByRole('heading', { level: 1 })).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('main')).toHaveAttribute('aria-labelledby', 'content-title');
+    expect(
+      heading.compareDocumentPosition(screen.getByTestId('admin-area')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   // 261210-restyle-v2 U4 (BR4.2; artboard AdminNav): the active item in --muted with --foreground in bold, icons hidden.
@@ -187,6 +221,102 @@ describe('the frame of the admin', () => {
     expect(banner).toHaveAttribute('data-slot', 'alert');
     expect(banner).toHaveClass('border-l-destructive');
     expect(banner).toHaveTextContent(messages.banner.on);
+  });
+});
+
+/**
+ * 261213-canvas-fidelity U1 (contract C4; BR2.1, BR2.4, BR2.9 to BR2.11; NFR12.7; artboards AdminTop and AdminNav): the
+ * frame of the admin draws the h1 of every screen, the REAL label inside it, the dynamic title of a data request with
+ * the focus when it loads, the two rows below 1280 px, the NavItem of the kit and no style attribute.
+ */
+describe('the h1 of the admin in the frame', () => {
+  beforeEach(() => tokenStore.clear());
+
+  it('draws the dynamic title of a data request and focuses it when the request loads', async () => {
+    mockPath = '/pedidos/req-1';
+    let answer: (request: AdminDataRequest) => void = () => undefined;
+    const api = fakeAdminApi({
+      getDataRequest: jest.fn(() => new Promise<AdminDataRequest>((resolve) => (answer = resolve))),
+    });
+    render(
+      <Providers api={api}>
+        <AdminSessionGate>
+          <AdminDataRequestDetail requestId="req-1" timeZone="UTC" />
+        </AdminSessionGate>
+      </Providers>,
+    );
+
+    const loading = await screen.findByRole('heading', { level: 1 });
+    expect(loading).toHaveTextContent(messages.dataRequests.title);
+    expect(loading).toHaveAttribute('id', 'data-request-title');
+    expect(loading).not.toHaveFocus();
+    await act(async () => answer(DATA_REQUEST));
+    await screen.findByTestId('data-request-detail');
+    const ready = screen.getByRole('heading', { level: 1 });
+    expect(ready).toHaveTextContent(
+      messages.dataRequests.detailTitle(messages.dataRequests.types.ACCESS ?? 'ACCESS'),
+    );
+    expect(ready).toHaveFocus();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('puts the REAL label inside the h1 of the screens of the REAL section', async () => {
+    mockPath = '/real/tokens';
+    render(
+      <Providers api={fakeAdminApi()}>
+        <RealSection title="REAL · Tokens bloqueados" testId="admin-real-tokens">
+          <p>conteúdo</p>
+        </RealSection>
+      </Providers>,
+    );
+
+    const heading = await screen.findByRole('heading', { level: 1 });
+    expect(heading).toHaveAttribute('id', 'admin-real-tokens-title');
+    expect(heading).toContainElement(screen.getByTestId('admin-real-badge'));
+    expect(screen.getByRole('banner')).toContainElement(heading);
+    expect(screen.getByTestId('admin-real-tokens')).toHaveAttribute(
+      'aria-labelledby',
+      'admin-real-tokens-title',
+    );
+  });
+
+  it('below 1280 px has two rows, the menu and the h1 first, never sticky below 1280 px', async () => {
+    await renderShell();
+
+    const bar = screen.getByTestId('admin-top-bar');
+    expect(bar).not.toHaveClass('sticky');
+    expect(bar).toHaveClass('xl:sticky', 'flex-wrap');
+    const row = screen.getByTestId('admin-top-title-row');
+    expect(row).toHaveClass('basis-full', 'xl:basis-auto');
+    expect(row).toContainElement(screen.getByTestId('admin-menu-button'));
+    expect(row).toContainElement(screen.getByRole('heading', { level: 1 }));
+    const actions = screen.getByTestId('admin-top-actions');
+    expect(actions).toContainElement(screen.getByTestId('theme-toggle'));
+    expect(actions).toContainElement(screen.getByTestId('admin-sign-out'));
+    expect(within(screen.getByRole('banner')).getAllByTestId('admin-sign-out')).toHaveLength(1);
+  });
+
+  it('draws each item of the menu with the NavItem of the kit and aria-current on the route', async () => {
+    await renderShell('/metas');
+
+    const item = within(screen.getByTestId('admin-navigation')).getByTestId('admin-nav-beta-goals');
+    expect(item).toHaveAttribute('aria-current', 'page');
+    expect(item).toHaveClass('min-h-11', 'text-base', 'bg-muted');
+    expect(item.querySelector('svg')).toHaveAttribute('stroke-width', '1.8');
+  });
+
+  it('renders the AdminLayout with its h1, badge, menu and top bar without any style attribute (NFR12.7)', async () => {
+    mockPath = '/real';
+    const { container } = render(
+      <Providers api={fakeAdminApi()}>
+        <AdminShell title="REAL · Usuários" titleId="t" titleTag={<RealLabel />}>
+          <p>conteúdo</p>
+        </AdminShell>
+      </Providers>,
+    );
+    await screen.findByTestId('admin-navigation');
+
+    expect(container.querySelectorAll('[style]')).toHaveLength(0);
   });
 });
 

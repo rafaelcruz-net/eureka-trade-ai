@@ -30,6 +30,8 @@ const plusJakartaSans = localFont({
 const jetBrainsMono = localFont({
   src: [
     { path: './fonts/jetbrains-mono-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    // 261213-canvas-fidelity U1 (BR1.3; NFR13.2): the 500 of the canvas for the numbers (font-mono font-medium).
+    { path: './fonts/jetbrains-mono-latin-500-normal.woff2', weight: '500', style: 'normal' },
     { path: './fonts/jetbrains-mono-latin-600-normal.woff2', weight: '600', style: 'normal' },
   ],
   display: 'swap',

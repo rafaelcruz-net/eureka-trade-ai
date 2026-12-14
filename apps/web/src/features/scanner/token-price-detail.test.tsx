@@ -65,7 +65,8 @@ describe('TokenPriceSummary', () => {
 
     expect(screen.getByTestId('token-price-summary')).toHaveAttribute('data-status', 'KNOWN');
     expect(screen.getByTestId('token-price-summary-price')).toHaveAttribute('data-status', 'KNOWN');
-    expect(screen.getByTestId('token-price-summary-price')).not.toHaveTextContent('unknown');
+    // 261213-canvas-fidelity U1 (BR3.3): the negation follows the screen text, "desconhecido".
+    expect(screen.getByTestId('token-price-summary-price')).not.toHaveTextContent('desconhecido');
     expect(screen.getByTestId('token-price-summary-change')).toHaveAttribute(
       'data-status',
       'KNOWN',
@@ -76,8 +77,9 @@ describe('TokenPriceSummary', () => {
   it('shows the neutral badge of the unknown when the token left the list or its price is unknown', () => {
     const { rerender } = render(<TokenPriceSummary />);
     expect(screen.getByTestId('token-price-summary')).toHaveAttribute('data-status', 'UNKNOWN');
-    expect(screen.getByTestId('token-price-summary-price')).toHaveTextContent('unknown');
-    expect(screen.getByTestId('token-price-summary-change')).toHaveTextContent('unknown');
+    // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing value is "desconhecido".
+    expect(screen.getByTestId('token-price-summary-price')).toHaveTextContent('desconhecido');
+    expect(screen.getByTestId('token-price-summary-change')).toHaveTextContent('desconhecido');
 
     rerender(
       <TokenPriceSummary

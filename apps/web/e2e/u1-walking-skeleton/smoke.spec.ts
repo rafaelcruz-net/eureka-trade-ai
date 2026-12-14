@@ -35,7 +35,8 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
     await expect(detail).toContainText('Horário:');
   }
   const holdersUnknown = page.locator('[data-testid^="scanner-holders-"][data-status="UNKNOWN"]');
-  await expect(holdersUnknown.first()).toContainText('unknown');
+  // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing value is "desconhecido"; data-status stays UNKNOWN.
+  await expect(holdersUnknown.first()).toContainText('desconhecido');
   const zeroLiquidity = page
     .locator('[data-testid^="scanner-liquidity-"][data-status="KNOWN"]')
     .filter({ hasText: /^0(?!,)/ });
@@ -51,7 +52,7 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   expect(headers).toContain('Tendência');
   const change = page.locator('[data-testid^="scanner-change24h-"]').first();
   await expect(change).toHaveAttribute('data-status', 'UNKNOWN');
-  await expect(change).toContainText('unknown');
+  await expect(change).toContainText('desconhecido');
   await expect(change).not.toContainText('%');
   // The trend cell is never empty: the sparkline with the direction only for screen readers, or the unknown badge.
   const trend = page.locator('[data-testid^="scanner-trend-"]').first();
@@ -62,7 +63,7 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
       /^(em alta|em baixa|estável|sem dados suficientes)$/,
     );
   } else {
-    await expect(trend).toContainText('unknown');
+    await expect(trend).toContainText('desconhecido');
   }
 
   const replay = await request.post(`${API}/api/v1/auth/verify`, {

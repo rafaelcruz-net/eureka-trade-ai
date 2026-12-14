@@ -7,7 +7,6 @@ import {
   mutedText,
   noticeClasses,
   pageClasses,
-  pageTitleClasses,
   plainTextClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
@@ -54,9 +53,6 @@ export function FeedbackListPage({ timeZone = browserTimeZone() }: { timeZone?: 
 
   return (
     <section aria-labelledby="feedback-title" className={pageClasses} data-testid="feedback-page">
-      <h1 id="feedback-title" className={pageTitleClasses}>
-        {text.title}
-      </h1>
       {failed ? (
         <p role="alert" className={noticeClasses('destructive')} data-testid="feedback-error">
           {text.error}

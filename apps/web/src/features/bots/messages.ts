@@ -173,7 +173,8 @@ export const botMessages = {
     token: 'Token',
     source: 'Fonte',
     observedAt: 'Horário do dado',
-    unknown: 'unknown',
+    // 261213-canvas-fidelity U1 (BR3.1, BR3.2): the screen text of a missing value; the code keeps `unknown`.
+    unknown: 'desconhecido',
     tableLabel: 'Tokens escolhidos no último ciclo',
     edit: 'Editar seleção',
     editBlocked: 'Pause o bot para editar a seleção.',

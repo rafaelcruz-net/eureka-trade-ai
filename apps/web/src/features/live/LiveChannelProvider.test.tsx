@@ -410,8 +410,8 @@ describe('LiveChannelProvider', () => {
     const net = fakeFetch();
     net.respond(first.response, fakeChannel().response);
     renderChannel(
-      <AppShell current="dashboard" titleId="t">
-        <h1 id="t">Painel</h1>
+      <AppShell current="dashboard" titleId="t" title="Painel">
+        <p>conteúdo</p>
       </AppShell>,
       net,
     );

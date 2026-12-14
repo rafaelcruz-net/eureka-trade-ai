@@ -20,8 +20,8 @@ function renderShell(current: ShellSection = 'scanner', api = fakeApi()) {
   tokenStore.set('access-token-value');
   render(
     <Providers api={api}>
-      <AppShell current={current} titleId="screen-title">
-        <h1 id="screen-title">Tela</h1>
+      <AppShell current={current} titleId="screen-title" title="Tela">
+        <p>conteúdo</p>
       </AppShell>
     </Providers>,
   );
@@ -44,7 +44,8 @@ describe('the new shell', () => {
     const sidebar = screen.getByTestId('app-sidebar');
     expect(sidebar).toHaveClass('hidden', 'xl:flex', 'w-58');
     expect(screen.getByTestId('app-shell')).toHaveClass('xl:pl-58');
-    expect(within(sidebar).getByTestId('app-logo')).toHaveTextContent(nav.appName);
+    // 261213-canvas-fidelity U1 (BR2.4): the brand of the menu is "MemeTrade", as on WebNav.
+    expect(within(sidebar).getByTestId('app-logo')).toHaveTextContent(/^MMemeTrade$/);
     expect(within(sidebar).getByTestId('app-primary-nav')).toBeInTheDocument();
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
   });
@@ -149,17 +150,135 @@ describe('the new shell', () => {
     tokenStore.set('access-token-value');
     render(
       <Providers api={fakeApi()}>
-        <AppShell current="dashboard" titleId="t" className="gap-6">
-          <h1 id="t">Painel</h1>
+        <AppShell current="dashboard" titleId="t" title="Painel" className="gap-6">
+          <p>conteúdo</p>
         </AppShell>
       </Providers>,
     );
 
-    const main = screen.getByRole('main', { name: 'Painel' });
+    // 261213-canvas-fidelity U1 (BR2.7): the name of the main is the h1, which now carries the mode badge inside it.
+    const main = screen.getByRole('main', { name: `Painel ${nav.paperMode}` });
     expect(main).toHaveAttribute('id', 'conteudo');
     expect(main).toHaveClass('gap-6', 'max-w-[75rem]');
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('app-feedback-button'));
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+});
+
+/**
+ * 261213-canvas-fidelity U1 (contract C3; BR2.4, BR2.5, BR2.7, BR2.9; artboards WebTop and WebNav): the h1 and its
+ * badge in the top bar, the two rows below 1280 px, the icons of the menu and the brand "MemeTrade".
+ */
+describe('the top bar and the menu of the canvas', () => {
+  it('below 1280 px has two rows, the menu and the h1 first, never sticky below 1280 px', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const bar = screen.getByTestId('app-top-bar');
+    expect(bar).not.toHaveClass('sticky');
+    expect(bar).toHaveClass('xl:sticky', 'flex-wrap');
+    const titleRow = screen.getByTestId('app-top-title-row');
+    expect(titleRow).toHaveClass('basis-full', 'xl:basis-auto');
+    expect(titleRow).toContainElement(screen.getByTestId('app-menu-button'));
+    expect(titleRow).toContainElement(screen.getByRole('heading', { level: 1 }));
+    const actions = screen.getByTestId('app-top-actions');
+    expect(actions).toContainElement(
+      screen.getByRole('button', { name: messages.theme.darkToggle }),
+    );
+    expect(actions).toContainElement(screen.getByTestId('app-feedback-button'));
+    expect(actions).toContainElement(screen.getByTestId('app-wallet-badge'));
+    expect(actions).toContainElement(screen.getByTestId('app-sign-out-button'));
+  });
+
+  it('has each control of the top bar once in the DOM, in the Tab order of the canvas', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const banner = screen.getByRole('banner');
+    expect(within(banner).getAllByTestId('app-menu-button')).toHaveLength(1);
+    expect(within(banner).getAllByRole('button', { name: messages.theme.darkToggle })).toHaveLength(
+      1,
+    );
+    expect(within(banner).getAllByTestId('app-feedback-button')).toHaveLength(1);
+    expect(within(banner).getAllByTestId('app-sign-out-button')).toHaveLength(1);
+    const order = [
+      screen.getByTestId('app-menu-button'),
+      screen.getByRole('button', { name: messages.theme.darkToggle }),
+      screen.getByTestId('app-feedback-button'),
+      screen.getByTestId('app-sign-out-button'),
+    ];
+    order.slice(1).forEach((element, index) => {
+      expect(
+        (order[index] as HTMLElement).compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  it('puts app-simulated-badge inside the h1 of the screen', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByRole('heading', { level: 1 })).toContainElement(
+      screen.getByTestId('app-simulated-badge'),
+    );
+  });
+
+  it('draws a decorative lucide icon before the text of every item of the menu', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const links = within(screen.getByTestId('app-primary-nav')).getAllByRole('link');
+    expect(links).toHaveLength(5);
+    for (const link of links) {
+      const icon = link.querySelector('svg');
+      expect(icon).toHaveAttribute('aria-hidden', 'true');
+      expect(link.firstElementChild).toBe(icon);
+    }
+    expect(screen.getByRole('link', { name: 'Scanner' })).toBe(
+      screen.getByTestId('app-nav-scanner-link'),
+    );
+  });
+
+  it('shows "Carteira do bot" with the REAL badge only with the REAL on', async () => {
+    const on = fakeApi({
+      getRealRelease: jest.fn(async () => ({
+        network: 'LOCALNET',
+        release: { state: 'ACTIVE' as const, effectiveAt: '2026-11-10T12:00:00Z' },
+        exitsEnabled: false,
+      })),
+    });
+    tokenStore.set('access-token-value');
+    const { unmount } = render(
+      <Providers api={on}>
+        <AppShell current="dashboard" titleId="t" title="Painel">
+          <p>conteúdo</p>
+        </AppShell>
+      </Providers>,
+    );
+    const item = await screen.findByTestId('app-nav-real-link');
+    expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(item).getByTestId('app-nav-real-badge')).toHaveTextContent('REAL');
+    unmount();
+    // A new session reads the REAL again.
+    act(() => tokenStore.clear());
+    resetWalletCache();
+
+    const off = renderShell('dashboard');
+    await waitFor(() => expect(off.getRealRelease).toHaveBeenCalled());
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+    expect(screen.queryByTestId('app-nav-real-link')).toBeNull();
+    expect(screen.queryByTestId('app-nav-real-badge')).toBeNull();
+  });
+
+  it('names the brand of the menu "MemeTrade", in the sidebar and in the side panel', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByTestId('app-logo')).toHaveTextContent(nav.brand);
+    expect(screen.getByTestId('app-logo')).not.toHaveTextContent(nav.appName);
+    await userEvent.click(screen.getByTestId('app-menu-button'));
+    expect(screen.getByTestId('app-menu-sheet')).toHaveTextContent(nav.brand);
   });
 });
 

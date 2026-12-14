@@ -56,6 +56,10 @@ describe('S6 P&L screen /pnl', () => {
     // 261121-paper-real-unico U1 (BR9.2): the h1 is "Resultado". U3 (BR2.9): the table by token is "Ver por token"
     // inside the block Simulado, read with the applied pair and without the automatic repetition.
     expect(screen.getByTestId('pnl-title')).toHaveTextContent('Resultado');
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 is in the top bar and keeps tabIndex=-1, without the focus.
+    expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('pnl-title'));
+    expect(screen.getByTestId('pnl-title')).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByTestId('pnl-title')).not.toHaveFocus();
     expect(screen.getByTestId('pnl-paper-section')).toHaveTextContent('Ver por token');
     await waitFor(() =>
       expect(api.getPnl).toHaveBeenCalledWith(

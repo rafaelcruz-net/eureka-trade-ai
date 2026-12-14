@@ -48,6 +48,28 @@ describe('SiteFooter', () => {
   });
 });
 
+// 261213-canvas-fidelity U1 (BR2.6): the legal footer of the frame is a <footer> with the links, the version and the
+// brand; without the flag (the screens without a session) it has no brand.
+describe('the legal footer inside <footer>', () => {
+  it('keeps the links, the accepted version and the brand "MemeTrade Analytics" inside the footer', () => {
+    render(<SiteFooter acceptedVersion="v2" brand />);
+
+    const footer = screen.getByRole('contentinfo');
+    expect(footer.tagName).toBe('FOOTER');
+    expect(footer).toContainElement(screen.getByTestId('site-footer-terms-link'));
+    expect(footer).toContainElement(screen.getByTestId('site-footer-privacy-link'));
+    expect(footer).toContainElement(screen.getByTestId('site-footer-accepted-version'));
+    expect(screen.getByTestId('site-footer-brand')).toHaveTextContent('MemeTrade Analytics');
+    expect(footer.lastElementChild).toBe(screen.getByTestId('site-footer-brand'));
+  });
+
+  it('has no brand without the flag', () => {
+    render(<SiteFooter />);
+
+    expect(screen.queryByTestId('site-footer-brand')).toBeNull();
+  });
+});
+
 describe('SessionSiteFooter', () => {
   it('without a session shows only the links and reads no account', async () => {
     const api = fakeApi();

@@ -38,7 +38,30 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['muted-foreground', 'warning-background'],
   // The REAL badge copy of apps/admin still prints the background color on --real until U4 (transitional).
   ['background', 'real'],
+  // 261213-canvas-fidelity U1 (BR6.2; NFR9.1): the text on the new surfaces of the canvas.
+  ['foreground', 'hero'],
+  ['text-secondary', 'hero'],
+  ['foreground', 'row-selected'],
+  ['gain', 'row-selected'],
+  ['loss', 'row-selected'],
+  ['foreground', 'segment-active'],
+  ['foreground', 'option-selected'],
+  ['text-secondary', 'option-selected'],
 ];
+
+/**
+ * 261213-canvas-fidelity U1 (BR6.1; contract C5): the six roles of the canvas that had no variable. --hero-border (the
+ * border of the pills of the entry) and --trend-flat (the flat trend sparkline) are decorative: the text of the pills
+ * is checked on --hero and the trend also has a text and an arrow.
+ */
+export const CANVAS_VARIABLES = [
+  'hero',
+  'hero-border',
+  'row-selected',
+  'segment-active',
+  'option-selected',
+  'trend-flat',
+] as const;
 
 /** The six badge variants of the UI kit (contract C3). */
 export const BADGE_VARIANTS = ['paper', 'real', 'success', 'warning', 'error', 'neutral'] as const;
@@ -49,9 +72,13 @@ export const BADGE_PAIRS: ReadonlyArray<readonly [string, string]> = BADGE_VARIA
 );
 
 /** Non-text parts that must stand out at least 3:1: the border of a field and the focus ring (BR1.3, BR5.4). */
-export const UI_PAIRS: ReadonlyArray<readonly [string, string]> = ['input', 'ring'].flatMap(
-  (part) => SURFACES.map((surface) => [part, surface] as const),
-);
+export const UI_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ...['input', 'ring'].flatMap((part) => SURFACES.map((surface) => [part, surface] as const)),
+  // 261213-canvas-fidelity U1 (BR2.12, BR6.2): the focus ring around a control on the new surfaces of the canvas.
+  ...['hero', 'row-selected', 'segment-active', 'option-selected'].map(
+    (surface) => ['ring', surface] as const,
+  ),
+];
 
 /**
  * 261211-canvas-charts U1 (BR5.7; NFR9.3): the lines of the charts on the card, at least 3:1 in both palettes: the line

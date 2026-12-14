@@ -69,7 +69,8 @@ export const dashboardMessages = {
     emptyWithBot: 'Ainda não há histórico. O primeiro ponto aparece em até 1 hora.',
     emptyNoBot: 'Crie um bot PAPER para ver a evolução do seu resultado.',
     error: 'Não foi possível carregar o gráfico agora. Os outros quadros continuam funcionando.',
-    unknown: 'unknown',
+    // 261213-canvas-fidelity U1 (BR3.1, BR3.2): the screen text of a missing value; the code keeps `unknown`.
+    unknown: 'desconhecido',
     gapLegend: 'horas sem dado no período',
     historySince: (when: string) => `histórico desde ${when}`,
     periods: { '1D': '1 dia', '7D': '7 dias', '30D': '30 dias' },
@@ -112,6 +113,8 @@ export const dashboardMessages = {
 export const navMessages = {
   label: 'Navegação principal',
   appName: 'MemeTrade Analytics',
+  // 261213-canvas-fidelity U1 (BR2.4; artboards WebNav and Entrar): the brand of the menu and of the entry.
+  brand: 'MemeTrade',
   paperMode: 'MODO PAPER (simulado)',
   items: {
     dashboard: 'Painel',

@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
   BADGE_PAIRS,
+  CANVAS_VARIABLES,
   CHART_PAIRS,
   TEXT_PAIRS,
   UI_PAIRS,
@@ -136,6 +137,56 @@ describe('the theme file (C1)', () => {
     expect(color('dark', 'background')).toBe('#0a0b0d');
     expect(color('light', 'primary')).toBe('#3b5bfd');
     expect(color('dark', 'primary')).toBe('#6f86ff');
+  });
+
+  // 261213-canvas-fidelity U1 (BR6.1, BR6.2; contract C5; NFR9.1, NFR9.2): the six roles of the canvas.
+  it('declares the six new variables of the canvas in both palettes, with the values of the boards', () => {
+    for (const palette of PALETTES) {
+      expect(paletteVariables(CSS, palette)).toEqual(expect.arrayContaining([...CANVAS_VARIABLES]));
+    }
+    expect(CANVAS_VARIABLES.map((name) => color('light', name))).toEqual([
+      '#eef1ff',
+      '#c9d2ff',
+      '#f7f8ff',
+      '#ffffff',
+      '#f5f7ff',
+      '#9aa0ad',
+    ]);
+    expect(CANVAS_VARIABLES.map((name) => color('dark', name))).toEqual([
+      '#11131a',
+      '#33363d',
+      '#181b24',
+      '#2a2d34',
+      '#161b2e',
+      '#6b7180',
+    ]);
+  });
+
+  it('maps the six new variables to Tailwind colors (bg-hero, bg-row-selected...)', () => {
+    for (const name of CANVAS_VARIABLES) {
+      expect(CSS).toContain(`--color-${name}: var(--${name});`);
+    }
+  });
+
+  it('checks the text and the focus ring on every new surface with a text on it, in both palettes', () => {
+    const surfaces = ['hero', 'row-selected', 'segment-active', 'option-selected'];
+    for (const surface of surfaces) {
+      expect(TEXT_PAIRS).toContainEqual(['foreground', surface]);
+      expect(UI_PAIRS).toContainEqual(['ring', surface]);
+    }
+    expect(TEXT_PAIRS).toContainEqual(['text-secondary', 'hero']);
+    expect(TEXT_PAIRS).toContainEqual(['text-secondary', 'option-selected']);
+  });
+
+  // 261213-canvas-fidelity U1 (BR1.1, BR1.2): the typography of the canvas.
+  it('sets the base text at 15 px with a line height of 1.5 and the -0.02em tracking of the titles', () => {
+    expect(CSS).toMatch(/@theme\s*\{[^}]*--text-base:\s*0\.9375rem;/);
+    expect(CSS).toMatch(/--text-base--line-height:\s*1\.5;/);
+    expect(CSS).toMatch(/--tracking-title:\s*-0\.02em;/);
+    const globals = readFileSync(join(__dirname, 'globals.css'), 'utf8');
+    expect(globals).toMatch(/body\s*\{\s*@apply[^;]*\btext-base\b[^;]*\bleading-normal\b/);
+    expect(globals).toMatch(/h1\s*\{\s*@apply[^;]*\bfont-bold\b[^;]*\btracking-title\b/);
+    expect(globals).not.toMatch(/h1\s*\{\s*@apply[^;]*\bfont-semibold\b/);
   });
 
   it('drops --radius and fixes the radii of the canvas (6, 12, 20 and 24 px)', () => {

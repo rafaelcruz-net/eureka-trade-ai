@@ -9,10 +9,15 @@ async function connectByKeyboard(page: Page): Promise<void> {
   await page.goto('/entrar?origem=/scanner');
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeFocused();
   const connect = page.getByTestId('login-connect-phantom');
+  let stops = 0;
   for (let i = 0; i < 10 && !(await connect.evaluate((el) => el === document.activeElement)); i++) {
     await page.keyboard.press('Tab');
+    stops++;
   }
   await expect(connect).toBeFocused();
+  // 261213-canvas-fidelity U1 (BR2.8; NFR10.2): the number of stops measured with the panel "Sobre o MemeTrade": one
+  // Tab from the focused h1 to "Conectar Phantom", the same as before the panel (the panel sits before the card).
+  expect(stops).toBe(1);
   await page.keyboard.press('Enter');
 }
 

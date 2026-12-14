@@ -64,6 +64,24 @@ function wizardAt(
   return api;
 }
 
+// 261213-canvas-fidelity U1 (BR2.1, BR2.7, BR2.11): the h1 wizard-title is in the top bar, focused when the screen
+// opens, with one badge: the default "MODO PAPER (simulado)" while loading, the badge of the bot once ready.
+describe('the title of the wizard in the frame', () => {
+  it('keeps one h1 in the top bar, with the badge of the mode of the bot once ready', async () => {
+    wizardAt('PAPER', 'DISCOVERY');
+
+    const title = screen.getByTestId('wizard-title');
+    expect(screen.getByRole('banner')).toContainElement(title);
+    expect(title).toHaveFocus();
+    expect(title).toHaveTextContent(botMessages.paperLabel);
+    const badge = await screen.findByTestId('wizard-mode-badge');
+    expect(screen.getByTestId('wizard-title')).toContainElement(badge);
+    expect(badge).toHaveTextContent('SIMULADO');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
+  });
+});
+
 describe('M3, the confirmation of a REAL bot in discovery (261201-bot-delete-discovery U3, US4.1)', () => {
   it('shows the fixed warning and the box unchecked only for a REAL bot in discovery (BR3.1)', async () => {
     wizardAt('REAL', 'DISCOVERY');
