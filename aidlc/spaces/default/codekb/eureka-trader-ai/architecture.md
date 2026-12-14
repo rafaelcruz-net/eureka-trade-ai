@@ -618,6 +618,89 @@ Nenhuma rota devolve série: o `openapi-guest.yaml` (69 operações) não tem es
 - **Web**: nenhuma biblioteca de gráfico; a lista de dependências de produção é fechada (`real-lint.test.ts`); a CSP
   estrita e o ESLint proíbem `style`. Um gráfico cabe como SVG próprio, com cores do tema por classe.
 
+### Frontends e a lista do scanner: fidelidade ao canvas (2026-12-13)
+
+Varredura do intent `261213-canvas-fidelity` no commit `200ed21` (código dos apps igual ao `b08d6de`).
+
+#### Como a moldura e os textos são montados hoje
+
+- **Web**: `components/shell/AppShell.tsx` monta a barra lateral fixa de 232 px a partir de 1280 px (`xl:pl-58`), com
+  `Logo` e `PrimaryNav`, e a coluna com `TopBar`, a faixa de assinatura do REAL, `NoticesRegion`, o anúncio do canal ao
+  vivo, `main#conteudo` (até 1200 px) e `SessionSiteFooter`. O `TopBar` tem o botão "Menu" (abre o `Sheet` abaixo de
+  1280 px), o `Logo` repetido abaixo de 1280 px, o selo do modo ("MODO PAPER (simulado)" ou "PAPER" ao lado do selo
+  REAL), "Tema escuro", "Enviar feedback", a carteira abreviada e "Sair". **O h1 de cada tela fica dentro da tela**
+  (por exemplo `scanner-title` em `ScannerScreen`, `dashboard-title` em `DashboardHeader`), e o `main` é rotulado por
+  ele (`aria-labelledby={titleId}`). Subir o h1 para o topo, como no canvas, muda o lugar do elemento que o `main`
+  referencia e que os specs procuram por `data-testid`.
+- **Menu do web sem ícone**: `PrimaryNav` escreve só o texto de `navMessages.items`. O admin já tem o padrão com ícone:
+  `features/layout/AdminNav.tsx` declara `ADMIN_NAV_ITEMS` com um `LucideIcon` por item.
+- **Admin**: `features/layout/AdminLayout.tsx` monta a barra lateral (marca `BrandMark`, "MemeTrade Admin",
+  "Administração" e `AdminNav`), o topo com "Menu", o rótulo "Administração", "Tema escuro", "Administrador <carteira>",
+  "Sair" e a nota fixa `admin-no-personal-data` numa linha inteira, a faixa do kill switch, o `main` e o `SiteFooter`.
+  A entrada (`features/auth/AdminSignIn.tsx`) e as páginas legais (`features/legal/LegalPage.tsx`, públicas, com
+  `AdminEntryHeader` e `SiteFooter`) ficam fora dessa moldura.
+- **Tipografia**: as fontes são arquivos WOFF2 servidos pelo próprio app por `next/font/local` (`app/layout.tsx`): Plus
+  Jakarta Sans 400, 600 e 700 e JetBrains Mono 400 e 600, iguais byte a byte nos dois apps. O h1 fora do assistente usa
+  `pageTitleClasses` (24 px, peso 600) de `components/screen-classes.ts`; o h1 do scanner usa peso 700 direto na tela.
+  O corpo usa o tamanho padrão do Tailwind (16 px), e o menu usa 15 px (`text-[0.9375rem]`).
+- **Textos**: todo texto vem de catálogo (ver [business-overview.md](business-overview.md)); os componentes de
+  `src/components/ui` não têm texto próprio.
+
+#### Como a lista do scanner é lida hoje
+
+`ScannerController` (`GET /api/v1/scanner/tokens`, papel API) passa os parâmetros a `ScannerQueryParser.parse`, que
+aceita uma lista fechada (`ACCEPTED`: `cursor`, `limit`, `sort`, `order`, `minLiquidity`, `maxAgeMinutes`,
+`minVolume24h`, `minHolders`, `maxRiskScore`, `sourceId` e `tenantId`, este ignorado) e recusa qualquer outro
+parâmetro com `400 VALIDATION_FAILED`. O resultado é um `ScannerQuery` (filtros `MarketListingQuery.Filters`, ordem,
+cursor e tamanho). `ScannerService.list` fixa o instante da foto (ou o reaproveita do cursor), chama
+`MarketListingQuery.list(ListingRequest)` e lê a variação de 24 h da página inteira numa só chamada a
+`PriceHistoryQuery.change24h`. `JdbcMarketListingQuery.build` monta UMA consulta com CTEs: `live` (fontes ligadas e não
+FAILED, de `ListingMembership`), `cand` (tokens da tabela `token` observados nas últimas 24 h), `pivot` (valor mais
+recente de cada campo por subconsulta indexada), `scored` (avaliação guardada), `classified` (falha e `unknown` de cada
+filtro), `counted` (total, excluídos por `unknown` e novos) e a página por comparação de tupla depois do cursor, nunca
+`OFFSET`. Os filtros são parâmetros ligados; a coluna da ordem vem de um enum fechado.
+
+#### Onde uma busca de token entraria
+
+- **Parâmetro**: um nome novo em `ScannerQueryParser.ACCEPTED`, lido e validado pelo `Reader` (um texto com padrão
+  fechado, como o `sourceId` usa `SOURCE`), e uma anotação `@RequestParam` com `@Parameter` em
+  `ScannerController.list`, porque o `openapi-guest.yaml` é gerado das anotações e comparado com o arquivo versionado
+  (`GuestOpenApiContractTest`).
+- **Transporte até a consulta**: dois caminhos. (a) Um campo novo no record `MarketListingQuery.Filters`: entra no
+  `filtersDigest` do cursor (`ScannerQuery.filtersDigest`), no `anyActive()` (que liga a métrica
+  `scanner_excluded_by_unknown` e, no web, a mensagem de lista vazia com filtros), mas muda o construtor usado por
+  `ScannerQueryParser`, `ledger/loadtest/LoadtestTokens` e pelos testes (`ScannerServiceTest`, `ScannerIT`,
+  `ScannerListQueryIT`, `ScannerCursorTest` usam `Filters.none()`). (b) Um campo no `ListingRequest`, fora dos filtros:
+  não mexe nos construtores dos filtros, mas o digest do cursor precisa recebê-lo à parte, senão um cursor de outra
+  busca seria aceito.
+- **SQL**: o lugar natural é a CTE `cand` (`where %s` sobre a tabela `token`, colunas `symbol varchar(32)` e
+  `mint varchar(44)`), antes do pivô, o que reduz as subconsultas por token. A tabela `token` não tem índice em
+  `symbol` (só `token_pk (chain, mint)`, `token_listing_order_idx` e `token_first_seen_idx`); um mint exato usa a chave.
+  A busca não muda a regra de pertencer à lista (`ListingMembership`), que a série de preço horário também usa.
+- **Limite por pessoa**: a lista, a tendência e o histórico de preço dividem o grupo `scanner` do
+  `ScannerRateLimitFilter` (`SCANNER_RATE_LIMIT_PER_MINUTE`, 60 por minuto). Uma busca disparada a cada tecla
+  consumiria esse limite; uma busca por envio do formulário cabe nele.
+- **Contrato do web**: `ScannerFilters` e `listQuery` em `apps/web/src/lib/api/guest-api.ts` (o `listQuery` repassa
+  toda entrada de `filters` com valor), e o estado dos filtros no endereço em `features/scanner/filters.ts`
+  (`FILTER_NAMES`, `fromSearchParams`, `toSearchParams`). Os tipos de `schema.d.ts` são gerados do contrato
+  (`check:api`).
+- **Portão de carga**: a lista do scanner já é uma das leituras pesadas do cenário `charts`
+  (`scripts/load/charts.mjs`, `SCANNER_LIST_ROUTE = '/api/v1/scanner/tokens?limit=100'`, uma leitura a cada 15 s por
+  pessoa, p95 de no máximo 1 s). Mudar o código da rota aciona o portão do `load-test` para publicar.
+
+#### Travas que o trabalho encontra
+
+- O `team.md` congelava os textos e a estrutura que os specs leem numa troca de visual; este intent muda essa regra
+  para si (a decisão do fundador vira prática no estágio de descoberta de práticas).
+- O `keyboard.spec.ts` chega do h1 "Entrar" (focado ao abrir) ao botão `login-connect-phantom` em até 10 Tabs, e na
+  lista do scanner ao primeiro valor `[data-testid^="scanner-price-"][data-status]` em até 30 Tabs; ícones, campos ou
+  links novos antes desses pontos mudam essas contagens.
+- O `LoginScreen.test.tsx` confere que do h1 um Tab vai ao botão de conectar; um painel de apresentação à esquerda não
+  pode pôr um elemento focável antes do botão sem mudar esse teste.
+- A dica própria de `MarketValueCell` (`role="tooltip"` filho da célula) é lida pelo `keyboard.spec.ts`.
+- A suíte `e2e-captures` só fotografa o admin no tema claro (`themesOf` devolve `['light']` para `u4-admin`), embora
+  o admin já tenha o script do tema; e não fotografa o detalhe do token nem a entrada do admin.
+
 ## Interaction Diagrams
 
 ### Ciclo de um bot PAPER (worker)
@@ -1061,3 +1144,38 @@ flowchart LR
 Texto: cada coleta grava o valor atual em `market_observation` e uma amostra por balde de 5 min em `observation_sample`.
 A janela de preço e volume do C11 lê as amostras de até 24 h e só o ciclo dos bots a usa. A limpeza horária apaga as
 amostras com mais de 24 h. O scanner lê os valores atuais e não tem série.
+
+### Uma página da lista do scanner e onde a busca entraria (2026-12-13)
+
+```mermaid
+sequenceDiagram
+    participant Tela as ScannerScreen (web)
+    participant Cliente as guest-api listQuery
+    participant Filtro as ScannerRateLimitFilter
+    participant Ctrl as ScannerController
+    participant Parser as ScannerQueryParser
+    participant Svc as ScannerService
+    participant Lista as JdbcMarketListingQuery
+    participant Hist as PriceHistoryQuery
+    Tela->>Cliente: filtros do endereco (FILTER_NAMES), ordem, cursor
+    Cliente->>Filtro: GET /api/v1/scanner/tokens?limit=50&...
+    Filtro->>Filtro: grupo scanner, 60 por minuto por pessoa
+    Filtro->>Ctrl: requisicao autenticada
+    Ctrl->>Parser: parse(parametros) com a lista ACCEPTED
+    Note over Parser: a busca seria um nome novo em ACCEPTED e no Reader
+    Parser-->>Ctrl: ScannerQuery (Filters, sort, order, cursor, limit)
+    Ctrl->>Svc: list(query)
+    Svc->>Lista: list(ListingRequest com snapshotAt e Filters)
+    Note over Lista: CTE cand sobre a tabela token, onde a busca filtraria symbol ou mint
+    Lista-->>Svc: tokens da pagina, total, excluidos por unknown, novos
+    Svc->>Hist: change24h(precos da pagina)
+    Hist-->>Svc: variacao por token
+    Svc-->>Ctrl: ScannerPage com o proximo cursor (digest dos filtros)
+    Ctrl-->>Tela: ScannerPageDto com a fonte de dados
+```
+
+Texto: a tela lê os filtros do endereço e chama a lista pelo cliente tipado; o filtro de limite conta a leitura no grupo
+`scanner`; o controlador valida todos os parâmetros de uma vez pela lista fechada do `ScannerQueryParser`; o serviço
+chama a consulta única da lista e depois a variação de 24 h da página; o cursor guarda um resumo dos filtros. Uma busca
+entra como parâmetro novo no parser, viaja nos filtros (ou ao lado deles, no `ListingRequest`) até a CTE `cand` e entra
+no resumo do cursor.

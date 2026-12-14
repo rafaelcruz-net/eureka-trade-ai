@@ -407,3 +407,108 @@ Releitura do intent `261211-canvas-charts` no commit `c4b3d80`, só por leitura 
 8. **Visual sob a CSP**: sem biblioteca de gráfico permitida e sem `style`, o gráfico é SVG próprio com classes do tema
    nos dois temas, com texto ao lado (cor nunca é o único sinal) e sem rolagem lateral em 360 px; os specs atuais leem
    `scanner-row-*`, `scanner-coverage-*`, `dashboard-mode-cards` e a estrutura das tabelas, que não podem mudar.
+
+## Área dos frontends e da lista do scanner (2026-12-13)
+
+Leitura do intent `261213-canvas-fidelity` no commit `200ed21`, só por leitura (nenhum teste executado). Os números de
+testes são contagens de arquivos e de chamadas, não resultados.
+
+### Testes
+
+- **Jest**: 139 arquivos de teste no `apps/web/src` e 42 no `apps/admin/src`, com o piso de 80% de linhas em cada app.
+  A maioria das telas é testada pelo catálogo (`messages.*`), então uma troca de texto no catálogo passa sozinha nesses
+  testes; quebram os que escrevem o literal.
+- **Ponta a ponta**: 29 pastas no `scripts/verify.sh`, 110 casos em 31 arquivos no commit de partida (medida da
+  viabilidade, `playwright test --list`); o `team.md` registra 125 casos em 29 arquivos no `6dab7e7`, diferença não
+  investigada nesta varredura. `zz-admin-default-filter` fica fora do `verify.sh`.
+- **Capturas**: `apps/web/e2e-captures/captures.spec.ts` (W01 a W20 do web nos dois temas, A01 a A17 do admin só no
+  tema claro), em 1280 e 360 px, nos três motores; confere que a página não rola para o lado em 360 px e o contorno de
+  foco de um botão.
+- **Backend da lista**: testes de unidade do parser, do cursor, do serviço e do controlador; testes de integração com
+  Testcontainers (`ScannerListQueryIT`, `ScannerIT`, `ScannerListChange24hIT`, `ScannerRoutesIT`, `ScannerRateLimitIT`);
+  contrato em `GuestOpenApiContractTest`; o cenário de carga `charts`.
+
+### O que os specs de ponta a ponta leem e o canvas muda
+
+| Spec | O que lê | O que muda com o canvas |
+|---|---|---|
+| `u1-walking-skeleton/smoke.spec.ts` | `scanner-holders-*` com "unknown" (l. 38); cabeçalhos da tabela com "24h" logo depois de "Price" e "Tendência" (l. 46-51); "unknown" na variação (l. 54) e na tendência (l. 65); dica `role="tooltip"` com "Horário:" | Holders sai da tabela; "Price" vira "Preço"; "unknown" vira "desconhecido" |
+| `u1-walking-skeleton/keyboard.spec.ts` | h1 "Entrar" focado; `login-connect-phantom` em até 10 Tabs; primeiro `scanner-price-*[data-status]` em até 30 Tabs, com a dica visível e contorno de foco | painel do login, ícones do menu, busca e "Mais filtros" mudam a ordem e a contagem de Tabs |
+| `u4-discovery/smoke.spec.ts` | `scanner-filter-minHolders` à vista (l. 72) e `minHolders=1` no endereço; `assessment-panel` aberto pela linha; título "Avaliação de X"; grupo "Intervalo" com `1h`, `4h`, `1D` e `aria-pressed` | o filtro vai para "Mais filtros"; o detalhe fica fixo; o canvas tem também 5m (a decisão do `261211-canvas-charts` mantém 1h/4h/1D) |
+| `u5-bots-decision/smoke.spec.ts` | `bots-title` com "Meus bots"; `wizard-step` "Etapa 2 de 5: Estratégia e tokens" … "Etapa 5 de 5: Início" | título "Bots PAPER"; etapas do canvas (1 Estratégia, 2 Seleção de tokens, 3 Saldo virtual, 4 Limites, 5 Revisão) |
+| `zz-discovery-paper/discovery-paper.spec.ts` | "Etapa 2/3 de 5 …"; tabela do último ciclo sem "unknown" e com os cabeçalhos "Token", "Liquidez (US$)", "Volume 24 h (US$)", "Holders (holders)", "Idade (minutos)", "Risco (de 0 a 100)" | etapas; colunas do canvas (Token, Liquidez, Holders, Decisão) |
+| `zz-paper-real-unico/paper-real-unico.spec.ts` (20 casos) | "Meus bots" (2×), "Resultados por modo · desde o início", `bot-create-step` "Etapa 1 de 5: Modo e nome", `bot-create-submit` "Criar rascunho simulado", "Etapa 2 de 5: Estratégia e tokens", coluna "Origem" | título, cartões do painel, etapas e botão |
+| `zz-pnl-chart/pnl-chart.spec.ts` (4) | o cartão abre com `1D` em `aria-pressed="true"` e o nome "Gráfico do P&L PAPER simulado, 1 dia, …" | o canvas abre em 7D |
+| `u3-identity-access/smoke.spec.ts` | `invite-connect-reason` com "Marque os dois aceites"; `account-real-mode` "Modo REAL: indisponível no beta" | caixas do convite (se mudarem); Conta do canvas sem essa linha |
+| `zz-u2-screen-width` (9) | `/novo-aceite` com o resumo e as duas caixas; largura de 360 px de cada tela | só se as caixas mudarem; toda tela nova continua sem rolagem lateral |
+| `u9-dashboard/smoke.spec.ts` | `dashboard-title` "Painel"; `dashboard-bots-card` com "MODO PAPER (simulado)"; `dashboard-mode-cards` com "Resultado simulado"; `app-wallet-badge` | o h1 sobe ao topo (o texto continua); o cartão de bots vira "Seus bots" |
+| `u7-ledger-pnl/smoke.spec.ts` | `pnl-title` "Resultado"; `pnl-paper-section` "Ver por token"; "MODO PAPER (simulado)" no ledger | layout do P&L do canvas |
+| Admin: `u4-admin-width`, `u8-admin-feedback`, `zz-admin-default-filter` | link "Estado" focado no Sheet; "REVOGADO"; "Kill switch ACIONADO"; região "Histórico das versões do filtro padrão" | não mudam com o canvas |
+
+### O que os testes Jest leem e o canvas muda (literais, não pelo catálogo)
+
+- "MemeTrade Analytics": `components/shell/TopBar.test.tsx`, `features/legal/LegalPage.test.tsx`,
+  `features/reacceptance/ReacceptanceScreen.test.tsx`.
+- "◆": `components/shell/AppShell.test.tsx`, `components/ui/badge-alert.test.tsx`, `features/real/components/base.test.tsx`,
+  `features/real/real-look.test.tsx`; no admin, `components/ui/badge-alert.test.tsx` e `features/real/real-admin.test.tsx`.
+- "Bots PAPER": `AppShell.test.tsx`, `TopBar.test.tsx`, `components/ui/layout-parts.test.tsx`,
+  `features/dashboard/DashboardScreen.test.tsx`, `PnlChartCard.test.tsx`, `features/scanner/ScannerScreen.test.tsx` e o
+  `layout-parts.test.tsx` do admin.
+- "Holders": `AppShell.test.tsx`, `features/auth/origin.test.ts`, `features/bots/BotFilterPanel.test.tsx`,
+  `LastCycleTokens.test.tsx`, `SelectionStep.test.tsx`, `features/scanner/filters.test.ts`, `ScannerScreen.test.tsx`.
+- "unknown" numa asserção de texto: `features/scanner/AssessmentPanel.test.tsx`, `cells.test.tsx`,
+  `token-price-detail.test.tsx`, entre outros (a viabilidade contou 10 arquivos do web e 2 do admin, contando
+  expressões regulares); no admin, `components/screen-classes.test.ts` confere a classe `text-unknown italic`.
+- `'1D'`: 8 arquivos do web (`PeriodToggle`, `pnl-chart-view`, `PnlChartCard`, `price-chart-view`,
+  `token-price-detail`, `useTokenPriceHistory`, `pnl-routes`, `token-price-history-routes`); só o do painel muda se o
+  gráfico abrir em 7D.
+- "Meus bots", "Modo e nome", "Estratégia e tokens": 2 arquivos cada; "Lista de tokens": `layout-parts.test.tsx` dos
+  dois apps; "Conectar Phantom" e o Tab do h1 ao botão: `features/auth/LoginScreen.test.tsx` (l. 155-160);
+  "Modo REAL: indisponível no beta": 1 arquivo; "Ativa" (liberação do REAL): 1 arquivo do admin.
+- Pesos das fontes: `app/layout.test.tsx` dos dois apps confere Plus Jakarta Sans 400/600/700 e JetBrains Mono 400/600;
+  `app/font-guard.test.ts` do web confere a lista fechada dos 5 WOFF2 e a cópia do admin.
+
+### Testes de guarda que o intent alcança
+
+- `content/prohibited-terms.test.ts`: varre `messages` (o catálogo principal e os três catálogos que ele importa) e o
+  texto dos termos da API. Não varre `features/real/messages.ts`, `legal`, `reacceptance`, `bots/mode-messages.ts`,
+  `close-messages.ts`, `deletion-messages.ts`, `pnl/mode-messages.ts` nem o catálogo do admin.
+- `features/real/real-lint.test.ts` (dos dois apps): lista fechada das dependências de produção, `style` proibido em
+  todo `src`, `dangerouslySetInnerHTML` proibido na moldura e no kit, nenhuma `NEXT_PUBLIC_*`.
+- `features/dashboard/lint-rules.test.ts`: proíbe `Number(`, `parseFloat(` e mais unário no painel e no P&L, e
+  `EventSource` em todo o app; um cartão "Do scanner" no painel cai nessa regra.
+- `scripts/guest-bundle-test.mjs`: nada do admin no bundle do convidado (roda depois do `next build`).
+- `app/theme.test.ts` (web) e `lib/theme/parity.test.ts` (admin): o tema dos dois apps só difere nas linhas `admin_*`;
+  o kit do admin existe no web; uma variável nova de tema entra nos dois arquivos.
+- `app/styles-guard.test.ts`: `globals.css` só com as importações e o `@apply` da camada `base`; nenhuma classe antiga
+  do `legacy.css`.
+- `lib/theme/theme-script-guard.test.ts`: só o script do tema usa `dangerouslySetInnerHTML`.
+
+### Dívida técnica da área
+
+- **Catálogos fora da varredura de termos proibidos**: sete catálogos do web e todo o admin ficam fora do
+  `prohibited-terms.test.ts`; um texto novo do canvas escrito neles não é conferido.
+- **Textos fora de catálogo**: `aria-label="Paginação"` (`ScannerScreen.tsx:443`) e `aria-label="Carteiras
+  disponíveis"` (`LoginScreen.tsx:101`).
+- **Tipo da lista escrito à mão**: `ScannerFilters` e `listQuery` (`guest-api.ts`) não vêm do `schema.d.ts`; um
+  parâmetro novo precisa ser escrito nos dois lados.
+- **Classes de título duplicadas**: o h1 do scanner tem as classes na própria tela (peso 700) e as outras telas usam
+  `pageTitleClasses` (peso 600); um h1 único no topo resolveria a diferença.
+- **Capturas do admin só no claro**: o comentário de `captures.spec.ts` diz que o admin ganharia o script do tema na U4;
+  ele já tem, mas `themesOf` ainda devolve só o tema claro para o admin.
+- **Diferença na base de casos do `verify.sh`**: 110 casos medidos contra 125 registrados no `team.md`.
+
+### Riscos para o intent `261213-canvas-fidelity`
+
+- **Volume de testes ajustados**: cerca de 9 a 11 arquivos de spec e 25 a 35 arquivos Jest com literais ou estrutura
+  que mudam (estimativa da viabilidade, confirmada pelas listas acima); cada ajuste precisa conferir o mesmo
+  comportamento.
+- **Ordem do Tab**: o `keyboard.spec.ts` e o `LoginScreen.test.tsx` medem caminhos de teclado que a moldura e o login
+  novos mudam.
+- **Busca no servidor**: muda a rota da lista (parser, contrato gerado, tipos do web, testes de contrato e de rota) e
+  aciona o portão do `load-test` para publicar; o cenário `charts` não mede uma lista com busca. Uma busca por tecla
+  gastaria o limite de 60 leituras por minuto do grupo `scanner`.
+- **Cursor**: um termo de busca fora do `filtersDigest` deixaria um cursor de uma busca continuar outra.
+- **Captura do detalhe**: nenhuma captura mostra o painel de detalhe aberto nem a entrada do admin.
+- **Caixas de aceite**: o convite e o novo aceite do canvas mudam o que a pessoa declara (decisão jurídica), e o
+  `u3-identity-access` e o `zz-u2-screen-width` leem as caixas de hoje.

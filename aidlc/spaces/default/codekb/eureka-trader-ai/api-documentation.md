@@ -324,3 +324,51 @@ lista fechada); bot de outra pessoa é `404` auditado (`PnlController.refuseNotF
 - Contrato gerado do código (`springdoc`) e versionado; `check:api` do `apps/web` e os testes de contrato comparam;
   os tipos do web são gerados, nunca escritos à mão.
 - Valores em decimal como texto, instantes UTC, `unknown` explícito por ponto (nunca zero nem ausência silenciosa).
+
+## A lista do scanner e as superfícies de texto (2026-12-13)
+
+Releitura do intent `261213-canvas-fidelity` no commit `200ed21`.
+
+### `GET /api/v1/scanner/tokens` (`listScannerTokens`)
+
+- **Controlador**: `scanner/web/ScannerController.list`, papel API, autenticado (`auth.current()`), escopo `GLOBAL` no
+  `tenancy/route-registry.yml` (linha 71): dado de mercado é global, nenhum dado de cliente é lido.
+- **Parâmetros** (todos opcionais, cada um no máximo uma vez): `cursor` (texto opaco, até 1.024 caracteres), `limit`
+  (1 a 100, padrão 50), `sort` (`AGE`, `LIQUIDITY`, `VOLUME_24H`, `HOLDERS`, `RISK_SCORE`; padrão `AGE`), `order`
+  (`ASC`, `DESC`; padrão `ASC` para `AGE` e `RISK_SCORE`, `DESC` para os demais), `minLiquidity` e `minVolume24h`
+  (decimal não negativo, até 30 dígitos e 18 casas), `maxAgeMinutes` e `minHolders` (inteiro de 0 a 999.999.999),
+  `maxRiskScore` (0 a 100) e `sourceId` (`[a-z0-9-]{1,64}`). `tenantId` é aceito e ignorado. **Não há parâmetro de
+  busca** por símbolo, nome ou mint.
+- **Validação**: `ScannerQueryParser.parse` lista TODOS os campos inválidos num só `400 VALIDATION_FAILED`; um
+  parâmetro fora da lista fechada `ACCEPTED`, ou repetido, também é um campo inválido. O cursor carrega o instante da
+  foto, um resumo SHA-256 (8 bytes) dos filtros, a ordem, a posição do último item e quantos itens já foram mostrados;
+  um cursor de outros filtros ou de outra ordem é recusado.
+- **Respostas**: `200` com `ScannerPageDto` (itens com preço, variação de 24 h, liquidez, volume, holders, idade,
+  cobertura de 5 campos e risco; `nextCursor`, `total`, `sources`, `excludedByUnknown`, `pendingNewTokens` e
+  `dataSource`); `400`; `429 RATE_LIMITED` com `Retry-After` (grupo `scanner`, 60 leituras por minuto por pessoa,
+  dividido com a tendência e o histórico de preço); `503 SOURCE_UNAVAILABLE` com o estado das fontes quando todas
+  falham; `503 SERVICE_UNAVAILABLE` quando a leitura da variação de 24 h falha.
+- **Contrato**: o `apps/api/openapi/openapi-guest.yaml` (linhas 2268-2340 para os parâmetros) é gerado das anotações
+  do controlador e comparado com o arquivo versionado pelo `GuestOpenApiContractTest` (regerar com
+  `-Dopenapi.write=true`). O mesmo teste confere que os parâmetros contêm `name=minLiquidity`, `name=maxRiskScore`, o
+  enum do `sort` sem `CHANGE`, e as respostas `429` e `503`. O `apps/web` gera `src/lib/api/schema.d.ts` desse arquivo
+  (`gen:api`) e o `check:api` falha se o arquivo gerado mudou; o tipo `ScannerFilters` de
+  `apps/web/src/lib/api/guest-api.ts` é escrito à mão e precisa acompanhar.
+
+### O que uma busca de token muda no contrato
+
+- Um parâmetro novo na operação `listScannerTokens` (a rota não é nova: o `route-registry.yml` não ganha linha).
+- O `GuestOpenApiContractTest` e o `openapi-guest.yaml` regerado; o `schema.d.ts` do web regerado; os testes de rota
+  do web (`lib/api/routes.test.ts`, que conferem as URLs da lista) e os do parser (`ScannerQueryParserTest`, que confere
+  a recusa de parâmetro desconhecido).
+- O `TenantFromClientScanTest` lê o `openapi-guest.yaml` e procura parâmetros de tenant vindos do cliente; um
+  parâmetro de busca não é um deles.
+- Ordenar pela variação de 24 h, como o canvas mostra, pediria um valor novo no enum `sort`; o
+  `GuestOpenApiContractTest` hoje exige que o enum não tenha `CHANGE`.
+
+### Campos que o canvas mostra e a API não devolve (conferidos)
+
+- **"Conta criada em"** (`WebConta`): o esquema `Account` de `/api/v1/account` não tem data de criação.
+- **Coluna "Decisão"** nos tokens do último ciclo (`WebBot`): a rota `GET /bots/{id}/selection/last-cycle` não traz
+  decisão por token; as decisões vêm de `/bots/{id}/decisions`, sem `cycleId` no último ciclo.
+- **"Criar bot PAPER com este token"**: nenhuma rota nova; o assistente já recebe `?chain=&mint=`.

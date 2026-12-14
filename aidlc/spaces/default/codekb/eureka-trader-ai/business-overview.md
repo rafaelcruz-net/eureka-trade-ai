@@ -258,3 +258,49 @@ do convidado não entrega nenhuma série.
 - Cada leitura de dado de cliente filtra pelo tenant e pela pessoa; o preço dos tokens é dado global, sem tenant.
 - Instantes em UTC, convertidos para o fuso da pessoa só na tela.
 - Nenhum texto promete lucro; o gráfico mostra o que aconteceu, com fonte e horário.
+
+## Contexto do intent `261213-canvas-fidelity` (2026-12-13)
+
+O intent deixa o `apps/web` e o `apps/admin` iguais às pranchetas do canvas da reestilização v2
+(`docs/design/reestilizacao-v2/canvas/*.dc.html`) nas fontes, nos textos, nos links e nos layouts. A diferença para os
+intents de visual anteriores é que os textos que os specs e os testes Jest leem também mudam, e os testes mudam junto
+(decisão do fundador de 2026-12-13, registrada em `docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md`).
+Código lido no commit `200ed21`; o código dos apps é o mesmo do `b08d6de`.
+
+### O que o código tem hoje para isso
+
+- **Textos num catálogo por app, mas não num só arquivo.** O `apps/web` tem o catálogo `lib/i18n/messages.ts`, que
+  junta por importação os textos de `features/bots/messages.ts`, `features/data-requests/messages.ts` e
+  `features/dashboard/messages.ts` (este último guarda também o menu, `navMessages`). Outros catálogos ficam fora dele:
+  `features/real/messages.ts`, `features/legal/messages.ts`, `features/reacceptance/messages.ts`,
+  `features/bots/mode-messages.ts` (lista "Meus bots", etapa 1 "Modo e nome", "Criar rascunho simulado"),
+  `features/bots/close-messages.ts`, `features/bots/deletion-messages.ts` e `features/pnl/mode-messages.ts` (o h1
+  "Resultado" da tela de P&L). O `apps/admin` tem `lib/i18n/messages.ts` e os catálogos de `features/real` e
+  `features/legal`. Mudar um texto da tela é mudar uma linha de um desses arquivos.
+- **Dois textos fora de qualquer catálogo**: `aria-label="Paginação"` em `features/scanner/ScannerScreen.tsx` e
+  `aria-label="Carteiras disponíveis"` em `features/auth/LoginScreen.tsx`.
+- **Marca**: "MemeTrade Analytics" no web (`navMessages.appName` e `messages.app.name`, também o título da aba) e
+  "MemeTrade Admin" no admin.
+- **Busca de token**: não existe. A lista do scanner (`GET /api/v1/scanner/tokens`) só filtra por campos numéricos e por
+  fonte. O universo é maior que uma página (o adaptador simulado gera 200 tokens por fonte, com duas fontes; a página
+  tem no máximo 100 linhas), então uma busca só no navegador não acharia tokens das páginas seguintes.
+- **"Criar bot PAPER com este token"**: o assistente já aceita um token vindo do endereço (`?chain=&mint=`, em
+  `features/bots/BotWizard.tsx`, função `scannerToken`), e `BotCreate` repassa a query; nenhum lugar do scanner leva
+  hoje a `/bots/new?…`. O botão é só do app.
+
+### Regras de negócio que valem para a fidelidade ao canvas
+
+- Os modos nunca são somados: os dois blocos (Simulado e Real) do painel e do P&L continuam separados, e o PAPER
+  continua mostrado como simulado.
+- Dado ausente continua visível como dado ausente, com fonte e horário; trocar a palavra "unknown" por
+  "desconhecido" muda só o texto do catálogo (as chaves `unknown` de `messages.scanner`, `messages.pnl`,
+  `dashboardMessages.chart` e `botMessages`), nunca o tipo `unknown` do código.
+- A entrada por convite e o novo aceite registram hoje dois aceites explícitos (termos e aviso de risco); o canvas mostra
+  uma caixa só no convite e duas caixas sem o aviso de risco no novo aceite. Mudar isso muda o que a pessoa declara
+  (decisão jurídica, não de visual).
+- A tela do REAL no menu ("Carteira do bot") só aparece com o REAL ligado no servidor; o rodapé legal aparece em toda
+  tela logada nos dois apps; o admin mostra a nota fixa de que não vê ledger nem carteira completa dos convidados.
+- O botão "Compensar" das divergências do REAL no admin é um lançamento compensatório (o ledger é só de inclusão); o
+  canvas o chama de "Resolver".
+- Nenhum texto promete lucro: o `prohibited-terms.test.ts` varre o catálogo principal do web, e os textos novos que
+  entrarem nele passam pela varredura.

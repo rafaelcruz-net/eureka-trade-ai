@@ -316,3 +316,52 @@ fixada por digest.
 
 Nenhuma série nova precisa de dependência externa nova no backend: os dados vêm do ledger PAPER e das amostras de
 mercado já gravadas. No web, um gráfico sem biblioteca não muda a lista de dependências.
+
+## Dependências da área da fidelidade ao canvas (2026-12-13)
+
+Conferido no commit `200ed21`.
+
+### Dentro do `apps/web`
+
+| De | Para | Por quê |
+|---|---|---|
+| `components/shell/{AppShell,TopBar,PrimaryNav,Logo}` | `features/dashboard/messages` (`navMessages`) | os textos da moldura moram no catálogo do painel |
+| `components/shell/{AppShell,TopBar,PrimaryNav}` | `features/real` (`RealBadge`, `SigningBanner`, `useSessionReal`, `realMessages`) | selo REAL, faixa do modo Assinada e o item "Carteira do bot" |
+| `components/shell/TopBar` | `features/auth/SignOutButton`, `features/feedback/FeedbackButton`, `components/shell/ThemeToggle` | ações do topo |
+| `components/shell/SiteFooter` | `features/legal/messages`, `shell/session-account` | links legais e a versão aceita |
+| `features/auth/LoginScreen` | `components/shell/{Logo,ThemeToggle}` | a entrada tem cabeçalho próprio, fora da moldura |
+| `features/scanner/ScannerScreen` | `lib/api/guest-api` (`listTokens`, `ScannerFilters`), `features/scanner/{filters,ScannerFiltersForm,ScannerTable,AssessmentPanel,useScannerTrends}` | a lista, os filtros no endereço e o painel |
+| `features/bots/BotCreate` → `features/bots/BotWizard` | query `?chain=&mint=` | token vindo de fora do assistente (`scannerToken`) |
+| `lib/i18n/messages` | `features/{bots,data-requests,dashboard}/messages` | o catálogo principal importa três catálogos de feature |
+
+### Dentro do `apps/admin`
+
+| De | Para | Por quê |
+|---|---|---|
+| `features/layout/AdminLayout` | `features/layout/{AdminNav,AdminEntryHeader (BrandMark),KillSwitchBanner,KillSwitchContext,ThemeToggle}`, `components/SiteFooter`, `features/auth/AdminSessionProvider` | a moldura |
+| `features/layout/AdminNav` | `lucide-react`, `lib/i18n/messages` (`messages.app`) | itens com ícone |
+| `features/legal/LegalPage` | `features/layout/AdminEntryHeader`, `components/SiteFooter` | páginas legais públicas fora da moldura |
+
+### Entre os apps
+
+- `apps/admin/src/components/ui/**` e os arquivos do tema e do script do tema são cópias dos do web; o
+  `lib/theme/parity.test.ts` do admin e o `theme.test.ts` do web comparam as cópias; o `font-guard.test.ts` do web
+  compara as fontes do admin.
+
+### Backend da lista
+
+| De | Para | Por quê |
+|---|---|---|
+| `scanner/web/ScannerController` | `scanner/domain/{ScannerQueryParser,ScannerService}`, `identity/api/AuthContext`, `marketdata/api/MarketDataQuery` | validação, lista e a fonte de dados da página |
+| `scanner/domain/ScannerService` | `marketdata/api/{MarketListingQuery,PriceHistoryQuery}`, `riskassessment/api/RiskAssessmentQuery` | a página, a variação de 24 h e a avaliação que ainda não existe |
+| `scanner/domain/{ScannerQueryParser,ScannerQuery,ScannerCursor}` | `marketdata/api/MarketListingQuery.{Filters,SortField,SortOrder,Position}` | os filtros e a ordem são tipos do contrato do `marketdata` |
+| `marketdata/infra/JdbcMarketListingQuery` | tabelas `token`, `market_observation`, `data_source`, `risk_assessment` (do `riskassessment`, leitura única fora do módulo por decisão Q3) | a consulta única da lista |
+| `ledger/loadtest/LoadtestTokens` | `marketdata/api/MarketListingQuery` (`new Filters(...)`) | escolhe tokens para o perfil de carga; um campo novo em `Filters` muda este construtor |
+
+### Teste ↔ código que o intent alcança
+
+- `apps/web/e2e/**` lê textos e `data-testid` das telas dos dois apps; `scripts/verify.sh` escolhe as 29 pastas.
+- `apps/web/e2e-captures/captures.spec.ts` abre as telas por rota e espera um `data-testid` de cada uma
+  (`scanner-filters`, `dashboard-title`, `bots-counter`, `wizard-step`, `bot-state`, `pnl-modes`, `account-details`,
+  `invite-code-form`, `status-guests`, …).
+- `scripts/load/charts.mjs` chama a rota da lista.

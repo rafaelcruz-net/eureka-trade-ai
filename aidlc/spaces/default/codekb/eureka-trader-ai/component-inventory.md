@@ -31,6 +31,13 @@ patrimônio, marcação, P&L de período, visão por modo), a leitura pública d
 uma linha "2026-12-11". `apps/web/src/features/pnl/` e os demais arquivos do `ledger` foram só percorridos; os
 frontends fora do painel e do scanner, o `apps/admin` e o restante do backend não foram relidos.
 
+Atualização de 2026-12-13: a varredura focada do intent `261213-canvas-fidelity` releu a fundo `web-shell`,
+`web-scanner`, `scanner` (a lista: parser, consulta, cursor e controlador), a lista do `marketdata`
+(`MarketListingQuery`, `JdbcMarketListingQuery`, `ListingMembership`) e as entradas novas `web-text-catalogs` e
+`admin-shell`, descritas em [Atualização de 2026-12-13](#atualização-de-2026-12-13-intent-261213-canvas-fidelity).
+As features do web fora do scanner, as telas do admin, `web-ui-kit`, `e2e-tests` e `load-scenarios` foram só
+percorridas (textos, `data-testid` e o que os testes leem); o restante do backend não foi relido.
+
 ## Backend (`apps/api`)
 
 ### shared
@@ -689,3 +696,102 @@ frontends fora do painel e do scanner, o `apps/admin` e o restante do backend n�
   produto.
 - **Profundidade**: profunda nas seções do PRD sobre carteiras, REAL, risco, arquitetura e gates; superficial no
   restante.
+
+## Atualização de 2026-12-13 (intent `261213-canvas-fidelity`)
+
+Releitura no commit `200ed21` (código dos apps igual ao `b08d6de`). Cada entrada abaixo completa a entrada de mesmo
+nome acima, ou é nova.
+
+### web-text-catalogs
+- **Local**: `apps/web/src/lib/i18n/messages.ts` (catálogo principal, 520 linhas) e os catálogos das features:
+  `features/dashboard/messages.ts` (`dashboardMessages`, `navMessages`), `features/bots/messages.ts`,
+  `features/data-requests/messages.ts` (os três importados pelo principal), `features/bots/mode-messages.ts`,
+  `close-messages.ts`, `deletion-messages.ts`, `features/pnl/mode-messages.ts`, `features/real/messages.ts`,
+  `features/legal/messages.ts` e `features/reacceptance/messages.ts` (fora do principal).
+- **Responsabilidade**: todo texto de interface do app do convidado, em português do Brasil; textos com valor viram
+  funções (`showing(from, to, total)`, `stepIndicator(step, name)`), estados e motivos viram `Record<string, string>`.
+- **Usado por**: todas as telas e a moldura; o kit `src/components/ui` recebe o texto por propriedade.
+- **Testes que o leem**: `content/prohibited-terms.test.ts` (só o catálogo principal e o que ele importa); os testes
+  Jest das telas leem a maior parte dos textos pelo catálogo (`messages.*`), não pelo literal.
+- **Relevância para o intent `261213-canvas-fidelity`**: quase toda troca de texto do canvas é uma linha aqui; os
+  literais que os specs leem (lista em [code-quality-assessment.md](code-quality-assessment.md)) mudam junto com o
+  spec. Os catálogos fora do principal escapam da varredura de termos proibidos.
+- **Profundidade (2026-12-13)**: profunda no catálogo principal e no `navMessages`; os demais catálogos foram
+  percorridos por busca de texto.
+
+### admin-shell
+- **Local**: `apps/admin/src/features/layout/` (`AdminShell.tsx`, `AdminLayout.tsx`, `AdminNav.tsx`,
+  `AdminEntryHeader.tsx` com `BrandMark`, `KillSwitchBanner.tsx`, `KillSwitchContext.tsx`, `ThemeToggle.tsx`) e
+  `apps/admin/src/features/real/components/RealSection.tsx` (abas do REAL e o selo "◆ REAL").
+- **Responsabilidade**: barra lateral com a marca "M", "MemeTrade Admin", "Administração" e os 8 itens com ícone do
+  `lucide-react` (Estado, Convites, Kill switch, REAL, Feedback, Pedidos LGPD, Filtro padrão, Metas do beta); topo com
+  "Menu" (Sheet abaixo de 1280 px), o rótulo "Administração", "Tema escuro", "Administrador <carteira>", "Sair" e a
+  nota fixa `admin-no-personal-data`; faixa do kill switch; `main#conteudo`; `SiteFooter` com os links legais. O h1
+  fica em cada tela, como no web.
+- **`data-testid`**: `admin-shell`, `admin-sidebar`, `admin-app-name`, `admin-menu-button`, `admin-menu-sheet`,
+  `admin-area`, `admin-wallet`, `admin-sign-out`, `admin-no-personal-data`, `admin-nav-<item>`, `kill-switch-banner`.
+- **Testes**: `features/layout/layout.test.tsx`, `AdminFrame.test.tsx`, `AdminEntryHeader.test.tsx`,
+  `ThemeToggle.test.tsx`; `lib/theme/parity.test.ts` (kit e tema iguais aos do web); o spec `u4-admin-width` lê o link
+  "Estado" focado no Sheet.
+- **Relevância para o intent `261213-canvas-fidelity`**: o topo do canvas (`AdminTop`) leva o h1 da tela com o selo
+  REAL nas telas do REAL e não tem a nota fixa nem o rodapé; a nota (AC7.4.2) e o rodapé (BR1.11) são regras do
+  produto.
+- **Profundidade (2026-12-13)**: profunda em `AdminLayout.tsx` e `AdminNav.tsx`; superficial nos demais.
+
+### web-shell (2026-12-13)
+- Arquivos de hoje: `shell/AppShell.tsx`, `TopBar.tsx`, `PrimaryNav.tsx`, `Logo.tsx`, `ThemeToggle.tsx` (novo),
+  `NoticesRegion.tsx`, `WalletBadge.tsx`, `SiteFooter.tsx`, `session-account.ts`. Barra lateral de 232 px
+  (`w-58`) a partir de 1280 px; o menu (`PrimaryNav`) só tem texto, itens de 44 px com `aria-current`; o item
+  "Carteira do bot" com o selo REAL só aparece com `useSessionReal().available`. O topo tem o selo do modo, "Tema
+  escuro" (`theme-toggle`, `aria-pressed`), "Enviar feedback", a carteira (`app-wallet-badge`) e "Sair". A marca é
+  "MemeTrade Analytics" (`navMessages.appName`).
+- **Relevância para o intent `261213-canvas-fidelity`**: ícone por item, h1 no topo com o selo, marca "MemeTrade" e o
+  lugar do selo REAL mudam aqui; `TopBar.test.tsx`, `AppShell.test.tsx` e `layout-parts.test.tsx` leem a marca, "Bots
+  PAPER" e "◆".
+- **Profundidade (2026-12-13)**: profunda.
+
+### web-scanner (2026-12-13)
+- `ScannerScreen.tsx` (494 linhas): filtros no endereço (`fromSearchParams`/`toSearchParams` de `filters.ts`), páginas
+  por pilha de cursores, atualização silenciosa a cada 15 s, tokens novos esperando "Atualizar lista", estados de
+  carregando, erro, inválido, todas as fontes com falha, aguardando a primeira coleta, vazio com e sem filtro; o
+  `AssessmentPanel` só aparece depois de escolher uma linha e fecha com Esc ou "Fechar", devolvendo o foco ao botão da
+  linha. `ScannerFiltersForm.tsx`: 8 controles à vista (idade com atalhos, liquidez, volume, holders, risco, origem,
+  ordem e direção) e "Aplicar filtros", com `scanner-filter-<nome>`, `scanner-sort`, `scanner-order` e
+  `<select>` nativos. `ScannerTable.tsx`: 10 colunas (Token, Price, 24h, Liquidity, Volume 24h, Holders, Idade,
+  Cobertura, Risco, Tendência), cada linha com o botão `scanner-row-select-<mint>` ("Abrir avaliação de X").
+  `AssessmentPanel.tsx`: `aside role="dialog" aria-modal="false"` com "Avaliação de X", resumo de preço, gráfico de preço
+  (1h/4h/1D), indicador, fatores e pesos. Nenhum link para `/bots/new`.
+- **Relevância para o intent `261213-canvas-fidelity`**: as 7 colunas do canvas, os 3 filtros à vista com "Mais
+  filtros", a busca, o detalhe fixo e o botão "Criar bot PAPER com este token" mudam aqui.
+- **Profundidade (2026-12-13)**: profunda na tela, nos filtros, na tabela e no painel; superficial nos testes.
+
+### scanner (2026-12-13)
+- Lista: `ScannerController` → `ScannerQueryParser` (lista fechada `ACCEPTED`) → `ScannerQuery` (com
+  `filtersDigest`) → `ScannerService.list` → `MarketListingQuery.list` e `PriceHistoryQuery.change24h`; cursor
+  `ScannerCursor` versão 2. Testes da lista: `ScannerQueryParserTest`, `ScannerCursorTest`, `ScannerServiceTest`,
+  `ScannerControllerTest`, `ScannerListQueryIT`, `ScannerIT`, `ScannerListChange24hIT`, `ScannerRoutesIT`,
+  `ScannerRateLimitIT`, `ScannerRateLimitFilterTest`; contrato em `contract/GuestOpenApiContractTest`.
+- **Profundidade (2026-12-13)**: profunda em `ScannerController`, `ScannerQueryParser`, `ScannerQuery`,
+  `ScannerService` e `ScannerCursor`; superficial nos testes, nos DTOs e nas demais rotas do módulo.
+
+### marketdata (2026-12-13)
+- `MarketListingQuery` (contrato da lista e da seleção da descoberta; record `Filters` com 6 campos opcionais e
+  `anyActive()`) e `JdbcMarketListingQuery.build` (consulta única com CTEs `live`, `cand`, `pivot`, `scored`,
+  `classified`, `ordered`, `counted`); `ListingMembership` é o predicado de pertencer à lista, dividido com o preço
+  horário.
+- **Profundidade (2026-12-13)**: profunda nos três arquivos da lista; o restante do módulo não foi relido.
+
+### e2e-tests (2026-12-13)
+- 32 pastas em `apps/web/e2e/` (mais `support/` e `runner/`); o `verify.sh` roda 29 delas (linhas 161-162), 110 casos
+  em 31 arquivos no commit de partida (medida da viabilidade). `zz-admin-default-filter` fica fora do `verify.sh`.
+  Não existe `apps/admin/e2e`: os specs do admin ficam aqui (`u4-admin-width`, `u8-admin-feedback`,
+  `zz-admin-default-filter`).
+- **Profundidade (2026-12-13)**: profunda em `u1-walking-skeleton/keyboard.spec.ts`; os demais specs foram lidos por
+  busca das asserções de texto.
+
+### load-scenarios (2026-12-13)
+- O cenário `charts` (`scripts/load/charts.mjs`) mede a lista do scanner por `SCANNER_LIST_ROUTE =
+  '/api/v1/scanner/tokens?limit=100'` (20 pessoas, uma leitura a cada 15 s, p95 de no máximo 1 s) ao lado da
+  tendência; o teste `load-test-charts.test.mjs` confere a cadência sem servidor. Nenhum cenário mede uma lista com
+  busca.
+- **Profundidade (2026-12-13)**: superficial (a parte do scanner de `charts.mjs`).

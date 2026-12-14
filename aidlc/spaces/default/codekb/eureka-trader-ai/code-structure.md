@@ -456,3 +456,59 @@ Padrões que o código novo segue:
   em `db.changelog-master.yaml`.
 - **Web**: componentes de feature com textos em `messages.ts`, classes do Tailwind combinadas por `cn()`, nenhum
   `style`, estados de carregando, erro e `unknown` distintos.
+
+## Atualização de 2026-12-13 (intent `261213-canvas-fidelity`)
+
+Releitura no commit `200ed21` (código dos apps igual ao `b08d6de`), arquivos versionados, sem `schema.d.ts`,
+`node_modules/`, `.next/` e `coverage/`. Contagens: `apps/web/src` com 386 arquivos (139 de teste) e 32.304 linhas de
+produção; `apps/admin/src` com 160 arquivos (42 de teste) e 10.343 linhas de produção. Novos desde 2026-12-10:
+`components/charts/` (`LineChart`, `Sparkline`, `PeriodToggle`, `chart-geometry.ts`), `app/fonts/` (5 WOFF2 e
+`OFL.txt`, iguais nos dois apps), `app/font-guard.test.ts`, `lib/theme/` com o script e o botão do tema
+(`ThemeScript.tsx`, `theme.ts`, `useTheme.ts`) e `components/shell/ThemeToggle.tsx`; no admin,
+`features/layout/AdminEntryHeader.tsx`, `ThemeToggle.tsx` e `lib/theme/parity.test.ts`.
+
+### Onde vivem os textos das telas
+
+| Catálogo | O que guarda | Lido pelo `prohibited-terms.test.ts`? |
+|---|---|---|
+| `apps/web/src/lib/i18n/messages.ts` | `app` (marca, "Sair", "Pular para o conteúdo"), `theme`, `invite`, `account`, `login`, `scanner` (colunas, filtros, "unknown", tendência, gráfico de preço), `assessment`, `pnl`, `feedback`; importa os três abaixo | sim |
+| `apps/web/src/features/dashboard/messages.ts` | `dashboardMessages` (painel, cartão "Bots PAPER", "Resultados por modo · desde o início", gráfico do P&L, avisos de fonte) e `navMessages` (marca "MemeTrade Analytics", "MODO PAPER (simulado)", itens do menu, "Menu") | sim (importado) |
+| `apps/web/src/features/bots/messages.ts` | assistente (etapas 2 a 5: "Estratégia e tokens", "Limites e saldo", "Revisão", "Início"), detalhe do bot, último ciclo | sim (importado) |
+| `apps/web/src/features/data-requests/messages.ts` | pedidos LGPD da Conta | sim (importado) |
+| `apps/web/src/features/bots/mode-messages.ts` | etapa 1 "Modo e nome", "Criar rascunho simulado", título "Meus bots", filtro por modo | não |
+| `apps/web/src/features/bots/close-messages.ts`, `deletion-messages.ts` | encerramento e exclusão do bot | não |
+| `apps/web/src/features/pnl/mode-messages.ts` | tela de P&L (h1 "Resultado", "Ver por token", blocos por modo) | não |
+| `apps/web/src/features/real/messages.ts` | telas do REAL do web | não |
+| `apps/web/src/features/legal/messages.ts` | páginas legais e rodapé | não |
+| `apps/web/src/features/reacceptance/messages.ts` | novo aceite (caixas de aceite) | não |
+| `apps/admin/src/lib/i18n/messages.ts`, `features/real/messages.ts`, `features/legal/messages.ts` | todas as telas do admin | não há varredura de termos proibidos no admin |
+
+### Arquivos que o intent toca primeiro
+
+| Arquivo | Papel hoje |
+|---|---|
+| `apps/web/src/components/shell/AppShell.tsx`, `TopBar.tsx`, `PrimaryNav.tsx`, `Logo.tsx`, `SiteFooter.tsx` | Moldura do web: barra lateral, topo, menu sem ícone, marca, rodapé legal |
+| `apps/admin/src/features/layout/AdminLayout.tsx`, `AdminNav.tsx`, `AdminEntryHeader.tsx` | Moldura do admin: barra lateral, topo com "Administração" e a nota fixa, menu com ícones |
+| `apps/{web,admin}/src/app/layout.tsx` | Fontes por `next/font/local` (pesos 400/600/700 e Mono 400/600) e o script do tema |
+| `apps/{web,admin}/src/components/screen-classes.ts` | Classes comuns, entre elas `pageTitleClasses` (h1 de 24 px, peso 600) |
+| `apps/web/src/features/auth/LoginScreen.tsx`, `InviteScreen.tsx`; `features/reacceptance/*` | Entrada, convite e novo aceite |
+| `apps/web/src/features/scanner/ScannerScreen.tsx`, `ScannerFiltersForm.tsx`, `filters.ts`, `ScannerTable.tsx`, `AssessmentPanel.tsx` | Scanner: filtros no endereço, 10 colunas, painel de detalhe que abre pela linha |
+| `apps/web/src/features/dashboard/DashboardScreen.tsx`, `BotsCard.tsx`, `DashboardModeCards.tsx`, `PnlChartCard.tsx` | Painel (o gráfico abre em `'1D'`, `PnlChartCard.tsx:51`) |
+| `apps/web/src/features/bots/BotList.tsx`, `BotCreate.tsx`, `BotWizard.tsx`, `BotDetail.tsx`, `LastCycleTokens.tsx` | Bots, assistente e detalhe |
+| `apps/web/src/features/account/AccountScreen.tsx`, `features/pnl/PnlScreen.tsx` | Conta e P&L |
+| `apps/web/src/lib/api/guest-api.ts` | `ScannerFilters` (escrito à mão) e `listQuery` da lista do scanner |
+| `apps/api/src/main/java/com/memetrade/scanner/domain/ScannerQueryParser.java`, `ScannerQuery.java`, `ScannerCursor.java` | Parâmetros aceitos da lista, digest dos filtros e cursor |
+| `apps/api/src/main/java/com/memetrade/scanner/web/ScannerController.java` | Rota e anotações que geram o `openapi-guest.yaml` |
+| `apps/api/src/main/java/com/memetrade/marketdata/api/MarketListingQuery.java`, `infra/JdbcMarketListingQuery.java` | Contrato e SQL da lista |
+| `scripts/verify.sh` (linhas 161-162) | A lista das 29 pastas de specs |
+
+### Padrões que o código novo segue (2026-12-13)
+
+- **Texto só por catálogo**: um texto novo entra no catálogo da feature ou no principal e chega ao componente por
+  propriedade ou por import do catálogo; o kit `src/components/ui` não tem texto próprio.
+- **Ícone de menu**: o padrão do admin (`LucideIcon` por item em `ADMIN_NAV_ITEMS`, `aria-hidden`, ao lado do texto)
+  é o que o menu do web pode copiar.
+- **Filtro do scanner no endereço**: um campo novo entra em `ScannerFilters` (`guest-api.ts`), em `FILTER_NAMES` e na
+  validação de `filters.ts`, no formulário com `scanner-filter-<nome>` e no parser do servidor.
+- **Parâmetro de rota do backend**: `@RequestParam(required = false) String` com `@Parameter(schema = …)` no
+  controlador (vira o contrato gerado), validação no parser com mensagem por campo e `400` com todos os campos.

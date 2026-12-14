@@ -225,3 +225,25 @@ As demais dependências de desenvolvimento e as sobreposições do pnpm (`cross-
   `timestamptz`.
 - **Fonte de mercado real**: CoinGecko Pro (`pro-api.coingecko.com`), só no worker, com orçamento de 250 chamadas por
   minuto e 450 000 por mês.
+
+## Atualização de 2026-12-13 (intent `261213-canvas-fidelity`)
+
+Conferido no commit `200ed21`; nenhuma dependência mudou desde a atualização de 2026-12-11.
+
+- **Fontes**: arquivos WOFF2 versionados em `apps/{web,admin}/src/app/fonts/` (subconjunto latino, licença SIL OFL
+  1.1 em `OFL.txt`), carregados por `next/font/local` com `display: 'swap'`: Plus Jakarta Sans 400, 600 e 700
+  (`--font-plus-jakarta-sans`) e JetBrains Mono 400 e 600 (`--font-jetbrains-mono`). O `theme.css` liga as duas
+  variáveis a `--font-sans` e `--font-mono` pelo `@theme`. Desde o defeito D-U1-1 do `261210-restyle-v2` nenhum módulo
+  importa `next/font/google` (o build da imagem não precisa de rede para as fontes); o `font-guard.test.ts` dos dois
+  apps confere isso, a lista fechada dos 5 arquivos e a igualdade byte a byte entre os apps; o `layout.test.tsx` confere
+  os pesos declarados. O canvas usa também o peso 500 da Plus Jakarta Sans e da JetBrains Mono, que os apps não têm;
+  sem o arquivo, o navegador usa o peso mais próximo.
+- **Ícones**: `lucide-react` (na lista fechada de dependências de produção dos dois apps); o admin já usa um ícone por
+  item de menu.
+- **Tema**: Tailwind CSS v4 com `@custom-variant dark` ligado à classe `dark` no `<html>`; duas paletas no
+  `src/app/theme.css` de cada app; raios fixos de 6, 12, 20 e 24 px; nenhum token de tamanho de fonte nem de
+  espaçamento de letras no tema (o h1 e o corpo usam as classes padrão do Tailwind).
+- **Backend da lista do scanner**: Spring Boot com `JdbcClient` e SQL em bloco de texto (PostgreSQL), springdoc gerando
+  o `openapi-guest.yaml` das anotações `@Parameter`/`@Schema`; Micrometer (`scanner_excluded_by_unknown` e as métricas
+  de variação de 24 h).
+- **Carga**: Node `node:test` para os cenários de `scripts/load/`; o cenário `charts` mede a lista do scanner.
