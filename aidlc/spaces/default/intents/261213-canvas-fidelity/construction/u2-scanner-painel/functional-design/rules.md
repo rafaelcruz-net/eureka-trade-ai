@@ -7,6 +7,7 @@ Base: `functional-design-questions.md` desta pasta (Q1 a Q3, Q5 e Q6 com A; Q4 e
 - [desc] Initial description: "Deixar os apps apps/web e apps/admin exatamente iguais ao protótipo do canvas da reestilização v2 (docs/design/reestilizacao-v2/canvas/*.dc.html): fontes, textos, links, layouts e a tela de login (painel de apresentação), inclusive os textos que os specs e os testes Jest leem, que mudam junto com os testes. Ponto de partida: a comparação em docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md. O que o protótipo mostra e o produto não tem (busca de token, Criar bot PAPER com este token, intervalo de 5 min, a frase Ao entrar você aceita os Termos) vira pergunta do plano."
 - [scope] Workflow-selected scope: `mvp`.
 - [Q1] a [Q7]: as perguntas de `functional-design-questions.md`, nesta pasta.
+- Decisões levadas dos requisitos não funcionais desta Unit (`construction/u2-scanner-painel/nfr-requirements/`): a Q3 (B, decisão do fundador de 2026-12-14, "Tirar search da URL") muda a BR2.4, a BR2.3, a BR2.6 e a BR6.2; a revisão 1 dos NFR (R-01, R-03, R-04) muda a BR7.1 e a BR7.3.
 - Código de hoje conferido na revisão 1: `apps/web/src/features/auth/origin.ts` e `origin.test.ts`, `apps/web/e2e/u4-discovery/smoke.spec.ts`, `AssessmentPanel.tsx` e `AssessmentPanel.test.tsx`, `ScannerScreen.tsx` e `ScannerScreen.test.tsx`, `dashboard-loader.ts`, `DashboardProvider.tsx`, `DashboardScreen.test.tsx`, `dashboard-state.test.ts`, `ScannerRateLimitFilter.java`, `ScannerProperties.java`, `application.yml`, `application-loadtest.yml`, `schema.d.ts` (`ScannerRow.change24h`) e `scripts/load/charts.mjs`.
 
 ## Regras
@@ -117,17 +118,17 @@ rules:
     category: validation
     applies_to: filters.ts (validação), ScannerFiltersForm
     trigger: envio do formulário
-    logic: SE o termo aparado é vazio ENTÃO o endereço e o pedido vão sem search; SE passa de 44 caracteres ou tem caractere fora de ^[A-Za-z0-9$._-]+$ ENTÃO o erro do catálogo aparece abaixo do campo (aria-invalid, aria-describedby, data-testid scanner-filter-search-error) e nenhum pedido sai
+    logic: SE o termo aparado é vazio ENTÃO o pedido vai sem search (o endereço nunca leva search, BR2.4); SE passa de 44 caracteres ou tem caractere fora de ^[A-Za-z0-9$._-]+$ ENTÃO o erro do catálogo aparece abaixo do campo (aria-invalid, aria-describedby, data-testid scanner-filter-search-error) e nenhum pedido sai
     violation: os testes Jest de filters.ts e do formulário reprovam
     source: FR7.7, AC2.1.5
   - id: BR2.4
-    statement: A busca fica no endereço da página como os filtros; mudar a busca volta à primeira página, e a paginação mantém a busca.
+    statement: A busca vive só no estado da tela do scanner, nunca no endereço da página nem no histórico do navegador; os demais filtros, a ordem e o sentido continuam no endereço, como hoje; mudar a busca volta à primeira página, e a paginação mantém a busca. Desvio do FR7.5 e da AC2.1.4 ("fica no endereço da página") decidido pelo fundador na Q3 dos NFR (B, 2026-12-14, "Tirar search da URL").
     category: constraint
-    applies_to: filters.ts (fromSearchParams, toSearchParams), ScannerScreen
-    trigger: envio, carga com endereço e troca de página
-    logic: SE o endereço tem search ENTÃO o campo e o pedido o usam; SE a busca muda ENTÃO o cursor é descartado; a página seguinte leva o mesmo search
-    violation: os testes Jest de filters.ts e da paginação reprovam
-    source: FR7.5, AC2.1.4
+    applies_to: filters.ts (fromSearchParams, toSearchParams), ScannerScreen (estado da busca, apply, router.replace)
+    trigger: envio, carga com endereço, troca de página e recarga
+    logic: SE a pessoa envia um termo válido ENTÃO o termo aparado vai ao estado da tela e ao pedido (listTokens com search), e o router.replace leva só os demais filtros, a ordem e o sentido - o toSearchParams nunca escreve search; SE o endereço traz search (link antigo ou digitado) ENTÃO o fromSearchParams o ignora - o campo começa vazio, o pedido vai sem search e o router.replace seguinte o tira do endereço; SE a busca muda ENTÃO o cursor é descartado; a página seguinte leva o mesmo search do estado; SE a página é recarregada ou aberta por link ENTÃO a busca se perde e a lista volta sem busca, com os filtros do endereço. Por que - um texto colado por engano no campo (uma chave secreta de 32 bytes em Base58 tem 43 ou 44 caracteres e é indistinguível de um mint) não fica no endereço, no histórico nem num link compartilhado; o pedido à API continua com ?search= (C1 sem mudança), e o rastro no log de acesso do balanceador é o risco aceito pelo fundador (security-requirements.md, tabela de ameaças). Testes - filters.test.ts (toSearchParams com termo não escreve search; fromSearchParams com search não o lê); ScannerScreen.test.tsx (depois de Aplicar com termo válido, router.replace sem search e listTokens com search; a página seguinte com o mesmo search; montar a tela de novo começa com o campo vazio e o pedido sem search; um endereço com search não preenche o campo)
+    violation: os testes Jest de filters.ts, da ScannerScreen e da paginação reprovam, ou o spec da fatia acha search= no endereço
+    source: FR7.5 (desvio decidido pelo fundador, Q3 dos NFR), AC2.1.4, NFR8.14
   - id: BR2.5
     statement: Durante a carga, a tabela fica no lugar com "Carregando a lista…" em aria-live="polite" e o detalhe mostra o último token escolhido.
     category: constraint
@@ -141,7 +142,7 @@ rules:
     category: policy
     applies_to: ScannerScreen, AssessmentPanel
     trigger: resposta vazia com search
-    logic: SE a resposta tem 0 tokens e há busca ENTÃO o estado sem resultado da busca aparece (data-testid scanner-search-empty, botão scanner-search-clear), com o mesmo texto para qualquer termo - começo de símbolo ou mint de 32 a 44 caracteres Base58 (inclusive um mint colado com caixa errada, que não casa pelo mint e quase nunca pelo prefixo); não há texto próprio para mint; o termo mostrado é o termo aparado, como texto (nunca HTML); SE a pessoa ativa Limpar busca ENTÃO o endereço perde search, sai uma leitura e o foco vai ao campo
+    logic: SE a resposta tem 0 tokens e há busca ENTÃO o estado sem resultado da busca aparece (data-testid scanner-search-empty, botão scanner-search-clear), com o mesmo texto para qualquer termo - começo de símbolo ou mint de 32 a 44 caracteres Base58 (inclusive um mint colado com caixa errada, que não casa pelo mint e quase nunca pelo prefixo); não há texto próprio para mint; o termo mostrado é o termo aparado, como texto (nunca HTML); SE a pessoa ativa Limpar busca ENTÃO o termo sai do estado da tela (o endereço já não o tinha, BR2.4), sai uma leitura sem search e o foco vai ao campo
     violation: o teste Jest do estado sem resultado reprova (um caso com termo curto e um com mint de 44 caracteres, os dois com o mesmo texto)
     source: FR8.3, AC2.1.10
   - id: BR2.7
@@ -341,7 +342,7 @@ rules:
     category: policy
     applies_to: e2e/canvas-fidelity-slice/slice.spec.ts
     trigger: a parte B2
-    logic: SE a fatia roda ENTÃO busca o começo de um símbolo da primeira página e confere que todas as linhas começam por ele, busca um termo sem resultado, limpa, escolhe uma linha e confere o href do link; nenhuma violação de CSP
+    logic: SE a fatia roda ENTÃO busca o começo de um símbolo da primeira página e confere que todas as linhas começam por ele e que o endereço da página (page.url()) não tem search=, busca um termo sem resultado, limpa, escolhe uma linha e confere o href do link; nenhuma violação de CSP
     violation: o job smoke e o job e2e reprovam
     source: AC2.1.1, AC2.1.10, AC2.2.1, AC1.6.10
   - id: BR6.3
@@ -387,12 +388,12 @@ rules:
 
   # BR7 — Carga (ScannerLoadScenario)
   - id: BR7.1
-    statement: A parte do scanner do cenário charts mistura leituras sem busca (metade), com começo de símbolo (um quarto) e com mint exato (um quarto), metade das com busca também com minLiquidity, por 20 pessoas, e acrescenta a leitura do painel (lista com limit=4, BR5.8).
+    statement: A parte do scanner do cenário charts mistura leituras sem busca (metade), com começo de símbolo (um quarto) e com mint exato (um quarto), metade das com busca também com minLiquidity, alternando dentro de cada tipo, por 20 pessoas; lê o prefixo de pior caso CH pelo menos uma vez por pessoa; e acrescenta a leitura do painel (lista com limit=4, BR5.8).
     category: policy
     applies_to: scripts/load/charts.mjs (scannerTraffic, scannerReadStats, scannerMarkdown), scripts/load/load-test-charts.test.mjs
     trigger: run do cenário charts
-    logic: Mistura da lista (a cada 15 s por pessoa, SCANNER_LIST_PACE_MS) - pelo contador n de leituras da pessoa, n mod 4 igual a 0 ou 2 sem busca, 1 com prefixo e 3 com mint; as leituras com busca são contadas à parte (k = n dividido por 2, arredondado para baixo), e as de k ímpar levam também minLiquidity, para que prefixo e mint tenham os dois casos, com e sem minLiquidity. Leitura do painel - cada pessoa lê GET /api/v1/scanner/tokens?limit=4, sem filtro nem busca, a cada 60 s (uma abertura do painel por minuto, mais do que o uso esperado, porque o cartão não se atualiza sozinho), com tempo, contagem e p95 próprios. Somando a tendência (a cada 60 s) e a série de preço do detalhe (priceTraffic, a cada 10 s) de hoje, cada pessoa passa de 11 para 12 leituras por minuto no grupo scanner (4 da lista, 1 do painel, 1 da tendência e 6 da série de preço), abaixo das 60 de produção (o perfil loadtest sobe o limite para 100000, então nenhum 429 vem do limitador no run). Termos - antes da medida, o cenário lê a primeira página (SCANNER_LIST_ROUTE, limit=100) de uma das pessoas; o prefixo são os 2 primeiros caracteres do símbolo da primeira linha cujo símbolo não é unknown (em qualquer caixa), tem 2 caracteres ou mais e cujos 2 primeiros caracteres casam com ^[A-Za-z0-9$._-]+$; SE nenhuma linha serve (símbolos unknown ou com menos de 2 caracteres) ENTÃO o prefixo é CH, o começo do símbolo CHRT semeado por chartsSamplesSql, que sempre existe; o mint é o da primeira linha com mint de 32 a 44 caracteres Base58, e SE nenhuma serve ENTÃO chartsMint(0), também semeado. Pior caso intencional - a semente dá o mesmo símbolo CHRT aos 100 tokens sintéticos, então um prefixo tirado deles (CH) casa com todas as 100 linhas semeadas; é o pior caso do prefixo (o maior conjunto de candidatos, sem seletividade), que é o que o NFR5 pede medir, e por isso não semeamos símbolos distintos; quando a primeira linha é de uma fonte simulada com outro símbolo, o prefixo fica seletivo, e por isso o relatório registra o termo usado e o total que ele casou (total da resposta), para dizer qual caso foi medido. O relatório dá o p95 da lista com busca, da lista sem busca e da leitura do painel separados
-    violation: o load-test-charts.test.mjs reprova (a mistura por n, minLiquidity nas leituras com busca de k ímpar, com k = n dividido por 2 arredondado para baixo, a leitura do painel a cada 60 s, o termo nos casos símbolo válido, unknown, com 1 caractere e sem linha que sirva, e os três p95 separados)
+    logic: Mistura da lista (a cada 15 s por pessoa, SCANNER_LIST_PACE_MS) - pelo contador n de leituras da pessoa, n mod 4 igual a 0 ou 2 sem busca, 1 com prefixo e 3 com mint; nas leituras com busca, minLiquidity alterna dentro de cada tipo pela paridade de floor(n / 4) - par sem, ímpar com - então o prefixo sai sem minLiquidity em n = 1, 9, … e com ele em n = 5, 13, …, e o mint sai sem em n = 3, 11, … e com em n = 7, 15, … (tabela de n de 0 a 15 no NFR5.5 de performance-requirements.md); o relatório traz quantas leituras medidas caíram em cada um dos quatro cruzamentos, e um cruzamento sem leitura medida deixa o run vermelho. Correção da revisão 1 dos NFR (R-01) - a regra anterior, pela paridade de floor(n / 2), dava prefixo sempre sem e mint sempre com minLiquidity. Leitura do painel - cada pessoa lê GET /api/v1/scanner/tokens?limit=4, sem filtro nem busca, a cada 60 s (uma abertura do painel por minuto, mais do que o uso esperado, porque o cartão não se atualiza sozinho), com tempo, contagem e p95 próprios. Somando a tendência (a cada 60 s) e a série de preço do detalhe (priceTraffic, a cada 10 s) de hoje, cada pessoa passa de 11 para 12 leituras por minuto no grupo scanner (4 da lista, 1 do painel, 1 da tendência e 6 da série de preço), abaixo das 60 de produção (o perfil loadtest sobe o limite para 100000, então nenhum 429 vem do limitador no run). Termos - antes da medida, o cenário lê a primeira página (SCANNER_LIST_ROUTE, limit=100) de uma das pessoas; o prefixo são os 2 primeiros caracteres do símbolo da primeira linha cujo símbolo não é unknown (em qualquer caixa), tem 2 caracteres ou mais e cujos 2 primeiros caracteres casam com ^[A-Za-z0-9$._-]+$; SE nenhuma linha serve (símbolos unknown ou com menos de 2 caracteres) ENTÃO o prefixo é CH, o começo do símbolo CHRT semeado por chartsSamplesSql, que sempre existe; o mint é o da primeira linha com mint de 32 a 44 caracteres Base58, e SE nenhuma serve ENTÃO chartsMint(0), também semeado. Pior caso intencional - a semente dá o mesmo símbolo CHRT aos 100 tokens sintéticos, então um prefixo tirado deles (CH) casa com todas as 100 linhas semeadas; é o pior caso do prefixo (o maior conjunto de candidatos, sem seletividade), que é o que o NFR5 pede medir, e por isso não semeamos símbolos distintos; quando a primeira linha é de uma fonte simulada com outro símbolo, o prefixo fica seletivo, e por isso o relatório registra o termo usado e o total que ele casou (total da resposta), para dizer qual caso foi medido. Pior caso lido sempre (revisão 1 dos NFR, R-04) - a primeira leitura com prefixo medida de cada pessoa (depois do aquecimento) usa o prefixo fixo CH, e as seguintes usam o termo tirado; o relatório dá o p95 das leituras com CH à parte, com o total casado; esse p95 também fica em até 1 s, e passar disso ou não ter leitura com CH medida deixa o run vermelho. O relatório dá o p95 da lista com busca (com as leituras de CH dentro), da lista sem busca e da leitura do painel separados
+    violation: o load-test-charts.test.mjs reprova (a mistura por n de 0 a 15; os quatro cruzamentos - n = 1 prefixo sem, n = 5 prefixo com, n = 3 mint sem e n = 7 mint com minLiquidity; o run vermelho com um cruzamento sem leitura medida; a leitura do painel a cada 60 s; o termo nos casos símbolo válido, unknown, com 1 caractere e sem linha que sirva; a primeira leitura com prefixo medida com CH e o p95 de CH à parte; e os três p95 separados)
     source: NFR5, AC2.5.1
   - id: BR7.2
     statement: As metas são p95 de até 1 s para a lista com busca, a lista sem busca e a leitura do painel, e cada contêiner abaixo de 900 MB; o relatório registra as pausas do GC e o heap usado, sem portão.
@@ -407,7 +408,7 @@ rules:
     category: policy
     applies_to: scripts/load/charts.mjs, scripts/load/load-test-charts.test.mjs, o resumo da Unit
     trigger: o fim da parte
-    logic: SE a parte fecha ENTÃO o texto pronto acrescenta charts às opções do load-test.yml (se faltar) e o fundador o aplica; nenhum workflow muda pelas mãos do AI-DLC
+    logic: SE a parte fecha ENTÃO o texto pronto acrescenta charts às opções do load-test.yml (se faltar) e o fundador o aplica; nenhum workflow muda pelas mãos do AI-DLC. Pela Q4 dos NFR (A) e pelo NFR5.1 da Unit, nenhum job do ci.yml roda hoje os testes de scripts/load/; o "verde na CI" fica relaxado para node --test antes do push, registrado no resumo da Unit, que vale só como prova local até o fundador aplicar o passo proposto do ci.yml
     violation: a publicação não sai
     source: NFR5.1, NFR7, AC2.5.2, AC2.5.4
 ```
@@ -420,7 +421,7 @@ Cada caso abaixo continua existindo, com o mesmo título ou um título que diz o
 |---|---|---|---|
 | `e2e/u4-discovery/smoke.spec.ts` — "U4: filter, unknown counter, assessment panel and Esc back to the row" | o detalhe fica sempre presente; o h2 é o símbolo; Esc limpa a escolha | Enter na linha mostra `assessment-detail`; o Indicador continua conferido sem mudança (`assessment-in-validation`, `assessment-score` ou `assessment-unavailable-reason` com `assessment-decision` NO_TRADE, `assessment-factors`); o símbolo vem direto de `#assessment-title` (o `replace(/^Avaliação de /, '')` vira inofensivo e sai); o gráfico e a CSP continuam iguais; depois do Escape, o `toBeHidden` passa de `panel` para `panel.getByTestId('assessment-detail')`, mais `panel.getByTestId('assessment-empty')` visível e o foco de volta em `rowTestId`, como hoje | BR4.1, BR4.2, BR4.7 |
 | `e2e/u1-walking-skeleton/smoke.spec.ts` — "F7: login, scanner list with source, time and unknown, and nonce replay refused" | Holders sai da tabela; "Price" vira "Preço" | escolhe linhas até o detalhe mostrar `assessment-holders` com `data-status="UNKNOWN"` e "desconhecido"; "24h" logo depois de "Preço" | BR3.1, BR4.2 (Q2) |
-| `e2e/canvas-fidelity-slice/slice.spec.ts` — "the common base of the canvas, in both themes…" | Holders sai da tabela; a fatia ganha a busca e o link | o mesmo ajuste de Holders no detalhe, mais BR6.2 (só leitura) | BR4.2, BR6.2 |
+| `e2e/canvas-fidelity-slice/slice.spec.ts` — "the common base of the canvas, in both themes…" | Holders sai da tabela; a fatia ganha a busca e o link | o mesmo ajuste de Holders no detalhe, mais BR6.2 (só leitura, com o endereço sem `search=` depois da busca) | BR4.2, BR2.4, BR6.2 |
 | `e2e/u1-walking-skeleton/keyboard.spec.ts` — "S1 and S3 work with the keyboard only" | o campo "Buscar token" entra antes dos filtros | nenhum ajuste: o laço de até 30 Tabs chega a `scanner-price-*`, que continua antes do detalhe no DOM; confere-se a margem do laço na geração de código | BR2.1, BR4.1 |
 | `e2e/zz-pnl-chart/pnl-chart.spec.ts` — "the card opens on 1D with the line, the gap of the unknown hour and its legend" | o gráfico abre em 7D | abre em 7D com `aria-pressed`, ativa "1D" e confere a lacuna e a legenda | BR5.6 (Q5) |
 | `e2e/u9-dashboard/smoke.spec.ts` — "U9: the dashboard shows a pause made in another tab without reloading" | nada (Q4, desvio nº 22) | sem mudança | BR5.5 |
@@ -438,15 +439,16 @@ Cada caso abaixo continua existindo, com o mesmo título ou um título que diz o
 | Grupo | Regras | Do que trata |
 |---|---|---|
 | BR1 | BR1.1 a BR1.10 | busca no servidor: parâmetro, validação, prefixo, mint, literais, cursor, `unknown`, tenant, contrato, sem índice |
-| BR2 | BR2.1 a BR2.7 | busca na tela: campo, envio, validação, endereço, carga, sem resultado, erros |
+| BR2 | BR2.1 a BR2.7 | busca na tela: campo, envio, validação, busca só no estado (fora do endereço, Q3 dos NFR), carga, sem resultado, erros |
 | BR3 | BR3.1 a BR3.6 | layout do scanner: 7 colunas, "Mais filtros", ordens, campos nativos, "desconhecido", 360 px |
 | BR4 | BR4.1 a BR4.7 | detalhe fixo com o Indicador de hoje, campos, escolha de linha, link "Criar bot PAPER com este token", origem com `/bots/new` em `GUEST_ROUTES` (Q7), assistente e Esc que limpa a escolha |
 | BR5 | BR5.1 a BR5.8 | painel: aviso, cartões por modo, "Do scanner" com preço e variação da própria linha, "Seus bots" com "Pausar" e contagem (Q4, desvio nº 22), 7D, grade e foco, e a leitura incondicional com `limit=4` que o fallback das fontes reaproveita |
 | BR6 | BR6.1 a BR6.7 | provas da parte: ajustes de teste, fatia, captura, guardas, listas fechadas, comparação, acessibilidade |
-| BR7 | BR7.1 a BR7.3 | cenário de carga com a busca, a leitura do painel, o termo no pior caso e o texto pronto do `load-test.yml` |
+| BR7 | BR7.1 a BR7.3 | cenário de carga com a busca (`minLiquidity` alternando dentro de cada tipo), a leitura do painel, o pior caso `CH` lido por cada pessoa e o texto pronto do `load-test.yml` |
 
 ## Assumptions & Open Questions
 
 - A Q4 foi respondida pelo fundador (A): "Pausar" e a contagem ficam no painel como desvio nº 22.
 - A Q7 foi respondida pelo fundador (A, 2026-12-14, "Acrescentar /bots/new"): o caminho exato `/bots/new` entra em `GUEST_ROUTES`, e o `origin.test.ts` muda por essa decisão registrada.
+- A Q3 dos NFR foi respondida pelo fundador (B, 2026-12-14, "Tirar search da URL"): a busca sai do endereço da página e do histórico (BR2.4), como desvio do FR7.5 e da AC2.1.4; os demais filtros continuam no endereço.
 - Correções da revisão 1, conferidas no código: a premissa da Q1 ("nenhum spec lê o papel `dialog` nem o Esc") e a da Q3 ("o painel já lê a lista com `limit=1`") eram falsas; as respostas continuam A, com BR4.7, BR5.3 e BR5.8 desenhando o que faltava. O cartão "Do scanner" não lê a tendência, porque `ScannerRow.change24h` já traz a variação de 24 h.

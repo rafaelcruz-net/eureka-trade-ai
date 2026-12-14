@@ -11,6 +11,7 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
 - [desc] Initial description: "Deixar os apps apps/web e apps/admin exatamente iguais ao protótipo do canvas da reestilização v2 (docs/design/reestilizacao-v2/canvas/*.dc.html): fontes, textos, links, layouts e a tela de login (painel de apresentação), inclusive os textos que os specs e os testes Jest leem, que mudam junto com os testes. Ponto de partida: a comparação em docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md. O que o protótipo mostra e o produto não tem (busca de token, Criar bot PAPER com este token, intervalo de 5 min, a frase Ao entrar você aceita os Termos) vira pergunta do plano."
 - [scope] Workflow-selected scope: `mvp`.
 - [Q1] a [Q7]: as perguntas de `functional-design-questions.md`, nesta pasta.
+- Decisões levadas dos requisitos não funcionais desta Unit: a Q3 dos NFR (B, decisão do fundador de 2026-12-14, "Tirar search da URL") muda F2; a revisão 1 dos NFR (R-01, R-04) muda F5.
 
 ## Fluxos
 
@@ -33,13 +34,14 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
 3. A pessoa clica em "Aplicar" ou aperta Enter:
    1. o app apara o termo e valida os campos (os de hoje mais a busca);
    2. com erro → a mensagem do catálogo aparece abaixo do campo, `aria-invalid`, nada é enviado e o foco fica onde estava;
-   3. sem erro → o endereço passa a ter só os parâmetros com valor (`search` só quando o termo aparado não é vazio), o cursor é descartado e sai uma leitura da lista.
+   3. sem erro → o termo aparado vai ao estado da tela (nunca ao endereço da página nem ao histórico, BR2.4); o endereço passa a ter só os demais filtros com valor, a ordem e o sentido, como hoje; o cursor é descartado e sai uma leitura da lista, com `search` só quando o termo aparado não é vazio.
 4. Durante a carga: a região da tabela mantém o lugar e mostra "Carregando a lista…" (`aria-live="polite"`); o detalhe continua com o último token.
 5. Resposta com tokens → a tabela com as 7 colunas e a nota sobre "desconhecido".
 6. Resposta vazia com busca → "Nenhum token encontrado para "<termo>"." e "Limpar busca", com o mesmo texto para começo de símbolo e para mint; o detalhe mostra "Escolha um token na lista.".
-7. "Limpar busca" → o campo fica vazio, o endereço perde `search`, sai uma leitura sem busca e o foco volta ao campo "Buscar token".
+7. "Limpar busca" → o campo fica vazio, o termo sai do estado da tela, sai uma leitura sem busca e o foco volta ao campo "Buscar token".
 8. Resposta 400 com `search` na lista de campos → o erro de formato do catálogo abaixo do campo, sem repetir o pedido; 429 → espera o `Retry-After`, como hoje; 503 → o estado de fonte indisponível de hoje.
-9. "Próxima página" → leva o mesmo `search` e o cursor da resposta.
+9. "Próxima página" → leva o mesmo `search` do estado e o cursor da resposta.
+10. Recarregar a página ou abri-la por um link → a busca se perde: o campo começa vazio e a lista vem sem busca, com os filtros do endereço. Um `search` que chegue no endereço (link antigo ou digitado) é ignorado e sai no `router.replace` seguinte (BR2.4). É o desvio do FR7.5 e da AC2.1.4 decidido pelo fundador na Q3 dos NFR: o termo nunca fica no endereço, no histórico nem num link compartilhado; o pedido à API continua com `?search=` (C1).
 
 ### F3 — Detalhe do token e o link para o assistente (US2.2, US2.3; BR4.1 a BR4.7)
 
@@ -73,8 +75,8 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
 ### F5 — Cenário de carga com a busca (US2.5; BR7.1 a BR7.3)
 
 1. O cenário `charts` sobe as 20 pessoas e lê a primeira página da lista de uma delas, para tirar os termos: os 2 primeiros caracteres do símbolo da primeira linha com símbolo conhecido, de 2 caracteres ou mais e no formato, e o mint da primeira linha com mint Base58 de 32 a 44 caracteres. Sem linha que sirva (símbolo `unknown` ou com menos de 2 caracteres), o prefixo é `CH` e o mint é `chartsMint(0)`, os dois semeados. Como a semente dá o símbolo `CHRT` aos 100 tokens sintéticos, o prefixo `CH` casa com todos eles: é o pior caso do prefixo, intencional, e o relatório registra o termo e o total casado.
-2. Cada pessoa lê a lista a cada 15 s, alternando metade sem busca, um quarto com prefixo e um quarto com mint; metade das leituras com busca leva também `minLiquidity`, contadas à parte (k = n dividido por 2, arredondado para baixo, com `minLiquidity` quando k é ímpar), para que prefixo e mint tenham os dois casos. Cada pessoa lê também a lista do painel (`limit=4`, sem filtro) a cada 60 s. As demais leituras do cenário (série do P&L, tendência e série de preço) seguem iguais; no grupo `scanner`, cada pessoa passa de 11 para 12 leituras por minuto.
-3. No fim, o relatório traz o p95 da lista com busca, o da lista sem busca e o da leitura do painel (meta de até 1 s cada), o pico de memória de cada contêiner (abaixo de 900 MB) e as pausas do GC e o heap, sem portão.
+2. Cada pessoa lê a lista a cada 15 s, alternando metade sem busca, um quarto com prefixo e um quarto com mint (pelo contador `n`: `n mod 4` igual a 0 ou 2 sem busca, 1 prefixo, 3 mint). Metade das leituras com busca leva também `minLiquidity`, alternando dentro de cada tipo pela paridade de `floor(n / 4)` (par sem, ímpar com): prefixo sem em `n` = 1, 9, … e com em `n` = 5, 13, …; mint sem em `n` = 3, 11, … e com em `n` = 7, 15, … (tabela de 0 a 15 no NFR5.5). O relatório conta as leituras medidas de cada um dos quatro cruzamentos, e um cruzamento sem leitura medida deixa o run vermelho. A primeira leitura com prefixo medida de cada pessoa usa o prefixo fixo de pior caso `CH`, e as seguintes o termo tirado no passo 1. Cada pessoa lê também a lista do painel (`limit=4`, sem filtro) a cada 60 s. As demais leituras do cenário (série do P&L, tendência e série de preço) seguem iguais; no grupo `scanner`, cada pessoa passa de 11 para 12 leituras por minuto.
+3. No fim, o relatório traz o p95 da lista com busca, o da lista sem busca e o da leitura do painel (meta de até 1 s cada), o p95 das leituras com `CH` à parte (também até 1 s), as contagens dos quatro cruzamentos, o pico de memória de cada contêiner (abaixo de 900 MB) e as pausas do GC e o heap, sem portão.
 4. Uma meta não cumprida deixa o run vermelho. Na busca, isso leva a decisão ao fundador com os números, sem índice.
 
 ## Estados
@@ -114,7 +116,7 @@ Texto: o detalhe começa sem escolha. Escolher uma linha o leva a "escolhido", e
 
 ### Bloco "Mais filtros"
 
-Fechado (`aria-expanded="false"`, bloco `hidden`) ↔ aberto (`aria-expanded="true"`), pelo botão. O estado inicial é aberto quando algum dos 6 campos tem valor no endereço.
+Fechado (`aria-expanded="false"`, bloco `hidden`) ↔ aberto (`aria-expanded="true"`), pelo botão. O estado inicial é aberto quando algum dos 6 campos tem valor no endereço (a busca não está no endereço e não conta).
 
 ## Entidades (derivado de `entities.md`)
 
@@ -137,15 +139,16 @@ Texto: um `SearchTerm` válido gera um `TokenSearch`, que vai no `ScannerQuery` 
 | Regra | Em uma linha |
 |---|---|
 | BR1.1 a BR1.10 | `search` opcional, aparado e validado no servidor; prefixo sem caixa e sem o símbolo `unknown`, ou mint exato; literais; dentro dos candidatos e do cursor; `unknown` nunca vira achado; tenant do contexto; contrato e listas fechadas juntos; sem índice e com o limite de hoje |
-| BR2.1 a BR2.7 | campo nativo com ajuda "Símbolo ou endereço"; envio só em "Aplicar" ou Enter; vazio não envia; erro junto do campo; busca no endereço; carga no lugar; sem resultado com "Limpar busca"; 400, 429 e 503 |
+| BR2.1 a BR2.7 | campo nativo com ajuda "Símbolo ou endereço"; envio só em "Aplicar" ou Enter; vazio não envia; erro junto do campo; busca só no estado da tela, fora do endereço e do histórico (Q3 dos NFR, desvio do FR7.5); carga no lugar; sem resultado com "Limpar busca"; 400, 429 e 503 |
 | BR3.1 a BR3.6 | 7 colunas sob o h2 "Tokens"; "Mais filtros" nativo; 5 ordens; campos nativos com os `data-testid` de hoje; "desconhecido" com `data-status`; 360 px |
 | BR4.1 a BR4.7 | detalhe `aside` sempre presente, sem chamada sem token; campos com `data-status` e o Indicador de hoje; seletor 1h, 4h e 1D; linha escolhida sem mover o foco; link para `/bots/new?chain=&mint=`; origem com query e `/bots/new` em `GUEST_ROUTES` (Q7); assistente novo sem criar nada antes de "Criar rascunho"; Esc limpa a escolha e devolve o foco à linha |
 | BR5.1 a BR5.8 | aviso da fonte simulada; cartões por modo sem soma; "Do scanner" com preço e variação da própria linha; "Seus bots" com "Pausar" e contagem (Q4, desvio nº 22); 7D; grade e foco; leitura incondicional com `limit=4` reaproveitada pelo fallback das fontes |
 | BR6.1 a BR6.7 | ajustes de teste listados caso a caso (tabela "Casos afetados (BR6.1)" de `rules.md`) e nenhum caso apagado; fatia com a busca e o link; captura do detalhe; guardas e piso; listas fechadas antes do push; comparação com os desvios da parte; acessibilidade |
-| BR7.1 a BR7.3 | mistura de buscas e leitura do painel no cenário `charts`, termo no pior caso, metas e texto pronto do `load-test.yml` |
+| BR7.1 a BR7.3 | mistura de buscas com `minLiquidity` alternando dentro de cada tipo e leitura do painel no cenário `charts`, pior caso `CH` lido por cada pessoa com p95 à parte, metas e texto pronto do `load-test.yml` (prova do `node:test` local até o passo do `ci.yml`) |
 
 ## Assumptions & Open Questions
 
 - A Q4 foi respondida pelo fundador (A): a coluna "Ações" com "Pausar" e a linha de contagem ficam no painel como desvio nº 22.
 - A Q7 foi respondida pelo fundador (A, 2026-12-14, "Acrescentar /bots/new"): o caminho exato `/bots/new` entra em `GUEST_ROUTES`.
 - As premissas da Q1 e da Q3 foram corrigidas na revisão 1, conferidas no código; as respostas continuam A.
+- A Q3 dos NFR foi respondida pelo fundador (B, 2026-12-14, "Tirar search da URL"): a busca fica só no estado da tela (F2, passos 3, 7, 9 e 10), como desvio do FR7.5 e da AC2.1.4.

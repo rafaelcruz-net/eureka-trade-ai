@@ -129,7 +129,8 @@
     {
       "id": "AC2.1.4",
       "status": "OK",
-      "target": "BR1.6, BR2.4"
+      "target": "BR1.6, BR2.4",
+      "note": "desvio decidido pelo fundador (Q3 dos NFR, B, 2026-12-14): a busca se soma aos filtros e entra no filtersDigest (BR1.6), mas fica só no estado da tela, fora do endereço da página e do histórico (BR2.4, NFR8.14)"
     },
     {
       "id": "AC2.1.5",
@@ -239,12 +240,14 @@
     {
       "id": "AC2.5.1",
       "status": "OK",
-      "target": "BR7.1, BR7.2"
+      "target": "BR7.1, BR7.2",
+      "note": "minLiquidity alterna dentro de cada tipo pela paridade de floor(n / 4) e CH é lido por cada pessoa (revisão 1 dos NFR, R-01 e R-04)"
     },
     {
       "id": "AC2.5.2",
       "status": "OK",
-      "target": "BR7.3"
+      "target": "BR7.3",
+      "note": "o 'verde na CI' fica relaxado para node --test antes do push, prova local até o passo do ci.yml (Q4 dos NFR, NFR5.1)"
     },
     {
       "id": "AC2.5.3",

@@ -59,9 +59,9 @@ entities:
       - "o construtor secundário com os 5 argumentos de hoje passa search vazio"
 
   - name: ScannerFormState
-    description: O estado do formulário de filtros da tela do scanner (filters.ts), que vive no endereço da página.
+    description: O estado do formulário de filtros da tela do scanner (filters.ts); os filtros, a ordem e o sentido vivem no endereço da página, e a busca vive só no estado da tela (Q3 dos NFR, decisão do fundador).
     attributes:
-      - { name: search, type: string, required: false, constraints: "o texto digitado; vai ao endereço como search só aparado e não vazio" }
+      - { name: search, type: string, required: false, constraints: "o texto digitado; vai só ao pedido como search, aparado e não vazio; nunca ao endereço nem ao histórico; perde-se ao recarregar ou abrir por link; um search no endereço é ignorado (BR2.4, desvio do FR7.5)" }
       - { name: filters, type: ScannerFilters, required: true, constraints: "os seis campos de hoje" }
       - { name: sort, type: enum, required: true, default: AGE }
       - { name: order, type: enum, required: false }
@@ -96,8 +96,9 @@ entities:
       - { name: mint, type: ratio, default: 0.25, constraints: "o mint da primeira linha com mint Base58 de 32 a 44 caracteres; sem linha que sirva, chartsMint(0)" }
       - { name: dashboardPaceMs, type: integer, default: 60000, constraints: "uma leitura da lista do painel (limit=4, sem filtro) por pessoa a cada 60 s" }
     constraints:
-      - "metade das leituras com busca leva também minLiquidity"
+      - "metade das leituras com busca leva também minLiquidity, alternando dentro de cada tipo pela paridade de floor(n / 4): prefixo sem em n = 1, 9 e com em n = 5, 13; mint sem em n = 3, 11 e com em n = 7, 15 (NFR5.5)"
       - "o prefixo CH casa com os 100 tokens semeados (todos CHRT): pior caso intencional; o relatório registra o termo e o total casado"
+      - "a primeira leitura com prefixo medida de cada pessoa usa CH, com p95 à parte no relatório (NFR5.6)"
 ```
 
 ## Resumo
@@ -108,7 +109,7 @@ entities:
 | `TokenSearch` | `MarketListingQuery` (marketdata) | novo record público |
 | `ListingRequest` | `MarketListingQuery` | ganha `search`, com construtor secundário |
 | `ScannerQuery` | módulo scanner | ganha `search`; o `filtersDigest` inclui a busca |
-| `ScannerFormState` | `filters.ts` do web | ganha `search` e o bloco "Mais filtros" |
+| `ScannerFormState` | `filters.ts` do web | ganha `search` (só no estado da tela, fora do endereço) e o bloco "Mais filtros" |
 | `TokenSelection` | `ScannerScreen` | o detalhe fica sempre presente |
 | `DashboardScannerTokens` | painel do web | novo, de uma leitura com `limit=4` na abertura, reaproveitada pelo fallback das fontes |
 | `LoadSearchMix` | `scripts/load/charts.mjs` | nova mistura de leituras |
@@ -116,3 +117,4 @@ entities:
 ## Assumptions & Open Questions
 
 - A Q4 (coluna "Ações" e contagem de bots no painel) foi respondida com A pelo fundador; ela não muda nenhuma entidade desta lista.
+- A Q3 dos NFR (B, decisão do fundador de 2026-12-14, "Tirar search da URL") muda o `ScannerFormState`: a busca sai do endereço da página, como desvio do FR7.5.

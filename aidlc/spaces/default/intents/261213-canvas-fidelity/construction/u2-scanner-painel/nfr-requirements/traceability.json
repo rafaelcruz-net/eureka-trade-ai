@@ -1,0 +1,113 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u2-scanner-painel",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.1, NFR1.3, NFR1.4",
+      "note": "performance-requirements.md; NFR1.1 e NFR1.3 reaproveitam os IDs de requirements.md; NFR1.2 (causa da diferença 125 x 110) é da parte B1 e foi entregue pela u1-base-comum"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.1",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.1, NFR3.2",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.3",
+      "note": "performance-requirements.md; NFR4.1 (timeout de 180 min) foi aplicado pelo fundador na U1 (commit 9c55737) e NFR4.2 (tempo do primeiro run) é medido no run único do fim do intent (project.md, 2026-12-14)"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "NFR5.1, NFR5.2, NFR5.3, NFR5.4, NFR5.5, NFR5.6, NFR5.7, NFR5.8, NFR5.9, NFR5.10, NFR5.11",
+      "note": "NFR5.1 a NFR5.7 em performance-requirements.md; NFR5.8 e NFR5.9 em scalability-requirements.md; NFR5.10 e NFR5.11 em observability-requirements.md; NFR5.1 e NFR5.2 reaproveitam os IDs de requirements.md; NFR5.1 relaxa o 'verde na CI' do NFR5.1 de requirements.md e da BR7.3 (Q4 A, prova local até o passo do ci.yml)"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "NFR6.1, NFR6.2, NFR6.3, NFR6.4, NFR6.5, NFR6.6, NFR6.7, NFR6.8",
+      "note": "NFR6.1 em security-requirements.md; NFR6.2 e NFR6.3 em scalability-requirements.md; NFR6.4 a NFR6.7 em reliability-requirements.md; NFR6.8 em observability-requirements.md"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.1, NFR7.2",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "NFR8.1, NFR8.2, NFR8.3, NFR8.4, NFR8.5, NFR8.6, NFR8.7, NFR8.8, NFR8.9, NFR8.10, NFR8.11, NFR8.12, NFR8.13, NFR8.14, NFR8.15",
+      "note": "NFR8.1 a NFR8.9 e NFR8.14 (termo fora do endereço da página e do histórico, Q3 B, decisão do fundador; desvio do FR7.5) em security-requirements.md; NFR8.10 a NFR8.12 e NFR8.15 (consulta lenta e pool cheio com os limites de hoje) em reliability-requirements.md; NFR8.13 em observability-requirements.md"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.1",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.4, NFR10.5",
+      "note": "performance-requirements.md; NFR10.1 a NFR10.3 (paradas do Tab da moldura) são da parte B1 e foram entregues pela u1-base-comum"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.1",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.1, NFR12.2, NFR12.3",
+      "note": "security-requirements.md"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.1, NFR13.2",
+      "note": "NFR13.1 em performance-requirements.md; NFR13.2 em security-requirements.md"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.1",
+      "note": "security-requirements.md"
+    },
+    {
+      "id": "NFR15",
+      "status": "OK",
+      "target": "NFR15.1, NFR15.2, NFR15.3, NFR15.4",
+      "note": "security-requirements.md"
+    }
+  ]
+}
