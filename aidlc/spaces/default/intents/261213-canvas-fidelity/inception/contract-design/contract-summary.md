@@ -121,22 +121,26 @@ apps/web:
     current: ShellSection          # de hoje
     titleId: string                # de hoje; id do único h1
     title: ReactNode               # novo; texto do h1, desenhado pelo TopBar
-    titleTag?: ReactNode           # novo; selo do modo ao lado do h1
-    focusTitleOnMount?: boolean    # novo; usado pelo BotsShell (foco no h1 ao abrir)
+    titleTag?: ReactNode | null    # novo; selo DENTRO do h1: undefined = selo de modo da conta, null = sem selo, elemento = selo da tela
+    focusTitleKey?: string         # novo; tabIndex=-1 e foco no h1 ao montar e a cada troca (AccountScreen, BotsShell)
+    titleFocusable?: boolean       # novo; só tabIndex=-1 no h1 (PnlScreen)
     className?: string             # de hoje
     children: ReactNode            # de hoje
 apps/admin:
   AdminShell:
     title: ReactNode               # novo; cada tela monta a própria moldura
     titleId?: string               # novo; id do único h1
-    titleTag?: ReactNode           # novo
+    titleTag?: ReactNode | null    # novo; selo DENTRO do h1 (RealLabel nas telas do REAL); o admin não tem selo de modo da conta
+    focusTitleKey?: string         # novo; AdminDataRequestDetail (foco quando o pedido carrega)
     children: ReactNode            # de hoje
 both_apps (src/components/ui, código igual, paridade em lib/theme/parity.test.ts):
   PageHeading:
     id: string
     children: ReactNode            # texto do h1
-    tag?: ReactNode                # espaço do selo
+    tag?: ReactNode                # o único selo, desenhado DENTRO do h1
     testId?: string                # mantém os data-testid de hoje
+    focusKey?: string              # tabIndex=-1 e foco ao montar e a cada troca
+    focusable?: boolean            # só tabIndex=-1
   NavItem:
     href: string
     icon: LucideIcon               # size-5, strokeWidth 1.8, aria-hidden
@@ -166,7 +170,7 @@ catalogs:
   apps/web: lib/i18n/messages.ts e todos os features/*/messages.ts e *-messages.ts
   apps/admin: lib/i18n/messages.ts, features/real/messages.ts, features/legal/messages.ts
   sections_added_by_units:
-    U1: login (painel "Sobre o MemeTrade", "Carteiras disponíveis"), app (menu), scanner (desconhecido)
+    U1: login (painel "Sobre o MemeTrade", "Carteiras disponíveis"), app (menu), e "desconhecido" em todo texto de tela dos dois apps no lugar de unknown (FR5 e US1.3 valem para os dois apps; desenho funcional da U1, Q1)
     U2: scanner (busca, Mais filtros, estados da busca, Criar bot PAPER com este token, Paginação), dashboard
     U3: seções das telas do PAPER
     U4: features/real/messages.ts (sem textos novos além dos do canvas)

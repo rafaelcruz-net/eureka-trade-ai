@@ -1,0 +1,206 @@
+{
+  "stage": "functional-design",
+  "unit": "u1-base-comum",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.2.1",
+    "AC1.2.2",
+    "AC1.2.3",
+    "AC1.2.4",
+    "AC1.2.5",
+    "AC1.2.6",
+    "AC1.2.7",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.4.3",
+    "AC1.4.4",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.5.4",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3",
+    "AC1.6.4",
+    "AC1.6.5",
+    "AC1.6.6",
+    "AC1.6.7",
+    "AC1.6.8",
+    "AC1.6.9",
+    "AC1.6.10",
+    "AC1.6.11",
+    "AC1.6.12",
+    "AC1.6.13"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.2"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "BR1.3"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "BR1.4"
+    },
+    {
+      "id": "AC1.2.1",
+      "status": "OK",
+      "target": "BR2.4, BR2.9"
+    },
+    {
+      "id": "AC1.2.2",
+      "status": "OK",
+      "target": "BR2.1, BR2.2, BR2.3, BR2.10, BR2.11"
+    },
+    {
+      "id": "AC1.2.3",
+      "status": "OK",
+      "target": "BR2.4"
+    },
+    {
+      "id": "AC1.2.4",
+      "status": "OK",
+      "target": "BR2.5"
+    },
+    {
+      "id": "AC1.2.5",
+      "status": "OK",
+      "target": "BR2.6"
+    },
+    {
+      "id": "AC1.2.6",
+      "status": "OK",
+      "target": "BR2.7"
+    },
+    {
+      "id": "AC1.2.7",
+      "status": "OK",
+      "target": "BR2.8"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "BR3.1"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "BR3.2, BR3.3"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "BR4.1"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "BR4.1"
+    },
+    {
+      "id": "AC1.4.3",
+      "status": "OK",
+      "target": "BR4.2"
+    },
+    {
+      "id": "AC1.4.4",
+      "status": "OK",
+      "target": "BR4.3"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "BR7.1"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "BR7.2"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "BR7.3"
+    },
+    {
+      "id": "AC1.5.4",
+      "status": "OK",
+      "target": "BR7.4"
+    },
+    {
+      "id": "AC1.6.1",
+      "status": "OK",
+      "target": "BR7.5"
+    },
+    {
+      "id": "AC1.6.2",
+      "status": "OK",
+      "target": "BR7.6"
+    },
+    {
+      "id": "AC1.6.3",
+      "status": "OK",
+      "target": "BR7.7"
+    },
+    {
+      "id": "AC1.6.4",
+      "status": "OK",
+      "target": "BR7.8"
+    },
+    {
+      "id": "AC1.6.5",
+      "status": "OK",
+      "target": "BR7.9"
+    },
+    {
+      "id": "AC1.6.6",
+      "status": "OK",
+      "target": "BR7.10"
+    },
+    {
+      "id": "AC1.6.7",
+      "status": "OK",
+      "target": "BR6.1, BR6.2"
+    },
+    {
+      "id": "AC1.6.8",
+      "status": "OK",
+      "target": "BR2.8, BR2.9, BR2.11, BR2.12, BR6.2"
+    },
+    {
+      "id": "AC1.6.9",
+      "status": "OK",
+      "target": "BR2.9, BR7.11"
+    },
+    {
+      "id": "AC1.6.10",
+      "status": "OK",
+      "target": "BR6.3"
+    },
+    {
+      "id": "AC1.6.11",
+      "status": "OK",
+      "target": "BR7.12"
+    },
+    {
+      "id": "AC1.6.12",
+      "status": "OK",
+      "target": "BR5.1, BR5.2, BR5.3"
+    },
+    {
+      "id": "AC1.6.13",
+      "status": "OK",
+      "target": "BR7.12"
+    }
+  ]
+}

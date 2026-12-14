@@ -46,6 +46,13 @@
 
 - **Construction Verification Command**: bash scripts/verify-checkpoint.sh
 
+- **Unit Ownership**: solo
+
+- **Skeleton Stance**: on
+
+
+
+
 ## Phase Progress
 <!-- Status values: Pending, Active, Verified, Skipped -->
 
@@ -106,7 +113,7 @@
 - **Current Stage**: functional-design
 - **Next Stage**: nfr-requirements
 - **Status**: Running
-- **Last Updated**: 2026-12-14T13:48:07Z
+- **Last Updated**: 2026-12-14T14:06:39Z
 
 ## Session Resume Point
 - **Last Completed Stage**: delivery-planning
