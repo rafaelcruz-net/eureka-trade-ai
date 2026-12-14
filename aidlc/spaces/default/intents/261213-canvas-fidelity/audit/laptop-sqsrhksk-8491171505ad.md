@@ -1065,3 +1065,807 @@
 **Stage**: intent-capture
 
 ---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:03:00Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a5c9f2f88de762a87
+**Message**: pode desligar o ambiente local
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:03:24Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a1e07a73711319fd6
+**Message**: Listing apps/admin source and canvas files
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:03:56Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa93160d6327a1fb7
+**Message**: Fixing regex in ext.js
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:04:29Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a15d192645b7740e5
+**Message**: Extracting admin canvas screen texts
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:04:41Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: e9dc77dd
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:05:01Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a319e06e43a0b36c1
+**Message**: quanto falta para a feasibility terminar?
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:05:02Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a37390989d28a02ab
+**Message**: Grepping admin REAL screen layouts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:05:35Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a03fe90fab19bf55b
+**Message**: Listing apps/web pnl and scanner features
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:06:08Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a446fff8de0127428
+**Message**: Reading web messages.ts account texts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:06:41Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ac8c1d4bf025a88d6
+**Message**: Extracting Scanner.dc.html canvas text
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:07:14Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a2a47c229886ca08f
+**Message**: Comparing BotWizard steps in messages.ts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:08:20Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ad0df6311ac6070c9
+**Message**: Reading AcceptTermsRequest in openapi-guest.yaml
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:08:53Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a249d9c396a9bbdd9
+**Message**: Counting font weights in canvas files
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:09:26Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: af02d21a4181a32f5
+**Message**: Reading font-guard.test.ts font list
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:09:59Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a2fb68594f1deefb5
+**Message**: Counting Playwright cases per spec file
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:10:33Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: abe7b2dec8db43628
+**Message**: Extracting text literals from e2e specs
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:11:05Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a8f621642fd6102c0
+**Message**: Counting Jest "unknown" assertions per file
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:11:39Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a4800a5b93b4df1b6
+**Message**: Listing screens in captures.spec.ts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:12:12Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a0dbb7428cd751cd0
+**Message**: Checking CoinGeckoAdapter token universe
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:12:46Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a45e691e853f629d3
+**Message**: Scanning canvas *.dc.html dynamic styles
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:13:19Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a67271505264f85db
+**Message**: Extracting Main.dc.html dashboard texts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:13:52Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: abe0cbc7a750efa52
+**Message**: Checking screen titles in messages.ts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:14:25Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: af8a79c8630a81d84
+**Message**: Collecting line evidence in AdminLayout.tsx
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:15:54Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/investigation-notes.md
+**Context**: ideation > feasibility > investigation-notes.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:15:59Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a6728de1ca49468b7
+**Message**: Writing investigation-notes.md for feasibility
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:16:04Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/investigation-notes.md
+**Context**: ideation > feasibility > investigation-notes.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:16:06Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/investigation-notes.md
+**Context**: ideation > feasibility > investigation-notes.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:16:13Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/investigation-notes.md
+**Context**: ideation > feasibility > investigation-notes.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:16:32Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a04fbd33d1416c938
+**Message**: Correcting artboard counts in investigation-notes.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:16:57Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-questions.md
+**Context**: ideation > feasibility > feasibility-questions.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:17:06Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aea8b205526382437
+**Message**: Writing feasibility-questions.md decision questions
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:17:53Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 266cfc55
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:17:54Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architect-agent
+**Agent ID**: af02ce7a33f42225e
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T00:18:00Z
+**Event**: DECISION_RECORDED
+**Stage**: feasibility
+**Decision**: Feasibility questions Q1-Q6
+**Options**: A,B,C,X
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:18:31Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["A (Recommended)","A (Recommended)","A (Recommended)"]
+**Message Id**: 029ccb28
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:18:31Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q1. A lista do scanner não tem busca, e uma busca só no navegador não acha tokens fora da página carregada (são cerca de 400 tokens, até 100 por página). Como fazer a busca de token?
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:18:31Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q2. O canvas mostra três dados que a API não entrega: ordenar por "Variação 24h", "Conta criada em" na Conta e a coluna "Decisão" nos tokens do último ciclo do bot. O que fazer?
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:18:32Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q3. No canvas, as caixas de aceite do convite e do novo aceite tiram o aceite explícito do aviso de risco. Isso é decisão jurídica. O que vale?
+**Reply**: A (Recommended)
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:20:51Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["A (Recommended)","A (Recommended)","A (Recommended)"]
+**Message Id**: 01d49a8a
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:20:52Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q4. No admin, o canvas bate em quatro regras: (1) termos e privacidade dentro da moldura logada, quando hoje são públicos; (2) "Resolver" no lugar de "Compensar" nas divergências do REAL; (3) sem a nota fixa do topo; (4) sem o rodapé legal. O que vale?
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:20:52Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q5. O assistente de novo bot do canvas tem outras etapas (Estratégia, Seleção de tokens, Saldo virtual, Limites, Revisão) e não tem a escolha entre Simulado e Real nem a estratégia modelo. Como fica?
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:20:52Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q6. Em quantas partes o trabalho é entregue? Cada parte termina com a CI verde, o captures e a comparação lado a lado.
+**Reply**: A (Recommended)
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T00:21:05Z
+**Event**: QUESTION_ANSWERED
+**Stage**: feasibility
+**Details**: Q1-Q6: A
+**Person Reply**: A (Recommended), A (Recommended), A (Recommended)
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T00:21:05Z
+**Event**: DECISION_RECORDED
+**Stage**: feasibility
+**Decision**: Does this all look correct?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-questions.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:21:18Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: adc661374463c4ad0
+**Message**: Looks correct
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:21:44Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 74902c63
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-14T00:21:52Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: feasibility
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-questions.md
+**Questions SHA-256**: ee84b9eba6264fea66d37664db76e92627e407785223042970e2e26990963d53
+**Hash Scope**: confirmed-content-v2
+**Person Reply**: Looks Correct
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:22:19Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a77703d993de0fa66
+**Message**: ok, aguardo
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:22:44Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ad5e5cf3d8454003a
+**Message**: Reading feasibility-questions.md and investigation-notes.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:23:17Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aee7dc5dc8eba649a
+**Message**: Inspecting aidlc-sensor-claim-sources.ts tag registration
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:23:50Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa307c9271dbf05b5
+**Message**: Reading inspectDeliverable scope-tag rules
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:24:23Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a4bb93a6a69ad5b7d
+**Message**: Checking load-test.yml scenario options
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:24:34Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md
+**Context**: ideation > feasibility > feasibility-assessment.md
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:24:56Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aff819a4703ab6659
+**Message**: Writing feasibility-assessment.md for canvas-fidelity
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:25:03Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/constraint-register.md
+**Context**: ideation > feasibility > constraint-register.md
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:25:28Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a460202eeb91cb518
+**Message**: Writing constraint-register.md constraints C-01–C-24
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:25:43Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/raid-log.md
+**Context**: ideation > feasibility > raid-log.md
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:26:02Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a2c5390538740dc83
+**Message**: Checking source tags in raid-log.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:26:18Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: c937160f
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:26:19Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architect-agent
+**Agent ID**: a06dfa1cc8536208e
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:26:32Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md
+**Context**: ideation > feasibility > feasibility-assessment.md
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:26:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/constraint-register.md
+**Context**: ideation > feasibility > constraint-register.md
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:26:36Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/raid-log.md
+**Context**: ideation > feasibility > raid-log.md
+**Summary Authorization Id**: afb4081d90340cfa1204253abd3f8465119ea3e19319b1e8bf61bc56adefd6e4
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T00:26:38Z
+**Event**: DECISION_RECORDED
+**Stage**: feasibility
+**Decision**: Anything to add for next time?
+**Options**: Nothing to add,Add a note
+**Question Kind**: learnings-note
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:26:54Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["Nothing to add"]
+**Message Id**: f7cbb92e
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:26:54Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Quer deixar alguma nota da Feasibility para a próxima vez?
+**Reply**: Nothing to add
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T00:26:59Z
+**Event**: QUESTION_ANSWERED
+**Stage**: feasibility
+**Details**: Nothing to add
+**Person Reply**: Nothing to add
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:27:00Z
+**Event**: SENSOR_FIRED
+**Fire id**: 7ecc3304
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:27:00Z
+**Event**: SENSOR_PASSED
+**Fire id**: 7ecc3304
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md
+**Duration ms**: 113
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:27:00Z
+**Event**: SENSOR_FIRED
+**Fire id**: 11480e75
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/constraint-register.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: 11480e75
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/constraint-register.md
+**Duration ms**: 109
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_FIRED
+**Fire id**: 7a4ae270
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/raid-log.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: 7a4ae270
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/raid-log.md
+**Duration ms**: 112
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_FIRED
+**Fire id**: 9cf8bd05
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-questions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: 9cf8bd05
+**Sensor ID**: required-sections
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-questions.md
+**Duration ms**: 109
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_FIRED
+**Fire id**: d07325d7
+**Sensor ID**: upstream-coverage
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: d07325d7
+**Sensor ID**: upstream-coverage
+**Stage slug**: feasibility
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md
+**Duration ms**: 112
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-14T00:27:01Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: feasibility
+**Next Stage**: scope-definition
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/constraint-register.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/raid-log.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-questions.md=passed; upstream-coverage@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md=passed
+**Open Decisions**: 0
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:27:13Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a624258a4ed2cddf8
+**Message**: 1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:28:48Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: f25ad130
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-14T00:28:53Z
+**Event**: GATE_APPROVED
+**Stage**: feasibility
+**User Input**: Approve
+**Person Reply**: 1
+**Brief Digest**: none
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-14T00:28:53Z
+**Event**: STAGE_COMPLETED
+**Stage**: feasibility
+**Validation Basis**: {"graphContract":"sha256:543912e848784f58af817ec322275022445da586f78256c281d1c37d967b15aa","inputs":[{"artifact":"intent-statement","contentHash":"sha256:3146112cc5de370e8d91e48e874306e60920795e69530cd7be243500325a5e02","instanceCount":1,"presentCount":1,"producer":"intent-capture","required":true,"structureHash":"sha256:9fddedd2b951062c914075fff93c16a531e9e6bb2181839ef3369e5456ca168c"}],"outputs":[{"artifact":"constraint-register","contentHash":"sha256:bf6a81e29fa2344b137587fe57b50b2ff0a7d1b8da936cb2ce728620f4fd3f4a","instanceCount":1,"presentCount":1,"producer":"feasibility","required":true,"structureHash":"sha256:419b4b52889f60999e7d73071781f1ca588c78e759b2533dc159a29a508b4880"},{"artifact":"feasibility-assessment","contentHash":"sha256:feea805906be03bfecee3dafdac355c1e77332f65c5c20715068c46a91f28df2","instanceCount":1,"presentCount":1,"producer":"feasibility","required":true,"structureHash":"sha256:7c7e370ad9b191c4695ca29ce07bc9961153fbe651ece2e5f0d889316e86cad3"},{"artifact":"feasibility-questions","contentHash":"sha256:f1fa67feceec1f0ccca6b5060290817282b881988b973719cc964c41af6dcd35","instanceCount":1,"presentCount":1,"producer":"feasibility","required":true,"structureHash":"sha256:7b7422fdec6ba7eac7e46b5a28c504f040325ec35703fc022d4552fce5a73de6"},{"artifact":"raid-log","contentHash":"sha256:394e91415b85ba54f4283e1cb728b186c59d27195aedb3625836482ba4ccf5ac","instanceCount":1,"presentCount":1,"producer":"feasibility","required":true,"structureHash":"sha256:1f4f284df38f047a29999ea14901d7d835296f2439ab9cfde958d77113be092e"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Feasibility & Constraints approved by gate
+**Tokens In**: 248
+**Tokens Out**: 101270
+**Cache Read**: 28682423
+**Cache Write**: 540003
+**Cost USD**: 10.54
+**By Model**: opus-5-5=10.54
+**By Agent**: main=1.88; aidlc-architect-agent=8.66
+**Tokens By Model**: opus-5-5=248/101.3k/28.7M/540k
+**Tokens By Agent**: main=50/11.9k/7.2M/25.7k; aidlc-architect-agent=198/89.3k/21.5M/514.3k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-14T00:28:53Z
+**Event**: STAGE_STARTED
+**Stage**: scope-definition
+**Agent**: aidlc-product-agent
+**Answer Mode**: guide (reused from intent-capture)
+
+---
+
+## Memory Empty
+**Timestamp**: 2026-12-14T00:28:54Z
+**Event**: MEMORY_EMPTY
+**Stage**: feasibility
+
+---
