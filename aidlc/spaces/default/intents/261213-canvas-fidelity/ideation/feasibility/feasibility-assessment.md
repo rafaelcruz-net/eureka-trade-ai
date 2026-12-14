@@ -20,7 +20,7 @@ O risco médio vem do volume, não da técnica. São 41 pranchetas, de 9 a 11 ar
 | Moldura comum | h1 da tela no topo, com o selo do modo; ícones no menu; marca "MemeTrade"; "desconhecido" na tela, e o código continua com o tipo `unknown` (Q5 da captura) [desc] [Q6] | baixo a médio; muitos testes Jest leem "unknown", "◆" e "MemeTrade Analytics" |
 | Login | painel de apresentação do canvas e os links de Termos de uso e de Política de privacidade, sem a frase "Ao entrar, você aceita…" (Q7 da captura) [desc] [Q6] | baixo esforço; só layout, sem `style` |
 | Busca de token | parâmetro novo na lista do scanner (começo do símbolo ou mint exato), contrato `openapi-guest.yaml`, tipos do web gerados de novo e testes de contrato, de lista fechada, de isolamento e de `unknown` (C-08) [Q1] | médio; é a única mudança no servidor e aciona o portão do `load-test` (R-01) |
-| Scanner | 7 colunas; 3 filtros à vista e 5 em "Mais filtros"; detalhe fixo com Holders, Idade e Risco; ordenação só pelas ordens que a API já tem (Q5 da captura) [Q2] [Q6] | médio; os specs `u1-walking-skeleton`, `u4-discovery` e a ordem do Tab mudam junto |
+| Scanner | 7 colunas; 3 filtros à vista e 6 em "Mais filtros" (Idade máxima, Volume 24h mínimo, Holders mínimo, Risco máximo, Fonte e Ordem; Q2 dos esboços); detalhe fixo com Holders, Idade e Risco; ordenação só pelas ordens que a API já tem (Q5 da captura) [Q2] [Q6] | médio; os specs `u1-walking-skeleton`, `u4-discovery` e a ordem do Tab mudam junto |
 | "Criar bot PAPER com este token" | link do detalhe do token para o assistente, que já recebe `?chain=&mint=` e já começa em "Escolher tokens" com o token [desc] [Q6] | baixo esforço; só app |
 | Painel | aviso "Fonte simulada ativa", cartões "desde o início", "Do scanner", "Seus bots" e gráfico do P&L abrindo em 7D (Q4 da captura) [Q6] | baixo a médio; os specs `zz-pnl-chart`, `u9-dashboard` e `u7-ledger-pnl` mudam junto |
 | Assistente de bot | as 5 etapas e os nomes do canvas; "Como o bot escolhe os tokens" na etapa 1, guardado no app até o rascunho existir; a escolha entre Simulado e Real e a estratégia modelo continuam na etapa 1 [Q5] | médio; os specs `u5-bots-decision`, `zz-discovery-paper` e `zz-paper-real-unico` mudam junto |
@@ -54,7 +54,7 @@ Lista consolidada da captura e desta viabilidade. Em cada item a tela segue o vi
 | 6 | Detalhe do token | seletor do gráfico com 5 min | o seletor mostra 1h, 4h e 1D | Q3 da captura [desc] |
 | 7 | Login e convite | marca "MemeTrade Analytics" | marca "MemeTrade" | Q5 da captura [desc] |
 | 8 | Login | frase "Ao entrar, você aceita os Termos de uso e a Política de privacidade" | só os dois links, sem a frase; o aceite explícito continua | Q7 da captura [desc] |
-| 9 | Scanner | 3 filtros; sem Holders, Idade e Risco | 3 filtros à vista e os outros 5 em "Mais filtros"; Holders, Idade e Risco no detalhe fixo | Q5 da captura [desc] |
+| 9 | Scanner | 3 filtros; sem Holders, Idade e Risco | 3 filtros à vista e os outros 6 em "Mais filtros" (Idade máxima, Volume 24h mínimo, Holders mínimo, Risco máximo, Fonte e Ordem; Q2 dos esboços); Holders, Idade e Risco no detalhe fixo | Q5 da captura [desc] |
 | 10 | Scanner | "Ordenar por: Variação 24h" | o seletor mostra só as ordens que a API já tem | [Q2] |
 | 11 | Conta | "Conta criada em" | o campo fica fora | [Q2] |
 | 12 | Detalhe do bot | coluna "Decisão" nos tokens do último ciclo | a tabela mostra as colunas do canvas sem "Decisão" | [Q2] |

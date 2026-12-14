@@ -15,7 +15,7 @@ Todas as capacidades abaixo são Must. Não há Should nem Could: o que não era
 | Login com o painel de apresentação do canvas e os links de Termos de uso e de Política de privacidade, sem a frase "Ao entrar, você aceita…"; o aceite explícito continua [Q1] [desc] | Must | B1 | Q7 da captura; C-23 |
 | Busca de token no scanner, no servidor: parâmetro novo da lista do scanner (começo do símbolo ou mint exato), com contrato, tipos gerados e testes [Q1] | Must | B2 | Q3 da captura; Q1 da viabilidade; C-08 |
 | Botão "Criar bot PAPER com este token" no detalhe do token, só no app [Q1] [desc] | Must | B2 | Q3 da captura; C-09 |
-| Scanner com as 7 colunas do canvas, 3 filtros à vista e 5 em "Mais filtros", detalhe fixo com Holders, Idade e Risco [Q1] | Must | B2 | Q5 da captura |
+| Scanner com as 7 colunas do canvas, 3 filtros à vista e 6 em "Mais filtros" (Idade máxima, Volume 24h mínimo, Holders mínimo, Risco máximo, Fonte e Ordem; Q2 dos esboços), detalhe fixo com Holders, Idade e Risco [Q1] | Must | B2 | Q5 da captura |
 | Painel com o aviso "Fonte simulada ativa", os cartões "desde o início", "Do scanner", "Seus bots" e o gráfico do P&L PAPER abrindo em 7D [Q1] | Must | B2 | Q4 da captura |
 | Assistente de bot com as 5 etapas e os nomes do canvas, mantendo na etapa 1 a escolha entre Simulado e Real e a estratégia modelo [Q1] | Must | B3 | Q5 da viabilidade; C-09 |
 | Resto do PAPER no layout do canvas: lista "Bots PAPER" (com PAPER e REAL e a coluna "Seleção"), detalhe do bot, P&L, Conta, convite, novo aceite, termos e privacidade [Q1] | Must | B3 | Q4 da captura; Q3 da viabilidade |
@@ -76,7 +76,7 @@ Se a revisão visual de uma parte reprovar, a parte não fecha e a seguinte não
 
 A lista fechada tem 20 itens e está, com o texto completo de cada um, no `ideation/feasibility/feasibility-assessment.md` ("Lista de desvios do fundador"). Em cada item a tela segue o visual do canvas, e a regra do produto ou o limite da API decide o conteúdo [Q3] [desc].
 
-A lista é fechada: uma diferença nova que a comparação lado a lado ache volta ao fundador como pergunta antes do código, e só entra na lista com a decisão dele (R-05) [Q3]. Os dois desvios que a viabilidade acrescentou, o nº 5 (P&L com os blocos PAPER e REAL, sem soma) e o nº 9 (3 filtros à vista, os outros 5 em "Mais filtros", e Holders, Idade e Risco no detalhe fixo), entram como estão [Q3].
+A lista é fechada: uma diferença nova que a comparação lado a lado ache volta ao fundador como pergunta antes do código, e só entra na lista com a decisão dele (R-05) [Q3]. Os dois desvios que a viabilidade acrescentou, o nº 5 (P&L com os blocos PAPER e REAL, sem soma) e o nº 9 (3 filtros à vista, os outros 6 em "Mais filtros" (Idade máxima, Volume 24h mínimo, Holders mínimo, Risco máximo, Fonte e Ordem; Q2 dos esboços), e Holders, Idade e Risco no detalhe fixo), entram como estão [Q3].
 
 | Parte | Desvios da lista que a comparação da parte confere |
 |---|---|

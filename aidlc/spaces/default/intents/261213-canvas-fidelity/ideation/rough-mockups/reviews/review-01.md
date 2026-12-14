@@ -1,0 +1,21 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-13
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/feasibility/feasibility-assessment.md > lista de desvios, linha nº 9 (e a linha "Scanner" da tabela de partes); scope-document.md > tabela de partes, linha do scanner; intent-backlog.md > parte B2 | Os três documentos ainda dizem "os outros 5 em Mais filtros". A Q2 desta etapa decidiu 6 controles, com a Ordem dentro do bloco. O `wireframes.md` registra a mudança, mas a lista fechada de 20 desvios, que é a régua de aceite do intent, continua com 5. Quem escrever os testes ou comparar a tela com a lista encontra uma contradição. | Atualizar o nº 9 para "os outros 6 em Mais filtros" nos três arquivos (também a linha 23 do feasibility, a linha 18 do scope-document e a linha 49 do backlog), citando a Q2 desta etapa, antes de fechar o estágio. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/rough-mockups/wireframes.md > "Telas sem sessão" e linhas W13, W14 (desvio "—"), rodapé legal e páginas legais do admin | O texto aplica a marca "MemeTrade" (desvio nº 7) também a Termos, Privacidade e Novo aceite, e ao rodapé reaproveitado de `WebTermos`. Nas pranchetas, `WebTermos` (cabeçalho e rodapé) e `WebNovoAceite` dizem "MemeTrade Analytics". O desvio nº 7 cobre só "Login e convite". Isso é uma diferença nova, que a regra do escopo manda voltar ao fundador. | Ou estender o nº 7 com aprovação registrada do fundador, ou escrever na W12, W13, W14 e no rodapé que a marca segue a prancheta. Preencher a coluna Desvios dessas linhas com o resultado. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/rough-mockups/wireframes.md > W5 (Q5), `user-flow.md` > "Scanner, busca, detalhe e criação do bot", wireframes.md > "Páginas legais públicas do admin" | Três interpretações do designer aparecem citadas como se viessem das respostas, mas nenhuma pergunta as cobre, e a seção "Assumptions & Open Questions" diz "None.". São elas: (a) o botão do scanner abre a etapa 1 com Simulado marcado e "Escolher tokens"; (b) a marca "MemeTrade Admin" nas páginas legais públicas do admin; (c) o h1 "P&L PAPER" com o bloco REAL mantido. A (a) é coerente com o botão ("PAPER") e com o feasibility, que diz que o assistente já recebe `?chain=&mint=` e já começa em "Escolher tokens"; só falta registrar que Real fica desmarcado e o que acontece se o REAL estiver desligado. A (b) é coerente com `AdminEntrar` e é a melhor leitura, já que a Q4 só diz "marca" sem escolher qual. A (c) segue o desvio nº 5, e o título não engana desde que o bloco REAL tenha h2 e selo próprios. | Listar as três em "Assumptions & Open Questions" como suposições, com a confirmação do responsável no gate. Dar à W8 o h2 e o selo do bloco REAL na coluna de hierarquia. Manter as três leituras. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/rough-mockups/user-flow.md > diagrama "Scanner, busca, detalhe e criação do bot" | O fluxo vai de "Assistente W5 etapa 1" direto para "Etapa 2", sem "Nome do bot" nem "Criar rascunho". O nome é obrigatório, e o texto do assistente na lista de bots mostra esse passo. | Incluir o nome e o rascunho no fluxo, ou dizer que o nome vem preenchido e a pessoa ainda confirma. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/rough-mockups/wireframes.md > "Scanner: linha de filtros e Mais filtros" | O bloco de 6 controles não tem esboço em 360 px (empilhado, sem rolagem lateral), e o foco ao abrir e fechar o bloco não está dito. | Acrescentar uma linha de texto sobre 360 px e sobre o foco no botão "Mais filtros". | New |
+
+### Summary
+
+A cobertura é boa: as 41 pranchetas aparecem em `wireframes.md`, as partes B1 a B5 estão mapeadas, os esboços de Q2 a Q5 batem com as respostas, a acessibilidade está tratada e os cinco diagramas mermaid têm sintaxe válida. Falta fechar duas contradições (o "5 vs 6" nos três documentos e a marca "MemeTrade" fora da lista de desvios) e registrar as três interpretações como suposições confirmáveis.
