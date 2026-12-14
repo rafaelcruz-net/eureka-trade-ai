@@ -15,7 +15,7 @@ A busca não muda a forma de escalar a API: nenhum processo, fila, cache, job, t
 | Item | Valor | Origem |
 |---|---|---|
 | Pessoas ao mesmo tempo | 20 (primeira leva do beta) | `team.md`, "Lançamento do beta" |
-| Universo de tokens | cerca de 400 tokens simulados no beta (200 por fonte); no run de carga, os 100 sintéticos `CHRT` mais as fontes simuladas | `requirements.md`, "Universo da busca"; BR7.1 |
+| Universo de tokens | cerca de 400 tokens simulados no beta (200 por fonte); no run de carga, mais de 5 100 (os 5 000 `PRCE` da semente de preço, os 100 `CHRT` e os tokens das fontes simuladas), conferido por uma sonda antes da medida (correção da revisão 1 do desenho NFR, R-01) | `requirements.md`, "Universo da busca"; BR7.1 |
 | Leituras do grupo `scanner` por pessoa | de 11 para 12 por minuto no cenário (4 da lista, 1 do painel, 1 da tendência, 6 da série de preço), abaixo do limite de 60 | BR5.8, BR7.1 |
 | Leituras da lista por abertura do painel | 1 no caso normal (antes eram 0 ou 1); no máximo 2 quando a do cartão falha por motivo que não é 429 nem 503 | BR5.8 |
 

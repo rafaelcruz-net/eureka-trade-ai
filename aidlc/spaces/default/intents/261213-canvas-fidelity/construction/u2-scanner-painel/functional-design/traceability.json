@@ -241,7 +241,7 @@
       "id": "AC2.5.1",
       "status": "OK",
       "target": "BR7.1, BR7.2",
-      "note": "minLiquidity alterna dentro de cada tipo pela paridade de floor(n / 4) e CH é lido por cada pessoa (revisão 1 dos NFR, R-01 e R-04)"
+      "note": "minLiquidity alterna dentro de cada tipo pela paridade de floor(n / 4) (revisão 1 dos NFR, R-01); CH (controle, agora na lista pela semente da busca) e PR (pior caso da busca) lidos por cada pessoa, sonda do universo com medida inválida e duração mínima de 270 s (revisão 1 do desenho NFR, R-01 e R-04)"
     },
     {
       "id": "AC2.5.2",

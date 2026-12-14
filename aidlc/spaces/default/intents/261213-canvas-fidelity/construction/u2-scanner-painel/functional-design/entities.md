@@ -97,8 +97,11 @@ entities:
       - { name: dashboardPaceMs, type: integer, default: 60000, constraints: "uma leitura da lista do painel (limit=4, sem filtro) por pessoa a cada 60 s" }
     constraints:
       - "metade das leituras com busca leva também minLiquidity, alternando dentro de cada tipo pela paridade de floor(n / 4): prefixo sem em n = 1, 9 e com em n = 5, 13; mint sem em n = 3, 11 e com em n = 7, 15 (NFR5.5)"
-      - "o prefixo CH casa com os 100 tokens semeados (todos CHRT): pior caso intencional; o relatório registra o termo e o total casado"
-      - "a primeira leitura com prefixo medida de cada pessoa usa CH, com p95 à parte no relatório (NFR5.6)"
+      - "o prefixo CH é o controle: casa os 100 CHRT, que entram na lista por uma observação de preço recente em market_observation, sem liquidez (correção da revisão 1 do desenho NFR, R-01: sem essa semente CH casava 0 linhas, e CH nunca foi o pior caso)"
+      - "o prefixo PR é o pior caso da busca: casa os 5 000 PRCE, quase todo o universo do run; o pior caso de custo da rota é a lista sem busca sobre todo o universo"
+      - "a 1ª e a 2ª leituras com prefixo medidas de cada pessoa usam CH, a 3ª e a 4ª PR, as seguintes o termo tirado; p95 de CH e de PR à parte no relatório (NFR5.6)"
+      - "o universo do run (mais de 5 100 tokens, não os cerca de 400 do beta) e os totais casados de CH e de PR são conferidos por uma sonda antes da medida; abaixo de 5 100, 100 e 5 000 é medida inválida e o run fica vermelho"
+      - "DURATION_S abaixo de 270 s é recusado antes das sementes, com mensagem clara (revisão 1 do desenho NFR, R-04)"
 ```
 
 ## Resumo

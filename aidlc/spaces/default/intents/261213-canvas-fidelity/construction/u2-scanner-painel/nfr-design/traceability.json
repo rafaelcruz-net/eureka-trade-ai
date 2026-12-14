@@ -1,0 +1,407 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-scanner-painel",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR2.1",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR6.7",
+    "NFR6.8",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR8.7",
+    "NFR8.8",
+    "NFR8.9",
+    "NFR8.10",
+    "NFR8.11",
+    "NFR8.12",
+    "NFR8.13",
+    "NFR8.14",
+    "NFR8.15",
+    "NFR9.1",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR11.1",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3",
+    "NFR13.1",
+    "NFR13.2",
+    "NFR14.1",
+    "NFR15.1",
+    "NFR15.2",
+    "NFR15.3",
+    "NFR15.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR1.1"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR1.3"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR1.4"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR2.1"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR3.1"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR3.2"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR4.3"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Cenário de carga charts com a busca\", linha NFR5.1 (prova local do node --test até o passo do ci.yml, Q4)"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Consulta da lista com busca\", linha NFR5.2"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Cenário de carga charts com a busca\", linha NFR5.3; campos em observability-design.md"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Cenário de carga charts com a busca\", linha NFR5.4"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Cenário de carga charts com a busca\", linha NFR5.5 (scannerListRead, quatro cruzamentos, leitura do painel a cada 60 s; duração mínima de 270 s por chartsDurationProblem, revisão 1 do desenho R-04)"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Cenário de carga charts com a busca\", linha NFR5.6 (scannerSearchTerms; semente chartsSearchSeedSql dos CHRT; termos fixos CH de controle e PR de pior caso da busca; sonda do universo e medida inválida, revisão 1 do desenho R-01) e seção \"Universo do run\""
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Consulta da lista com busca\", linha NFR5.7 (condição na CTE cand, parâmetros ligados)"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "scalability-design.md",
+      "note": "seção \"Capacidade para o beta\", linha NFR5.8"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "scalability-design.md",
+      "note": "seção \"Capacidade para o beta\", linha NFR5.9"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "observability-design.md",
+      "note": "seção \"Métricas em produção\", linha NFR5.10"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "observability-design.md",
+      "note": "seção \"Métricas em produção\", linha NFR5.11"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Limite de leituras\", linha NFR6.1"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "scalability-design.md",
+      "note": "seção \"Leituras geradas pelo app\", linha NFR6.2 (envio com preventDefault e campo sem name, revisão 1 do desenho R-02)"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "scalability-design.md",
+      "note": "seção \"Leituras geradas pelo app\", linha NFR6.3; reaproveitamento em reliability-design.md"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Erros da lista com busca\", linha NFR6.4 (prazo do Retry-After na releitura, Q1 desta pasta)"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Cartão Do scanner e o fallback das fontes\", linha NFR6.5"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Cartão Do scanner e o fallback das fontes\", linha NFR6.6 e \"Prazo do fallback\" (5 s no total, sem espera extra, revisão 1 do desenho R-05)"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Cartão Do scanner e o fallback das fontes\", linha NFR6.7"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "OK",
+      "target": "observability-design.md",
+      "note": "seção \"Métricas em produção\", linha NFR6.8"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR7.1, NFR7.2"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR7.1, NFR7.2"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.1"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.2"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.3"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.4"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.5 e o esboço do leitor"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.6"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.7 (rota GLOBAL sem negativeTest; isolamento por duas contas com a mesma resposta)"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Entrada search no servidor\", linha NFR8.8"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"O termo no navegador\", linha NFR8.9"
+    },
+    {
+      "id": "NFR8.10",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Erros da lista com busca\", linha NFR8.10 (erro do campo search em estado próprio searchError, revisão 1 do desenho R-03)"
+    },
+    {
+      "id": "NFR8.11",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Lista e detalhe durante a carga\", linha NFR8.11"
+    },
+    {
+      "id": "NFR8.12",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Estados unknown na lista e no detalhe\", linha NFR8.12"
+    },
+    {
+      "id": "NFR8.13",
+      "status": "OK",
+      "target": "observability-design.md",
+      "note": "seção \"Logs\", linha NFR8.13"
+    },
+    {
+      "id": "NFR8.14",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"O termo no navegador\", linha NFR8.14 (Q3 B do fundador; envio do formulário sem navegação, revisão 1 do desenho R-02)"
+    },
+    {
+      "id": "NFR8.15",
+      "status": "OK",
+      "target": "reliability-design.md",
+      "note": "seção \"Erros da lista com busca\", linha NFR8.15"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR9.1"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR10.4"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR10.5"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Suíte de provas e qualidade na CI\", linha NFR11.1"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Navegador: CSP, estilo, texto e dependências\", linha NFR12.1"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Navegador: CSP, estilo, texto e dependências\", linha NFR12.2"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Navegador: CSP, estilo, texto e dependências\", linha NFR12.3"
+    },
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "performance-design.md",
+      "note": "seção \"Painel: uma leitura por abertura\", linha NFR13.1"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Navegador: CSP, estilo, texto e dependências\", linha NFR13.2"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Navegador: CSP, estilo, texto e dependências\", linha NFR14.1"
+    },
+    {
+      "id": "NFR15.1",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Navegador: CSP, estilo, texto e dependências\", linha NFR15.1"
+    },
+    {
+      "id": "NFR15.2",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Retorno depois do login\", linha NFR15.2"
+    },
+    {
+      "id": "NFR15.3",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"O termo no navegador\", linha NFR15.3"
+    },
+    {
+      "id": "NFR15.4",
+      "status": "OK",
+      "target": "security-design.md",
+      "note": "seção \"Retorno depois do login\", linha NFR15.4"
+    }
+  ]
+}
