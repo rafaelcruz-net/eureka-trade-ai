@@ -69,6 +69,8 @@ test('U4: filter, unknown counter, assessment panel and Esc back to the row', as
   await expect(page.getByTestId('scanner-source')).toContainText('simulada');
 
   // Holders are not informed for some simulated tokens: a holders filter leaves them out and counts them.
+  // 261213-canvas-fidelity U2 (BR3.2): "Holders mínimo" is inside "Mais filtros", closed when the address has none.
+  await page.getByTestId('scanner-more-filters').click();
   await page.getByTestId('scanner-filter-minHolders').fill('1');
   await page.getByTestId('scanner-filters-apply').click();
   await expect(page).toHaveURL(/minHolders=1/);
@@ -98,8 +100,8 @@ test('U4: filter, unknown counter, assessment panel and Esc back to the row', as
   // 261211-canvas-charts U3 (BR6.2): the top with the price and the 24 h change before the chart, the group
   // "Intervalo" with 1h, 4h and 1D and aria-pressed, the chart in 1h and in 1D never in error, its accessible name with
   // the token and the window, and no CSP violation with the panel open.
-  const title = (await panel.locator('#assessment-title').textContent()) ?? '';
-  const symbol = title.replace(/^Avaliação de /, '').trim();
+  // 261213-canvas-fidelity U2 (BR4.1): the h2 of the fixed detail is the symbol itself.
+  const symbol = ((await panel.locator('#assessment-title').textContent()) ?? '').trim();
   const summary = panel.getByTestId('token-price-summary');
   const chart = panel.getByTestId('token-price-chart');
   await expect(summary).toBeVisible();
@@ -122,7 +124,9 @@ test('U4: filter, unknown counter, assessment panel and Esc back to the row', as
   await expectChartWithoutError(chart, symbol, '1 dia');
   expect(violations, 'CSP violations with the detail open').toEqual([]);
 
+  // 261213-canvas-fidelity U2 (BR4.7; table BR6.1): the detail is always present; Esc clears the choice.
   await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden();
+  await expect(panel.getByTestId('assessment-detail')).toBeHidden();
+  await expect(panel.getByTestId('assessment-empty')).toBeVisible();
   await expect(page.getByTestId(rowTestId)).toBeFocused();
 });

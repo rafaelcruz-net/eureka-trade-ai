@@ -203,9 +203,7 @@ describe('the token detail panel', () => {
         api={fakeApi({ getTokenPriceHistory, getAssessment: jest.fn(async () => assessment()) })}
       >
         <AssessmentPanel
-          chain="solana"
-          mint={MINT_A}
-          symbol="PEPE"
+          token={{ chain: 'solana', mint: MINT_A, symbol: 'PEPE' }}
           timeZone="UTC"
           row={row(MINT_A)}
           onClose={onClose}

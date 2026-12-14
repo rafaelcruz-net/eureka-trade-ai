@@ -92,6 +92,11 @@ export interface ListRequest {
   sort?: SortField;
   order?: SortOrder;
   filters?: ScannerFilters;
+  /**
+   * 261213-canvas-fidelity U2 (C1; BR2.3, NFR8.4): the trimmed token search; sent only when it is not empty. It goes
+   * only in this request, never in the address of the page.
+   */
+  search?: string;
 }
 
 /** Query string of the list: only the parameters that have a value. */
@@ -110,6 +115,10 @@ export function listQuery(request: ListRequest): string {
     if (value !== undefined && value !== '') {
       query.set(name, value);
     }
+  }
+  const search = request.search?.trim();
+  if (search) {
+    query.set('search', search);
   }
   return query.toString();
 }

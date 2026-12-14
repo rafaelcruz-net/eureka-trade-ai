@@ -6,8 +6,19 @@ export const HOME = '/';
  * page (its path carries the code) nor anything administrative is a valid origin. U9: the dashboard itself, so an
  * expired session on the dashboard comes back to it (BR5.5 of U9). The bots (U5) and P&L (U7) screens too, so the lock
  * of the new acceptance (u3-reacceptance) and an expired session keep the screen of origin.
+ *
+ * 261213-canvas-fidelity U2 (BR4.5; founder decision Q7 of 2026-12-14, "Acrescentar /bots/new"): the EXACT path
+ * `/bots/new`, so the link "Criar bot PAPER com este token" comes back to `/bots/new?chain=..&mint=..` after the entry;
+ * the wizard `/bots/new/<botId>` and `/bots/<botId>` still go to the dashboard. Only the list changes.
  */
-export const GUEST_ROUTES: readonly string[] = ['/', '/scanner', '/conta', '/bots', '/pnl'];
+export const GUEST_ROUTES: readonly string[] = [
+  '/',
+  '/scanner',
+  '/conta',
+  '/bots',
+  '/pnl',
+  '/bots/new',
+];
 
 // Control characters (tab, CR, LF included) and DEL.
 const CONTROL = /[\u0000-\u001f\u007f]/;

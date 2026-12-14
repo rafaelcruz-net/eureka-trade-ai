@@ -34,9 +34,19 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   for (const detail of await known.locator('[role="tooltip"]').all()) {
     await expect(detail).toContainText('Horário:');
   }
-  const holdersUnknown = page.locator('[data-testid^="scanner-holders-"][data-status="UNKNOWN"]');
   // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing value is "desconhecido"; data-status stays UNKNOWN.
-  await expect(holdersUnknown.first()).toContainText('desconhecido');
+  // 261213-canvas-fidelity U2 (BR3.1, BR4.2; Q2; table BR6.1): Holders left the table for the token detail, so the
+  // rows are chosen until the detail shows a holders field UNKNOWN.
+  const detailHolders = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
+  const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
+  let holdersUnknownSeen = false;
+  for (let i = 0; i < Math.min(await rowButtons.count(), 50) && !holdersUnknownSeen; i++) {
+    await rowButtons.nth(i).click();
+    await expect(detailHolders).toBeVisible();
+    holdersUnknownSeen = (await detailHolders.getAttribute('data-status')) === 'UNKNOWN';
+  }
+  expect(holdersUnknownSeen, 'a token with holders unknown in the detail').toBe(true);
+  await expect(detailHolders).toContainText('desconhecido');
   const zeroLiquidity = page
     .locator('[data-testid^="scanner-liquidity-"][data-status="KNOWN"]')
     .filter({ hasText: /^0(?!,)/ });
@@ -48,7 +58,8 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
     .getByTestId('scanner-table')
     .getByRole('columnheader')
     .allTextContents();
-  expect(headers.indexOf('24h')).toBe(headers.indexOf('Price') + 1);
+  // 261213-canvas-fidelity U2 (BR3.1; table BR6.1): "Price" became "Preço".
+  expect(headers.indexOf('24h')).toBe(headers.indexOf('Preço') + 1);
   expect(headers).toContain('Tendência');
   const change = page.locator('[data-testid^="scanner-change24h-"]').first();
   await expect(change).toHaveAttribute('data-status', 'UNKNOWN');

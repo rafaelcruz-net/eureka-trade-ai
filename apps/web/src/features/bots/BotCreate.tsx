@@ -38,6 +38,24 @@ function browserTimeZone(): string {
 }
 
 /**
+ * 261213-canvas-fidelity U2 (C6; BR4.5, NFR15.4): the origin kept when the session is missing or expired - `/bots/new`
+ * plus only `chain` and `mint` of the address, encoded by URLSearchParams, so "Criar bot PAPER com este token" comes back
+ * to the same token after the entry (founder decision Q7: `/bots/new` is a guest route). The values stay untrusted data:
+ * they are only passed on to the wizard, and the API validates the mint.
+ */
+export function botCreateOrigin(search: Pick<URLSearchParams, 'get'> | null): string {
+  const kept = new URLSearchParams();
+  for (const name of ['chain', 'mint'] as const) {
+    const value = search?.get(name);
+    if (value) {
+      kept.set(name, value);
+    }
+  }
+  const query = kept.toString();
+  return query ? `/bots/new?${query}` : '/bots/new';
+}
+
+/**
  * F1 step 1 (BR1.1): the person chooses the template strategy and the name; the draft is created on the server and
  * the wizard opens on it. A token coming from the scanner travels in the address to step 1.
  *
@@ -49,10 +67,10 @@ function browserTimeZone(): string {
  */
 export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
   const zone = timeZone ?? browserTimeZone();
-  const status = useRequireSession('/bots/new');
+  const search = useSearchParams();
+  const status = useRequireSession(botCreateOrigin(search));
   const api = useApi();
   const router = useRouter();
-  const search = useSearchParams();
   const { expire } = useSession();
   const [templates, setTemplates] = useState<StrategyTemplate[]>([]);
   const [templateId, setTemplateId] = useState('MOMENTUM_VOLUME');

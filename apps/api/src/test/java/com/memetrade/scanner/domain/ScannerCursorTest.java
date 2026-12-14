@@ -7,6 +7,7 @@ import com.memetrade.marketdata.api.MarketListingQuery.Filters;
 import com.memetrade.marketdata.api.MarketListingQuery.Position;
 import com.memetrade.marketdata.api.MarketListingQuery.SortField;
 import com.memetrade.marketdata.api.MarketListingQuery.SortOrder;
+import com.memetrade.marketdata.api.MarketListingQuery.TokenSearch;
 import com.memetrade.shared.error.ApiException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -62,6 +63,78 @@ class ScannerCursorTest {
                 new ScannerCursor(CURSOR.snapshotAt(), "d", SortField.AGE, SortOrder.ASC, CURSOR.last(), -1).encode();
 
         assertThatThrownBy(() -> ScannerCursor.decode(encoded)).isInstanceOf(ApiException.class);
+    }
+
+    // 261213-canvas-fidelity U2 (BR1.6, NFR8.4, NFR8.6): the search is part of the key of the cursor.
+
+    private static final String TEST_MINT = "TestMintSearch" + "1".repeat(30);
+
+    private static ScannerQuery searching(Optional<TokenSearch> search, Filters filters) {
+        return new ScannerQuery(filters, SortField.LIQUIDITY, SortOrder.DESC, Optional.empty(), 50, search);
+    }
+
+    private static Optional<TokenSearch> prefix(String term) {
+        return Optional.of(new TokenSearch(term, Optional.empty()));
+    }
+
+    private static Optional<TokenSearch> mint(String term) {
+        return Optional.of(new TokenSearch(term, Optional.of(term)));
+    }
+
+    @Test
+    void withoutSearchTheDigestIsTheOneOfTodayByteForByte() {
+        assertThat(QUERY.filtersDigest()).isEqualTo("140e4f1628954bce");
+        assertThat(searching(Optional.empty(), Filters.none()).filtersDigest()).isEqualTo("140e4f1628954bce");
+    }
+
+    @Test
+    void theSamePrefixInAnotherCaseGivesTheSameDigest() {
+        assertThat(searching(prefix("bonk"), Filters.none()).filtersDigest())
+                .isEqualTo(searching(prefix("BONK"), Filters.none()).filtersDigest())
+                .isNotEqualTo(QUERY.filtersDigest());
+    }
+
+    @Test
+    void theSameMintInAnotherCaseGivesAnotherDigestAndItsCursorIsRefused() {
+        String swapped = "tESTmINTsEARCH" + "1".repeat(30);
+        ScannerQuery upper = searching(mint(TEST_MINT), Filters.none());
+        ScannerQuery lower = searching(mint(swapped), Filters.none());
+        ScannerCursor ofUpper = new ScannerCursor(
+                CURSOR.snapshotAt(), upper.filtersDigest(), SortField.LIQUIDITY, SortOrder.DESC, CURSOR.last(), 50);
+
+        assertThat(upper.filtersDigest()).isNotEqualTo(lower.filtersDigest());
+        assertThat(ofUpper.requireFor(upper)).isEqualTo(ofUpper);
+        assertThatThrownBy(() -> ofUpper.requireFor(lower)).isInstanceOf(ApiException.class);
+    }
+
+    @Test
+    void theSameSearchWithAndWithoutAFilterGivesDifferentDigests() {
+        Filters minLiquidity = new Filters(
+                Optional.of(new BigDecimal("1000")),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty(),
+                Optional.empty());
+
+        assertThat(searching(prefix("bo"), Filters.none()).filtersDigest())
+                .isNotEqualTo(searching(prefix("bo"), minLiquidity).filtersDigest());
+    }
+
+    @Test
+    void aCursorWithoutSearchIsRefusedInASearchAndTheOtherWayAround() {
+        ScannerQuery search = searching(prefix("bo"), Filters.none());
+        ScannerCursor ofSearch = new ScannerCursor(
+                CURSOR.snapshotAt(), search.filtersDigest(), SortField.LIQUIDITY, SortOrder.DESC, CURSOR.last(), 50);
+
+        assertThatThrownBy(() -> CURSOR.requireFor(search)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> ofSearch.requireFor(QUERY)).isInstanceOf(ApiException.class);
+        assertThatThrownBy(() -> ofSearch.requireFor(searching(prefix("bon"), Filters.none())))
+                .as("a cursor of another search")
+                .isInstanceOf(ApiException.class);
+        assertThat(ofSearch.requireFor(searching(prefix("BO"), Filters.none())))
+                .as("the next page of the same search")
+                .isEqualTo(ofSearch);
     }
 
     @Test

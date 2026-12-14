@@ -48,6 +48,15 @@ export function DataNoticesBanner() {
           </Button>
         </Alert>
       )}
+      {/* 261213-canvas-fidelity U2 (BR5.1): the notice of the simulated source, as the board "Main". */}
+      {state.sources.items.some((item) => item.source.simulated) && (
+        <p
+          className="m-0 rounded-lg border border-l-4 border-border border-l-warning bg-card px-4 py-3"
+          data-testid="dashboard-simulated-notice"
+        >
+          ⚠ {text.simulatedSource}
+        </p>
+      )}
       {state.sources.status === 'LOADING' && (
         <p
           className="m-0 text-muted-foreground"

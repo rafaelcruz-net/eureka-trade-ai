@@ -103,20 +103,25 @@ describe('PnlChartCard', () => {
     tokenStore.clear();
   });
 
-  it('opens on 1D, below the cards by mode, with the line and the name of the period and the direction', async () => {
+  // 261213-canvas-fidelity U2 (BR5.6; Q5): was "opens on 1D, …"; the board "Main" opens the chart on 7D.
+  it('opens on 7D, below the cards by mode, with the line and the name of the period and the direction', async () => {
     const { api } = await renderDashboard(async ({ period }) =>
       history(period, ['1.000000', '2.000000', '3.000000']),
     );
 
-    expect(periodsOf(api)).toEqual(['1D']);
+    expect(periodsOf(api)).toEqual(['7D']);
     expect(within(card()).getByRole('heading', { level: 2, name: text.title })).toBeInTheDocument();
     const group = within(card()).getByRole('group', { name: text.period });
-    expect(within(group).getByRole('button', { name: '1D' })).toHaveAttribute(
+    expect(within(group).getByRole('button', { name: '7D' })).toHaveAttribute(
       'aria-pressed',
       'true',
     );
+    expect(within(group).getByRole('button', { name: '1D' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
     expect(
-      within(card()).getByRole('img', { name: 'Gráfico do P&L PAPER simulado, 1 dia, em alta' }),
+      within(card()).getByRole('img', { name: 'Gráfico do P&L PAPER simulado, 7 dias, em alta' }),
     ).toBeInTheDocument();
     expect(screen.getByTestId('dashboard-cards')).not.toContainElement(card());
     expect(card().querySelectorAll('[style]')).toHaveLength(0);
@@ -139,6 +144,9 @@ describe('PnlChartCard', () => {
           });
     });
 
+    // 261213-canvas-fidelity U2 (BR5.6): the chart opens on 7D, so the first 1D is one click away.
+    await user.click(within(card()).getByRole('button', { name: '1D' }));
+    await settle();
     await user.click(within(card()).getByRole('button', { name: '7D' }));
     await settle();
     await user.click(within(card()).getByRole('button', { name: '1D' }));
@@ -150,7 +158,7 @@ describe('PnlChartCard', () => {
       await jest.advanceTimersByTimeAsync(10);
     });
 
-    expect(periodsOf(api)).toEqual(['1D', '7D', '1D', '30D']);
+    expect(periodsOf(api)).toEqual(['7D', '1D', '7D', '1D', '30D']);
     expect(within(card()).getByRole('button', { name: '30D' })).toHaveAttribute(
       'aria-pressed',
       'true',
@@ -166,7 +174,8 @@ describe('PnlChartCard', () => {
     await settle(19 * 60_000);
     expect(periodsOf(api)).toHaveLength(1);
     await settle(61_000);
-    expect(periodsOf(api)).toEqual(['1D', '1D']);
+    // 261213-canvas-fidelity U2 (BR5.6): the period open is 7D.
+    expect(periodsOf(api)).toEqual(['7D', '7D']);
 
     view.unmount();
     await settle(2 * 3_600_000);
@@ -191,7 +200,8 @@ describe('PnlChartCard', () => {
     await user.click(within(card()).getByTestId('dashboard-card-retry-chart'));
     await settle();
 
-    expect(periodsOf(api)).toEqual(['1D', '1D']);
+    // 261213-canvas-fidelity U2 (BR5.6): the period open is 7D.
+    expect(periodsOf(api)).toEqual(['7D', '7D']);
     expect(within(card()).getByRole('img')).toBeInTheDocument();
     expect(within(card()).queryByTestId('dashboard-card-error-chart')).toBeNull();
   });

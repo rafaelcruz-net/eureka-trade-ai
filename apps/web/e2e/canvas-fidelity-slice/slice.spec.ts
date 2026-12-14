@@ -71,9 +71,66 @@ async function checkFrameAndScanner(page: Page): Promise<void> {
   await expect(page.getByTestId('app-logo')).not.toContainText('Analytics');
 
   await expect(page.getByTestId('scanner-table')).toBeVisible();
-  const missing = page.locator('[data-testid^="scanner-holders-"][data-status="UNKNOWN"]').first();
+  // 261213-canvas-fidelity U2 (BR3.1, BR4.2; table BR6.1): Holders is in the token detail now; the rows are chosen
+  // until it shows a holders field UNKNOWN.
+  const missing = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
+  const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
+  let seen = false;
+  for (let i = 0; i < Math.min(await rowButtons.count(), 50) && !seen; i++) {
+    await rowButtons.nth(i).click();
+    await expect(missing).toBeVisible();
+    seen = (await missing.getAttribute('data-status')) === 'UNKNOWN';
+  }
+  expect(seen, 'a token with holders unknown in the detail').toBe(true);
   await expect(missing).toContainText('desconhecido');
   await expect(missing).not.toContainText('unknown');
+  await page.keyboard.press('Escape');
+}
+
+/**
+ * 261213-canvas-fidelity U2 (BR2.4, BR2.6, BR4.4, BR6.2): read only - the search of the start of a symbol of the first
+ * page (every row starts with it, and the address never carries `search=`), a search without a result with "Limpar
+ * busca", and the address of "Criar bot PAPER com este token"; no bot is created.
+ */
+async function checkSearchAndCreateLink(page: Page): Promise<void> {
+  const symbols = await page.locator('[data-testid^="scanner-row-select-"]').allTextContents();
+  const symbol = symbols
+    .map((s) => s.trim())
+    .find((s) => /^[A-Za-z0-9$._-]{2,}$/.test(s) && s.toLowerCase() !== 'unknown');
+  expect(symbol, 'a symbol of the first page to search for').toBeTruthy();
+  const prefix = (symbol ?? '').slice(0, 2);
+  const search = page.getByTestId('scanner-filter-search');
+  await search.fill(prefix);
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
+  for (const shown of await page
+    .locator('[data-testid^="scanner-row-select-"]')
+    .allTextContents()) {
+    expect(shown.trim().toLowerCase().startsWith(prefix.toLowerCase())).toBe(true);
+  }
+  expect(page.url()).not.toContain('search=');
+
+  await search.fill('zzzzNoTokenHasThisSymbol');
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-search-empty')).toContainText(
+    'Nenhum token encontrado para "zzzzNoTokenHasThisSymbol".',
+  );
+  expect(page.url()).not.toContain('search=');
+  await page.getByTestId('scanner-search-clear').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
+  await expect(search).toBeFocused();
+  await expect(search).toHaveValue('');
+
+  const first = page.locator('[data-testid^="scanner-row-select-"]').first();
+  const mint = ((await first.getAttribute('data-testid')) ?? '').replace('scanner-row-select-', '');
+  await first.click();
+  const link = page.getByTestId('assessment-create-bot');
+  await expect(link).toHaveText('Criar bot PAPER com este token');
+  await expect(link).toHaveAttribute(
+    'href',
+    `/bots/new?${new URLSearchParams({ chain: 'solana', mint }).toString()}`,
+  );
+  await page.keyboard.press('Escape');
 }
 
 test('the common base of the canvas, in both themes, with one sign-in and no CSP violation', async ({
@@ -107,6 +164,9 @@ test('the common base of the canvas, in both themes, with one sign-in and no CSP
 
   // 3 and 4. The frame and the scanner in the light theme.
   await checkFrameAndScanner(page);
+  // 261213-canvas-fidelity U2 (BR6.2): the token search and the link of the detail, read only.
+  await checkSearchAndCreateLink(page);
+  seen.push(...(await violationsOfThisLoad(page)));
 
   // 5. "Tema escuro" in the session, a reload, and the same checks in the dark theme.
   await page.getByRole('banner').getByTestId('theme-toggle').click();

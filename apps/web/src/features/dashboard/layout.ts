@@ -11,6 +11,13 @@ export const DASHBOARD_GRID_CLASSES =
 export const DASHBOARD_CARD_CLASSES = 'dashboard-card min-w-0 [overflow-wrap:anywhere]';
 
 /**
+ * 261213-canvas-fidelity U2 (BR5.7; board "Main"): the chart of the P&L PAPER beside the card "Do scanner" from
+ * 1280 px, the chart wider; one column below it.
+ */
+export const DASHBOARD_MAIN_ROW_CLASSES =
+  'dashboard-main-row grid grid-cols-[minmax(0,1fr)] gap-4 md:gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] [&>*]:min-w-0';
+
+/**
  * 261206-frontend-redesign U3 (BR3.9; the old `.pnl-modes` of legacy.css): the two blocks of the P&L inside the card of
  * the modes, Simulado (US$) and Real (SOL), never added. One shrinkable column below 768 px; from it, side by side when
  * each fits 320 px. A block never grows past its column, and a long value wraps inside it (261121-paper-real-unico U1,

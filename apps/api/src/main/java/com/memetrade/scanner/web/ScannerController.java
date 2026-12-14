@@ -126,6 +126,16 @@ public class ScannerController {
                     @RequestParam(required = false)
                     String maxRiskScore,
             @Parameter(schema = @Schema(type = "string")) @RequestParam(required = false) String sourceId,
+            // 261213-canvas-fidelity U2 (C1; BR1.9, NFR8.1): published for the contract only, without pattern nor
+            // maxLength (the server trims before it validates); the parser validates it from the map below, and no log
+            // ever carries it.
+            @Parameter(
+                            description = "Termo da busca de token: começo do símbolo, sem diferenciar maiúsculas e"
+                                    + " minúsculas, ou o mint exato (32 a 44 caracteres Base58). O servidor apara"
+                                    + " o termo e só então valida de 1 a 44 caracteres de [A-Za-z0-9$._-].",
+                            schema = @Schema(type = "string"))
+                    @RequestParam(required = false)
+                    String search,
             @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
         auth.current();
         ScannerQuery query = ScannerQueryParser.parse(parameters);

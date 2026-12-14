@@ -275,6 +275,44 @@ async function capture(
   await storeTheme(page, 'light');
 }
 
+/**
+ * 261213-canvas-fidelity U2 (BR6.3): the token detail of the scanner - the first row is chosen and the photo waits for
+ * the detail ready (`assessment-detail`), in both themes and every width. Read only.
+ */
+async function captureTokenDetail(page: Page, album: Album, name: string): Promise<void> {
+  for (const theme of themesOf(album)) {
+    await storeTheme(page, theme);
+    const themed = themedName(name, theme);
+    for (const size of WIDTHS) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await page.goto('/scanner');
+      const first = page.locator('[data-testid^="scanner-row-select-"]').first();
+      if (!(await isReady(first))) {
+        notReady(
+          album,
+          `${themed}-${size.label}`,
+          `/scanner has no row in ${READY_TIMEOUT_MS / 1000} s`,
+        );
+        continue;
+      }
+      await first.click();
+      if (!(await isReady(page.getByTestId('assessment-detail')))) {
+        notReady(album, `${themed}-${size.label}`, `the token detail did not get ready`);
+        continue;
+      }
+      const narrow = size.width <= 360;
+      const overflow = narrow ? await horizontalOverflow(page) : undefined;
+      await shoot(page, album, `${themed}-${size.label}.png`, '/scanner', overflow);
+      if (overflow !== undefined) {
+        expect
+          .soft(overflow, `${album.engine}: the token detail (${theme}) scrolls sideways`)
+          .toBeLessThanOrEqual(0);
+      }
+    }
+  }
+  await storeTheme(page, 'light');
+}
+
 /** The side menu opened at 360 px (it exists only below 1280 px), closed again with Escape. */
 async function captureMenu(
   page: Page,
@@ -366,6 +404,8 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
 
     await capture(page, album, 'W02-painel', '/', (p) => p.getByTestId('dashboard-title'));
     await capture(page, album, 'W03-scanner', '/scanner', (p) => p.getByTestId('scanner-filters'));
+    // 261213-canvas-fidelity U2 (BR6.3): the fixed token detail with a token chosen.
+    await captureTokenDetail(page, album, 'W03-scanner-detalhe');
     await captureMenu(
       page,
       album,
@@ -417,7 +457,9 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     await page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
     await page.goto('/scanner');
     await expect(page.getByTestId('scanner-filters')).toBeVisible({ timeout: READY_TIMEOUT_MS });
-    await page.getByTestId('scanner-order').focus();
+    // 261213-canvas-fidelity U2 (BR3.2): the direction is inside "Mais filtros"; the button "Mais filtros" comes right
+    // before "Aplicar".
+    await page.getByTestId('scanner-more-filters').focus();
     await page.keyboard.press('Tab');
     const outline = await focusOutline(page, 'scanner-filters-apply');
     expect(outline, `${test.info().project.name}: outline of the focused button`).not.toBe('none');

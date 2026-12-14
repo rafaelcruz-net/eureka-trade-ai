@@ -1,17 +1,20 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Assessment, AssessmentFactor, ScannerRow } from '@/lib/api/guest-api';
 import { DataSourceNotice } from '@/features/scanner/DataSourceNotice';
+import { MarketValueCell } from '@/features/scanner/MarketValueCell';
+import { RiskCell } from '@/features/scanner/RiskCell';
 import { TokenDetailPriceChart } from '@/features/scanner/TokenDetailPriceChart';
 import { TokenPriceSummary } from '@/features/scanner/TokenPriceSummary';
 import { formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { cardClasses } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -26,6 +29,7 @@ import {
 
 const text = messages.assessment;
 const scanner = messages.scanner;
+const detail = messages.scanner.tokenDetail;
 
 type Load =
   | { kind: 'loading' }
@@ -33,37 +37,119 @@ type Load =
   | { kind: 'notFound' }
   | { kind: 'ready'; assessment: Assessment };
 
+/** The token chosen in the list. */
+export interface SelectedToken {
+  chain: string;
+  mint: string;
+  symbol: string;
+}
+
 /**
- * Side panel of the assessment (US3.1, US3.2, BR3.9, BR5.2, BR5.4). A non-modal dialog next to the list: while it
- * loads only "Carregando avaliação" shows, never a provisional number; then the indicator with its level in words,
- * "maior significa mais risco", "Indicador em validação", weight version, coverage and computation time, the reason of
- * a raised level, and every factor with weight, input, source, time, stale mark and contribution; an unavailable
- * indicator shows its reason and "Avaliação: NO_TRADE". Esc or "Fechar" closes it (the screen gives the focus back to
- * the row).
+ * The address of the assistant with the token (C6; BR4.4): `/bots/new?chain=<chain>&mint=<mint>`, each value encoded.
+ */
+export function createBotHref(token: Pick<SelectedToken, 'chain' | 'mint'>): string {
+  return `/bots/new?${new URLSearchParams({ chain: token.chain, mint: token.mint }).toString()}`;
+}
+
+/**
+ * BR4.7: Esc clears the choice unless the event was already handled, the focus is in a text field or a select (the
+ * native Esc of a `type="search"` field clears its text, not the choice), or inside a dialog (the Feedback dialog and
+ * the menu sheet close by themselves).
+ */
+function escClearsTheChoice(event: KeyboardEvent): boolean {
+  if (event.key !== 'Escape' || event.defaultPrevented) {
+    return false;
+  }
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest('input, select, textarea')) {
+    return false;
+  }
+  return !target?.closest('[role="dialog"]');
+}
+
+/**
+ * The token detail of the scanner (US2.3, US3.1, US3.2; BR3.9, BR5.2, BR5.4).
+ *
+ * 261213-canvas-fidelity U2 (BR4.1 to BR4.4, BR4.7; desvios nº 6 e nº 9): an `aside` always present right after the
+ * table (the role `complementary`, never a dialog, no "Fechar"). Without a chosen token it shows only "Escolha um token
+ * na lista." and calls nothing, named "Detalhe do token" by the catalog; with one, it is named by the h2 with the
+ * symbol and shows, in this order, the line "fonte · horário", the price and the 24 h change, the chart with 1h, 4h and
+ * 1D, the fields Liquidez, Volume 24h, Holders, Idade and Risco (each with its own `data-status`), the block of the
+ * Indicator of today unchanged, and the link "Criar bot PAPER com este token". Esc clears the choice (the screen gives
+ * the focus back to the row).
  */
 export function AssessmentPanel({
-  chain,
-  mint,
-  symbol,
+  token,
   timeZone,
   row,
   onClose,
   onUnauthenticated,
 }: {
-  chain: string;
-  mint: string;
-  symbol: string;
+  token: SelectedToken | null;
   timeZone?: string;
   /**
    * 261211-canvas-charts U3 (BR5.2), additive and optional: the line of the token in the list loaded, for the top of
-   * the detail; absent when the token is no longer in it.
+   * the detail and its fields; absent when the token is no longer in it.
    */
   row?: ScannerRow;
+  /** Clears the choice (Esc). */
   onClose: () => void;
+  onUnauthenticated: () => void;
+}) {
+  useEffect(() => {
+    if (!token) {
+      return undefined;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (escClearsTheChoice(event)) {
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [token, onClose]);
+
+  return (
+    <aside
+      aria-labelledby={token ? 'assessment-title' : undefined}
+      aria-label={token ? undefined : detail.label}
+      className={cn(
+        cardClasses,
+        'assessment-panel w-full gap-3 text-sm xl:sticky xl:top-20 xl:w-80 xl:shrink-0',
+      )}
+      data-testid="assessment-panel"
+    >
+      {token ? (
+        <TokenDetail
+          key={`${token.chain}:${token.mint}`}
+          token={token}
+          row={row}
+          timeZone={timeZone}
+          onUnauthenticated={onUnauthenticated}
+        />
+      ) : (
+        <p className="m-0 text-muted-foreground" data-testid="assessment-empty">
+          {detail.empty}
+        </p>
+      )}
+    </aside>
+  );
+}
+
+function TokenDetail({
+  token,
+  row,
+  timeZone,
+  onUnauthenticated,
+}: {
+  token: SelectedToken;
+  row?: ScannerRow;
+  timeZone?: string;
   onUnauthenticated: () => void;
 }) {
   const api = useApi();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const { chain, mint, symbol } = token;
 
   useEffect(() => {
     let current = true;
@@ -94,42 +180,21 @@ export function AssessmentPanel({
     };
   }, [api, chain, mint, onUnauthenticated]);
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
-
+  const price = row?.price;
   return (
-    // 261206-frontend-redesign U1 (W3; BR1.15, BR1.18): the same non-modal panel (role, testids, Esc, "Fechar") in a Card
-    // of the theme, beside the list from 1280 px and below it on narrower screens.
-    <aside
-      role="dialog"
-      aria-modal="false"
-      aria-labelledby="assessment-title"
-      className={cn(
-        cardClasses,
-        'assessment-panel w-full gap-3 text-sm xl:sticky xl:top-20 xl:w-[26rem] xl:shrink-0',
-      )}
-      data-testid="assessment-panel"
-    >
-      <header className="assessment-header flex items-center justify-between gap-2">
+    <>
+      <header className="assessment-header grid gap-0.5">
         <h2 id="assessment-title" className="m-0 text-lg leading-7 font-bold">
-          {text.title(symbol)}
+          {symbol}
         </h2>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          data-testid="assessment-close"
-          onClick={onClose}
-        >
-          {text.close}
-        </Button>
+        <p className="m-0 text-xs text-muted-foreground" data-testid="assessment-source-time">
+          {price && price.status === 'KNOWN'
+            ? detail.sourceTime(
+                price.source.name,
+                formatClock(new Date(price.observedAt), timeZone),
+              )
+            : scanner.unknown}
+        </p>
       </header>
       {/* 261211-canvas-charts U3 (BR5.1, BR5.2): the top and the price chart, before the assessment and outside its
           live region, so the quiet re-read of 5 minutes is never announced; the assessment never waits for them. */}
@@ -142,6 +207,7 @@ export function AssessmentPanel({
         timeZone={timeZone}
         onUnauthenticated={onUnauthenticated}
       />
+      <TokenFields row={row} timeZone={timeZone} />
       <div aria-live="polite" aria-busy={load.kind === 'loading'} className="grid gap-3">
         {load.kind === 'loading' && (
           <div className="grid gap-2">
@@ -168,7 +234,64 @@ export function AssessmentPanel({
         )}
         {load.kind === 'ready' && <Detail assessment={load.assessment} timeZone={timeZone} />}
       </div>
-    </aside>
+      {/* BR4.4 (C6): for any token shown, with or without unknown fields; it never classifies the token. */}
+      <Link
+        href={createBotHref(token)}
+        className={cn(buttonVariants({ size: 'lg' }), 'w-full')}
+        data-testid="assessment-create-bot"
+      >
+        {detail.createBot}
+      </Link>
+    </>
+  );
+}
+
+/** The neutral badge of a field the list no longer has: never an old value as the current one, never zero. */
+function UnknownField({ testId }: { testId: string }) {
+  return (
+    <span className="inline-flex" data-testid={testId} data-status="UNKNOWN">
+      <Badge variant="neutral">
+        <span aria-hidden="true">?</span> {scanner.unknown}
+      </Badge>
+    </span>
+  );
+}
+
+/** BR4.2: Liquidez, Volume 24h, Holders, Idade and Risco of the line, each with its own test id and status. */
+function TokenFields({ row, timeZone }: { row?: ScannerRow; timeZone?: string }) {
+  const value = (
+    testId: string,
+    field: 'liquidity' | 'volume24h' | 'holders' | 'ageMinutes',
+    unit?: (formatted: string) => string,
+  ) =>
+    row ? (
+      <MarketValueCell value={row[field]} testId={testId} unit={unit} timeZone={timeZone} />
+    ) : (
+      <UnknownField testId={testId} />
+    );
+  const items = [
+    { label: detail.liquidity, node: value('assessment-liquidity', 'liquidity') },
+    { label: detail.volume24h, node: value('assessment-volume', 'volume24h') },
+    { label: detail.holders, node: value('assessment-holders', 'holders') },
+    { label: detail.age, node: value('assessment-age', 'ageMinutes', scanner.minutes) },
+    {
+      label: detail.risk,
+      node: row ? (
+        <RiskCell risk={row.risk} testId="assessment-risk" />
+      ) : (
+        <UnknownField testId="assessment-risk" />
+      ),
+    },
+  ];
+  return (
+    <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2" data-testid="assessment-fields">
+      {items.map((item) => (
+        <div key={item.label} className="grid gap-0.5">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd className="m-0">{item.node}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }
 

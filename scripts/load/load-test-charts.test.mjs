@@ -28,6 +28,16 @@ import {
   scannerMarkdown,
   scannerReadStats,
   scannerTraffic,
+  CHARTS_MIN_DURATION_S,
+  SCANNER_DASHBOARD_PACE_MS,
+  SCANNER_DASHBOARD_ROUTE,
+  chartsDurationProblem,
+  chartsSearchSeedProblems,
+  chartsSearchSeedSql,
+  matchedOf,
+  scannerListRead,
+  scannerSearchTerms,
+  searchPrefixOf,
   CHARTS_PRICE_PACE_MS,
   CHARTS_PRICE_RESET_SQL,
   CHARTS_PRICE_TOKENS,
@@ -215,15 +225,28 @@ test('every person reads the list every 15 s and the trend once a minute, within
   const get = io.get;
   io.get = async (route, person) => {
     const answer = await get(route, person);
-    return route === trendRoute ? { ...answer, items: items.get(person.id) ?? 100 } : answer;
+    // 261213-canvas-fidelity U2: a list answer carries its matched total (CH 100, PR 5 000, the rest 5 200).
+    const matched = route.includes('search=CH') ? 100 : route.includes('search=PR') ? 5_000 : 5_200;
+    return route === trendRoute ? { ...answer, items: items.get(person.id) ?? 100 } : { ...answer, matched };
   };
   const people = Array.from({ length: 20 }, (_, i) => ({ id: i }));
 
-  const counts = await scannerTraffic({ people, warmupS: 10, durationS: 120, io, mints });
+  // 261213-canvas-fidelity U2 (BR7.1): 270 s, the minimum duration that measures every crossing and CH and PR.
+  const counts = await scannerTraffic({ people, warmupS: 10, durationS: 270, io, mints });
   const stats = scannerReadStats(counts, mints);
 
-  assert.ok(60_000 / SCANNER_LIST_PACE_MS + 60_000 / CHARTS_TREND_PACE_MS <= 60, 'within 60 reads per minute');
-  assert.deepEqual(new Set(routes), new Set([SCANNER_LIST_ROUTE, trendRoute]));
+  // 261213-canvas-fidelity U2 (BR5.8, BR7.1): plus the dashboard list once a minute, 4 + 1 + 1 per person and minute.
+  assert.ok(
+    60_000 / SCANNER_LIST_PACE_MS + 60_000 / CHARTS_TREND_PACE_MS + 60_000 / SCANNER_DASHBOARD_PACE_MS <= 60,
+    'within 60 reads per minute',
+  );
+  assert.ok(
+    routes.every(
+      (route) =>
+        route === trendRoute || route === SCANNER_DASHBOARD_ROUTE || route.startsWith(SCANNER_LIST_ROUTE),
+    ),
+  );
+  assert.ok(routes.includes(SCANNER_LIST_ROUTE) && routes.includes(trendRoute));
   assert.equal(stats.list.p95, 0.12);
   assert.equal(stats.trend.p95, 0.45);
   assert.ok(stats.trend.count >= 20, 'every person reads the trend');
@@ -233,8 +256,17 @@ test('every person reads the list every 15 s and the trend once a minute, within
 });
 
 test('the scanner gates fail on a p95 above 1 s, an answer other than 200 or a trend without its 100 items', () => {
+  const read = { count: 10, p50: 0.1, p95: 0.2, p99: 0.3 };
   const scanner = {
-    list: { count: 10, p50: 0.1, p95: 0.2, p99: 0.3 },
+    list: read,
+    // 261213-canvas-fidelity U2 (BR7.1, BR7.2): the reads of the search, the dashboard, the crossings and the floors.
+    listPlain: read,
+    listSearch: read,
+    listCh: read,
+    listBroad: read,
+    dashboard: read,
+    crossings: { prefixWithout: 2, prefixWith: 2, mintWithout: 2, mintWith: 2 },
+    matchedMin: { ch: 100, broad: 5_000 },
     trend: { count: 10, p50: 0.3, p95: 0.6, p99: 0.7 },
     non200: 0,
     rateLimited: 0,
@@ -363,4 +395,140 @@ test('the report reads the slowest hour and purge batch of the catch-up log and 
   assert.match(markdown, /Medida válida \(uma passada com mais de uma hora gravada\): sim/);
   assert.match(markdown, /não se comparam diretamente com os da U2/);
   assert.equal(priceMarkdown(undefined), '');
+});
+
+// 261213-canvas-fidelity U2, Step 17 (US2.5; BR7.1 to BR7.3; NFR5.5, NFR5.6): the token search in the scenario charts.
+
+const TERMS = { prefix: 'BO', mint: chartsMint(7) };
+
+test('the mix by n from 0 to 15: half plain, a quarter prefix, a quarter mint, minLiquidity alternating inside each kind', () => {
+  const reads = Array.from({ length: 16 }, (_, n) => scannerListRead(n, TERMS, 5));
+  const shape = reads.map((read) => `${read.kind}${read.minLiquidity ? '+min' : ''}`);
+
+  assert.deepEqual(shape, [
+    'plain', 'prefix', 'plain', 'mint', 'plain', 'prefix+min', 'plain', 'mint+min',
+    'plain', 'prefix', 'plain', 'mint', 'plain', 'prefix+min', 'plain', 'mint+min',
+  ]);
+  assert.equal(reads[0].route, SCANNER_LIST_ROUTE);
+  assert.equal(reads[1].route, `${SCANNER_LIST_ROUTE}&search=BO`);
+  assert.equal(reads[7].route, `${SCANNER_LIST_ROUTE}&search=${TERMS.mint}&minLiquidity=1000`);
+  assert.throws(() => scannerListRead(-1, TERMS));
+});
+
+test('each person reads the fixed prefixes CH, CH, PR, PR and then the term taken', () => {
+  assert.deepEqual(
+    [0, 1, 2, 3, 4, 5].map((k) => searchPrefixOf(k, TERMS)),
+    ['CH', 'CH', 'PR', 'PR', 'BO', 'BO'],
+  );
+  // The prefix reads are at n = 1, 5, 9, 13: CH without and with minLiquidity, then PR without and with it.
+  const fixed = [1, 5, 9, 13].map((n, k) => scannerListRead(n, TERMS, k));
+  assert.deepEqual(
+    fixed.map((read) => [read.term, read.minLiquidity]),
+    [['CH', false], ['CH', true], ['PR', false], ['PR', true]],
+  );
+});
+
+test('the terms: a valid symbol, unknown, one character and no line that serves', () => {
+  assert.deepEqual(scannerSearchTerms([{ symbol: 'unknown', mint: 'x' }, { symbol: 'B', mint: 'y' }, { symbol: 'bonk', mint: TERMS.mint }]), {
+    prefix: 'bo',
+    mint: TERMS.mint,
+  });
+  assert.deepEqual(scannerSearchTerms([{ symbol: 'UNKNOWN' }, { symbol: 'Z' }, { symbol: '%%ab' }]), {
+    prefix: 'CH',
+    mint: chartsMint(0),
+  });
+  assert.deepEqual(scannerSearchTerms(undefined), { prefix: 'CH', mint: chartsMint(0) });
+});
+
+test('the search seed gives the 100 CHRT only a recent KNOWN price in market_observation, idempotent', () => {
+  const sql = chartsSearchSeedSql(chartsMints());
+
+  assert.equal(sql.match(/insert into market_observation/g)?.length, 1);
+  assert.match(sql, /on conflict \(chain, mint, source_id, field\) do update/);
+  assert.match(sql, /'PRICE', 'KNOWN'/);
+  assert.doesNotMatch(sql, /LIQUIDITY|VOLUME_24H|HOLDERS|CREATED_AT/);
+  assert.equal(sql.match(/ChartsLoadTrend/g)?.length, 100);
+  assert.throws(() => chartsSearchSeedSql([]));
+  assert.throws(() => chartsSearchSeedSql(chartsMints(101)));
+});
+
+test('the probe makes an invalid measure below the floors, CH with 0 included', () => {
+  assert.deepEqual(chartsSearchSeedProblems({ universe: 5_100, ch: 100, broad: 5_000 }), []);
+  assert.equal(chartsSearchSeedProblems({ universe: 5_099, ch: 100, broad: 5_000 }).length, 1);
+  assert.match(chartsSearchSeedProblems({ universe: 5_200, ch: 0, broad: 5_000 })[0], /prefix CH below 100/);
+  assert.equal(chartsSearchSeedProblems({ universe: 5_200, ch: 100, broad: 4_999 }).length, 1);
+  assert.equal(chartsSearchSeedProblems({ universe: 0, ch: 0, broad: 0 }).length, 3);
+  assert.equal(matchedOf({ total: 3, excludedByUnknown: 2, pendingNewTokens: 1 }), 6);
+  assert.equal(matchedOf(undefined), 0);
+});
+
+test('DURATION_S below 270 s is refused with a clear message', () => {
+  assert.equal(CHARTS_MIN_DURATION_S, 270);
+  for (const ok of [270, 600]) assert.equal(chartsDurationProblem(ok), null);
+  for (const bad of [269, 0, -1, Number.NaN, 150.5, '600']) {
+    assert.match(chartsDurationProblem(bad) ?? '', /DURATION_S must be at least 270 s/);
+  }
+});
+
+test('a run of exactly 270 s measures every crossing, CH and PR apart, and the dashboard once a minute', async () => {
+  const { io, routes } = virtualIo({ latency: (route) => (route.includes('search=PR') ? 300 : 100) });
+  const get = io.get;
+  io.get = async (route, person) => ({
+    ...(await get(route, person)),
+    matched: route.includes('search=CH') ? 100 : route.includes('search=PR') ? 5_000 : 5_200,
+    items: 100,
+  });
+  const people = [{ id: 0 }, { id: 1 }];
+
+  const stats = scannerReadStats(
+    await scannerTraffic({ people, warmupS: 0, durationS: 270, io, mints: chartsMints(), terms: TERMS }),
+  );
+
+  for (const crossing of Object.values(stats.crossings)) assert.ok(crossing >= 2);
+  assert.equal(stats.listCh.count, 4);
+  assert.equal(stats.listBroad.count, 4);
+  assert.equal(stats.listBroad.p95, 0.3);
+  assert.equal(stats.listPlain.p95, 0.1);
+  assert.deepEqual(stats.matchedMin, { ch: 100, broad: 5_000 });
+  assert.ok(stats.dashboard.count >= 8 && stats.dashboard.count <= 10, 'one dashboard read a minute');
+  assert.ok(routes.includes(SCANNER_DASHBOARD_ROUTE));
+  assert.ok(routes.some((route) => route.includes(`search=${TERMS.mint}`)));
+  assert.deepEqual(scannerFailures(stats), []);
+});
+
+test('the gates fail on a crossing without a read, a matched total of CH below its floor and a p95 of PR above 1 s', () => {
+  const read = { count: 4, p50: 0.1, p95: 0.2, p99: 0.3 };
+  const scanner = {
+    list: read,
+    listPlain: read,
+    listSearch: read,
+    listCh: read,
+    listBroad: read,
+    dashboard: read,
+    trend: read,
+    crossings: { prefixWithout: 1, prefixWith: 1, mintWithout: 1, mintWith: 1 },
+    matchedMin: { ch: 100, broad: 5_000 },
+    non200: 0,
+    rateLimited: 0,
+    trendIncomplete: 0,
+    trendUrlLength: 5_900,
+  };
+
+  assert.deepEqual(scannerFailures(scanner), []);
+  assert.deepEqual(scannerFailures({ ...scanner, crossings: { ...scanner.crossings, mintWith: 0 } }), [
+    'no measured read of the crossing mintWith',
+  ]);
+  assert.deepEqual(scannerFailures({ ...scanner, matchedMin: { ch: 0, broad: 5_000 } }), [
+    'invalid measure: a read of CH matched below 100',
+  ]);
+  assert.deepEqual(scannerFailures({ ...scanner, listBroad: { ...read, p95: 1.2 } }), [
+    'p95 of the scanner listBroad above 1 s',
+  ]);
+  assert.deepEqual(scannerFailures({ ...scanner, dashboard: { count: 0, p95: null } }), [
+    'no sample of the scanner dashboard',
+  ]);
+  const markdown = scannerMarkdown({ ...scanner, probe: { universe: 5_200, ch: 100, broad: 5_000 }, terms: TERMS });
+  assert.match(markdown, /Busca pelo prefixo largo PR \(pior caso da busca\)/);
+  assert.match(markdown, /Lista do painel, limit=4/);
+  assert.match(markdown, /Universo da lista no run \(sonda\): 5200/);
 });

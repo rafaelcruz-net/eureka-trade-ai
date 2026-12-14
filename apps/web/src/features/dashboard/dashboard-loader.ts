@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api/client';
-import type { BotSummary, GuestApi } from '@/lib/api/guest-api';
+import type { BotSummary, GuestApi, ScannerPage } from '@/lib/api/guest-api';
 import { createLimiter, singleFlight } from '@/features/dashboard/concurrency';
 import {
   ALL_STATES,
@@ -28,6 +28,14 @@ import { dashboardWarn } from '@/features/dashboard/warn';
  */
 export const PAGE_LIMIT = 100;
 export const LAST_TRADE_CONCURRENCY = 3;
+/** 261213-canvas-fidelity U2 (BR5.3, BR5.8): the card "Do scanner" shows the first 4 tokens of the list. */
+export const SCANNER_CARD_LIMIT = 4;
+
+/** The answer of the read of the card "Do scanner" (BR5.8). */
+export type ScannerCardOutcome =
+  | { kind: 'page'; page: ScannerPage }
+  | { kind: 'failed'; failure: unknown }
+  | { kind: 'unauthenticated' };
 
 export interface LoaderOptions {
   api: GuestApi;
@@ -49,6 +57,11 @@ export function createDashboardLoader(options: LoaderOptions) {
   let lastTradeLoadedOnce = false;
   let showBotsLoading = true;
   let showReconciliationLoading = true;
+  /** BR5.8: the read of the card "Do scanner" in flight, or its answer; null while none started. */
+  let scannerCard:
+    | { done: false; read: Promise<ScannerCardOutcome> }
+    | { done: true; outcome: ScannerCardOutcome }
+    | null = null;
 
   function isUnauthenticated(failure: unknown): boolean {
     if (failure instanceof ApiError && failure.status === 401) {
@@ -185,8 +198,64 @@ export function createDashboardLoader(options: LoaderOptions) {
         }),
       );
     },
-    /** F1 step 3: no `data.status` within 5 s, so the sources come from the scanner list of one row. */
+    /**
+     * 261213-canvas-fidelity U2 (BR5.3, BR5.8): the unconditional read of the card "Do scanner" - the first 4 tokens of
+     * the list, without filter nor search, in the default order. A read already in flight is shared (single flight);
+     * "Tentar de novo" of the card reads again. Never repeated by a clock nor by the live channel.
+     */
+    loadScannerCard(): Promise<ScannerCardOutcome> {
+      if (scannerCard && !scannerCard.done) {
+        return scannerCard.read;
+      }
+      const read = api
+        .listTokens({ cursor: null, limit: SCANNER_CARD_LIMIT })
+        .then(
+          (page): ScannerCardOutcome => ({ kind: 'page', page }),
+          (failure: unknown): ScannerCardOutcome =>
+            isUnauthenticated(failure) ? { kind: 'unauthenticated' } : { kind: 'failed', failure },
+        )
+        .then((outcome) => {
+          scannerCard = { done: true, outcome };
+          return outcome;
+        });
+      scannerCard = { done: false, read };
+      return read;
+    },
+    /**
+     * F1 step 3: no `data.status` within 5 s, so the sources come from the scanner list.
+     *
+     * 261213-canvas-fidelity U2 (BR5.8; R-05 of the NFR design): the answer of the card "Do scanner" is reused when it
+     * already arrived (200, or 503 SOURCE_UNAVAILABLE); a card read still in flight is not awaited - the sources read
+     * one row at once, as before, and the late answer of the card never sends the sources. After a 429 of the card no
+     * second read goes to the same bucket. Without a read of the card (the loader alone), one row is read as before.
+     */
     async loadSources() {
+      if (scannerCard?.done) {
+        const outcome = scannerCard.outcome;
+        if (outcome.kind === 'page') {
+          dispatch({
+            type: 'SOURCES_LOADED',
+            items: outcome.page.sources,
+            at: now().toISOString(),
+          });
+          return;
+        }
+        if (outcome.kind === 'unauthenticated') {
+          return;
+        }
+        if (outcome.failure instanceof ApiError && outcome.failure.code === 'SOURCE_UNAVAILABLE') {
+          dispatch({
+            type: 'SOURCES_LOADED',
+            items: outcome.failure.sources,
+            at: now().toISOString(),
+          });
+          return;
+        }
+        if (outcome.failure instanceof ApiError && outcome.failure.status === 429) {
+          dispatch({ type: 'SOURCES_FAILED' });
+          return;
+        }
+      }
       try {
         const page = await api.listTokens({ cursor: null, limit: 1 });
         dispatch({ type: 'SOURCES_LOADED', items: page.sources, at: now().toISOString() });

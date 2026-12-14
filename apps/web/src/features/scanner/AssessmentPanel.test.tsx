@@ -1,11 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api/client';
 import type { Assessment } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
 import { fakeApi, Providers } from '@/features/auth/test-support';
-import { AssessmentPanel } from '@/features/scanner/AssessmentPanel';
-import { assessment, MINT_A } from '@/features/scanner/fixtures';
+import { AssessmentPanel, createBotHref } from '@/features/scanner/AssessmentPanel';
+import { assessment, MINT_A, row, unknown } from '@/features/scanner/fixtures';
 
 jest.mock('next/navigation', () => ({
   useRouter: () => ({ replace: jest.fn(), push: jest.fn() }),
@@ -18,9 +18,7 @@ function renderPanel(getAssessment: jest.Mock, onClose = jest.fn(), onUnauthenti
   render(
     <Providers api={fakeApi({ getAssessment })}>
       <AssessmentPanel
-        chain="solana"
-        mint={MINT_A}
-        symbol="PEPE"
+        token={{ chain: 'solana', mint: MINT_A, symbol: 'PEPE' }}
         timeZone="UTC"
         onClose={onClose}
         onUnauthenticated={onUnauthenticated}
@@ -111,13 +109,137 @@ describe('assessment side panel', () => {
     expect(screen.queryByTestId('assessment-score')).toBeNull();
   });
 
-  it('closes with "Fechar" and with Esc', async () => {
+  // 261213-canvas-fidelity U2 (BR4.7; table BR6.1): was "closes with "Fechar" and with Esc"; "Fechar" left the detail.
+  it('Esc clears the choice and there is no "Fechar"', async () => {
     const { onClose } = renderPanel(jest.fn(async () => assessment()));
+    await screen.findByTestId('assessment-detail');
 
-    await userEvent.click(await screen.findByTestId('assessment-close'));
+    expect(screen.queryByTestId('assessment-close')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Fechar' })).toBeNull();
     await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
 
-    expect(onClose).toHaveBeenCalledTimes(2);
+    const field = document.createElement('input');
+    document.body.appendChild(field);
+    field.focus();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    field.remove();
+  });
+
+  it('Esc inside a dialog or already handled does not clear the choice', async () => {
+    const { onClose } = renderPanel(jest.fn(async () => assessment()));
+    await screen.findByTestId('assessment-detail');
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    const button = document.createElement('button');
+    dialog.appendChild(button);
+    document.body.appendChild(dialog);
+
+    button.focus();
+    await userEvent.keyboard('{Escape}');
+    const handled = new KeyboardEvent('keydown', {
+      key: 'Escape',
+      bubbles: true,
+      cancelable: true,
+    });
+    handled.preventDefault();
+    document.body.dispatchEvent(handled);
+
+    expect(onClose).not.toHaveBeenCalled();
+    dialog.remove();
+  });
+
+  it('without a token shows "Escolha um token na lista." and calls nothing', async () => {
+    const getAssessment = jest.fn(async () => assessment());
+    const onClose = jest.fn();
+    render(
+      <Providers api={fakeApi({ getAssessment })}>
+        <AssessmentPanel token={null} onClose={onClose} onUnauthenticated={jest.fn()} />
+      </Providers>,
+    );
+
+    const region = screen.getByRole('complementary', { name: messages.scanner.tokenDetail.label });
+    expect(within(region).getByTestId('assessment-empty')).toHaveTextContent(
+      'Escolha um token na lista.',
+    );
+    for (const id of [
+      'assessment-detail',
+      'assessment-liquidity',
+      'token-price-summary',
+      'token-price-chart',
+      'assessment-create-bot',
+    ]) {
+      expect(screen.queryByTestId(id)).toBeNull();
+    }
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(getAssessment).not.toHaveBeenCalled();
+  });
+
+  it('ends with the link to create a PAPER bot with the token, chain and mint encoded', async () => {
+    render(
+      <Providers api={fakeApi({ getAssessment: jest.fn(async () => assessment()) })}>
+        <AssessmentPanel
+          token={{ chain: 'solana', mint: 'Mint+With/Signs&x=1', symbol: 'PEPE' }}
+          onClose={jest.fn()}
+          onUnauthenticated={jest.fn()}
+        />
+      </Providers>,
+    );
+
+    const link = await screen.findByTestId('assessment-create-bot');
+    expect(link).toHaveTextContent('Criar bot PAPER com este token');
+    expect(link).toHaveAttribute('href', '/bots/new?chain=solana&mint=Mint%2BWith%2FSigns%26x%3D1');
+    expect(createBotHref({ chain: 'solana', mint: MINT_A })).toBe(
+      `/bots/new?chain=solana&mint=${MINT_A}`,
+    );
+  });
+
+  it('shows the fields of the line with their own status, unknown when the line is gone, never zero', async () => {
+    const { rerender } = render(
+      <Providers api={fakeApi({ getAssessment: jest.fn(async () => assessment()) })}>
+        <AssessmentPanel
+          token={{ chain: 'solana', mint: MINT_A, symbol: 'PEPE' }}
+          row={row(MINT_A, { holders: unknown })}
+          timeZone="UTC"
+          onClose={jest.fn()}
+          onUnauthenticated={jest.fn()}
+        />
+      </Providers>,
+    );
+
+    expect(screen.getByTestId('assessment-holders')).toHaveAttribute('data-status', 'UNKNOWN');
+    expect(screen.getByTestId('assessment-holders')).toHaveTextContent('desconhecido');
+    expect(screen.getByTestId('assessment-liquidity')).toHaveAttribute('data-status', 'KNOWN');
+    expect(screen.getByTestId('assessment-age')).toHaveTextContent('12 min');
+    expect(screen.getByTestId('assessment-risk')).toHaveTextContent('45 — Risco médio');
+    expect(screen.getByTestId('assessment-source-time')).toHaveTextContent(
+      'Fonte simulada A · 12:00',
+    );
+    rerender(
+      <Providers api={fakeApi({ getAssessment: jest.fn(async () => assessment()) })}>
+        <AssessmentPanel
+          token={{ chain: 'solana', mint: MINT_A, symbol: 'PEPE' }}
+          onClose={jest.fn()}
+          onUnauthenticated={jest.fn()}
+        />
+      </Providers>,
+    );
+    for (const id of [
+      'assessment-liquidity',
+      'assessment-volume',
+      'assessment-age',
+      'assessment-risk',
+    ]) {
+      expect(screen.getByTestId(id)).toHaveAttribute('data-status', 'UNKNOWN');
+      expect(screen.getByTestId(id)).not.toHaveTextContent(/^0$/);
+    }
+    expect(screen.getByTestId('assessment-source-time')).toHaveTextContent('desconhecido');
+    await screen.findByTestId('assessment-detail');
+    expect(screen.getByTestId('assessment-panel')).not.toHaveAttribute('style');
+    expect(document.querySelector('[style]')).toBeNull();
   });
 
   it('a token without recent data and a failure are distinct messages', async () => {
@@ -140,11 +262,17 @@ describe('assessment side panel', () => {
     expect(onUnauthenticated).toHaveBeenCalled();
   });
 
-  it('is a labelled non-modal dialog next to the list', async () => {
+  // 261213-canvas-fidelity U2 (BR4.1; table BR6.1): was "is a labelled non-modal dialog next to the list".
+  it('is a complementary region named by the token symbol, not a dialog', async () => {
     renderPanel(jest.fn(async () => assessment()));
 
-    const dialog = screen.getByRole('dialog', { name: text.title('PEPE') });
-    expect(dialog).toHaveAttribute('aria-modal', 'false');
+    const region = screen.getByRole('complementary', { name: 'PEPE' });
+    expect(region).toHaveAttribute('data-testid', 'assessment-panel');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'PEPE' })).toHaveAttribute(
+      'id',
+      'assessment-title',
+    );
     await screen.findByTestId('assessment-detail');
   });
 });

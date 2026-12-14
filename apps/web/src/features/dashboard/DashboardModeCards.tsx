@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useReducer, useRef } from 'react';
+import { useCallback, useEffect, useReducer, useRef, type Ref } from 'react';
 import { ApiError, RequestCancelled } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { RealEligibility } from '@/lib/api/guest-api';
@@ -48,10 +48,13 @@ export function DashboardModeCards({
   now = () => Date.now(),
   setTimer,
   clearTimer,
+  titleRef,
 }: {
   now?: () => number;
   setTimer?: (run: () => void, ms: number) => TimerHandle;
   clearTimer?: (handle: TimerHandle) => void;
+  /** 261213-canvas-fidelity U2 (BR5.7): the title of the first card in the reading order, focused at the opening. */
+  titleRef?: Ref<HTMLHeadingElement>;
 } = {}) {
   const api = useApi();
   const { status, expire } = useSession();
@@ -206,7 +209,12 @@ export function DashboardModeCards({
       data-testid="dashboard-mode-cards"
     >
       {/* 261210-restyle-v2 U1 (W2; BR6.1): the title of the card of the canvas, in bold. */}
-      <h2 id="dashboard-modes-title" className="m-0 text-lg leading-7 font-bold">
+      <h2
+        id="dashboard-modes-title"
+        ref={titleRef}
+        tabIndex={-1}
+        className="m-0 text-lg leading-7 font-bold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
         {text.title}
       </h2>
       <p className="m-0 text-sm text-muted-foreground">{text.intro}</p>
@@ -229,6 +237,10 @@ export function DashboardModeCards({
           onRetry={() => void loadCard('REAL', 'retry')}
         />
       </div>
+      {/* 261213-canvas-fidelity U2 (BR5.2): the footer lines of the board "Main"; nothing adds the two modes. */}
+      <p className="m-0 text-xs text-muted-foreground" data-testid="dashboard-mode-cards-footer">
+        {text.paperFooter} {text.neverAdded}
+      </p>
       <ReconciliationLine
         slice={dashboard.reconciliation}
         timeZone={timeZone}

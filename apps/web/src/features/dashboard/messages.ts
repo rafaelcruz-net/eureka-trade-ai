@@ -59,6 +59,18 @@ export const dashboardMessages = {
     title: 'Resultados por modo · desde o início',
     intro:
       'O resultado simulado e o resultado real ficam em cartões separados e nunca são somados.',
+    // 261213-canvas-fidelity U2 (BR5.2): the footer lines of the board "Main".
+    paperFooter: 'Simulado: não é dinheiro real.',
+    neverAdded: 'Os dois modos nunca são somados.',
+  },
+  // 261213-canvas-fidelity U2 (BR5.3, BR5.8): the card "Do scanner", the first 4 tokens of the list.
+  scanner: {
+    title: 'Do scanner',
+    loading: 'Carregando os tokens…',
+    empty: 'Nenhum token na lista ainda.',
+    error: 'Não foi possível carregar os tokens agora. Os outros quadros continuam funcionando.',
+    unknown: 'desconhecido',
+    columns: { token: 'Token', source: 'Fonte', price: 'Preço', change: 'Variação 24h' },
   },
   // 261211-canvas-charts U1 (BR5.1 to BR5.9; NFR9.1, NFR9.4, NFR11.3): the card of the chart of the P&L PAPER.
   chart: {
@@ -93,6 +105,8 @@ export const dashboardMessages = {
   },
   notices: {
     region: 'Avisos de dados',
+    // 261213-canvas-fidelity U2 (BR5.1): the notice of the board "Main".
+    simulatedSource: 'Fonte simulada ativa. Os dados de mercado não são reais.',
     sourcesOk: (time: string) => `Dados: OK ${time}`,
     sourcesLoading: 'Verificando as fontes de dados…',
     sourcesError: 'Não foi possível verificar as fontes de dados agora.',

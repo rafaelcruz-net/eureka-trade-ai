@@ -185,7 +185,8 @@ export const messages = {
       maxAgeCustomLabel: 'Idade máxima personalizada (minutos)',
       ageOption: (minutes: number) =>
         minutes < 60 ? `${minutes} min` : `${minutes / 60} ${minutes === 60 ? 'hora' : 'horas'}`,
-      minLiquidity: 'Liquidez mínima (moeda de referência)',
+      // 261213-canvas-fidelity U2 (BR3.2): the field in view, as the board "Scanner".
+      minLiquidity: 'Liquidez mínima (US$)',
       minVolume24h: 'Volume mínimo em 24 h (moeda de referência)',
       minHolders: 'Holders mínimos (carteiras)',
       maxRiskScore: 'Indicador de risco máximo (0 a 100)',
@@ -197,12 +198,17 @@ export const messages = {
       descending: 'Decrescente',
       sortOptions: {
         AGE: 'Idade',
-        LIQUIDITY: 'Liquidity',
+        LIQUIDITY: 'Liquidez',
         VOLUME_24H: 'Volume 24h',
         HOLDERS: 'Holders',
         RISK_SCORE: 'Risco',
       } as Record<string, string>,
-      apply: 'Aplicar filtros',
+      apply: 'Aplicar',
+      // 261213-canvas-fidelity U2 (BR2.1, BR2.3, BR3.2): the token search and the block "Mais filtros".
+      search: 'Buscar token',
+      searchHelp: 'Símbolo ou endereço',
+      invalidSearch: 'Use de 1 a 44 caracteres, sem espaços: letras, números, $ . _ ou -.',
+      moreFilters: 'Mais filtros',
       invalidDecimal: 'Use um número não negativo, com vírgula ou ponto para as casas decimais.',
       invalidInteger: 'Use um número inteiro não negativo.',
       invalidRisk: 'Use um número inteiro de 0 a 100.',
@@ -240,10 +246,29 @@ export const messages = {
     source: (name: string) => `Fonte: ${name}`,
     simulated: 'simulada — dados de teste, não são de mercado real',
     sourceFailed: 'A fonte falhou na última coleta; exibindo os últimos valores com seus horários.',
+    // 261213-canvas-fidelity U2 (BR3.1, BR2.6, BR4.1 to BR4.4): the heading of the table, the note about the unknown,
+    // the empty search and the fixed token detail.
+    tokensHeading: 'Tokens',
+    tableLabel: 'Tabela de tokens',
+    unknownNote:
+      '“desconhecido” quer dizer que a fonte não trouxe o dado; nunca vira zero. Token com dado desconhecido não recebe score.',
+    searchEmpty: (term: string) => `Nenhum token encontrado para "${term}".`,
+    clearSearch: 'Limpar busca',
+    tokenDetail: {
+      label: 'Detalhe do token',
+      empty: 'Escolha um token na lista.',
+      sourceTime: (source: string, time: string) => `${source} · ${time}`,
+      liquidity: 'Liquidez',
+      volume24h: 'Volume 24h',
+      holders: 'Holders',
+      age: 'Idade',
+      risk: 'Risco',
+      createBot: 'Criar bot PAPER com este token',
+    },
     columns: {
       token: 'Token',
-      price: 'Price',
-      liquidity: 'Liquidity',
+      price: 'Preço',
+      liquidity: 'Liquidez',
       volume24h: 'Volume 24h',
       holders: 'Holders',
       age: 'Idade',
@@ -329,8 +354,7 @@ export const messages = {
     },
   },
   assessment: {
-    title: (symbol: string) => `Avaliação de ${symbol}`,
-    close: 'Fechar',
+    // 261213-canvas-fidelity U2 (BR4.1): the h2 of the detail is the symbol, and the detail has no "Fechar".
     loading: 'Carregando avaliação…',
     error: 'Não foi possível carregar a avaliação.',
     notFound: 'Este token não tem dados recentes para avaliar.',

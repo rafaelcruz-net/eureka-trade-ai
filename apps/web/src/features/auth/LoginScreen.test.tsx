@@ -70,6 +70,17 @@ describe('S1 login screen', () => {
     expect(api.verifyLogin).toHaveBeenCalledTimes(1);
   });
 
+  // 261213-canvas-fidelity U2 (BR4.5; founder decision Q7): the return of "Criar bot PAPER com este token".
+  it('returns to /bots/new with chain and mint intact after the sign in', async () => {
+    const origin = '/bots/new?chain=solana&mint=TestMintSearch111111111111111111111111111111';
+    search = new URLSearchParams({ origem: origin, expirada: '1' });
+    renderLogin();
+
+    await userEvent.click(screen.getByTestId('login-connect-phantom'));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith(origin));
+  });
+
   it('shows the signing state while the wallet asks for confirmation', async () => {
     let finish: (value: Uint8Array) => void = () => undefined;
     const wallet = fakeWallet({

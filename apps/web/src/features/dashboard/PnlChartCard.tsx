@@ -25,9 +25,12 @@ const PERIODS: readonly PnlHistoryPeriod[] = ['1D', '7D', '30D'];
 
 type CardView = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded'; view: PnlChartView };
 
+/** The period the chart opens on (BR5.6). */
+export const INITIAL_PERIOD: PnlHistoryPeriod = '7D';
+
 /**
  * 261211-canvas-charts U1, DashboardPnlChart (F3; BR5.1 to BR5.5, BR5.8, BR5.9; NFR1.5, NFR7.10, NFR9.4): the card of
- * the chart of the P&L PAPER on the dashboard. It opens on 1D; a change of period reads the new period and drops the
+ * the chart of the P&L PAPER on the dashboard. It opens on 7D (261213-canvas-fidelity U2; it opened on 1D); a change of period reads the new period and drops the
  * answer of an older read (an id per read, and the old request is cancelled). With the screen open it reads again at
  * the first instant after each hh:20 UTC plus a random delay of 0 to 60 s, with one timer cleared on unmount. A failure
  * stays inside the card (CardError with "Tentar de novo") and never takes the dashboard down. PAPER only; the values
@@ -48,7 +51,8 @@ export function PnlChartCard({
   const { expire } = useSession();
   const { timeZone } = useDashboard();
   const titleId = useId();
-  const [period, setPeriod] = useState<PnlHistoryPeriod>('1D');
+  // 261213-canvas-fidelity U2 (BR5.6; Q5): the chart opens on 7D, as the board "Main"; 1D and 30D a click away.
+  const [period, setPeriod] = useState<PnlHistoryPeriod>(INITIAL_PERIOD);
   const [card, setCard] = useState<CardView>({ kind: 'loading' });
   const requestId = useRef(0);
   const controller = useRef<AbortController | null>(null);

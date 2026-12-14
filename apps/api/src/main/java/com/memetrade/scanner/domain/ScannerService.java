@@ -77,7 +77,9 @@ public class ScannerService {
                 query.sort(),
                 query.order(),
                 cursor.map(ScannerCursor::last),
-                query.limit()));
+                query.limit(),
+                // 261213-canvas-fidelity U2 (C2, BR1.6): the search narrows the candidates of the same single query.
+                query.search()));
         Instant now = clock.instant();
         // 261211-canvas-charts U2 (BR1.2, NFR1.8, NFR2.4): one read of the 24 h change for the whole page, after the
         // list, at the same instant, with the resolved price each line shows; MarketData never recomputes it.

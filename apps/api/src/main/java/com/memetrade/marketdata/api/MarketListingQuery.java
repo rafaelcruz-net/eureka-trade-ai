@@ -167,7 +167,40 @@ public interface MarketListingQuery {
             SortField sort,
             SortOrder order,
             Optional<Position> after,
-            int limit) {}
+            int limit,
+            Optional<TokenSearch> search) {
+
+        public ListingRequest {
+            search = search == null ? Optional.empty() : search;
+        }
+
+        /** The request of today, without a token search (261213-canvas-fidelity U2, C2: the signature is kept). */
+        public ListingRequest(
+                Instant snapshotAt,
+                Filters filters,
+                SortField sort,
+                SortOrder order,
+                Optional<Position> after,
+                int limit) {
+            this(snapshotAt, filters, sort, order, after, limit, Optional.empty());
+        }
+    }
+
+    /**
+     * 261213-canvas-fidelity U2 (C2; BR1.3, BR1.4): the token search of the list, already trimmed and validated by the
+     * scanner (1 to 44 characters of {@code [A-Za-z0-9$._-]}). The prefix matches the start of the symbol without case
+     * (never the symbol {@code unknown}); {@code mint}, present only when the whole term is Base58 with 32 to 44
+     * characters, matches the exact mint, case kept.
+     */
+    record TokenSearch(String symbolPrefix, Optional<String> mint) {
+        public TokenSearch {
+            java.util.Objects.requireNonNull(symbolPrefix, "symbolPrefix");
+            if (symbolPrefix.isEmpty()) {
+                throw new IllegalArgumentException("The search prefix is never empty");
+            }
+            mint = mint == null ? Optional.empty() : mint;
+        }
+    }
 
     /**
      * The stored assessment joined by the list query; {@code status} is empty when the token has none yet. Plain

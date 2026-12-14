@@ -61,6 +61,36 @@ export function toSearchParams(state: FilterState): string {
   return params.toString();
 }
 
+/** The fields of the block "Mais filtros" (BR3.2): it starts open when one of them has a value in the address. */
+export const MORE_FILTER_NAMES: Array<keyof ScannerFilters> = [
+  'maxAgeMinutes',
+  'minVolume24h',
+  'minHolders',
+  'maxRiskScore',
+  'sourceId',
+];
+
+/** Whether the block "Mais filtros" starts open: one of its fields, or the direction, comes with the address. */
+export function moreFiltersActive(state: FilterState): boolean {
+  return MORE_FILTER_NAMES.some((name) => Boolean(state.filters[name])) || Boolean(state.order);
+}
+
+const SEARCH = /^[A-Za-z0-9$._-]{1,44}$/;
+
+/**
+ * 261213-canvas-fidelity U2 (BR2.3; NFR8.14, NFR15.3): the typed term of "Buscar token", trimmed. Empty means no
+ * search (the request goes without `search`); a phrase with spaces or a text longer than 44 characters never leaves the
+ * browser. The term lives only in the state of the screen: `toSearchParams` and `fromSearchParams` never write nor
+ * read it.
+ */
+export function validateSearch(raw: string): { term: string } | { error: string } {
+  const term = raw.trim();
+  if (term === '' || SEARCH.test(term)) {
+    return { term };
+  }
+  return { error: messages.scanner.filters.invalidSearch };
+}
+
 export function hasActiveFilters(filters: ScannerFilters): boolean {
   return FILTER_NAMES.some((name) => Boolean(filters[name]));
 }

@@ -60,6 +60,9 @@ test.describe.serial('the chart of the P&L PAPER on the dashboard', () => {
     const card = page.getByTestId('dashboard-pnl-chart');
     await expect(card.getByRole('heading', { level: 2, name: 'P&L PAPER' })).toBeVisible();
     const group = card.getByRole('group', { name: 'Período' });
+    // 261213-canvas-fidelity U2 (BR5.6; table BR6.1): the card opens on 7D now; 1D is one click away.
+    await expect(group.getByRole('button', { name: '7D' })).toHaveAttribute('aria-pressed', 'true');
+    await group.getByRole('button', { name: '1D' }).click();
     await expect(group.getByRole('button', { name: '1D' })).toHaveAttribute('aria-pressed', 'true');
 
     const chart = card.getByRole('img', { name: /^Gráfico do P&L PAPER simulado, 1 dia, / });

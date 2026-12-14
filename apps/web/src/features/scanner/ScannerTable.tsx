@@ -15,7 +15,6 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { MarketValueCell } from '@/features/scanner/MarketValueCell';
-import { RiskCell } from '@/features/scanner/RiskCell';
 import { Change24hCell } from '@/features/scanner/Change24hCell';
 import { TrendCell, type TrendCellState } from '@/features/scanner/TrendCell';
 
@@ -47,6 +46,9 @@ const NO_TREND: TableTrend = { state: 'idle', trends: new Map() };
  *
  * 261211-canvas-charts U2 (BR4.1, BR4.6): "24h" right after the price and "Tendência" last; neither takes the focus,
  * so the Tab order of a row does not change, and both scroll inside the same TableScroll at 360 px.
+ *
+ * 261213-canvas-fidelity U2 (BR3.1, BR3.5, BR3.6): the 7 columns of the canvas, in its order - Token, Preço, 24h,
+ * Tendência, Volume 24h, Liquidez and Cobertura; Holders, Idade and Risco go to the token detail (deviation nº 9).
  */
 export function ScannerTable({
   rows,
@@ -63,7 +65,7 @@ export function ScannerTable({
   trend?: TableTrend;
 }) {
   return (
-    <TableScroll label={text.regionLabel} testId="scanner-table-scroll">
+    <TableScroll label={text.tableLabel} testId="scanner-table-scroll">
       <Table className="scanner bg-card" data-testid="scanner-table">
         <TableCaption className="caption-top px-3 pt-2 text-left">{text.regionLabel}</TableCaption>
         <TableHeader>
@@ -77,26 +79,17 @@ export function ScannerTable({
             <TableHead scope="col" className={numeric} title={text.change24hHelp}>
               {text.change24hColumn}
             </TableHead>
-            <TableHead scope="col" className={numeric} title={text.termHelp.liquidity}>
-              {text.columns.liquidity}
+            <TableHead scope="col" title={text.trendHelp}>
+              {text.trendColumn}
             </TableHead>
             <TableHead scope="col" className={numeric} title={text.termHelp.volume}>
               {text.columns.volume24h}
             </TableHead>
-            <TableHead scope="col" className={numeric} title={text.termHelp.holders}>
-              {text.columns.holders}
-            </TableHead>
-            <TableHead scope="col" className={numeric} title={text.columnHelp.age}>
-              {text.columns.age}
+            <TableHead scope="col" className={numeric} title={text.termHelp.liquidity}>
+              {text.columns.liquidity}
             </TableHead>
             <TableHead scope="col" className={numeric} title={text.columnHelp.coverage}>
               {text.columns.coverage}
-            </TableHead>
-            <TableHead scope="col" className={numeric}>
-              {text.riskColumn}
-            </TableHead>
-            <TableHead scope="col" title={text.trendHelp}>
-              {text.trendColumn}
             </TableHead>
           </TableRow>
         </TableHeader>
@@ -108,7 +101,7 @@ export function ScannerTable({
               <TableRow
                 key={key}
                 aria-selected={selected === key}
-                className="cursor-pointer"
+                className="cursor-pointer aria-selected:bg-accent"
                 data-testid={`scanner-row-${id}`}
                 onClick={() => onSelect(key)}
               >
@@ -147,11 +140,12 @@ export function ScannerTable({
                 <TableCell className={numeric}>
                   <Change24hCell change={row.change24h} testId={`scanner-change24h-${id}`} />
                 </TableCell>
-                <TableCell className={numeric}>
-                  <MarketValueCell
-                    value={row.liquidity}
-                    testId={`scanner-liquidity-${id}`}
-                    timeZone={timeZone}
+                <TableCell>
+                  <TrendCell
+                    state={trend.state === 'idle' ? 'loading' : trend.state}
+                    trend={trend.trends.get(key)}
+                    asOf={trend.asOf}
+                    testId={`scanner-trend-${id}`}
                   />
                 </TableCell>
                 <TableCell className={numeric}>
@@ -163,32 +157,13 @@ export function ScannerTable({
                 </TableCell>
                 <TableCell className={numeric}>
                   <MarketValueCell
-                    value={row.holders}
-                    testId={`scanner-holders-${id}`}
-                    timeZone={timeZone}
-                  />
-                </TableCell>
-                <TableCell className={numeric}>
-                  <MarketValueCell
-                    value={row.ageMinutes}
-                    testId={`scanner-age-${id}`}
-                    unit={text.minutes}
+                    value={row.liquidity}
+                    testId={`scanner-liquidity-${id}`}
                     timeZone={timeZone}
                   />
                 </TableCell>
                 <TableCell className={numeric} data-testid={`scanner-coverage-${id}`}>
                   {text.coverage(row.coverage.informed, row.coverage.total)}
-                </TableCell>
-                <TableCell className={numeric}>
-                  <RiskCell risk={row.risk} testId={`scanner-risk-${id}`} />
-                </TableCell>
-                <TableCell>
-                  <TrendCell
-                    state={trend.state === 'idle' ? 'loading' : trend.state}
-                    trend={trend.trends.get(key)}
-                    asOf={trend.asOf}
-                    testId={`scanner-trend-${id}`}
-                  />
                 </TableCell>
               </TableRow>
             );

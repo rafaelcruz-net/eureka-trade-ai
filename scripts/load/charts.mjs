@@ -225,16 +225,149 @@ export function chartsSamplesSql(mints = chartsMints()) {
   ].join('\n');
 }
 
+// 261213-canvas-fidelity U2 (US2.5; BR7.1 to BR7.3; NFR5.5, NFR5.6; performance-design.md): the token search in the
+// list. Half of the list reads go without search, a quarter with a symbol prefix and a quarter with an exact mint, by
+// the counter n of the measured reads of each person (n mod 4: 0 and 2 plain, 1 prefix, 3 mint); half of the reads with
+// a search also carry minLiquidity, alternating inside each kind by the parity of floor(n / 4). The 1st and 2nd prefix
+// reads of each person use the control prefix CH (the 100 CHRT), the 3rd and 4th the broad prefix PR (the 5 000 PRCE,
+// the worst case of the search), the next ones the term taken from the first page. Each person also reads the list of
+// the dashboard (limit=4) once a minute. Before the measure a probe checks the universe; below the floors the run is an
+// INVALID MEASURE. A DURATION_S below 270 s is refused before any seed.
+
+/** The list of the card "Do scanner" of the dashboard (BR5.8). */
+export const SCANNER_DASHBOARD_ROUTE = '/api/v1/scanner/tokens?limit=4';
+
+/** One read of the dashboard list per person and minute (BR7.1). */
+export const SCANNER_DASHBOARD_PACE_MS = 60_000;
+
+/** The control prefix (the 100 CHRT) and the broad prefix (the 5 000 PRCE). */
+export const SEARCH_CONTROL_PREFIX = 'CH';
+export const SEARCH_BROAD_PREFIX = 'PR';
+
+/** The minimum liquidity of the reads with a filter (BR7.1). */
+export const SEARCH_MIN_LIQUIDITY = '1000';
+
+/** 4 crossings and 4 fixed prefix reads need 16 measured list reads per person, one every 15 s (R-04). */
+export const CHARTS_MIN_DURATION_S = 270;
+
+const SEARCH_TERM = /^[A-Za-z0-9$._-]+$/;
+const BASE58_MINT = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+/** The refusal of a run too short to measure every crossing, or null (BR7.1, R-04). */
+export function chartsDurationProblem(durationS) {
+  if (typeof durationS !== 'number' || !Number.isFinite(durationS) || durationS < CHARTS_MIN_DURATION_S) {
+    return `DURATION_S must be at least ${CHARTS_MIN_DURATION_S} s for the scenario charts (16 measured reads of the list per person, one every 15 s); got ${durationS}`;
+  }
+  return null;
+}
+
 /**
- * The traffic of the scanner: each person reads the list every SCANNER_LIST_PACE_MS and the trend of `mints` every
- * CHARTS_TREND_PACE_MS; times are counted after the warm-up. `io.get(route, person)` -> { status, items } where
- * `items` is the number of items of a trend answer.
+ * The seed of the search (R-01): a recent KNOWN PRICE in market_observation for each CHRT, without liquidity, volume,
+ * holders nor creation, so they are in the list and, with minLiquidity, take the path of the unknowns. Idempotent.
  */
-export async function scannerTraffic({ people, warmupS, durationS, io, mints = chartsMints() }) {
+export function chartsSearchSeedSql(mints = chartsMints()) {
+  if (!Array.isArray(mints) || mints.length === 0 || mints.length > CHARTS_TREND_TOKENS) {
+    throw new Error('mints must hold 1 to 100 tokens');
+  }
+  const values = mints.map((mint) => `('solana', '${mint}')`).join(', ');
+  return `insert into market_observation (observation_id, chain, mint, source_id, field, status, value, unknown_reason, observed_at) select gen_random_uuid(), k.chain, k.mint, '${CHARTS_SAMPLE_SOURCES[0]}', 'PRICE', 'KNOWN', 1, null, now() from (values ${values}) as k(chain, mint) on conflict (chain, mint, source_id, field) do update set status = 'KNOWN', value = excluded.value, unknown_reason = null, observed_at = excluded.observed_at;`;
+}
+
+/**
+ * The terms taken from the first page (NFR5.6): the first 2 characters of the first symbol that is not unknown, has 2
+ * characters or more and whose first 2 match the accepted format; the mint of the first line with a Base58 mint of 32
+ * to 44 characters. Without a line that serves: CH and chartsMint(0), both seeded.
+ */
+export function scannerSearchTerms(items) {
+  const rows = Array.isArray(items) ? items : [];
+  const symbol = rows
+    .map((row) => (typeof row?.symbol === 'string' ? row.symbol : ''))
+    .find((text) => text.toLowerCase() !== 'unknown' && text.length >= 2 && SEARCH_TERM.test(text.slice(0, 2)));
+  const mint = rows
+    .map((row) => (typeof row?.mint === 'string' ? row.mint : ''))
+    .find((text) => BASE58_MINT.test(text));
+  return { prefix: symbol ? symbol.slice(0, 2) : SEARCH_CONTROL_PREFIX, mint: mint ?? chartsMint(0) };
+}
+
+/** The prefix of the k-th measured prefix read of a person: CH, CH, PR, PR, then the term taken (BR7.1). */
+export function searchPrefixOf(k, terms) {
+  if (k < 2) return SEARCH_CONTROL_PREFIX;
+  if (k < 4) return SEARCH_BROAD_PREFIX;
+  return terms.prefix;
+}
+
+/**
+ * The n-th measured list read of a person (BR7.1): its kind, whether it carries minLiquidity and its route. `k` is the
+ * number of prefix reads of the person before it.
+ */
+export function scannerListRead(n, terms, k = 0) {
+  if (!Number.isInteger(n) || n < 0) throw new Error('n must be a non-negative integer');
+  const kind = n % 4 === 1 ? 'prefix' : n % 4 === 3 ? 'mint' : 'plain';
+  const minLiquidity = kind !== 'plain' && Math.floor(n / 4) % 2 === 1;
+  if (kind === 'plain') return { kind, minLiquidity, term: null, route: SCANNER_LIST_ROUTE };
+  const term = kind === 'prefix' ? searchPrefixOf(k, terms) : terms.mint;
+  const query = new URLSearchParams({ search: term });
+  if (minLiquidity) query.set('minLiquidity', SEARCH_MIN_LIQUIDITY);
+  return { kind, minLiquidity, term, route: `${SCANNER_LIST_ROUTE}&${query.toString()}` };
+}
+
+/** The probe before the measure (R-01): what fails among the universe, CH and PR, by the matched totals. */
+export function chartsSearchSeedProblems({ universe, ch, broad }) {
+  const problems = [];
+  if (!(universe >= CHARTS_PRICE_TOKENS + CHARTS_TREND_TOKENS)) {
+    problems.push(`universe of the list below ${CHARTS_PRICE_TOKENS + CHARTS_TREND_TOKENS} (${universe})`);
+  }
+  if (!(ch >= CHARTS_TREND_TOKENS)) problems.push(`prefix CH below ${CHARTS_TREND_TOKENS} (${ch})`);
+  if (!(broad >= CHARTS_PRICE_TOKENS)) problems.push(`prefix PR below ${CHARTS_PRICE_TOKENS} (${broad})`);
+  return problems;
+}
+
+/** The matched total of a list answer: every candidate that matches, with or without the filter. */
+export function matchedOf(body) {
+  return (body?.total ?? 0) + (body?.excludedByUnknown ?? 0) + (body?.pendingNewTokens ?? 0);
+}
+
+/**
+ * The traffic of the scanner: each person reads the list every SCANNER_LIST_PACE_MS (with the mix of the search, BR7.1),
+ * the trend of `mints` every CHARTS_TREND_PACE_MS and the list of the dashboard every SCANNER_DASHBOARD_PACE_MS; times
+ * are counted after the warm-up (the reads of the warm-up go without search). `io.get(route, person)` ->
+ * { status, items, matched } where `items` is the number of items of a trend answer and `matched` the matched total of
+ * a list answer.
+ */
+export async function scannerTraffic({
+  people,
+  warmupS,
+  durationS,
+  io,
+  mints = chartsMints(),
+  terms = { prefix: SEARCH_CONTROL_PREFIX, mint: chartsMint(0) },
+}) {
   const warmupEnd = io.now() + warmupS * 1_000;
   const end = warmupEnd + durationS * 1_000;
   const trendRoute = chartsTrendRoute(mints);
-  const counts = { list: [], trend: [], non200: 0, rateLimited: 0, trendIncomplete: 0 };
+  const counts = {
+    list: [],
+    listPlain: [],
+    listSearch: [],
+    listCh: [],
+    listBroad: [],
+    dashboard: [],
+    trend: [],
+    crossings: { prefixWithout: 0, prefixWith: 0, mintWithout: 0, mintWith: 0 },
+    matchedMin: { ch: null, broad: null },
+    termsMatched: {},
+    non200: 0,
+    rateLimited: 0,
+    trendIncomplete: 0,
+  };
+  const failed = (response) => {
+    counts.non200 += 1;
+    if (response.status === 429) counts.rateLimited += 1;
+  };
+  const keepMin = (key, matched) => {
+    if (typeof matched !== 'number') return;
+    counts.matchedMin[key] = counts.matchedMin[key] === null ? matched : Math.min(counts.matchedMin[key], matched);
+  };
   const loop = (person, route, pace, times, offset) => async () => {
     await io.sleep(offset);
     while (io.now() < end) {
@@ -245,25 +378,71 @@ export async function scannerTraffic({ people, warmupS, durationS, io, mints = c
           times.push((io.now() - started) / 1_000);
           if (route === trendRoute && response.items !== mints.length) counts.trendIncomplete += 1;
         } else {
-          counts.non200 += 1;
-          if (response.status === 429) counts.rateLimited += 1;
+          failed(response);
         }
       }
       await io.sleep(Math.max(0, pace - (io.now() - started)));
     }
   };
+  const listLoop = (person, offset) => async () => {
+    await io.sleep(offset);
+    let n = 0;
+    let prefixReads = 0;
+    while (io.now() < end) {
+      const started = io.now();
+      const measured = started >= warmupEnd;
+      const read = measured ? scannerListRead(n, terms, prefixReads) : scannerListRead(0, terms);
+      const response = await io.get(read.route, person);
+      if (measured) {
+        n += 1;
+        if (read.kind === 'prefix') prefixReads += 1;
+        if (response.status === 200) {
+          const seconds = (io.now() - started) / 1_000;
+          counts.list.push(seconds);
+          if (read.kind === 'plain') counts.listPlain.push(seconds);
+          else {
+            counts.listSearch.push(seconds);
+            counts.crossings[`${read.kind}${read.minLiquidity ? 'With' : 'Without'}`] += 1;
+            if (!read.minLiquidity && typeof response.matched === 'number') {
+              counts.termsMatched[read.term] = response.matched;
+            }
+          }
+          if (read.kind === 'prefix' && read.term === SEARCH_CONTROL_PREFIX) {
+            counts.listCh.push(seconds);
+            keepMin('ch', response.matched);
+          } else if (read.kind === 'prefix' && read.term === SEARCH_BROAD_PREFIX) {
+            counts.listBroad.push(seconds);
+            keepMin('broad', response.matched);
+          }
+        } else {
+          failed(response);
+        }
+      }
+      await io.sleep(Math.max(0, SCANNER_LIST_PACE_MS - (io.now() - started)));
+    }
+  };
   await Promise.all(
     people.flatMap((person, index) => [
-      loop(person, SCANNER_LIST_ROUTE, SCANNER_LIST_PACE_MS, counts.list, (index * 250) % SCANNER_LIST_PACE_MS)(),
+      listLoop(person, (index * 250) % SCANNER_LIST_PACE_MS)(),
       loop(person, trendRoute, CHARTS_TREND_PACE_MS, counts.trend, (index * 3_000) % CHARTS_TREND_PACE_MS)(),
+      loop(
+        person,
+        SCANNER_DASHBOARD_ROUTE,
+        SCANNER_DASHBOARD_PACE_MS,
+        counts.dashboard,
+        (index * 2_000) % SCANNER_DASHBOARD_PACE_MS,
+      )(),
     ]),
   );
   return counts;
 }
 
-/** count, p50, p95 and p99 (seconds) of the list and of the trend, plus the length of the URL of the trend. */
+/**
+ * count, p50, p95 and p99 (seconds) of the list (all, plain, with search, CH, PR), of the dashboard and of the trend,
+ * plus the crossings, the smallest matched totals and the length of the URL of the trend.
+ */
 export function scannerReadStats(counts, mints = chartsMints()) {
-  const stats = (values) => ({
+  const stats = (values = []) => ({
     count: values.length,
     p50: nearestRank(values, 0.5),
     p95: nearestRank(values, 0.95),
@@ -271,7 +450,15 @@ export function scannerReadStats(counts, mints = chartsMints()) {
   });
   return {
     list: stats(counts.list),
+    listPlain: stats(counts.listPlain),
+    listSearch: stats(counts.listSearch),
+    listCh: stats(counts.listCh),
+    listBroad: stats(counts.listBroad),
+    dashboard: stats(counts.dashboard),
     trend: stats(counts.trend),
+    crossings: { prefixWithout: 0, prefixWith: 0, mintWithout: 0, mintWith: 0, ...(counts.crossings ?? {}) },
+    matchedMin: { ch: null, broad: null, ...(counts.matchedMin ?? {}) },
+    termsMatched: counts.termsMatched ?? {},
     non200: counts.non200,
     rateLimited: counts.rateLimited,
     trendIncomplete: counts.trendIncomplete,
@@ -279,13 +466,28 @@ export function scannerReadStats(counts, mints = chartsMints()) {
   };
 }
 
-/** The gates of the scanner part: p95 at most 1 s per route and every trend answer with its 100 items. */
+/** The routes of the scanner part with a gate of p95 at most 1 s (BR7.2). */
+const SCANNER_GATED = ['list', 'listPlain', 'listSearch', 'listCh', 'listBroad', 'dashboard', 'trend'];
+
+/**
+ * The gates of the scanner part: p95 at most 1 s per route, every trend answer with its 100 items, every crossing of
+ * the search measured and the smallest matched totals of CH and PR at their floors (otherwise an invalid measure).
+ */
 export function scannerFailures(scanner) {
   const failures = [];
-  for (const route of ['list', 'trend']) {
+  for (const route of SCANNER_GATED) {
     const p95 = scanner[route]?.p95 ?? null;
     if (p95 === null) failures.push(`no sample of the scanner ${route}`);
     else if (p95 > CHARTS_LIMITS.seriesP95Seconds) failures.push(`p95 of the scanner ${route} above 1 s`);
+  }
+  for (const [crossing, count] of Object.entries(scanner.crossings ?? {})) {
+    if (!(count > 0)) failures.push(`no measured read of the crossing ${crossing}`);
+  }
+  if (!(scanner.matchedMin?.ch >= CHARTS_TREND_TOKENS)) {
+    failures.push(`invalid measure: a read of CH matched below ${CHARTS_TREND_TOKENS}`);
+  }
+  if (!(scanner.matchedMin?.broad >= CHARTS_PRICE_TOKENS)) {
+    failures.push(`invalid measure: a read of PR matched below ${CHARTS_PRICE_TOKENS}`);
   }
   if (scanner.non200 > 0) failures.push('scanner answers other than 200');
   if (scanner.trendIncomplete > 0) failures.push('trend answers without the 100 items (URL cut?)');
@@ -544,8 +746,17 @@ export function scannerMarkdown(scanner) {
 | Rota | Leituras | p50 | p95 | p99 | Meta do p95 |
 |---|---|---|---|---|---|
 ${row('Lista (a cada 15 s)', scanner.list)}
+${row('Lista sem busca', scanner.listPlain)}
+${row('Lista com busca (prefixo e mint)', scanner.listSearch)}
+${row(`Busca pelo prefixo de controle ${SEARCH_CONTROL_PREFIX}`, scanner.listCh)}
+${row(`Busca pelo prefixo largo ${SEARCH_BROAD_PREFIX} (pior caso da busca)`, scanner.listBroad)}
+${row('Lista do painel, limit=4 (a cada 60 s)', scanner.dashboard)}
 ${row(`Tendência de ${CHARTS_TREND_TOKENS} tokens (a cada 60 s)`, scanner.trend)}
 
+- Universo da lista no run (sonda): ${scanner.probe?.universe ?? 'sem dado'}; ${SEARCH_CONTROL_PREFIX} casou ${scanner.probe?.ch ?? 'sem dado'}; ${SEARCH_BROAD_PREFIX} casou ${scanner.probe?.broad ?? 'sem dado'}
+- Menor total casado medido: ${SEARCH_CONTROL_PREFIX} ${scanner.matchedMin?.ch ?? 'sem dado'}; ${SEARCH_BROAD_PREFIX} ${scanner.matchedMin?.broad ?? 'sem dado'}
+- Cruzamentos medidos: prefixo sem minLiquidity ${scanner.crossings?.prefixWithout ?? 0}, prefixo com ${scanner.crossings?.prefixWith ?? 0}, mint sem ${scanner.crossings?.mintWithout ?? 0}, mint com ${scanner.crossings?.mintWith ?? 0}
+- Termos tirados da primeira página: prefixo ${scanner.terms?.prefix ?? 'sem dado'}, mint ${scanner.terms?.mint ?? 'sem dado'}; total casado por termo: ${JSON.stringify(scanner.termsMatched ?? {})}
 - Respostas diferentes de 200: ${scanner.non200} (das quais 429: ${scanner.rateLimited})
 - Endereço da tendência: ${scanner.trendUrlLength} caracteres; respostas sem os ${CHARTS_TREND_TOKENS} itens: ${scanner.trendIncomplete}
 - Amostras semeadas: 24 h de 5 min de ${CHARTS_TREND_TOKENS} tokens sintéticos nas duas fontes simuladas

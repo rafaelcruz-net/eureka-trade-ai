@@ -120,9 +120,7 @@ describe('data source of the market values', () => {
         })}
       >
         <AssessmentPanel
-          chain="solana"
-          mint={MINT_A}
-          symbol="PEPE"
+          token={{ chain: 'solana', mint: MINT_A, symbol: 'PEPE' }}
           timeZone="UTC"
           onClose={jest.fn()}
           onUnauthenticated={jest.fn()}

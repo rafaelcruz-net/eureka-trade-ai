@@ -18,7 +18,7 @@ import {
   toSearchParams,
   type FilterState,
 } from '@/features/scanner/filters';
-import { ScannerFiltersForm } from '@/features/scanner/ScannerFiltersForm';
+import { ScannerFiltersForm, SEARCH_FIELD_ID } from '@/features/scanner/ScannerFiltersForm';
 import { rowKey, ScannerTable } from '@/features/scanner/ScannerTable';
 import { useScannerTrends } from '@/features/scanner/useScannerTrends';
 import { CircleAlert, Inbox, SearchX, TriangleAlert } from 'lucide-react';
@@ -27,6 +27,9 @@ import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const PAGE_SIZE = 50;
+
+/** Q1 of the NFR design: without a Retry-After, a 429 suspends the quiet refresh for 60 s. */
+export const RATE_LIMIT_FALLBACK_S = 60;
 
 /** A neutral note with the unknown mark ("?") on the side (BR1.17). */
 const noteClasses =
@@ -43,6 +46,12 @@ type Load =
 type FieldErrors = Partial<Record<keyof ScannerFilters, string>>;
 
 /**
+ * 261213-canvas-fidelity U2 (BR2.4 to BR2.7, BR3.1, BR4.1, BR4.7; NFR8.14): the token search lives only in the state
+ * of this screen, never in the address nor in the history: the address keeps the other filters, the order and the
+ * direction, and a `search` that comes with it is ignored and dropped by a `router.replace`. Only the answer of the
+ * latest request changes the screen; a 429 suspends the quiet refresh until its Retry-After. The token detail is an
+ * `aside` always present after the table; Esc clears the choice and gives the focus back to the row.
+ *
  * S3 Scanner (US2.2, US2.3, US2.4, US3.1, US3.2). Filters live in the address; loading only in the list area; error,
  * partial data, every source failed, waiting for the first collection, empty with filters and empty without them are
  * distinct states, always with text besides color. Values refresh every 15 s on the same page without moving the
@@ -64,6 +73,8 @@ export function ScannerScreen({
   const [query, setQuery] = useState<FilterState>(() =>
     fromSearchParams(new URLSearchParams(searchParams?.toString())),
   );
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchError, setSearchError] = useState<string | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
   const [cursors, setCursors] = useState<Array<string | null>>([null]);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -77,9 +88,26 @@ export function ScannerScreen({
   const pageIndex = cursors.length - 1;
   const loaded = useRef<ScannerPage | null>(null);
   const focusAfterClose = useRef<string | null>(null);
+  const focusSearch = useRef(false);
+  const requests = useRef(0);
+  const limitedUntil = useRef(0);
+
+  // NFR8.14: a `search` that came with the address (an old link, typed) is ignored and leaves it at once.
+  const initialSearchInAddress = useRef(searchParams?.has('search') ?? false);
+  useEffect(() => {
+    if (initialSearchInAddress.current) {
+      initialSearchInAddress.current = false;
+      const kept = toSearchParams(query);
+      router.replace(kept ? `/scanner?${kept}` : '/scanner');
+    }
+  }, [query, router]);
 
   const fetchPage = useCallback(
     async (cursor: string | null, quiet: boolean) => {
+      if (quiet && Date.now() < limitedUntil.current) {
+        return;
+      }
+      const request = ++requests.current;
       if (!quiet) {
         setLoad({ kind: 'loading' });
       }
@@ -90,7 +118,11 @@ export function ScannerScreen({
           sort: query.sort,
           order: query.order,
           filters: query.filters,
+          ...(searchTerm ? { search: searchTerm } : {}),
         });
+        if (request !== requests.current) {
+          return;
+        }
         setKnownSources(page.sources);
         setUpdatedAt(new Date());
         const previous = loaded.current;
@@ -112,8 +144,21 @@ export function ScannerScreen({
         loaded.current = page;
         setExtraPending(0);
         setServerErrors({});
+        setSearchError(undefined);
+        if (page.items.length === 0 && searchTerm) {
+          // BR2.6: a search without a result leaves the detail without a choice.
+          setSelected(null);
+          setPanel(null);
+        }
         setLoad({ kind: 'ready', page });
       } catch (failure) {
+        if (request !== requests.current) {
+          return;
+        }
+        if (failure instanceof ApiError && failure.status === 429) {
+          limitedUntil.current =
+            Date.now() + (failure.retryAfterSeconds ?? RATE_LIMIT_FALLBACK_S) * 1000;
+        }
         if (failure instanceof ApiError && failure.status === 401) {
           expire();
           return;
@@ -126,7 +171,12 @@ export function ScannerScreen({
         if (failure instanceof ApiError && failure.status === 400 && failure.fields.length > 0) {
           const errors: FieldErrors = {};
           failure.fields.forEach((field) => {
-            errors[field.field as keyof ScannerFilters] = text.filters.rejected;
+            if (field.field === 'search') {
+              // BR2.7: the format of the catalog under the field, never the text of the server.
+              setSearchError(text.filters.invalidSearch);
+            } else {
+              errors[field.field as keyof ScannerFilters] = text.filters.rejected;
+            }
           });
           setServerErrors(errors);
           setLoad({ kind: 'invalid' });
@@ -137,7 +187,7 @@ export function ScannerScreen({
         }
       }
     },
-    [api, expire, query],
+    [api, expire, query, searchTerm],
   );
 
   useEffect(() => {
@@ -155,6 +205,13 @@ export function ScannerScreen({
   }, [status, current, refreshMs, fetchPage]);
 
   useEffect(() => {
+    if (focusSearch.current) {
+      focusSearch.current = false;
+      document.getElementById(SEARCH_FIELD_ID)?.focus();
+    }
+  }, [formKey]);
+
+  useEffect(() => {
     if (panel === null && focusAfterClose.current) {
       const mint = focusAfterClose.current;
       focusAfterClose.current = null;
@@ -162,17 +219,27 @@ export function ScannerScreen({
     }
   }, [panel]);
 
-  const apply = (next: FilterState) => {
+  const apply = (next: FilterState, term: string = searchTerm) => {
     setQuery(next);
+    setSearchTerm(term);
     setCursors([null]);
     setServerErrors({});
+    setSearchError(undefined);
     loaded.current = null;
-    const search = toSearchParams(next);
-    router.replace(search ? `/scanner?${search}` : '/scanner');
+    // NFR8.14: the address takes only the filters, the order and the direction; never the term.
+    const address = toSearchParams(next);
+    router.replace(address ? `/scanner?${address}` : '/scanner');
   };
 
   const clearFilters = () => {
     apply({ filters: {}, sort: query.sort, order: query.order });
+    setFormKey((key) => key + 1);
+  };
+
+  /** BR2.6: "Limpar busca" empties the field, reads the list without search and puts the focus in the field. */
+  const clearSearch = () => {
+    apply(query, '');
+    focusSearch.current = true;
     setFormKey((key) => key + 1);
   };
 
@@ -192,7 +259,9 @@ export function ScannerScreen({
     setSelected(key);
     setPanel(rows.find((row) => rowKey(row) === key) ?? null);
   };
+  // BR4.7: Esc clears the choice; the row loses aria-selected and gets the focus back.
   const closePanel = useCallback(() => {
+    setSelected(null);
     setPanel((open) => {
       focusAfterClose.current = open?.mint ?? null;
       return null;
@@ -201,7 +270,7 @@ export function ScannerScreen({
 
   // 261211-canvas-charts U2 (BR4.2, BR4.3): the trend of the visible page, read after the list and never blocking it;
   // a new page, filter or order reads it again, the quiet refresh of 15 s does not.
-  const trend = useScannerTrends(rows, `${current ?? ''}|${JSON.stringify(query)}`, {
+  const trend = useScannerTrends(rows, `${current ?? ''}|${JSON.stringify(query)}|${searchTerm}`, {
     enabled: status === 'authenticated' && rows.length > 0,
     onUnauthenticated: expire,
   });
@@ -272,8 +341,10 @@ export function ScannerScreen({
         <ScannerFiltersForm
           key={formKey}
           state={query}
+          search={searchTerm}
           sources={knownSources}
           serverErrors={serverErrors}
+          searchError={searchError}
           onApply={apply}
         />
 
@@ -295,11 +366,15 @@ export function ScannerScreen({
         )}
 
         <section
-          aria-label={text.regionLabel}
+          aria-labelledby="scanner-tokens-heading"
           aria-busy={load.kind === 'loading'}
           className="grid min-w-0 gap-3"
           data-testid="scanner-region"
         >
+          {/* 261213-canvas-fidelity U2 (BR3.1): the table under the h2 "Tokens", as the board "Scanner". */}
+          <h2 id="scanner-tokens-heading" className="m-0 text-lg leading-7 font-bold">
+            {text.tokensHeading}
+          </h2>
           {load.kind === 'loading' && (
             <div className="grid gap-2">
               <p role="status" className="m-0 text-sm" data-testid="scanner-loading">
@@ -371,13 +446,34 @@ export function ScannerScreen({
               {text.waitingFirstCollection}
             </p>
           )}
-          {page && !waiting && rows.length === 0 && !filtering && (
+          {page && !waiting && rows.length === 0 && searchTerm && (
+            // BR2.6: the same text for the start of a symbol and for a mint; the term is shown as text.
+            <div
+              className="grid justify-items-start gap-2 text-sm"
+              data-testid="scanner-search-empty"
+            >
+              <p className="m-0 flex items-center gap-2">
+                <SearchX aria-hidden="true" className="size-4 text-muted-foreground" />
+                {text.searchEmpty(searchTerm)}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                data-testid="scanner-search-clear"
+                onClick={clearSearch}
+              >
+                {text.clearSearch}
+              </Button>
+            </div>
+          )}
+          {page && !waiting && rows.length === 0 && !filtering && !searchTerm && (
             <p className="m-0 flex items-center gap-2 text-sm" data-testid="scanner-empty">
               <Inbox aria-hidden="true" className="size-4 text-muted-foreground" />
               {text.empty}
             </p>
           )}
-          {page && !waiting && rows.length === 0 && filtering && (
+          {page && !waiting && rows.length === 0 && filtering && !searchTerm && (
             <div
               className="grid justify-items-start gap-2 text-sm"
               data-testid="scanner-empty-filtered"
@@ -434,6 +530,9 @@ export function ScannerScreen({
                 timeZone={timeZone}
                 trend={trend}
               />
+              <p className="m-0 text-xs text-muted-foreground" data-testid="scanner-unknown-note">
+                {text.unknownNote}
+              </p>
             </>
           )}
         </section>
@@ -473,20 +572,16 @@ export function ScannerScreen({
           )}
         </nav>
       </div>
-      {panel && (
-        <AssessmentPanel
-          key={rowKey(panel)}
-          chain={panel.chain}
-          mint={panel.mint}
-          symbol={panel.symbol}
-          timeZone={timeZone}
-          // 261211-canvas-charts U3 (BR5.2): the current line of the token in the list loaded, refreshed every 15 s;
-          // absent when the token left it.
-          row={rows.find((row) => rowKey(row) === rowKey(panel))}
-          onClose={closePanel}
-          onUnauthenticated={expire}
-        />
-      )}
+      {/* 261213-canvas-fidelity U2 (BR4.1): the detail is always present, right after the table in the DOM. */}
+      <AssessmentPanel
+        token={panel ? { chain: panel.chain, mint: panel.mint, symbol: panel.symbol } : null}
+        timeZone={timeZone}
+        // 261211-canvas-charts U3 (BR5.2): the current line of the token in the list loaded, refreshed every 15 s;
+        // absent when the token left it.
+        row={panel ? rows.find((row) => rowKey(row) === rowKey(panel)) : undefined}
+        onClose={closePanel}
+        onUnauthenticated={expire}
+      />
     </AppShell>
   );
 }

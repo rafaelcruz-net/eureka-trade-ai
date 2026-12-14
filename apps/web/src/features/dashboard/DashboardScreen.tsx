@@ -9,7 +9,8 @@ import { DashboardModeCards } from '@/features/dashboard/DashboardModeCards';
 import { DashboardProvider } from '@/features/dashboard/DashboardProvider';
 import { DataNoticesBanner } from '@/features/dashboard/DataNoticesBanner';
 import { PnlChartCard } from '@/features/dashboard/PnlChartCard';
-import { DASHBOARD_GRID_CLASSES } from '@/features/dashboard/layout';
+import { DASHBOARD_GRID_CLASSES, DASHBOARD_MAIN_ROW_CLASSES } from '@/features/dashboard/layout';
+import { ScannerTokensCard } from '@/features/dashboard/ScannerTokensCard';
 import { dashboardMessages } from '@/features/dashboard/messages';
 
 /**
@@ -35,15 +36,19 @@ export function DashboardScreen({ now, timeZone }: { now?: () => Date; timeZone?
       title={dashboardMessages.title}
     >
       <DashboardProvider now={now} timeZone={timeZone}>
+        {/* 261213-canvas-fidelity U2 (BR5.7; board "Main"): the notices, the cards by mode, the chart beside "Do
+            scanner", then the bots; one column below 1280 px. */}
         <div className="grid gap-6">
           <DashboardHeader />
           <DataNoticesBanner />
-          <div className={DASHBOARD_GRID_CLASSES} data-testid="dashboard-cards">
-            <BotsCard ref={firstCardTitle} />
-            <DashboardModeCards />
+          <DashboardModeCards titleRef={firstCardTitle} />
+          <div className={DASHBOARD_MAIN_ROW_CLASSES} data-testid="dashboard-main-row">
+            <PnlChartCard />
+            <ScannerTokensCard />
           </div>
-          {/* 261211-canvas-charts U1 (BR5.1): the chart of the P&L PAPER, below the cards by mode, the full width. */}
-          <PnlChartCard />
+          <div className={DASHBOARD_GRID_CLASSES} data-testid="dashboard-cards">
+            <BotsCard />
+          </div>
         </div>
       </DashboardProvider>
     </AppShell>

@@ -278,7 +278,8 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
         return plan.toString();
     }
 
-    private record Sql(String text, Map<String, Object> params) {
+    /** The text of a statement and its bound parameters (package-private for the test of {@link #build}). */
+    record Sql(String text, Map<String, Object> params) {
         JdbcClient.StatementSpec statement(JdbcClient jdbc) {
             JdbcClient.StatementSpec statement = jdbc.sql(text);
             for (Map.Entry<String, Object> param : params.entrySet()) {
@@ -321,6 +322,7 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
                 : "true";
         boolean descending = effectiveDescending(request.sort(), request.order());
         String keyset = keyset(request.after(), descending, params);
+        String search = search(request.search(), params);
         String text = """
                 with live as (
                   %s
@@ -328,7 +330,7 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
                 cand as (
                   select t.chain, t.mint, t.symbol, t.name, t.first_seen_at
                   from token t
-                  where %s
+                  where %s%s
                 ),
                 pivot as (
                   select c.chain, c.mint, c.symbol, c.name, c.first_seen_at,
@@ -369,6 +371,9 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
                         // A source filter narrows the candidates at once: a token of another source fails it anyway.
                         ListingMembership.observedRecently(
                                 filters.sourceId().isPresent() ? " and r.source_id = :sourceId" : ""),
+                        // 261213-canvas-fidelity U2 (BR1.6): the search narrows the candidates, before the counters,
+                        // the order, the cursor and the limit.
+                        search,
                         pick("LIQUIDITY"),
                         pick("VOLUME_24H"),
                         pick("HOLDERS"),
@@ -392,6 +397,25 @@ public class JdbcMarketListingQuery implements MarketListingQuery {
                 + " and o.field = '" + field + "' and o.status = 'KNOWN'"
                 + " and o.source_id in (select source_id from live)"
                 + " order by o.observed_at desc, o.source_id limit 1)";
+    }
+
+    /**
+     * 261213-canvas-fidelity U2 (BR1.3 to BR1.5, NFR8.3): the condition of the token search on {@code t}, empty without
+     * a search (the statement of today, byte for byte). The term is ALWAYS a bound parameter ({@code :searchPrefix},
+     * {@code :searchMint}), never text of the statement; {@code starts_with} and equality only, never {@code LIKE}, so
+     * {@code $ . _ -} match only themselves. The symbol {@code unknown} never matches by the prefix.
+     */
+    static String search(Optional<TokenSearch> search, Map<String, Object> params) {
+        if (search.isEmpty()) {
+            return "";
+        }
+        params.put("searchPrefix", search.get().symbolPrefix());
+        String prefix = "(starts_with(lower(t.symbol), lower(:searchPrefix)) and lower(t.symbol) <> 'unknown')";
+        if (search.get().mint().isEmpty()) {
+            return "\n                    and " + prefix;
+        }
+        params.put("searchMint", search.get().mint().get());
+        return "\n                    and (" + prefix + " or t.mint = :searchMint)";
     }
 
     /** AGE ascending lists the youngest first: the creation time descending (stable between pages, BR2.6). */

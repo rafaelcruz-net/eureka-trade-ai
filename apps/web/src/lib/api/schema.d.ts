@@ -5368,6 +5368,8 @@ export interface operations {
         minHolders?: number;
         maxRiskScore?: number;
         sourceId?: string;
+        /** @description Termo da busca de token: começo do símbolo, sem diferenciar maiúsculas e minúsculas, ou o mint exato (32 a 44 caracteres Base58). O servidor apara o termo e só então valida de 1 a 44 caracteres de [A-Za-z0-9$._-]. */
+        search?: string;
       };
       header?: never;
       path?: never;

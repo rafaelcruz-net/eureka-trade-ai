@@ -116,6 +116,93 @@ class ScannerQueryParserTest {
         assertThat(a).isEqualTo(b).isNotEqualTo(c);
     }
 
+    // 261213-canvas-fidelity U2 (C1; BR1.1, BR1.2, BR1.4; NFR8.1, NFR8.5): the token search.
+
+    /** A fictitious Base58 mint of 44 characters, never a real one. */
+    static final String TEST_MINT = "TestMintSearch" + "1".repeat(30);
+
+    @Test
+    void withoutSearchThereIsNoTokenSearch() {
+        assertThat(ScannerQueryParser.parse(Map.of()).search()).isEmpty();
+    }
+
+    @Test
+    void theTermIsTrimmedAndAShortTermIsOnlyAPrefix() {
+        ScannerQuery query = ScannerQueryParser.parse(params("search", "  bo$._-  "));
+
+        assertThat(query.search()).hasValueSatisfying(search -> {
+            assertThat(search.symbolPrefix()).isEqualTo("bo$._-");
+            assertThat(search.mint()).isEmpty();
+        });
+    }
+
+    @Test
+    void aWholeBase58TermOf32To44CharactersIsAlsoTheExactMint() {
+        ScannerQuery query = ScannerQueryParser.parse(params("search", TEST_MINT));
+        String thirtyTwo = "A".repeat(32);
+
+        assertThat(TEST_MINT).hasSize(44);
+        assertThat(query.search()).hasValueSatisfying(search -> {
+            assertThat(search.symbolPrefix()).isEqualTo(TEST_MINT);
+            assertThat(search.mint()).contains(TEST_MINT);
+        });
+        assertThat(ScannerQueryParser.parse(params("search", thirtyTwo)).search())
+                .hasValueSatisfying(search -> assertThat(search.mint()).contains(thirtyTwo));
+        assertThat(ScannerQueryParser.parse(params("search", "A".repeat(31))).search())
+                .as("31 characters are only a prefix")
+                .hasValueSatisfying(search -> assertThat(search.mint()).isEmpty());
+        assertThat(ScannerQueryParser.parse(params("search", "0" + "A".repeat(40)))
+                        .search())
+                .as("0 is not Base58")
+                .hasValueSatisfying(search -> assertThat(search.mint()).isEmpty());
+    }
+
+    @ParameterizedTest(name = "search=[{0}] is refused with a fixed message")
+    @CsvSource(
+            value = {"''", "'   '", "'bo nk'", "'50%'", "'bo''nk'", "'bonk;drop'", "'bönk'", "'<b>'"},
+            quoteCharacter = '\'')
+    void anInvalidTermIsRefusedWithoutItsValueInTheMessage(String term) {
+        assertThatThrownBy(() -> ScannerQueryParser.parse(params("search", term)))
+                .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.fields())
+                        .as("the message is fixed, never the value received")
+                        .containsExactly(new FieldViolation("search", SEARCH_MESSAGE)));
+    }
+
+    @Test
+    void aTermLongerThan44CharactersIsRefused() {
+        String tooLong = "a".repeat(45);
+
+        assertThatThrownBy(() -> ScannerQueryParser.parse(params("search", tooLong)))
+                .isInstanceOfSatisfying(ApiException.class, refused -> {
+                    assertThat(refused.fields())
+                            .extracting(FieldViolation::field)
+                            .containsExactly("search");
+                    assertThat(refused.fields().getFirst().message()).doesNotContain(tooLong);
+                });
+        assertThat(ScannerQueryParser.parse(params("search", "a".repeat(44))).search())
+                .isPresent();
+    }
+
+    @Test
+    void anInvalidTermIsListedWithEveryOtherInvalidField() {
+        assertThatThrownBy(() -> ScannerQueryParser.parse(params("search", "bo nk", "minLiquidity", "-1")))
+                .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.fields())
+                        .extracting(FieldViolation::field)
+                        .containsExactlyInAnyOrder("search", "minLiquidity"));
+    }
+
+    @Test
+    void aRepeatedSearchGetsOnlyTheViolationOfToday() {
+        Map<String, List<String>> parameters = new LinkedHashMap<>();
+        parameters.put("search", List.of("bonk", "bo nk"));
+
+        assertThatThrownBy(() -> ScannerQueryParser.parse(parameters))
+                .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.fields())
+                        .containsExactly(new FieldViolation("search", "Parameter must appear once.")));
+    }
+
+    private static final String SEARCH_MESSAGE = ScannerQueryParser.SEARCH_MESSAGE;
+
     private static Map<String, List<String>> params(String... pairs) {
         Map<String, List<String>> parameters = new LinkedHashMap<>();
         for (int i = 0; i < pairs.length; i += 2) {

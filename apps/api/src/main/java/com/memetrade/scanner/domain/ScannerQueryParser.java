@@ -3,6 +3,7 @@ package com.memetrade.scanner.domain;
 import com.memetrade.marketdata.api.MarketListingQuery.Filters;
 import com.memetrade.marketdata.api.MarketListingQuery.SortField;
 import com.memetrade.marketdata.api.MarketListingQuery.SortOrder;
+import com.memetrade.marketdata.api.MarketListingQuery.TokenSearch;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.FieldViolation;
@@ -20,6 +21,11 @@ import java.util.regex.Pattern;
  * {@code 400 VALIDATION_FAILED} listing EVERY invalid field: a malformed or negative decimal, an integer outside the
  * contract, a sort or order outside its list, an unknown or repeated parameter. A {@code tenantId} sent by the client
  * is ignored, never refused (U1 BR2.1, C2 common rules).
+ *
+ * <p>261213-canvas-fidelity U2 (C1; BR1.2, BR1.4, NFR8.5): {@code search} is trimmed and only then checked against 1 to
+ * 44 characters of {@code [A-Za-z0-9$._-]}; a term that is wholly Base58 with 32 to 44 characters also matches the
+ * exact mint. The message of a refused term is fixed and never carries the value received; a repeated {@code search}
+ * gets only the violation of today and its value is not read.
  */
 public final class ScannerQueryParser {
 
@@ -40,11 +46,16 @@ public final class ScannerQueryParser {
             "minHolders",
             "maxRiskScore",
             "sourceId",
+            "search",
             "tenantId");
+
+    static final String SEARCH_MESSAGE = "Must be 1 to 44 characters: letters, digits, $ . _ or -.";
 
     private static final Pattern DECIMAL = Pattern.compile("\\d+(\\.\\d+)?");
     private static final Pattern INTEGER = Pattern.compile("\\d{1,9}");
     private static final Pattern SOURCE = Pattern.compile("[a-z0-9-]{1,64}");
+    private static final Pattern SEARCH = Pattern.compile("[A-Za-z0-9$._-]{1,44}");
+    private static final Pattern BASE58_MINT = Pattern.compile("[1-9A-HJ-NP-Za-km-z]{32,44}");
 
     private ScannerQueryParser() {}
 
@@ -69,6 +80,8 @@ public final class ScannerQueryParser {
         SortOrder order = reader.choice("order", SortOrder::valueOf).orElse(ScannerQuery.defaultOrder(sort));
         int limit = reader.integer("limit", 1, MAX_LIMIT).orElse(DEFAULT_LIMIT);
         Optional<String> cursor = reader.raw("cursor").filter(c -> !c.isBlank());
+        List<String> searchValues = parameters.get("search");
+        Optional<TokenSearch> search = reader.search(searchValues != null && searchValues.size() > 1);
         if (cursor.isPresent() && cursor.get().length() > MAX_CURSOR) {
             violations.add(new FieldViolation("cursor", "Cursor is not valid; start again from the first page."));
         }
@@ -76,7 +89,7 @@ public final class ScannerQueryParser {
             throw new ApiException(
                     ErrorCode.VALIDATION_FAILED, "One or more parameters are invalid.", violations, null, Map.of());
         }
-        return new ScannerQuery(filters, sort, order, cursor, limit);
+        return new ScannerQuery(filters, sort, order, cursor, limit, search);
     }
 
     private record Reader(Map<String, List<String>> parameters, List<FieldViolation> violations) {
@@ -84,6 +97,20 @@ public final class ScannerQueryParser {
         Optional<String> raw(String name) {
             List<String> values = parameters.get(name);
             return values == null || values.isEmpty() ? Optional.empty() : Optional.ofNullable(values.getFirst());
+        }
+
+        /** The trimmed term; a repeated parameter already has its violation and is not read (NFR8.5). */
+        Optional<TokenSearch> search(boolean repeated) {
+            Optional<String> raw = raw("search");
+            if (raw.isEmpty() || repeated) {
+                return Optional.empty();
+            }
+            String term = raw.get().strip();
+            if (!SEARCH.matcher(term).matches()) {
+                return invalid("search", SEARCH_MESSAGE);
+            }
+            Optional<String> mint = BASE58_MINT.matcher(term).matches() ? Optional.of(term) : Optional.empty();
+            return Optional.of(new TokenSearch(term, mint));
         }
 
         Optional<BigDecimal> decimal(String name) {

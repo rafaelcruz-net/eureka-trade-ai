@@ -62,6 +62,14 @@ import {
   chartsTraffic,
   chartsMints,
   chartsSamplesSql,
+  chartsDurationProblem,
+  chartsSearchSeedSql,
+  chartsSearchSeedProblems,
+  matchedOf,
+  scannerSearchTerms,
+  SCANNER_LIST_ROUTE,
+  SEARCH_BROAD_PREFIX,
+  SEARCH_CONTROL_PREFIX,
   scannerReadStats,
   scannerTraffic,
   passBetween,
@@ -2086,6 +2094,12 @@ async function chartsPsql(text) {
 }
 
 async function runChartsScenario() {
+  // 261213-canvas-fidelity U2 (BR7.1, R-04): a run too short to measure every crossing is refused before any seed.
+  const tooShort = chartsDurationProblem(DURATION_S);
+  if (tooShort) {
+    console.error(`charts: ${tooShort}`);
+    process.exit(1);
+  }
   const people = await u7People();
   await waitForPnlSeed();
   for (const person of people) await signIn(person);
@@ -2094,6 +2108,8 @@ async function runChartsScenario() {
   // 261211-canvas-charts U2 (BR5.2): 24 h of 5-minute samples of the 100 synthetic tokens of the trend.
   const trendMints = chartsMints();
   for (const statement of chartsSamplesSql(trendMints).split('\n')) await chartsPsql(statement);
+  // 261213-canvas-fidelity U2 (BR7.1, R-01): the CHRT get a recent price, so they are in the list (the control CH).
+  await chartsPsql(chartsSearchSeedSql(trendMints));
   // 261211-canvas-charts U3 (BR6.3; NFR1.1 to NFR1.4): 5 000 tokens in the list with 24 h of samples and old hourly
   // points; the recent hourly points are deleted at the end of the warm-up (below).
   const priceMints = chartsPriceMints(CHARTS_PRICE_TOKENS);
@@ -2130,16 +2146,53 @@ async function runChartsScenario() {
         await signIn(person);
         response = await call();
       }
-      if (!route.startsWith('/api/v1/scanner/trends') || response.status !== 200) {
+      if (response.status !== 200) {
         await response.arrayBuffer();
         return { status: response.status };
       }
       const body = await response.json();
-      return { status: response.status, items: Array.isArray(body.items) ? body.items.length : 0 };
+      if (route.startsWith('/api/v1/scanner/trends')) {
+        return { status: response.status, items: Array.isArray(body.items) ? body.items.length : 0 };
+      }
+      // 261213-canvas-fidelity U2 (BR7.1): the matched total of a list answer, for the probe and the invalid measure.
+      return { status: response.status, matched: matchedOf(body), items: body.items };
     },
   };
+  // 261213-canvas-fidelity U2 (BR7.1, R-01): the probe of the universe before the measure, and the terms of the first
+  // page; below the floors the run is an invalid measure, without traffic.
+  const probePerson = people[0];
+  const firstPage = await scannerIo.get(SCANNER_LIST_ROUTE, probePerson);
+  const searchRoute = (term) => `${SCANNER_LIST_ROUTE}&${new URLSearchParams({ search: term }).toString()}`;
+  const probe = {
+    universe: firstPage.matched,
+    ch: (await scannerIo.get(searchRoute(SEARCH_CONTROL_PREFIX), probePerson)).matched,
+    broad: (await scannerIo.get(searchRoute(SEARCH_BROAD_PREFIX), probePerson)).matched,
+  };
+  const terms = scannerSearchTerms(firstPage.items);
+  const probeProblems = chartsSearchSeedProblems(probe);
+  if (probeProblems.length > 0) {
+    const invalid = {
+      scenario: SCENARIO,
+      date: new Date().toISOString().slice(0, 10),
+      invalidMeasure: true,
+      probe,
+      terms,
+      failures: probeProblems.map((problem) => `invalid measure: ${problem}`),
+      passed: false,
+    };
+    writeFileSync('load-test-report.json', JSON.stringify(invalid, null, 2));
+    console.warn(JSON.stringify({ passed: false, failures: invalid.failures }));
+    process.exit(1);
+  }
   const traffic = chartsTraffic({ people, warmupS, durationS: DURATION_S, io });
-  const scannerReads = scannerTraffic({ people, warmupS, durationS: DURATION_S, io: scannerIo, mints: trendMints });
+  const scannerReads = scannerTraffic({
+    people,
+    warmupS,
+    durationS: DURATION_S,
+    io: scannerIo,
+    mints: trendMints,
+    terms,
+  });
   const priceReads = priceTraffic({ people, warmupS, durationS: DURATION_S, io, mints: priceMints });
   const watchers = Promise.all([watchPool(deadline, pool), watchMemory(deadline, memory), watchJvm(deadline, jvm)]);
   await new Promise((resolve) => setTimeout(resolve, warmupS * 1_000));
@@ -2182,7 +2235,7 @@ async function runChartsScenario() {
     reads: chartsReadStats(counts.times),
     non200: counts.non200,
     rateLimited: counts.rateLimited,
-    scanner: scannerReadStats(scannerCounts, trendMints),
+    scanner: { ...scannerReadStats(scannerCounts, trendMints), probe, terms },
     price: {
       ...priceReadStats(priceCounts),
       tokens: CHARTS_PRICE_TOKENS,

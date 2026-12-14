@@ -491,12 +491,21 @@ describe('S2 dashboard: the cards by mode and the reconciliation', () => {
 });
 
 describe('S2 dashboard: live updates, notices and accessibility', () => {
-  it('the first focus goes to the title "Bots PAPER"; the cards by mode have their section and h3 titles', async () => {
+  // 261213-canvas-fidelity U2 (BR5.7): was "the first focus goes to the title "Bots PAPER"; …"; the cards by mode are
+  // now the first card in the reading order of the board "Main", and the bots card comes last.
+  it('the first focus goes to the title of the first card, the cards by mode, with their section and h3 titles', async () => {
     renderDashboard();
 
+    const modesTitle = screen.getByRole('heading', {
+      level: 2,
+      name: 'Resultados por modo · desde o início',
+    });
+    expect(modesTitle).toHaveFocus();
     const botsTitle = screen.getByRole('heading', { level: 2, name: /Bots PAPER/ });
-    expect(botsTitle).toHaveFocus();
     expect(botsTitle).toHaveTextContent('MODO PAPER (simulado)');
+    expect(
+      modesTitle.compareDocumentPosition(botsTitle) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // U3 (BR7.1, BR9.2): one section "Resultados por modo · desde o início" with two h3.
     expect(
       screen.getByRole('region', { name: 'Resultados por modo · desde o início' }),
@@ -635,15 +644,19 @@ describe('S2 dashboard: live updates, notices and accessibility', () => {
       }),
     );
 
+    // 261213-canvas-fidelity U2 (BR5.8; table BR6.1): the list is read once at the opening, with limit=4, for the
+    // card "Do scanner"; the fallback of 5 s reuses that answer, without a second call.
     await act(async () => {
       await jest.advanceTimersByTimeAsync(4_999);
     });
-    expect(api.listTokens).not.toHaveBeenCalled();
+    expect(api.listTokens).toHaveBeenCalledTimes(1);
+    expect(api.listTokens).toHaveBeenCalledWith({ cursor: null, limit: 4 });
+    expect(screen.queryByTestId('dashboard-source-notices')).toBeNull();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(1);
     });
 
-    expect(api.listTokens).toHaveBeenCalledWith({ cursor: null, limit: 1 });
+    expect(api.listTokens).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('dashboard-source-notices')).toHaveTextContent(
       'Fonte A sem atualização',
     );
@@ -738,8 +751,9 @@ describe('S2 dashboard: live updates, notices and accessibility', () => {
 
     expect(region).toHaveTextContent('Bot Alfa: Pausado (pausado pelo sistema)');
     expect(region).toHaveTextContent('Nova operação simulada do bot Alfa: Venda');
+    // 261213-canvas-fidelity U2 (BR5.7): the announcements still never move the focus from the first card title.
     expect(document.activeElement).toBe(
-      screen.getByRole('heading', { level: 2, name: /Bots PAPER/ }),
+      screen.getByRole('heading', { level: 2, name: 'Resultados por modo · desde o início' }),
     );
   });
 
@@ -776,5 +790,124 @@ describe('S2 dashboard: live updates, notices and accessibility', () => {
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/entrar?origem=%2F&expirada=1'));
     expect(api.refreshSession).toHaveBeenCalledTimes(1);
     expect(net.requests).toHaveLength(1);
+  });
+});
+
+/** 261213-canvas-fidelity U2 (BR5.1 to BR5.8; board "Main"): the dashboard of the canvas. */
+describe('S2 dashboard of the canvas', () => {
+  const sim = { sourceId: 'sim-a', name: 'Fonte simulada A', simulated: true };
+  const priceKnown = (value: string) => ({
+    status: 'KNOWN' as const,
+    value,
+    source: sim,
+    observedAt: '2026-10-28T11:59:00Z',
+    stale: false,
+  });
+  const scannerRow = (mint: string, symbol: string, overrides: Record<string, unknown> = {}) => ({
+    chain: 'solana',
+    mint,
+    symbol,
+    name: symbol,
+    price: priceKnown('0.5'),
+    change24h: {
+      status: 'KNOWN',
+      ratio: '0.10000000',
+      referenceObservedAt: '2026-10-27T12:00:00Z',
+    },
+    ...overrides,
+  });
+  const scannerPage = (items: unknown[]) => ({
+    items,
+    nextCursor: null,
+    total: items.length,
+    sources: [sourceStatus({ source: sim })],
+    excludedByUnknown: 0,
+    pendingNewTokens: 0,
+    dataSource: { kind: 'SIMULATED' as const },
+  });
+
+  it('the card "Do scanner" reads limit=4 once, in the order of the answer, with "desconhecido" per field', async () => {
+    const listTokens = jest.fn(async () =>
+      scannerPage([
+        scannerRow('MintOne', 'ONE'),
+        scannerRow('MintTwo', 'TWO', {
+          price: { status: 'UNKNOWN', reason: 'NOT_PROVIDED' },
+          change24h: { status: 'UNKNOWN', reason: 'NO_CURRENT_PRICE' },
+        }),
+      ]),
+    );
+    const { api } = renderDashboard(botsApi([], { listTokens } as Partial<GuestApi>));
+
+    const card = await screen.findByTestId('dashboard-scanner-card');
+    expect(within(card).getByRole('heading', { level: 2, name: text.scanner.title })).toBeVisible();
+    expect(await within(card).findByTestId('dashboard-scanner-row-MintOne')).toHaveTextContent(
+      'ONE',
+    );
+    const rows = within(card).getAllByRole('row').slice(1);
+    expect(rows.map((row) => row.getAttribute('data-testid'))).toEqual([
+      'dashboard-scanner-row-MintOne',
+      'dashboard-scanner-row-MintTwo',
+    ]);
+    expect(within(card).getByTestId('dashboard-scanner-price-MintOne')).toHaveTextContent('0,5');
+    expect(within(card).getByTestId('dashboard-scanner-change-MintOne')).toHaveTextContent(
+      '▲ +10,00%',
+    );
+    expect(within(card).getByTestId('dashboard-scanner-price-MintTwo')).toHaveAttribute(
+      'data-status',
+      'UNKNOWN',
+    );
+    expect(within(card).getByTestId('dashboard-scanner-price-MintTwo')).toHaveTextContent(
+      'desconhecido',
+    );
+    expect(within(card).getByTestId('dashboard-scanner-change-MintTwo')).toHaveTextContent(
+      'desconhecido',
+    );
+    expect(within(card).queryAllByRole('link')).toHaveLength(0);
+    expect(api.listTokens).toHaveBeenCalledTimes(1);
+    expect(api.listTokens).toHaveBeenCalledWith({ cursor: null, limit: 4 });
+    expect(api.getScannerTrends).not.toHaveBeenCalled();
+    expect(card.querySelectorAll('[style]')).toHaveLength(0);
+  });
+
+  it('a 429 of the card shows its error with "Tentar de novo" and the rest of the dashboard goes on', async () => {
+    const listTokens = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(429, 'RATE_LIMITED', undefined, 'c', [], [], 30))
+      .mockResolvedValue(scannerPage([]));
+    renderDashboard(botsApi([ACTIVE], { listTokens } as Partial<GuestApi>));
+
+    const card = await screen.findByTestId('dashboard-scanner-card');
+    expect(await within(card).findByTestId('dashboard-card-error-scanner')).toBeInTheDocument();
+    expect(await screen.findByTestId(`dashboard-bot-row-${BOT_A}`)).toBeInTheDocument();
+    expect(screen.getByTestId('dashboard-mode-cards')).toBeInTheDocument();
+
+    await userEvent.click(within(card).getByTestId('dashboard-card-retry-scanner'));
+    expect(await within(card).findByTestId('dashboard-scanner-empty')).toHaveTextContent(
+      text.scanner.empty,
+    );
+    expect(listTokens).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows the simulated source notice, the cards by mode without a sum, "Pausar" with the counts and the order of the board', async () => {
+    const listTokens = jest.fn(async () => scannerPage([scannerRow('MintOne', 'ONE')]));
+    renderDashboard(botsApi([ACTIVE], { listTokens } as Partial<GuestApi>));
+
+    expect(await screen.findByTestId(`dashboard-bot-pause-button-${BOT_A}`)).toBeInTheDocument();
+    expect(screen.getByTestId('dashboard-bots-counts')).toHaveTextContent('Ativos:');
+    const modes = screen.getByTestId('dashboard-mode-cards');
+    expect(modes).toHaveTextContent('Simulado: não é dinheiro real.');
+    expect(modes).toHaveTextContent('Os dois modos nunca são somados.');
+    expect(modes).not.toHaveTextContent(/total geral/i);
+    const row = screen.getByTestId('dashboard-main-row');
+    expect(row).toContainElement(screen.getByTestId('dashboard-pnl-chart'));
+    expect(row).toContainElement(screen.getByTestId('dashboard-scanner-card'));
+    expect(modes.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      row.compareDocumentPosition(screen.getByTestId('dashboard-bots-card')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
   });
 });

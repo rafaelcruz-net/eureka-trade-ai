@@ -731,6 +731,100 @@ describe('dashboard loader', () => {
     ]);
   });
 
+  /** 261213-canvas-fidelity U2 (BR5.8; R-05 of the NFR design): the sources reuse the read of the card "Do scanner". */
+  describe('the sources and the card "Do scanner"', () => {
+    const scannerPage = {
+      items: [],
+      nextCursor: null,
+      total: 0,
+      sources: [sourceStatus()],
+      excludedByUnknown: 0,
+      pendingNewTokens: 0,
+      dataSource: { kind: 'SIMULATED' },
+    };
+
+    it('the card reads limit=4 once, and the sources reuse its 200 without a new request', async () => {
+      const { loader, actions, requests } = loaderOver(() => ({ status: 200, body: scannerPage }));
+
+      const first = loader.loadScannerCard();
+      const shared = loader.loadScannerCard();
+      expect(shared).toBe(first);
+      expect((await first).kind).toBe('page');
+      await loader.loadSources();
+
+      expect(requests.map((request) => request.url)).toEqual([
+        'http://api.test/api/v1/scanner/tokens?limit=4',
+      ]);
+      expect(actions.map((action) => action.type)).toEqual(['SOURCES_LOADED']);
+    });
+
+    it('a 503 SOURCE_UNAVAILABLE of the card gives the sources of the error without a new request', async () => {
+      const failed = [sourceStatus({ status: 'FAILED' })];
+      const { loader, actions, requests } = loaderOver(() => ({
+        status: 503,
+        body: { code: 'SOURCE_UNAVAILABLE', sources: failed },
+      }));
+
+      await loader.loadScannerCard();
+      await loader.loadSources();
+
+      expect(requests).toHaveLength(1);
+      expect(actions).toEqual([expect.objectContaining({ type: 'SOURCES_LOADED', items: failed })]);
+    });
+
+    it('after a 429 of the card no second read goes to the same bucket', async () => {
+      const { loader, actions, requests } = loaderOver(() => ({
+        status: 429,
+        body: { code: 'RATE_LIMITED' },
+      }));
+
+      expect((await loader.loadScannerCard()).kind).toBe('failed');
+      await loader.loadSources();
+
+      expect(requests).toHaveLength(1);
+      expect(actions.map((action) => action.type)).toEqual(['SOURCES_FAILED']);
+    });
+
+    it('a 500 of the card makes the sources read one row, as before', async () => {
+      let call = 0;
+      const { loader, actions, requests } = loaderOver(() => {
+        call += 1;
+        return call === 1 ? { status: 500, body: {} } : { status: 200, body: scannerPage };
+      });
+
+      await loader.loadScannerCard();
+      await loader.loadSources();
+
+      expect(requests.map((request) => request.url)).toEqual([
+        'http://api.test/api/v1/scanner/tokens?limit=4',
+        'http://api.test/api/v1/scanner/tokens?limit=1',
+      ]);
+      expect(actions.map((action) => action.type)).toEqual(['SOURCES_LOADED']);
+    });
+
+    it('with the card still in flight at 5 s the sources read one row at once, and the late card sends nothing', async () => {
+      let releaseCard: () => void = () => undefined;
+      const { loader, actions, requests } = loaderOver(async (url) => {
+        if (url.searchParams.get('limit') === '4') {
+          await new Promise<void>((resolve) => {
+            releaseCard = resolve;
+          });
+        }
+        return { status: 200, body: scannerPage };
+      });
+
+      const card = loader.loadScannerCard();
+      await loader.loadSources();
+      releaseCard();
+      await card;
+
+      expect(requests.map((request) => request.url)).toContain(
+        'http://api.test/api/v1/scanner/tokens?limit=1',
+      );
+      expect(actions.map((action) => action.type)).toEqual(['SOURCES_LOADED']);
+    });
+  });
+
   it('no request of the dashboard carries a tenant or person id', async () => {
     const { loader, requests } = loaderOver((url) => {
       if (url.pathname === '/api/v1/bots') {

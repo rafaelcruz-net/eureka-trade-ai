@@ -322,6 +322,28 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         assertThat(strings(schema("BotDetail").get("required"))).doesNotContain("openCloseRequestId");
     }
 
+    /**
+     * 261213-canvas-fidelity U2 (C1; BR1.9, NFR8.1): the optional query parameter {@code search} of the list, a plain
+     * string without pattern nor maxLength (the server trims before it validates, so " bonk " is valid).
+     */
+    @Test
+    void theListOfTheScannerAcceptsTheOptionalTokenSearch() {
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> parameters = (List<Map<String, Object>>)
+                operation("/api/v1/scanner/tokens", "get").get("parameters");
+        Map<String, Object> search = parameters.stream()
+                .filter(parameter -> "search".equals(parameter.get("name")))
+                .findFirst()
+                .orElseThrow();
+
+        assertThat(search.get("in")).isEqualTo("query");
+        assertThat(search.get("required")).isEqualTo(false);
+        Map<String, Object> searchSchema = map(search.get("schema"));
+        assertThat(searchSchema.get("type")).isEqualTo("string");
+        assertThat(searchSchema).doesNotContainKeys("pattern", "maxLength", "minLength");
+        assertThat(parameters).extracting(parameter -> parameter.get("name")).doesNotHaveDuplicates();
+    }
+
     /** U4 additions to C2 (functional-spec.md, "Acréscimos a contratos"). */
     @Test
     @org.junit.jupiter.api.Tag("u4")

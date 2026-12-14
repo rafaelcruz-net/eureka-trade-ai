@@ -53,6 +53,8 @@ describe('S3 scanner list', () => {
       jest.fn(async () =>
         page([row(MINT_A)], { sources: [sourceStatus('OK'), sourceStatus('OK', SOURCE_B)] }),
       ),
+      60_000,
+      jest.fn(async () => assessment()),
     );
 
     expect(screen.getByTestId('scanner-loading')).toHaveTextContent(text.loading);
@@ -61,11 +63,12 @@ describe('S3 scanner list', () => {
 
     expect(within(table).getByTestId(`scanner-price-${MINT_A}`)).toHaveTextContent('0,000012345');
     expect(within(table).getByTestId(`scanner-volume-${MINT_A}`)).toHaveTextContent('1.234.567,89');
-    expect(within(table).getByTestId(`scanner-age-${MINT_A}`)).toHaveTextContent('12 min');
     expect(within(table).getByTestId(`scanner-coverage-${MINT_A}`)).toHaveTextContent('5 de 5');
-    expect(within(table).getByTestId(`scanner-risk-${MINT_A}`)).toHaveTextContent(
-      '45 — Risco médio',
-    );
+    // 261213-canvas-fidelity U2 (BR3.1, BR4.2): age and risk moved from the table to the token detail.
+    await userEvent.click(within(table).getByTestId(`scanner-row-select-${MINT_A}`));
+    const detail = screen.getByTestId('assessment-panel');
+    expect(within(detail).getByTestId('assessment-age')).toHaveTextContent('12 min');
+    expect(within(detail).getByTestId('assessment-risk')).toHaveTextContent('45 — Risco médio');
     expect(screen.getByTestId('scanner-source')).toHaveTextContent(
       'Fonte simulada A, Fonte simulada B',
     );
@@ -83,9 +86,13 @@ describe('S3 scanner list', () => {
           }),
         ]),
       ),
+      60_000,
+      jest.fn(async () => assessment()),
     );
 
-    const holders = await screen.findByTestId(`scanner-holders-${MINT_A}`);
+    // 261213-canvas-fidelity U2 (BR3.1, BR4.2; Q2): holders moved from the table to the token detail.
+    await userEvent.click(await screen.findByTestId(`scanner-row-select-${MINT_A}`));
+    const holders = screen.getByTestId('assessment-holders');
     expect(holders).toHaveTextContent(text.unknown);
     expect(holders).toHaveAttribute('data-status', 'UNKNOWN');
     expect(screen.getByTestId(`scanner-liquidity-${MINT_A}`)).toHaveTextContent('0');
@@ -117,7 +124,11 @@ describe('S3 scanner list', () => {
   });
 
   it('reveals source, time and freshness on keyboard focus and hides them on blur', async () => {
-    renderScanner(jest.fn(async () => page([row(MINT_A, { holders: unknown })])));
+    renderScanner(
+      jest.fn(async () => page([row(MINT_A, { holders: unknown })])),
+      60_000,
+      jest.fn(async () => assessment()),
+    );
     const price = await screen.findByTestId(`scanner-price-${MINT_A}`);
     const detail = screen.getByTestId(`scanner-price-${MINT_A}-detail`);
 
@@ -128,8 +139,10 @@ describe('S3 scanner list', () => {
     expect(detail).toHaveTextContent('12:00:00');
     act(() => price.blur());
     expect(detail).not.toBeVisible();
-    await userEvent.hover(screen.getByTestId(`scanner-holders-${MINT_A}`));
-    expect(screen.getByTestId(`scanner-holders-${MINT_A}-detail`)).toHaveTextContent(
+    // 261213-canvas-fidelity U2 (BR3.1, BR4.2): holders moved to the token detail, with the same own tooltip.
+    await userEvent.click(screen.getByTestId(`scanner-row-select-${MINT_A}`));
+    await userEvent.hover(screen.getByTestId('assessment-holders'));
+    expect(screen.getByTestId('assessment-holders-detail')).toHaveTextContent(
       text.unknownReason.NOT_PROVIDED as string,
     );
   });
@@ -139,13 +152,17 @@ describe('S3 scanner list', () => {
       jest.fn(async () =>
         page([row(MINT_A, { risk: { status: 'UNAVAILABLE', reason: 'INSUFFICIENT_COVERAGE' } })]),
       ),
+      60_000,
+      jest.fn(async () => assessment()),
     );
 
-    const risk = await screen.findByTestId(`scanner-risk-${MINT_A}`);
+    // 261213-canvas-fidelity U2 (BR3.1, BR4.2): the risk moved from the table to the token detail.
+    await userEvent.click(await screen.findByTestId(`scanner-row-select-${MINT_A}`));
+    const risk = screen.getByTestId('assessment-risk');
     expect(risk).toHaveTextContent('--');
-    expect(screen.getByTestId(`scanner-risk-${MINT_A}-reason`)).not.toBeVisible();
+    expect(screen.getByTestId('assessment-risk-reason')).not.toBeVisible();
     act(() => risk.focus());
-    expect(screen.getByTestId(`scanner-risk-${MINT_A}-reason`)).toHaveTextContent(
+    expect(screen.getByTestId('assessment-risk-reason')).toHaveTextContent(
       'Dados insuficientes para avaliar',
     );
   });
@@ -333,7 +350,8 @@ describe('S3 scanner list', () => {
     await userEvent.tab();
     expect(screen.getByTestId('app-sign-out-button')).toHaveFocus();
     await userEvent.tab();
-    expect(screen.getByTestId('scanner-filter-age')).toHaveFocus();
+    // 261213-canvas-fidelity U2 (BR2.1; table BR6.1): "Buscar token" is the first field of the form.
+    expect(screen.getByTestId('scanner-filter-search')).toHaveFocus();
     for (
       let i = 0;
       i < 20 && document.activeElement !== screen.getByTestId(`scanner-row-select-${MINT_A}`);
@@ -344,11 +362,14 @@ describe('S3 scanner list', () => {
     expect(screen.getByTestId(`scanner-row-select-${MINT_A}`)).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     expect(screen.getByTestId(`scanner-row-${MINT_A}`)).toHaveAttribute('aria-selected', 'true');
-    expect(await screen.findByTestId('assessment-panel')).toBeInTheDocument();
+    // 261213-canvas-fidelity U2 (BR4.1; table BR6.1): the aside is always present, so the wait is for the detail.
+    expect(await screen.findByTestId('assessment-detail')).toBeInTheDocument();
     await userEvent.tab();
     expect(screen.getByTestId(`scanner-price-${MINT_A}`)).toHaveFocus();
   });
 
+  // 261213-canvas-fidelity U2 (BR4.3, BR4.7; table BR6.1): "Fechar" left the detail; choosing another row changes the
+  // detail without reading the list again, and Esc clears the choice and gives the focus back to the row.
   it('opens the panel without reloading the list and Esc gives the focus back to the same row', async () => {
     const listTokens = jest.fn(async () => page([row(MINT_A), row(MINT_B)]));
     renderScanner(
@@ -356,18 +377,23 @@ describe('S3 scanner list', () => {
       60_000,
       jest.fn(async () => assessment()),
     );
+    expect(await screen.findByTestId('assessment-empty')).toHaveTextContent(text.tokenDetail.empty);
     await userEvent.click(await screen.findByTestId(`scanner-row-select-${MINT_B}`));
     const calls = listTokens.mock.calls.length;
 
     expect(await screen.findByTestId('assessment-detail')).toBeInTheDocument();
     expect(listTokens.mock.calls.length).toBe(calls);
-    await userEvent.click(screen.getByTestId('assessment-close'));
-    await waitFor(() => expect(screen.getByTestId(`scanner-row-select-${MINT_B}`)).toHaveFocus());
     await userEvent.click(screen.getByTestId(`scanner-row-select-${MINT_A}`));
+    expect(screen.getByRole('heading', { level: 2, name: 'PEPE' })).toBeInTheDocument();
+    expect(screen.getByTestId(`scanner-row-${MINT_A}`)).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId(`scanner-row-${MINT_B}`)).toHaveAttribute('aria-selected', 'false');
+    expect(listTokens.mock.calls.length).toBe(calls);
     await screen.findByTestId('assessment-detail');
     await userEvent.keyboard('{Escape}');
-    await waitFor(() => expect(screen.queryByTestId('assessment-panel')).toBeNull());
+    await waitFor(() => expect(screen.queryByTestId('assessment-detail')).toBeNull());
+    expect(screen.getByTestId('assessment-empty')).toBeInTheDocument();
     expect(screen.getByTestId(`scanner-row-select-${MINT_A}`)).toHaveFocus();
+    expect(screen.getByTestId(`scanner-row-${MINT_A}`)).toHaveAttribute('aria-selected', 'false');
   });
 
   it('applies the filters, keeps them in the address and asks the API for them', async () => {
@@ -487,7 +513,9 @@ describe('S3 scanner list', () => {
   });
 
   /** 261211-canvas-charts U2 (BR1.6, BR4.1, BR4.3; NFR1.11). */
-  it('puts "24h" right after the price and "Tendência" last, with the change ready and the trend read after', async () => {
+  // 261213-canvas-fidelity U2 (BR3.1): was "… and "Tendência" last …"; the canvas puts "Tendência" right after "24h"
+  // and "Cobertura" last.
+  it('puts "24h" right after the price and "Tendência" right after it, with the change ready and the trend read after', async () => {
     const api = renderScanner(
       jest.fn(async () =>
         page([
@@ -508,7 +536,8 @@ describe('S3 scanner list', () => {
       .getAllByRole('columnheader')
       .map((header) => header.textContent);
     expect(headers.indexOf(text.change24hColumn)).toBe(headers.indexOf(text.columns.price) + 1);
-    expect(headers[headers.length - 1]).toBe(text.trendColumn);
+    expect(headers.indexOf(text.trendColumn)).toBe(headers.indexOf(text.change24hColumn) + 1);
+    expect(headers[headers.length - 1]).toBe(text.columns.coverage);
     expect(screen.getByTestId(`scanner-change24h-${MINT_A}`)).toHaveTextContent('▲ +10,00%');
     expect(screen.getByTestId(`scanner-change24h-${MINT_B}`)).toHaveTextContent(text.unknown);
     await waitFor(() =>
@@ -571,5 +600,221 @@ describe('S3 scanner list', () => {
     );
 
     expect(await screen.findByTestId('scanner-empty')).toBeInTheDocument();
+  });
+});
+
+/** 261213-canvas-fidelity U2 (BR2.2 to BR2.7, BR3.1; NFR8.14): the token search on the screen. */
+describe('S3 token search', () => {
+  const FICTITIOUS_MINT = 'TestMintSearch' + '1'.repeat(30);
+
+  beforeEach(() => {
+    replace.mockReset();
+    tokenStore.clear();
+    search = new URLSearchParams();
+  });
+
+  async function searchFor(term: string) {
+    const field = screen.getByTestId('scanner-filter-search');
+    await userEvent.clear(field);
+    if (term) {
+      // A paste, not a key per character: long terms (88 characters) stay fast under the full suite.
+      field.focus();
+      await userEvent.paste(term);
+    }
+    await userEvent.click(screen.getByTestId('scanner-filters-apply'));
+  }
+
+  function calledWithSearch(listTokens: jest.Mock): boolean {
+    return listTokens.mock.calls.some(([request]: [ListRequest]) => 'search' in request);
+  }
+
+  it('sends the trimmed term in the request and never in the address, one read per submit', async () => {
+    const listTokens = jest.fn(async () => page([row(MINT_A)]));
+    search = new URLSearchParams('minLiquidity=10');
+    renderScanner(listTokens);
+    await screen.findByTestId('scanner-table');
+    const calls = listTokens.mock.calls.length;
+
+    await userEvent.type(screen.getByTestId('scanner-filter-search'), '  bo  ');
+    expect(listTokens.mock.calls.length).toBe(calls);
+    await userEvent.click(screen.getByTestId('scanner-filters-apply'));
+
+    await waitFor(() =>
+      expect(listTokens).toHaveBeenLastCalledWith(
+        expect.objectContaining({ cursor: null, search: 'bo', filters: { minLiquidity: '10' } }),
+      ),
+    );
+    expect(listTokens.mock.calls.length).toBe(calls + 1);
+    expect(replace).toHaveBeenLastCalledWith('/scanner?minLiquidity=10');
+    replace.mock.calls.forEach(([address]: [string]) => expect(address).not.toContain('search'));
+  });
+
+  it('an address with search is ignored: the field starts empty, the read goes without it and the address drops it', async () => {
+    search = new URLSearchParams('search=bonk&minHolders=5');
+    const listTokens = jest.fn(async () => page([row(MINT_A)]));
+    renderScanner(listTokens);
+
+    await screen.findByTestId('scanner-table');
+    expect(replace).toHaveBeenCalledWith('/scanner?minHolders=5');
+    expect(screen.getByTestId('scanner-filter-search')).toHaveValue('');
+    expect(calledWithSearch(listTokens)).toBe(false);
+  });
+
+  it('the next page keeps the search and mounting again starts without it', async () => {
+    const listTokens = jest.fn(async (request: ListRequest) =>
+      request.cursor === null
+        ? page([row(MINT_A)], { nextCursor: 'c-2', total: 2 })
+        : page([row(MINT_B)], { total: 2 }),
+    );
+    const view = renderScanner(listTokens);
+    await screen.findByTestId('scanner-table');
+    await searchFor('pe');
+    await screen.findByTestId('scanner-next-page');
+
+    await userEvent.click(screen.getByTestId('scanner-next-page'));
+    await waitFor(() =>
+      expect(listTokens).toHaveBeenLastCalledWith(
+        expect.objectContaining({ cursor: 'c-2', search: 'pe' }),
+      ),
+    );
+    expect(view).toBeDefined();
+  });
+
+  it('a phrase with spaces and a text of 45 or 88 characters show the error under the field and send nothing', async () => {
+    const listTokens = jest.fn(async () => page([row(MINT_A)]));
+    renderScanner(listTokens);
+    await screen.findByTestId('scanner-table');
+    const calls = listTokens.mock.calls.length;
+
+    for (const term of ['two words', 'a'.repeat(45), 'b'.repeat(88)]) {
+      await searchFor(term);
+      expect(screen.getByTestId('scanner-filter-search-error')).toHaveTextContent(
+        text.filters.invalidSearch,
+      );
+      expect(screen.getByTestId('scanner-filter-search')).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByTestId('scanner-filter-search')).toHaveFocus();
+    }
+    expect(listTokens.mock.calls.length).toBe(calls);
+  });
+
+  it('a 400 with search shows the format of the catalog under the field, with every refused field, until a 200', async () => {
+    const refusedSearch = new ApiError(400, 'VALIDATION_FAILED', undefined, 'c', [
+      { field: 'search', message: 'server text' },
+    ]);
+    const refusedBoth = new ApiError(400, 'VALIDATION_FAILED', undefined, 'c', [
+      { field: 'search', message: 'server text' },
+      { field: 'minLiquidity', message: 'server text' },
+    ]);
+    const listTokens = jest
+      .fn()
+      .mockResolvedValueOnce(page([row(MINT_A)]))
+      .mockRejectedValueOnce(refusedSearch)
+      .mockRejectedValueOnce(refusedBoth)
+      .mockResolvedValue(page([row(MINT_A)]));
+    renderScanner(listTokens);
+    await screen.findByTestId('scanner-table');
+
+    await searchFor('bo');
+    expect(await screen.findByTestId('scanner-filter-search-error')).toHaveTextContent(
+      text.filters.invalidSearch,
+    );
+    expect(screen.getByTestId('scanner-filter-search-error')).not.toHaveTextContent('server text');
+    expect(screen.queryByTestId('scanner-filter-minLiquidity-error')).toBeNull();
+
+    await searchFor('bon');
+    expect(await screen.findByTestId('scanner-filter-minLiquidity-error')).toHaveTextContent(
+      text.filters.rejected,
+    );
+    expect(screen.getByTestId('scanner-filter-search-error')).toBeInTheDocument();
+
+    await searchFor('bonk');
+    await screen.findByTestId('scanner-table');
+    await waitFor(() => expect(screen.queryByTestId('scanner-filter-search-error')).toBeNull());
+  });
+
+  it('only the answer of the latest request changes the screen', async () => {
+    let releaseOld: (value: ReturnType<typeof page>) => void = () => undefined;
+    const listTokens = jest
+      .fn()
+      .mockResolvedValueOnce(page([row(MINT_A)]))
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            releaseOld = resolve;
+          }),
+      )
+      .mockResolvedValueOnce(page([row(MINT_B)]));
+    renderScanner(listTokens);
+    await screen.findByTestId('scanner-table');
+
+    await searchFor('old');
+    await searchFor('new');
+    expect(await screen.findByTestId(`scanner-row-${MINT_B}`)).toBeInTheDocument();
+    await act(async () => releaseOld(page([row(MINT_A)])));
+
+    expect(screen.getByTestId(`scanner-row-${MINT_B}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`scanner-row-${MINT_A}`)).toBeNull();
+  });
+
+  it('after a 429 the quiet refresh waits for the Retry-After', async () => {
+    const listTokens = jest
+      .fn()
+      .mockResolvedValueOnce(page([row(MINT_A)]))
+      .mockRejectedValueOnce(new ApiError(429, 'RATE_LIMITED', undefined, 'c', [], [], 3600))
+      .mockResolvedValue(page([row(MINT_A)]));
+    renderScanner(listTokens, 40);
+    await screen.findByTestId('scanner-table');
+    await waitFor(() => expect(listTokens.mock.calls.length).toBe(2));
+
+    await new Promise((resolve) => setTimeout(resolve, 200));
+
+    expect(listTokens.mock.calls.length).toBe(2);
+    expect(screen.getByTestId('scanner-table')).toBeInTheDocument();
+  });
+
+  it('without a result shows the same text for a symbol and for a mint, and "Limpar busca" reads without it', async () => {
+    const listTokens = jest.fn(async (request: ListRequest) =>
+      request.search ? page([]) : page([row(MINT_A)]),
+    );
+    renderScanner(
+      listTokens,
+      60_000,
+      jest.fn(async () => assessment()),
+    );
+    await userEvent.click(await screen.findByTestId(`scanner-row-select-${MINT_A}`));
+    await screen.findByTestId('assessment-detail');
+
+    await searchFor('zz');
+    expect(await screen.findByTestId('scanner-search-empty')).toHaveTextContent(
+      'Nenhum token encontrado para "zz".',
+    );
+    expect(screen.getByTestId('assessment-empty')).toHaveTextContent(text.tokenDetail.empty);
+    expect(screen.queryByTestId('scanner-empty-filtered')).toBeNull();
+
+    await searchFor(FICTITIOUS_MINT);
+    expect(await screen.findByTestId('scanner-search-empty')).toHaveTextContent(
+      text.searchEmpty(FICTITIOUS_MINT),
+    );
+
+    await userEvent.click(screen.getByTestId('scanner-search-clear'));
+    expect(await screen.findByTestId('scanner-table')).toBeInTheDocument();
+    expect(listTokens).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ search: expect.anything() }),
+    );
+    await waitFor(() => expect(screen.getByTestId('scanner-filter-search')).toHaveFocus());
+    expect(screen.getByTestId('scanner-filter-search')).toHaveValue('');
+  });
+
+  it('shows the table under the h2 "Tokens" with the note about the unknown and no inline style', async () => {
+    renderScanner(jest.fn(async () => page([row(MINT_A)])));
+    await screen.findByTestId('scanner-table');
+
+    const region = screen.getByRole('region', { name: text.tokensHeading });
+    expect(
+      within(region).getByRole('heading', { level: 2, name: text.tokensHeading }),
+    ).toBeVisible();
+    expect(within(region).getByTestId('scanner-unknown-note')).toHaveTextContent(text.unknownNote);
+    expect(screen.getByRole('complementary', { name: text.tokenDetail.label })).toBeInTheDocument();
+    expect(document.querySelector('[style]')).toBeNull();
   });
 });
