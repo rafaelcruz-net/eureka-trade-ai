@@ -48,7 +48,12 @@
   run estimado na viabilidade é de 1,5 a 2 h, e por isso o limite do job passa
   de `timeout-minutes: 90` para 180, mudança que o responsável faz no
   `captures.yml` (pendência abaixo). Um run por parte e um antes da publicação
-  na AWS (Q7 da viabilidade).
+  na AWS (Q7 da viabilidade). Desde o intent `261213-canvas-fidelity`, o
+  `apps/admin` também é fotografado nos dois temas, num só run com o web, e a
+  suíte ganha a captura do detalhe do token e a da entrada do admin; o tempo do
+  primeiro run nos dois temas (fim da parte B1) fica registrado no resumo da
+  Unit, e se ele passar de 180 minutos a forma de dividir o run volta ao
+  responsável com o tempo medido [Q5, 261213-canvas-fidelity].
 - **Pendências da CI, com o responsável** [Q5]: melhorias decididas e ainda não
   aplicadas: as ações em Node 24 e o CodeQL v4 (texto pronto no `ci-config.md`
   do intent `261113-trading-real-bot`), a proteção do download do Maven,
@@ -115,6 +120,16 @@
   seu teste `node:test`, como os cenários de hoje. As linhas do `verify.sh` que
   acrescentam o spec da fatia também são do responsável [Q2, 261211-canvas-charts].
   Os minutos do Actions do `load-test` ficam por conta do responsável (D-20).
+- **Pendências da CI do intent `261213-canvas-fidelity`, com o responsável**
+  [C-18, C-19, C-20; I-01, I-03; Q5 do escopo, 261213-canvas-fidelity]: antes
+  do fim da parte B1, o responsável sobe o `timeout-minutes` do job do
+  `captures.yml` de 90 para 180 (o primeiro run nos dois temas vem da B1) e
+  acrescenta ao `verify.sh` a linha do spec da fatia; antes da publicação, põe
+  nas opções do `load-test.yml` o cenário do scanner ampliado com a busca de
+  token, a partir do texto pronto que a parte B2 entrega, e o roda no SHA
+  final. O código do cenário fica em `scripts/load/`, ao lado do cenário
+  `charts`, com o seu teste `node:test`. Nenhum workflow muda pelas mãos do
+  AI-DLC.
 
 ## Walking Skeleton
 
@@ -131,11 +146,13 @@
   atravessam a fatia inteira e devolve código de saída diferente de zero em
   qualquer falha. Esse comando é `bash scripts/verify.sh`, autorizado pelo
   responsável do projeto, e ele roda na CI (jobs `smoke` e `e2e`).
-- **Verificação dos pontos de controle**: `scripts/verify-checkpoint.sh` roda
-  primeiro o `verify.sh` local. Se a máquina não aguentar (a execução local
-  morre por falta de memória), a prova é o run verde do `ci` do mesmo commit,
-  desde que a árvore não tenha mudança fora dos registros do AI-DLC e o commit
-  esteja no remoto [Q7].
+- **Verificação dos pontos de controle** [Q7; `project.md`, 2026-12-13;
+  C-21, 261213-canvas-fidelity]: desde 2026-12-12, a prova de cada ponto de
+  controle do AI-DLC é só o run verde do `ci` do commit (jobs `smoke` e `e2e`),
+  com a árvore sem mudança fora dos registros do AI-DLC e o commit no remoto. O
+  `scripts/verify-checkpoint.sh` não roda mais o `verify.sh` na máquina local,
+  que não aguenta por falta de memória. Uma falha 429 do Maven Central na CI se
+  resolve repetindo só o job que falhou.
 - **Fatia do intent `261109-termos-lgpd`**: a página `/privacidade` servida pela
   API a partir do catálogo, com a versão vigente, e mostrada no app sem login,
   coberta por um spec de ponta a ponta. A verificação continua sendo
@@ -233,6 +250,25 @@
   continua sendo `bash scripts/verify.sh`, mais o run do `captures` da parte
   para a revisão visual do fundador, e nenhum ambiente na nuvem participa da
   fatia.
+- **Fatia do intent `261213-canvas-fidelity`** [B1 do backlog; C-05, C-17,
+  C-21, C-23; Q2, 261213-canvas-fidelity]: a base comum nos dois apps, no
+  visual do canvas: navegador → entrada (painel de apresentação "Sobre o
+  MemeTrade" e os links de Termos de uso e de Política de privacidade, sem a
+  frase "Ao entrar, você aceita…"; o aceite explícito continua) → moldura do
+  `apps/web` (h1 da tela no topo com o selo do modo, ícones do `lucide-react`
+  no menu, marca "MemeTrade", h1 com peso 700, texto-base de 15 px e a
+  JetBrains Mono 500) → scanner com "desconhecido" no texto da tela → API →
+  banco, com o adaptador de mercado simulado. Um spec de ponta a ponta novo, só
+  de leitura (sem o prefixo `zz-`, porque não muda a conta do smoke), que o
+  responsável acrescenta ao `verify.sh`, abre a entrada, confere o painel e que
+  os dois links abrem as páginas públicas, entra, confere o h1 no topo com o
+  selo do modo e a marca "MemeTrade", confere "desconhecido" no scanner, nos
+  dois temas, e falha em qualquer violação de CSP. A prova do ponto de controle
+  é o run verde do `ci` do commit, mais o run do `captures` nos dois temas e a
+  comparação lado a lado das pranchetas `Estilo`, `WebNav`, `WebTop` e
+  `Entrar`, aprovados pelo fundador. As partes B2 a B5 (scanner e painel, o
+  resto do PAPER, as telas do REAL e o `apps/admin`) entram depois do esqueleto
+  aprovado, e nenhum ambiente na nuvem participa da fatia.
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -241,7 +277,7 @@
 ## Testing Posture
 
 - **Methodology**: custom
-- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada [Q1, 261211-canvas-charts].
+- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada, inclusive na busca de token da lista do scanner [Q1, 261211-canvas-charts; Q3, 261213-canvas-fidelity].
 - **Methodology evidence**: decisão do responsável do projeto na entrevista
   (Q10, opção A). TDD no núcleo financeiro porque código gerado com IA tende a
   passar em testes escritos depois sobre o próprio código; com o teste escrito
@@ -277,14 +313,20 @@
   ponto sem preço que vire zero ou uma purga que apague dado dentro do prazo
   mostram ao convidado um resultado falso (R-04); as rotas, o gráfico em SVG e
   o job como encanamento seguem a ordem das demais camadas
-  [Q1, 261211-canvas-charts].
+  [Q1, 261211-canvas-charts]. O intent `261213-canvas-fidelity` (escopo `mvp`)
+  não muda a metodologia: a troca de layout, tipografia e texto fica nas
+  "demais camadas", e a busca de token, um filtro de leitura na lista do
+  scanner sem regra financeira nem dado de cliente, também segue a ordem das
+  demais camadas (implementar e, em seguida, testar), com os testes
+  obrigatórios por risco listados abaixo [Q3, 261213-canvas-fidelity].
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
   e o `261201-bot-delete-discovery` também registram `Standard`) [Q8]. O piso
   de cobertura abaixo é somado à estratégia e nunca a substitui. O intent
   `261206-frontend-redesign` também registra `Standard`, e o
-  `261210-restyle-v2` também, e o `261211-canvas-charts` também.
+  `261210-restyle-v2` também, e o `261211-canvas-charts` também, e o
+  `261213-canvas-fidelity` também.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -391,17 +433,28 @@
   (cenário `real` ou o cenário da área) do mesmo SHA [Q4, 261201]. O portão
   vale para código do servidor (API, worker, TxSigner e as leituras pesadas);
   uma mudança só de visual nos apps web, mesmo nas telas do REAL, não o aciona
-  [Q6, 261210-restyle-v2].
+  [Q6, 261210-restyle-v2]. A busca de token do intent `261213-canvas-fidelity`
+  muda a rota da lista do scanner, que é leitura pesada do servidor, e por isso
+  aciona o portão (ver "Portão de carga da busca de token") [C-20, R-01;
+  Q1 da viabilidade, 261213-canvas-fidelity].
 - **Troca de visual nos apps web: o que não muda** [C-05, C-06, C-08, C-15;
-  Q6, 261206-frontend-redesign; Q4, 261210-restyle-v2]: uma troca de visual
-  nos apps web mantém todos os specs que o `verify.sh` roda, sem mudança. A prática não fixa um
+  Q6, 261206-frontend-redesign; Q4, 261210-restyle-v2;
+  Q1, 261213-canvas-fidelity]: uma troca de visual nos apps web que não segue
+  um canvas aprovado pelo responsável mantém todos os specs que o `verify.sh`
+  roda, sem mudança; a que segue um canvas aprovado segue o item "Troca de
+  visual que segue um canvas aprovado", abaixo. A prática não fixa um
   número, porque ele muda a cada intent; cada intent registra o número medido
   no commit de partida como a sua referência [Q4, 261210-restyle-v2]. A
   referência do intent `261210-restyle-v2` é de 125 casos em 29 arquivos (27
   pastas) no `verify.sh`, no commit `6dab7e7`; ela substitui o "79 specs" do
   texto anterior e os "105 casos" da declaração do intent. O
   `zz-admin-default-filter` continua com o responsável, fora do `verify.sh`, e
-  não conta nessa referência.
+  não conta nessa referência. A referência do intent `261213-canvas-fidelity`
+  é de 110 casos em 31 arquivos (29 pastas) no `verify.sh`, no commit de
+  partida `0367a99`, medida com `playwright test --list` sobre as pastas do
+  `verify.sh`; a causa da diferença para os 125 do `6dab7e7` é apurada na parte
+  B1 e levada ao responsável, e até lá vale a medida de 110 [C-06, I-04;
+  Q5 do escopo, 261213-canvas-fidelity].
   Os `data-testid`, os
   atributos `data-status` e `data-deleted`, os `id` que os specs procuram, os
   papéis, os rótulos, os textos e a estrutura que os specs leem (tabelas com
@@ -415,10 +468,26 @@
   (`real-lint.test.ts`, `lint-rules.test.ts`, `prohibited-terms.test.ts`,
   `guest-bundle-test.mjs`) continuam verdes, e qualquer mudança neles exige
   decisão registrada do responsável.
-- **Testes Jest numa troca de visual** [Q6, 261206-frontend-redesign]: os specs
-  de ponta a ponta não mudam. Um teste Jest só é ajustado quando o componente
-  novo muda a marcação que ele lê; o ajuste confere o mesmo comportamento, não
-  baixa a cobertura e é listado no resumo da Unit.
+- **Testes Jest numa troca de visual** [Q6, 261206-frontend-redesign]: numa
+  troca de visual sem canvas aprovado, os specs de ponta a ponta não mudam. Um
+  teste Jest só é ajustado quando o componente novo muda a marcação que ele
+  lê; o ajuste confere o mesmo comportamento, não baixa a cobertura e é listado
+  no resumo da Unit.
+- **Troca de visual que segue um canvas aprovado** [C-06, C-14, R-04;
+  Q1, 261213-canvas-fidelity]: quando uma troca de visual segue um canvas
+  (protótipo) que o responsável aprovou, os textos e os rótulos que os specs e
+  os testes Jest leem mudam junto com os testes. O ajuste nunca apaga caso,
+  não baixa a cobertura, confere o mesmo comportamento e é listado no resumo da
+  Unit; no fim de cada parte, os casos do `verify.sh` são contados contra a
+  referência do commit de partida. Continuam iguais os `data-testid`, os
+  atributos `data-status`, `data-state` e `data-deleted`, os `id` que os specs
+  procuram, os papéis e a estrutura (um h1 por tela, tabelas com `tbody`, `tr`
+  e `td`, diálogos com nome acessível, `columnheader`, `listitem`). Os demais
+  itens de "o que não muda" (piso de 80%, componentes copiados na cobertura,
+  contraste, rolagem lateral em 320 px e 360 px, testes de segurança que leem o
+  código) continuam valendo. O primeiro caso é o intent
+  `261213-canvas-fidelity`, com o canvas da reestilização v2
+  (`docs/design/reestilizacao-v2/canvas/*.dc.html`).
 - **Lista fechada de dependências** [Q1, 261206-frontend-redesign]: o teste
   `features/real/real-lint.test.ts` dos dois apps (U6-NFR1.3) continua sendo
   uma lista fechada das `dependencies`. Ela passa a aceitar, pelo nome exato,
@@ -461,16 +530,63 @@
   [Q2, 261210-restyle-v2]. O spec novo da
   fatia confere no navegador o tema escuro aplicado na primeira pintura e
   nenhuma violação de CSP.
-- **Fontes nos testes** [C-06; 261210-restyle-v2]: o mock de `next/font/google`
-  do `jest.setup.ts` dos dois apps passa a conhecer `Plus_Jakarta_Sans` e
-  `JetBrains_Mono`, e o `theme.test.ts` passa a esperar a variável da Plus
-  Jakarta Sans em `--font-sans` no lugar da Inter. É uma mudança de
-  comportamento decidida no canvas, não um ajuste para fazer um teste passar.
+- **Fontes nos testes** [C-06; 261210-restyle-v2; C-05,
+  261213-canvas-fidelity]: desde o defeito D-U1-1 do intent
+  `261210-restyle-v2`, as fontes são arquivos WOFF2 guardados em
+  `src/app/fonts/` de cada app, com a licença `OFL.txt`, e carregados por
+  `next/font/local`; o `jest.setup.ts` dos dois apps simula `next/font/local`
+  (o mock de `next/font/google` do texto anterior não existe mais), e o
+  `font-guard.test.ts` dos dois apps falha se algum módulo voltar a importar
+  `next/font/google`, se faltar um arquivo da lista fechada ou a licença, ou se
+  as cópias do admin divergirem das do web. O `theme.test.ts` espera a variável
+  da Plus Jakarta Sans em `--font-sans`. No intent `261213-canvas-fidelity`, a
+  JetBrains Mono 500 entra nos dois apps, e a lista fechada do
+  `font-guard.test.ts` e os pesos esperados pelo `layout.test.tsx` (hoje 400 e
+  600 da JetBrains Mono) mudam junto. Essas são mudanças de comportamento
+  decididas no canvas, não ajustes para fazer um teste passar.
 - **Capturas nos dois temas** [C-18, C-20; Q5, 261210-restyle-v2]: a suíte
   `apps/web/e2e-captures/` tira cada tela nos dois temas num só run, em 1280 px
   e 360 px, nos três motores, dentro do limite de 180 minutos do job; em 360 px a página não rola para o lado em nenhum
   dos temas. A suíte continua fora do `verify.sh` e é a prova da revisão visual
-  do fundador no fim de cada parte.
+  do fundador no fim de cada parte. Desde o intent `261213-canvas-fidelity`, o
+  `apps/admin` também sai nos dois temas (hoje A01 a A17 saem só no claro), e a
+  suíte ganha a captura do detalhe do token, que espera o detalhe pronto pelo
+  `data-testid` dele antes da foto, e a da entrada do admin; tudo num só run,
+  desde a parte B1. O tempo do primeiro run fica registrado no resumo da Unit,
+  e se passar de 180 minutos a escolha de como dividir volta ao responsável com
+  o tempo medido [C-17, C-22, R-08; Q5, 261213-canvas-fidelity].
+- **Termos proibidos nos dois apps** [C-07, C-12; Q4, 261213-canvas-fidelity]:
+  decisão registrada do responsável para mudar o `prohibited-terms.test.ts`: a
+  varredura do `apps/web` passa a ler todos os catálogos de texto do app (o
+  catálogo principal e todos os `messages.ts` de feature, inclusive os sete que
+  hoje ficam fora); o `apps/admin` ganha o mesmo teste, lendo o catálogo do
+  admin e a mesma lista de termos do web (`content/prohibited-terms.json`); os
+  rótulos escritos direto no código (`aria-label="Paginação"` no scanner e
+  `aria-label="Carteiras disponíveis"` na entrada) vão para o catálogo. Nos
+  dois apps o teste continua falhando com um termo plantado.
+- **Busca de token: testes obrigatórios por risco** [C-08, R-06;
+  Q3, 261213-canvas-fidelity]: a busca na lista do scanner (começo do símbolo
+  ou mint exato) segue a ordem das demais camadas e inclui ou mantém verdes os
+  testes de:
+  - a lista fechada de parâmetros aceitos e o contrato (`openapi-guest.yaml`,
+    `GuestOpenApiContractTest`, tipos do `apps/web` gerados de novo e
+    `check:api`), e as listas de rotas antigas que o parâmetro alcança
+    (`U7ContractsTest`, `RouteRegistryTest`);
+  - o começo do símbolo e o mint exato, com cenários de resultado conhecido;
+  - termo vazio, longo demais ou com caracteres fora do formato recusado com
+    400 no formato `ProblemDetail` de hoje;
+  - o termo dentro da chave do cursor (`filtersDigest`), para a página seguinte
+    não misturar buscas;
+  - isolamento entre contas na rota;
+  - nenhum token com campo `unknown` tratado como achado só por casar com a
+    busca.
+- **Portão de carga da busca de token** [C-19, C-20, R-01, I-01;
+  Q1 da viabilidade, 261213-canvas-fidelity]: a busca entra no cenário de carga
+  do scanner (o cenário `charts` de `scripts/load/`, ampliado com a busca na
+  parte B2, com o seu teste `node:test`); o relatório registra as pausas do GC
+  e o heap usado, sem portão. Uma implantação com a busca só sai com um run
+  verde desse cenário no mesmo SHA, e o responsável põe o cenário no
+  `load-test.yml` a partir do texto pronto da B2.
 - **Séries do intent `261211-canvas-charts`: testes obrigatórios por risco**
   [C-01, C-03, C-04, C-05, C-07, C-10, C-12, C-19; R-03, R-04;
   Q1, 261211-canvas-charts]: toda mudança nas séries novas inclui ou mantém
@@ -636,6 +752,17 @@
   tabelas novas. As tabelas novas entram por migração aditiva (expand-contract),
   sem remover coluna, e o rollback volta só as imagens; as tabelas ficam. Os
   convites esperam alguns dias de dado na mainnet depois da publicação (C-17).
+- **Fidelidade ao canvas e publicação** [C-19, C-20, R-01, R-02;
+  Q1 da viabilidade, 261213-canvas-fidelity]: o intent `261213-canvas-fidelity`
+  não implanta nada (a fase de operação fica fora do escopo `mvp`) e não cria
+  recurso AWS novo, tabela nem migração; a publicação na AWS espera o fim
+  deste intent e segue o fluxo acima. Como a busca de token muda a rota da
+  lista do scanner, uma leitura pesada do servidor, a publicação exige, além de
+  `ci` e `security` verdes no SHA e da aprovação do fundador, um run verde do
+  cenário de carga do scanner ampliado com a busca no mesmo SHA. O resto do
+  intent é só visual nos apps web e não aciona o portão por si. O run do
+  `load-test` e os runs do `captures` da publicação servem também ao intent
+  `261211-canvas-charts`, que retoma depois sobre o SHA final deste.
 
 ## Code Style
 
@@ -668,7 +795,11 @@
 - **`unknown` como tipo explícito**: dado de mercado ausente tem um tipo próprio
   no código (tipo selado no Java, união discriminada no TypeScript), nunca
   `null`, `Optional` vazio sem motivo ou zero. No frontend, carregando, erro e
-  `unknown` são estados visíveis distintos.
+  `unknown` são estados visíveis distintos. Desde o intent
+  `261213-canvas-fidelity`, o texto da tela para o dado ausente é
+  "desconhecido", no mesmo selo neutro, nos dois apps; só o texto muda, e o
+  código mantém o tipo `unknown` explícito [C-04; Q5 da captura,
+  261213-canvas-fidelity].
 - **Valores do REAL em inteiros**: lamports e unidades base em `long` com
   operações exatas, frações em `BigInteger` e preços em `BigDecimal`; no app web,
   `bigint` só dentro de `features/real/money.ts`. Cada modo mostra os valores na
@@ -765,12 +896,24 @@
   `messages.ts` de cada feature), por propriedade, para continuar na varredura
   do `prohibited-terms.test.ts`. Os componentes de `src/components/ui` não
   formatam valores: o REAL continua formatado só por `features/real/money.ts`.
-- **Ícones e fontes** [C-14, C-15, 261206-frontend-redesign]: os ícones vêm do `lucide-react`, com `aria-hidden` e sempre ao lado de
+- **Textos só no catálogo** [Q4, 261213-canvas-fidelity]: nenhum texto de
+  interface, inclusive `aria-label`, fica escrito direto no código das telas;
+  todo texto vem do catálogo do app, para entrar na varredura de termos
+  proibidos dos dois apps.
+- **Ícones e fontes** [C-14, C-15, 261206-frontend-redesign; C-01, C-02, C-05,
+  261213-canvas-fidelity]: os ícones vêm do `lucide-react`, com `aria-hidden` e sempre ao lado de
   um texto ou dentro de um controle com nome acessível; cor nunca é o único
-  sinal. As fontes são servidas pelo próprio app por `next/font`, porque a CSP
-  só aceita fonte do próprio site: desde o intent `261210-restyle-v2`, a Plus
-  Jakarta Sans nos textos e a JetBrains Mono nos números, nos dois apps; a
-  Inter sai (C-06, canvas).
+  sinal. Desde o intent `261213-canvas-fidelity`, os itens do menu do
+  `apps/web` também levam ícone do `lucide-react`, como o admin; o pacote já é
+  dependência dos dois apps e a lista fechada do `real-lint.test.ts` não muda.
+  As fontes são arquivos WOFF2 servidos pelo próprio app por `next/font/local`
+  (com a licença `OFL.txt` em `src/app/fonts/`), porque a CSP só aceita fonte
+  do próprio site e o build não depende da rede: desde o intent
+  `261210-restyle-v2`, a Plus Jakarta Sans nos textos e a JetBrains Mono nos
+  números, nos dois apps; a Inter sai (C-06, canvas). No intent
+  `261213-canvas-fidelity`, a tipografia segue o canvas: h1 com peso 700 e
+  espaçamento −0,02em, texto-base de 15 px e a JetBrains Mono 500 como arquivo
+  de fonte novo, não como pacote. A CSP não muda e nada usa `style`.
 - Exceção única à regra de que toda consulta de dados de cliente filtra pelo tenant: `BotDirectory.ownedByAnotherTenant` consulta fora do tenant para auditar a tentativa de acesso a bot de outra conta; devolve só sim/não, nunca dados do bot, e é restrita por ArchUnit ao caminho do 404 (decisão do responsável, intent 261121-paper-real-unico). (learned 2026-11-24) <!-- cid:261121-paper-real-unico:functional-design:4b1fbf9e0fec15e62daa6053cd036697dd990e782f717c1d40152ee3bbbbfe2c -->
 - **Gráficos sem pacote, em SVG do próprio app** [C-09, R-07;
   261211-canvas-charts]: os gráficos do `apps/web` são componentes SVG
