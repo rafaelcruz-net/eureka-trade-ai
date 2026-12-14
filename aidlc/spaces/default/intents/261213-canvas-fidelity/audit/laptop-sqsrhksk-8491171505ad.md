@@ -7864,3 +7864,537 @@
 **Stage**: domain-design
 
 ---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T10:48:58Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/units-generation-questions.md
+**Context**: inception > units-generation > units-generation-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T10:49:04Z
+**Event**: DECISION_RECORDED
+**Stage**: units-generation
+**Decision**: Perguntas da geração de Units (Q1 a Q3)
+**Options**: A;B;C;X
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T10:49:16Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3132b58051177693
+**Message**: A, A, A
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T11:07:55Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: da833533
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-14T11:08:07Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log engine log answer --stage units-generation --questions-file <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\units-generation\units-generation-questions.md
+**Error**: Missing --details <text> (or --details-file <file>)
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T11:08:07Z
+**Event**: DECISION_RECORDED
+**Stage**: units-generation
+**Decision**: Confirmação do resumo da geração de Units
+**Options**: Looks correct;Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/units-generation-questions.md
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-14T11:08:15Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log engine log answer --stage units-generation --details Q1 A, Q2 A, Q3 A --questions-file <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\units-generation\units-generation-questions.md
+**Error**: Refusing to record this answer: "units-generation" owes a consolidated summary confirmation, and an answer without `--checkpoint summary-confirmation --questions-file <path>` is an ordinary question that never counts toward it. The summary question is already recorded and answered; write the choice they made in its `[Answer]:` line and run `aidlc engine log answer --checkpoint summary-confirmation --stage units-generation --questions-file aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/units-generation-questions.md --details '<their choice>'` with "Looks correct" or 'Request changes: <what they asked to change>' (single-quoted) in place of <their choice>.
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T11:08:25Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ae690d7ca4c2a8809
+**Message**: Looks correct
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T11:16:27Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: caa8b2d6
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-14T11:16:36Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: units-generation
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/units-generation-questions.md
+**Questions SHA-256**: 5305d1989f9cd1c883198ae80d13878dadfc3519abdc1cda657e830372ccd1d2
+**Hash Scope**: confirmed-content-v2
+**Person Reply**: Looks Correct
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T11:17:17Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md
+**Context**: inception > units-generation > unit-of-work.md
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T11:17:32Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-dependency.md
+**Context**: inception > units-generation > unit-of-work-dependency.md
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T11:17:45Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md
+**Context**: inception > units-generation > unit-of-work-story-map.md
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T11:18:02Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+**Context**: inception > units-generation > traceability.json
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T11:18:02Z
+**Event**: SENSOR_FIRED
+**Fire id**: eab6a9ce
+**Sensor ID**: traceability
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T11:18:03Z
+**Event**: SENSOR_PASSED
+**Fire id**: eab6a9ce
+**Sensor ID**: traceability
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+**Duration ms**: 159
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T11:18:04Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+**Context**: inception > units-generation > traceability.json
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T11:18:05Z
+**Event**: SENSOR_FIRED
+**Fire id**: e50a96cd
+**Sensor ID**: traceability
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T11:18:05Z
+**Event**: SENSOR_PASSED
+**Fire id**: e50a96cd
+**Sensor ID**: traceability
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+**Duration ms**: 215
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-14T11:18:18Z
+**Event**: REVIEW_REQUESTED
+**Stage**: units-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:a8b462e5ff4cdac1713a3342753dfe07c026b35f7cc354a5977d04e87654405f
+**Request Id**: review:99b627499b6c8c27589ed63ae62c75f9
+**Review File**: .aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.99b627499b6c8c27589ed63ae62c75f9.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T11:18:47Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: adf29a8cface73b11
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T11:19:12Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a1e0b3e6a00185b97
+**Message**: Tracing wizard prefill in BotCreate.tsx
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T11:19:35Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/.aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.99b627499b6c8c27589ed63ae62c75f9.review.md
+**Context**: .aidlc-engine > reviews > units-generation > stage > 60f6c6c33aefb33e > 1.99b627499b6c8c27589ed63ae62c75f9.review.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T11:19:40Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 67364741
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T11:19:41Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: ab9218592b9ff7c39
+**Review File Digest**: .aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.99b627499b6c8c27589ed63ae62c75f9.review.md=d575f7a7c24ac18d08cefd577a453073bd84946bee35b8171ba24310e5825783
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-14T11:19:46Z
+**Event**: REVIEW_COMPLETED
+**Stage**: units-generation
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:a8b462e5ff4cdac1713a3342753dfe07c026b35f7cc354a5977d04e87654405f
+**Artifact Fingerprint**: sha256:a8b462e5ff4cdac1713a3342753dfe07c026b35f7cc354a5977d04e87654405f
+**Request Id**: review:99b627499b6c8c27589ed63ae62c75f9
+**Review Record**: .aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.json
+**Review Record Digest**: sha256:537f468327f10bc0736ee12ea193db87e362eec70121121c4607b8651da89cd4
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T11:19:59Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: units-generation
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\units-generation\unit-of-work.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T11:20:00Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md
+**Context**: inception > units-generation > unit-of-work.md
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T11:20:01Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: units-generation
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\units-generation\unit-of-work-story-map.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T11:20:02Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md
+**Context**: inception > units-generation > unit-of-work-story-map.md
+**Summary Authorization Id**: 20af04b974250340cf083550668361048cb8e826daf57cea123711b1aafb0d86
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T11:21:22Z
+**Event**: DECISION_RECORDED
+**Stage**: units-generation
+**Decision**: Algo desta etapa para guardar como prática?
+**Options**: Nothing to add;Add a note
+**Question Kind**: learnings-note
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T12:02:52Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["Nothing to add"]
+**Message Id**: 7d68f514
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T12:02:53Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Esta etapa ensinou algo que vale guardar como regra para as próximas?
+**Reply**: Nothing to add
+
+---
+
+## Error Logged
+**Timestamp**: 2026-12-14T12:02:58Z
+**Event**: ERROR_LOGGED
+**Tool**: aidlc-log
+**Command**: aidlc-log engine log answer --stage units-generation --question-kind learnings-note --details Nothing to add
+**Error**: Cannot record this answer: "--question-kind" is not an option of log answer. It takes --batch-file, --checkpoint, --command, --command-file, --details, --details-file, --ends-turn, --field, --hash-option-labels, --legacy-directive-options, --message, --on-instruction, --on-instruction-file, --options, --override, --override-file, --park, --project-dir, --questions-file, --reason, --session, --single, --stage, --stage-level, --unit, --units, --value. If "--question-kind" is part of a value that a bare double quote split: Run the command again with each value as one argument, in the person's exact words; in Windows PowerShell write each double quote inside a value as \" (for example --details 'Run \"todo --help\" first'), or as a single quote ('') when the value also holds &, |, <, > or ^. An answer holding any of those, or a quote, $, %, ! or a line break, goes in a file instead: write it to <record>/.aidlc-engine/answer-text/answer.txt with your file tool and pass --details-file .aidlc-engine/answer-text/answer.txt.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-14T12:02:59Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: units-generation
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md, aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md
+**Recorded**: sha256:a8b462e5ff4cdac1713a3342753dfe07c026b35f7cc354a5977d04e87654405f
+**Current**: sha256:491af8525dc8030356f6d9d3bfdddc060d6adf3e2ec23e4528609c45c5f83dec
+**Details**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md, aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md changed after the Units Generation review; carrying on.
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T12:03:00Z
+**Event**: SENSOR_FIRED
+**Fire id**: 5cc51738
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T12:03:00Z
+**Event**: SENSOR_PASSED
+**Fire id**: 5cc51738
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md
+**Duration ms**: 137
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T12:03:00Z
+**Event**: SENSOR_FIRED
+**Fire id**: a2c1da41
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-dependency.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T12:03:00Z
+**Event**: SENSOR_PASSED
+**Fire id**: a2c1da41
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-dependency.md
+**Duration ms**: 130
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T12:03:00Z
+**Event**: SENSOR_FIRED
+**Fire id**: d3035c3c
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T12:03:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: d3035c3c
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md
+**Duration ms**: 128
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T12:03:01Z
+**Event**: SENSOR_FIRED
+**Fire id**: 621342cd
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T12:03:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: 621342cd
+**Sensor ID**: required-sections
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json
+**Duration ms**: 151
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T12:03:01Z
+**Event**: SENSOR_FIRED
+**Fire id**: 9c9dfd60
+**Sensor ID**: upstream-coverage
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T12:03:01Z
+**Event**: SENSOR_PASSED
+**Fire id**: 9c9dfd60
+**Sensor ID**: upstream-coverage
+**Stage slug**: units-generation
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md
+**Duration ms**: 130
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-14T12:03:02Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: units-generation
+**Next Stage**: contract-design
+**Brief Digest**: sha256:6d215e84d6cdeb521f6f6d3ca284dba47161f2e4a387c29ce177e7a3a4dc5003
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-dependency.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work-story-map.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json=passed; upstream-coverage@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md=passed; traceability@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/traceability.json=passed
+**Open Decisions**: 0
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T12:03:23Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: af4d4213d291df5c3
+**Message**: 1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T12:31:03Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 6647df1b
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-14T12:31:12Z
+**Event**: GATE_APPROVED
+**Stage**: units-generation
+**User Input**: Approve
+**Person Reply**: Looks correct
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md","id":"R-01","fingerprint":"sha256:83579db148be5396ce0eb6985ec7978e1e48770636cef2ec7c0ae0a221e2b6bd","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.json","digest":"sha256:537f468327f10bc0736ee12ea193db87e362eec70121121c4607b8651da89cd4"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md","id":"R-02","fingerprint":"sha256:7c782c47128140266fe38c33c70f770cfcfd33b31e086361ddcf47347da786c5","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.json","digest":"sha256:537f468327f10bc0736ee12ea193db87e362eec70121121c4607b8651da89cd4"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/units-generation/unit-of-work.md","id":"R-03","fingerprint":"sha256:c1f5a588a3257793912a7df4bbcbddb84c752c5365435ff285ccbe651260fa3a","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/units-generation/stage/60f6c6c33aefb33e/1.json","digest":"sha256:537f468327f10bc0736ee12ea193db87e362eec70121121c4607b8651da89cd4"}}]}
+**Brief Digest**: sha256:6d215e84d6cdeb521f6f6d3ca284dba47161f2e4a387c29ce177e7a3a4dc5003
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-14T12:31:12Z
+**Event**: STAGE_COMPLETED
+**Stage**: units-generation
+**Validation Basis**: {"graphContract":"sha256:baf39a0a351356930786ca985bbb7c5893e8db3e93715525a8e909b629765ee7","inputs":[{"artifact":"components","contentHash":"sha256:b736d5c6ed9aa590bd74f47ff51d76466e3464ccdafc0f49d0c818ae60304d12","instanceCount":1,"presentCount":1,"producer":"domain-design","required":true,"structureHash":"sha256:7d285547c3b7ffbc9dbf3df4c7fcc902db6e934aef09eed246a50309831da6b3"},{"artifact":"decisions","contentHash":"sha256:7b8cfe7e13964a7179962d3fd70bab11a4be00586a104f7f3206754478b753d3","instanceCount":1,"presentCount":1,"producer":"domain-design","required":false,"structureHash":"sha256:932a8970c3e57d57dc720f8c669c1b4a6762eca74f677324b64b9e62cb7bbaf2"},{"artifact":"requirements","contentHash":"sha256:818247d524604f87a1fc8c2e6e711962f6c0b9ce7db429cfb1ca81ca45b69ea3","instanceCount":1,"presentCount":1,"producer":"requirements-analysis","required":true,"structureHash":"sha256:0561eb295f2ad5095439b46cce3f0a59cee500674d19a2de8b660a733e7ff629"},{"artifact":"stories","contentHash":"sha256:3c4fe3bd29f58ce4c66a56f8d3f944393bf42377023a71a622b2de6efa18ac8e","instanceCount":1,"presentCount":1,"producer":"user-stories","required":false,"structureHash":"sha256:c40c072734abfb77b7b337c17aa3b50cb06cab2e719dcdfa325119ecefff4351"}],"outputs":[{"artifact":"traceability","contentHash":"sha256:81af23801ad50ea368a40e98877ed40d447f593c20e15ceddd4008b4f1588fc8","instanceCount":1,"presentCount":1,"producer":"units-generation","required":true,"structureHash":"sha256:4b17452ae6ffbf991921e01b87f48d09c56c6468e12f74420a327ad07ee927f5"},{"artifact":"unit-of-work-dependency","contentHash":"sha256:121ff65b1cb8cb805ad1cce94605d485fdbd2f6932f49a942fad09138f587047","instanceCount":1,"presentCount":1,"producer":"units-generation","required":true,"structureHash":"sha256:d59c08319cdb97b5590e95f8762499606d5104c4ee153f9a317401a00c2c5c2b"},{"artifact":"unit-of-work-story-map","contentHash":"sha256:23dd2c1338afd56424cf85571b5eddf0734554726815aee75b96ccff9529bf8b","instanceCount":1,"presentCount":1,"producer":"units-generation","required":true,"structureHash":"sha256:f2594e322a5aa040802d8cf8e4b36b763dfbfc2f936fca0a79bcfed4feb0d3b8"},{"artifact":"unit-of-work","contentHash":"sha256:41663bac147b0d4a24b816294cf076048c0368ce6ed09bb751f10a63ab6da525","instanceCount":1,"presentCount":1,"producer":"units-generation","required":true,"structureHash":"sha256:5da22c476bd2008a74a68107202292b785ceee16acb111dca7674d8d7a6c64ad"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Units Generation approved by gate
+**Tokens In**: 84
+**Tokens Out**: 23018
+**Cache Read**: 5573357
+**Cache Write**: 209178
+**Cost USD**: 2.39
+**By Model**: opus-5-5=1.86; sonnet-5-5=0.54
+**By Agent**: main=1.86; aidlc-architecture-reviewer-agent=0.54
+**Tokens By Model**: opus-5-5=72/23k/4.8M/53.9k; sonnet-5-5=12/39/738.3k/155.3k
+**Tokens By Agent**: main=72/23k/4.8M/53.9k; aidlc-architecture-reviewer-agent=12/39/738.3k/155.3k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-14T12:31:13Z
+**Event**: STAGE_STARTED
+**Stage**: contract-design
+**Agent**: aidlc-architect-agent
+**Answer Mode**: guide (reused from intent-capture)
+
+---
