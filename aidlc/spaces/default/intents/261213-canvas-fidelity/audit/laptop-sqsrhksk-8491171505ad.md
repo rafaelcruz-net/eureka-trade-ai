@@ -1869,3 +1869,504 @@
 **Stage**: feasibility
 
 ---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:29:32Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa0f6a9091c8478e1
+**Message**: quanto tempo falta para terminar?
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:29:57Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a68a0dd24b9e085a3
+**Message**: Reading constraint-register.md and raid-log.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:30:31Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: af88c4a1252fde74c
+**Message**: Reading feasibility-assessment.md and feasibility-questions.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:30:32Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-definition-questions.md
+**Context**: ideation > scope-definition > scope-definition-questions.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:31:01Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 696cda99
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:31:02Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-product-agent
+**Agent ID**: ae71fd9b7c0a0494b
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T00:31:07Z
+**Event**: DECISION_RECORDED
+**Stage**: scope-definition
+**Decision**: Scope Definition questions Q1-Q5
+**Options**: A,B,C,X
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:31:46Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["A (Recommended)","A (Recommended)","A (Recommended)","A (Recommended)"]
+**Message Id**: 1ce33652
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:31:46Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q1. O que é obrigatório (Must) e o que pode esperar?
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:31:46Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q2. Quando uma parte está pronta?
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:31:46Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q3. Os dois desvios acrescentados na viabilidade entram na lista? São o P&L com os blocos PAPER e REAL (o canvas mostra só PAPER) e o "Mais filtros", com Holders, Idade e Risco no detalhe do token.
+**Reply**: A (Recommended)
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:31:46Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q4. O que acontece se a revisão visual de uma parte reprovar?
+**Reply**: A (Recommended)
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:33:57Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["A (Recommended)"]
+**Message Id**: a46c6bae
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:33:58Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Q5. Três pendências são suas: o timeout de 180 do captures.yml, o cenário do scanner no load-test.yml e a diferença entre os 125 casos do team.md e os 110 de hoje. Quando cada uma precisa estar resolvida?
+**Reply**: A (Recommended)
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T00:34:11Z
+**Event**: QUESTION_ANSWERED
+**Stage**: scope-definition
+**Details**: Q1-Q5: A
+**Person Reply**: A (Recommended)
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T00:34:12Z
+**Event**: DECISION_RECORDED
+**Stage**: scope-definition
+**Decision**: Does this all look correct?
+**Options**: Looks correct,Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-definition-questions.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:34:23Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a90e3cba9960fff6e
+**Message**: Looks Correct
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:34:28Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 74fc5fd2
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-14T00:34:35Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: scope-definition
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-definition-questions.md
+**Questions SHA-256**: 6335285ad356c9e906501078bc35798d5c44bb0f53fa192bc7c5fd1719164fcf
+**Hash Scope**: confirmed-content-v2
+**Person Reply**: Looks Correct
+**Summary Authorization Id**: d291c813239c5a422762b64b41115c5aa9b03ce3291b369b9d96d159f3c7470c
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:34:57Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aada62c0307c6771e
+**Message**: Quanto tempo falta para começar a parte 1?
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:35:22Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a93f1300f80a68982
+**Message**: Reading investigation-notes.md feasibility findings
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:35:55Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aba4caa05669e1b44
+**Message**: Diffing verify.sh between 6dab7e7 and 0367a99
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:36:28Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a0d3e133b074fcec5
+**Message**: Checking removed lines in u4-discovery spec
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:36:56Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md
+**Context**: ideation > scope-definition > scope-document.md
+**Summary Authorization Id**: d291c813239c5a422762b64b41115c5aa9b03ce3291b369b9d96d159f3c7470c
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:37:01Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a017d2e85e0bfb8e0
+**Message**: Writing scope-document.md for canvas-fidelity
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:37:33Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a31099bc18ede3ff1
+**Message**: Drafting intent-backlog.md B1–B5 parts
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T00:37:59Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/intent-backlog.md
+**Context**: ideation > scope-definition > intent-backlog.md
+**Summary Authorization Id**: d291c813239c5a422762b64b41115c5aa9b03ce3291b369b9d96d159f3c7470c
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:38:06Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa679d3a42f1851f2
+**Message**: Writing intent-backlog.md to scope-definition folder
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:38:17Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 75587c24
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:38:18Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-product-agent
+**Agent ID**: a88cf25975bd7ece9
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:38:39Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md
+**Context**: ideation > scope-definition > scope-document.md
+**Summary Authorization Id**: d291c813239c5a422762b64b41115c5aa9b03ce3291b369b9d96d159f3c7470c
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T00:38:41Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/intent-backlog.md
+**Context**: ideation > scope-definition > intent-backlog.md
+**Summary Authorization Id**: d291c813239c5a422762b64b41115c5aa9b03ce3291b369b9d96d159f3c7470c
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T00:38:43Z
+**Event**: DECISION_RECORDED
+**Stage**: scope-definition
+**Decision**: Anything to add for next time?
+**Options**: Nothing to add,Add a note
+**Question Kind**: learnings-note
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:41:06Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["Nothing to add"]
+**Message Id**: fb99bb26
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T00:41:07Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Quer deixar alguma nota da Scope Definition para a próxima vez?
+**Reply**: Nothing to add
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T00:41:12Z
+**Event**: QUESTION_ANSWERED
+**Stage**: scope-definition
+**Details**: Nothing to add
+**Person Reply**: Nothing to add
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:41:13Z
+**Event**: SENSOR_FIRED
+**Fire id**: 11492273
+**Sensor ID**: required-sections
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:41:13Z
+**Event**: SENSOR_PASSED
+**Fire id**: 11492273
+**Sensor ID**: required-sections
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md
+**Duration ms**: 108
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:41:13Z
+**Event**: SENSOR_FIRED
+**Fire id**: 8e44c675
+**Sensor ID**: required-sections
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/intent-backlog.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:41:13Z
+**Event**: SENSOR_PASSED
+**Fire id**: 8e44c675
+**Sensor ID**: required-sections
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/intent-backlog.md
+**Duration ms**: 116
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:41:14Z
+**Event**: SENSOR_FIRED
+**Fire id**: fb4edcf4
+**Sensor ID**: required-sections
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-definition-questions.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:41:14Z
+**Event**: SENSOR_PASSED
+**Fire id**: fb4edcf4
+**Sensor ID**: required-sections
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-definition-questions.md
+**Duration ms**: 107
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T00:41:14Z
+**Event**: SENSOR_FIRED
+**Fire id**: 144b7314
+**Sensor ID**: upstream-coverage
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T00:41:14Z
+**Event**: SENSOR_PASSED
+**Fire id**: 144b7314
+**Sensor ID**: upstream-coverage
+**Stage slug**: scope-definition
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md
+**Duration ms**: 108
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-14T00:41:14Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: scope-definition
+**Next Stage**: rough-mockups
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/intent-backlog.md=passed; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-definition-questions.md=passed; upstream-coverage@aidlc/spaces/default/intents/261213-canvas-fidelity/ideation/scope-definition/scope-document.md=passed
+**Open Decisions**: 0
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T00:41:28Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ad803169401453947
+**Message**: 1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T00:42:26Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 4f81e6b2
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-14T00:42:31Z
+**Event**: GATE_APPROVED
+**Stage**: scope-definition
+**User Input**: Approve
+**Person Reply**: 1
+**Brief Digest**: none
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-14T00:42:31Z
+**Event**: STAGE_COMPLETED
+**Stage**: scope-definition
+**Validation Basis**: {"graphContract":"sha256:f507bca6811bab5a3fbe73663d1debe5d0de707829c0a8a0d3c77b97f91a29c7","inputs":[{"artifact":"constraint-register","contentHash":"sha256:bf6a81e29fa2344b137587fe57b50b2ff0a7d1b8da936cb2ce728620f4fd3f4a","instanceCount":1,"presentCount":1,"producer":"feasibility","required":false,"structureHash":"sha256:419b4b52889f60999e7d73071781f1ca588c78e759b2533dc159a29a508b4880"},{"artifact":"feasibility-assessment","contentHash":"sha256:feea805906be03bfecee3dafdac355c1e77332f65c5c20715068c46a91f28df2","instanceCount":1,"presentCount":1,"producer":"feasibility","required":false,"structureHash":"sha256:7c7e370ad9b191c4695ca29ce07bc9961153fbe651ece2e5f0d889316e86cad3"},{"artifact":"intent-statement","contentHash":"sha256:3146112cc5de370e8d91e48e874306e60920795e69530cd7be243500325a5e02","instanceCount":1,"presentCount":1,"producer":"intent-capture","required":true,"structureHash":"sha256:9fddedd2b951062c914075fff93c16a531e9e6bb2181839ef3369e5456ca168c"}],"outputs":[{"artifact":"intent-backlog","contentHash":"sha256:5257bd1ad5331d32dc18890f3452e6650384de65923ab6e8c17dcc049f902052","instanceCount":1,"presentCount":1,"producer":"scope-definition","required":true,"structureHash":"sha256:8961f4827942a6609024d3f4766ff8ee2e7f638e9c4ccfe1ffdaa3c2e4242f05"},{"artifact":"scope-definition-questions","contentHash":"sha256:66e4ad7a7f288af5551d22d7d130a17882b692ee7cf8e1ceb6bf0f8e0f4aea6e","instanceCount":1,"presentCount":1,"producer":"scope-definition","required":true,"structureHash":"sha256:a898a1b93334a8365261ebfed0f6827f2a2e338a2e36d6fbf2e751eecaddbee9"},{"artifact":"scope-document","contentHash":"sha256:c290cfa9f8509444f2c37e0eb41497d5c7f3bb9ed5f444275db5d279ce82761d","instanceCount":1,"presentCount":1,"producer":"scope-definition","required":true,"structureHash":"sha256:da215ec0a912124fd7ae0b1ffef945125ecbe8e6ac96d37e8d791f7f91307c26"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Scope Definition approved by gate
+**Tokens In**: 70
+**Tokens Out**: 40762
+**Cache Read**: 8360092
+**Cache Write**: 421753
+**Cost USD**: 4.65
+**By Model**: opus-5-5=4.65
+**By Agent**: main=1.62; aidlc-product-agent=3.03
+**Tokens By Model**: opus-5-5=70/40.8k/8.4M/421.8k
+**Tokens By Agent**: main=40/8.7k/6.5M/18.4k; aidlc-product-agent=30/32.1k/1.8M/403.3k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-14T00:42:31Z
+**Event**: STAGE_STARTED
+**Stage**: rough-mockups
+**Agent**: aidlc-design-agent
+**Answer Mode**: guide (reused from intent-capture)
+
+---
+
+## Memory Empty
+**Timestamp**: 2026-12-14T00:42:32Z
+**Event**: MEMORY_EMPTY
+**Stage**: scope-definition
+
+---
