@@ -74,14 +74,14 @@ Se a revisão visual de uma parte reprovar, a parte não fecha e a seguinte não
 
 ## Lista de desvios do fundador
 
-A lista fechada tem 20 itens e está, com o texto completo de cada um, no `ideation/feasibility/feasibility-assessment.md` ("Lista de desvios do fundador"). Em cada item a tela segue o visual do canvas, e a regra do produto ou o limite da API decide o conteúdo [Q3] [desc].
+A lista fechada tem 21 itens (eram 20; o nº 21, texto de ajuda "Símbolo ou endereço" no campo "Buscar token" do scanner no lugar de "Nome ou endereço" da prancheta, porque a busca não casa por nome, entrou por decisão do fundador de 2026-12-13 [desc]) e está, com o texto completo de cada um, no `ideation/feasibility/feasibility-assessment.md` ("Lista de desvios do fundador"). Em cada item a tela segue o visual do canvas, e a regra do produto ou o limite da API decide o conteúdo [Q3] [desc].
 
 A lista é fechada: uma diferença nova que a comparação lado a lado ache volta ao fundador como pergunta antes do código, e só entra na lista com a decisão dele (R-05) [Q3]. Os dois desvios que a viabilidade acrescentou, o nº 5 (P&L com os blocos PAPER e REAL, sem soma) e o nº 9 (3 filtros à vista, os outros 6 em "Mais filtros" (Idade máxima, Volume 24h mínimo, Holders mínimo, Risco máximo, Fonte e Ordem; Q2 dos esboços), e Holders, Idade e Risco no detalhe fixo), entram como estão [Q3].
 
 | Parte | Desvios da lista que a comparação da parte confere |
 |---|---|
 | B1 | nº 1 ("Carteira do bot" só com o REAL ligado), nº 2 (rodapé legal nas telas logadas do web), nº 7 (marca "MemeTrade" no login e no convite), nº 8 (login só com os links, sem a frase) [Q3] |
-| B2 | nº 3 (painel "desde o início"), nº 6 (seletor do detalhe sem o 5 min), nº 9 ("Mais filtros" e o detalhe fixo), nº 10 (ordens que a API já tem) [Q3] |
+| B2 | nº 3 (painel "desde o início"), nº 6 (seletor do detalhe sem o 5 min), nº 9 ("Mais filtros" e o detalhe fixo), nº 10 (ordens que a API já tem) [Q3], nº 21 (texto de ajuda "Símbolo ou endereço" na busca; decisão do fundador de 2026-12-13) [desc] |
 | B3 | nº 4 (lista "Bots PAPER" com PAPER e REAL, filtro, coluna Modo e coluna "Seleção"), nº 5 (P&L com os dois blocos), nº 7 (marca no convite), nº 11 (sem "Conta criada em"), nº 12 (sem "Decisão"), nº 13 (duas caixas no convite), nº 14 (duas caixas no novo aceite), nº 19 (escolha do modo na etapa 1), nº 20 (estratégia modelo na etapa 1) [Q3] |
 | B4 | nenhum desvio próprio [Q3] |
 | B5 | nº 15 (páginas legais públicas com abas), nº 16 ("Compensar"), nº 17 (nota fixa junto do h1), nº 18 (rodapé legal no admin) [Q3] |

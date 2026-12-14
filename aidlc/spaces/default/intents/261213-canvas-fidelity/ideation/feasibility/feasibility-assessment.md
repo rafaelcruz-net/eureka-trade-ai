@@ -66,6 +66,9 @@ Lista consolidada da captura e desta viabilidade. Em cada item a tela segue o vi
 | 18 | Telas do admin | sem rodapé | o rodapé legal fica | [Q4] |
 | 19 | Assistente de bot, etapa 1 | sem a escolha entre Simulado e Real | a escolha do modo fica, com o visual do canvas | [Q5] |
 | 20 | Assistente de bot, etapa 1 | sem a estratégia modelo | a estratégia modelo fica, com o visual do canvas | [Q5] |
+| 21 | Scanner | texto de ajuda "Nome ou endereço" no campo "Buscar token" | o texto de ajuda é "Símbolo ou endereço", porque a busca casa com o começo do símbolo ou com o mint exato, nunca com o nome | decisão do fundador de 2026-12-13, na etapa de esboços refinados [desc] |
+
+Por decisão do fundador de 2026-12-13, a lista fechada passa a ter 21 itens com o nº 21 acima [desc].
 
 Os dados de exemplo e os marcadores entre colchetes do canvas (`[MÍNIMO]`, `[TETO]`, `[META]`, os tópicos de exemplo do novo aceite, o aviso de exemplo da restauração) não são desvios: eles não entram como texto real (Q6 da captura) [desc].
 
