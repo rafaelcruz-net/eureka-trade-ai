@@ -70,5 +70,13 @@
     "scope": "feature",
     "status": "in-flight",
     "request": "d4f40f79"
+  },
+  {
+    "uuid": "01a271d1-7c37-7323-96d1-c4af6e59c9a4",
+    "slug": "canvas-fidelity",
+    "dirName": "261213-canvas-fidelity",
+    "scope": "mvp",
+    "status": "in-flight",
+    "request": "4012b5e6"
   }
 ]
