@@ -1,6 +1,6 @@
 # Entidades — U2 `u2-scanner-painel`
 
-Base: `functional-design-questions.md` desta pasta (Q1 a Q3, Q5 e Q6 com A; Q4 com o fundador) [Q1] [Q2] [Q3] [Q5] [Q6], `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8), `inception/domain-design/components.md` (`ScannerListing`, `MarketListing`, `WebScannerScreen`, `WebDashboardScreen`, `ScannerLoadScenario`) e o código de hoje (`ScannerQuery.java`, `MarketListingQuery.java`, `filters.ts`) [desc] [scope].
+Base: `functional-design-questions.md` desta pasta (Q1 a Q3, Q5 e Q6 com A; Q4 e Q7 com A por decisão do fundador; Q1 e Q3 com a premissa corrigida na revisão 1) [Q1] [Q2] [Q3] [Q4] [Q5] [Q6] [Q7], `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8), `inception/domain-design/components.md` (`ScannerListing`, `MarketListing`, `WebScannerScreen`, `WebDashboardScreen`, `ScannerLoadScenario`) e o código de hoje (`ScannerQuery.java`, `MarketListingQuery.java`, `filters.ts`) [desc] [scope].
 
 Nenhuma entidade nova é gravada: nenhuma tabela, migração ou índice (NFR5.2). As entidades abaixo são valores de pedido e estados de tela. A busca muda o pedido da lista, a chave do cursor e o estado do formulário do scanner, e o painel ganha a vista "Do scanner".
 
@@ -8,7 +8,7 @@ Nenhuma entidade nova é gravada: nenhuma tabela, migração ou índice (NFR5.2)
 
 - [desc] Initial description: "Deixar os apps apps/web e apps/admin exatamente iguais ao protótipo do canvas da reestilização v2 (docs/design/reestilizacao-v2/canvas/*.dc.html): fontes, textos, links, layouts e a tela de login (painel de apresentação), inclusive os textos que os specs e os testes Jest leem, que mudam junto com os testes. Ponto de partida: a comparação em docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md. O que o protótipo mostra e o produto não tem (busca de token, Criar bot PAPER com este token, intervalo de 5 min, a frase Ao entrar você aceita os Termos) vira pergunta do plano."
 - [scope] Workflow-selected scope: `mvp`.
-- [Q1] a [Q6]: as perguntas de `functional-design-questions.md`, nesta pasta.
+- [Q1] a [Q7]: as perguntas de `functional-design-questions.md`, nesta pasta.
 
 ## Modelo
 
@@ -74,24 +74,30 @@ entities:
       - { name: chain, type: string, required: false }
       - { name: mint, type: string, required: false }
     constraints:
-      - "vazio na carga e depois de uma busca sem resultado; o detalhe mostra então Escolha um token na lista."
+      - "vazio na carga, depois de uma busca sem resultado e depois do Esc (BR4.7); o detalhe mostra então Escolha um token na lista., sem campo nenhum e sem chamada"
+      - "com token, o detalhe chama a avaliação como hoje e mostra o bloco do Indicador com os data-testid de hoje (BR4.2)"
       - "durante a carga da lista, continua com o último token escolhido"
 
   - name: DashboardScannerTokens
-    description: Os 4 tokens do cartão Do scanner do painel, da mesma leitura da lista que o painel já faz (Q3).
+    description: Os 4 tokens do cartão Do scanner do painel, de uma leitura incondicional da lista com limit=4 na abertura do painel, que o fallback das fontes reaproveita (Q3 com a premissa corrigida; BR5.3, BR5.8).
     attributes:
-      - { name: tokens, type: "list of ListedToken", required: true, max: 4 }
-      - { name: change24h, type: "map mint -> value | unknown", required: true, constraints: "da leitura da tendência de hoje" }
-      - { name: state, type: enum, allowed: [LOADING, READY, EMPTY, ERROR], required: true }
+      - { name: tokens, type: "list of ScannerRow", required: true, max: 4, constraints: "na ordem da resposta (ordem padrão, sem filtro nem busca)" }
+      - { name: price, type: "MarketValue por linha (KNOWN ou UNKNOWN)", required: true, constraints: "ScannerRow.price; UNKNOWN mostra desconhecido, nunca zero" }
+      - { name: change24h, type: "PriceChange24h por linha (KNOWN ou UNKNOWN)", required: true, constraints: "ScannerRow.change24h, da mesma resposta; nenhuma leitura da tendência" }
+      - { name: state, type: enum, allowed: [LOADING, READY, EMPTY, ERROR], required: true, constraints: "ERROR mostra o CardError com Tentar de novo, que repete só esta leitura" }
+    constraints:
+      - "uma leitura por abertura do painel, sem repetição periódica; conta no grupo scanner do limitador (60 por pessoa em 60 s)"
 
   - name: LoadSearchMix
     description: A mistura de leituras da lista no cenário charts de scripts/load/ (Q6).
     attributes:
       - { name: plain, type: ratio, default: 0.5 }
-      - { name: prefix, type: ratio, default: 0.25, constraints: "2 caracteres de um símbolo da primeira página lida" }
-      - { name: mint, type: ratio, default: 0.25, constraints: "um mint exato da primeira página lida" }
+      - { name: prefix, type: ratio, default: 0.25, constraints: "os 2 primeiros caracteres do símbolo da primeira linha com símbolo conhecido, de 2 caracteres ou mais e no formato; sem linha que sirva, CH (do CHRT semeado)" }
+      - { name: mint, type: ratio, default: 0.25, constraints: "o mint da primeira linha com mint Base58 de 32 a 44 caracteres; sem linha que sirva, chartsMint(0)" }
+      - { name: dashboardPaceMs, type: integer, default: 60000, constraints: "uma leitura da lista do painel (limit=4, sem filtro) por pessoa a cada 60 s" }
     constraints:
       - "metade das leituras com busca leva também minLiquidity"
+      - "o prefixo CH casa com os 100 tokens semeados (todos CHRT): pior caso intencional; o relatório registra o termo e o total casado"
 ```
 
 ## Resumo
@@ -104,9 +110,9 @@ entities:
 | `ScannerQuery` | módulo scanner | ganha `search`; o `filtersDigest` inclui a busca |
 | `ScannerFormState` | `filters.ts` do web | ganha `search` e o bloco "Mais filtros" |
 | `TokenSelection` | `ScannerScreen` | o detalhe fica sempre presente |
-| `DashboardScannerTokens` | painel do web | novo, a partir da leitura de hoje |
+| `DashboardScannerTokens` | painel do web | novo, de uma leitura com `limit=4` na abertura, reaproveitada pelo fallback das fontes |
 | `LoadSearchMix` | `scripts/load/charts.mjs` | nova mistura de leituras |
 
 ## Assumptions & Open Questions
 
-- A Q4 (coluna "Ações" e contagem de bots no painel) espera o fundador; ela não muda nenhuma entidade desta lista.
+- A Q4 (coluna "Ações" e contagem de bots no painel) foi respondida com A pelo fundador; ela não muda nenhuma entidade desta lista.

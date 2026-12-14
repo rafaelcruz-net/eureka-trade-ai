@@ -1,12 +1,13 @@
 # Regras — U2 `u2-scanner-painel`
 
-Base: `functional-design-questions.md` desta pasta (Q1 a Q3, Q5 e Q6 com A; Q4 com o fundador) [Q1] [Q2] [Q3] [Q5] [Q6], `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8, e os NFR1, NFR2, NFR4, NFR9 a NFR14 que a US1.6 aplica a toda parte), `inception/user-stories/stories.md` (US2.1 a US2.5 e US1.6), `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/refined-mockups/interaction-spec.md` e `team.md` ("Busca de token: testes obrigatórios por risco", "Portão de carga da busca de token", "Troca de visual que segue um canvas aprovado", "Controles que os testes dirigem") [desc] [scope].
+Base: `functional-design-questions.md` desta pasta (Q1 a Q3, Q5 e Q6 com A; Q4 e Q7 com A por decisão do fundador; Q1 e Q3 com a premissa corrigida na revisão 1) [Q1] [Q2] [Q3] [Q4] [Q5] [Q6] [Q7], `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8, e os NFR1, NFR2, NFR4, NFR9 a NFR14 que a US1.6 aplica a toda parte), `inception/user-stories/stories.md` (US2.1 a US2.5 e US1.6), `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/refined-mockups/interaction-spec.md` e `team.md` ("Busca de token: testes obrigatórios por risco", "Portão de carga da busca de token", "Troca de visual que segue um canvas aprovado", "Controles que os testes dirigem") [desc] [scope].
 
 ## Sources
 
 - [desc] Initial description: "Deixar os apps apps/web e apps/admin exatamente iguais ao protótipo do canvas da reestilização v2 (docs/design/reestilizacao-v2/canvas/*.dc.html): fontes, textos, links, layouts e a tela de login (painel de apresentação), inclusive os textos que os specs e os testes Jest leem, que mudam junto com os testes. Ponto de partida: a comparação em docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md. O que o protótipo mostra e o produto não tem (busca de token, Criar bot PAPER com este token, intervalo de 5 min, a frase Ao entrar você aceita os Termos) vira pergunta do plano."
 - [scope] Workflow-selected scope: `mvp`.
-- [Q1] a [Q6]: as perguntas de `functional-design-questions.md`, nesta pasta.
+- [Q1] a [Q7]: as perguntas de `functional-design-questions.md`, nesta pasta.
+- Código de hoje conferido na revisão 1: `apps/web/src/features/auth/origin.ts` e `origin.test.ts`, `apps/web/e2e/u4-discovery/smoke.spec.ts`, `AssessmentPanel.tsx` e `AssessmentPanel.test.tsx`, `ScannerScreen.tsx` e `ScannerScreen.test.tsx`, `dashboard-loader.ts`, `DashboardProvider.tsx`, `DashboardScreen.test.tsx`, `dashboard-state.test.ts`, `ScannerRateLimitFilter.java`, `ScannerProperties.java`, `application.yml`, `application-loadtest.yml`, `schema.d.ts` (`ScannerRow.change24h`) e `scripts/load/charts.mjs`.
 
 ## Regras
 
@@ -58,8 +59,8 @@ rules:
     category: constraint
     applies_to: JdbcMarketListingQuery, ScannerQuery.filtersDigest, ScannerCursor
     trigger: pedido com search, com ou sem filtros e cursor
-    logic: SE há busca ENTÃO os contadores total, excludedByUnknown e pendingNewTokens contam só os tokens que casam; o filtersDigest acrescenta |search=<prefixo em minúsculas>|mint=<mint ou vazio>; SE o cursor veio de outra busca ou de nenhuma ENTÃO é recusado como os cursores de hoje
-    violation: o teste do digest e o teste da página seguinte reprovam
+    logic: SE há busca ENTÃO os contadores total, excludedByUnknown e pendingNewTokens contam só os tokens que casam; o filtersDigest acrescenta |search=<prefixo em minúsculas>|mint=<mint ou vazio>; SE o cursor veio de outra busca ou de nenhuma ENTÃO é recusado como os cursores de hoje. Testes do digest, com resultado conhecido - (a) sem busca, o digest é o de hoje, byte a byte; (b) bonk e BONK (termos curtos, sem mint) geram o mesmo digest, porque o prefixo vai em minúsculas; (c) um mint de 44 caracteres Base58 e o mesmo texto com caixa trocada (MINT e mint, os dois Base58 válidos) geram digests diferentes, porque o mint vai com a caixa original, e o cursor de um é recusado no pedido do outro; (d) a mesma busca com e sem minLiquidity gera digests diferentes
+    violation: o teste do digest (casos a a d) e o teste da página seguinte reprovam
     source: FR7.5, AC2.1.4
   - id: BR1.7
     statement: Casar com a busca nunca faz de um token com campo unknown um achado.
@@ -86,11 +87,11 @@ rules:
     violation: a CI reprova
     source: FR7.1, NFR8, AC2.1.11
   - id: BR1.10
-    statement: A busca não cria índice, tabela nem migração e não muda o limite de 60 leituras por minuto do ScannerRateLimitFilter.
+    statement: A busca não cria índice, tabela nem migração e não muda o limite do ScannerRateLimitFilter - 60 leituras por pessoa em 60 s no grupo scanner (SCANNER_RATE_LIMIT_PER_MINUTE, padrão 60 no application.yml), um só balde para a lista, a tendência e a série de preço do detalhe.
     category: constraint
-    applies_to: apps/api, ScannerRateLimitFilter
+    applies_to: apps/api, ScannerRateLimitFilter, ScannerProperties
     trigger: o desenho e o código da U2
-    logic: SE a meta do NFR5 não passa ENTÃO nada de índice entra; a decisão volta ao fundador com os números
+    logic: SE a meta do NFR5 não passa ENTÃO nada de índice entra; a decisão volta ao fundador com os números; a leitura do cartão "Do scanner" (BR5.8) cai no mesmo grupo scanner e também não muda o limite
     violation: a contagem de changesets dos Migration00xxIT e o teste do limitador reprovam
     source: NFR5.2, NFR6, AC2.5.3, AC2.1.8
 
@@ -140,8 +141,8 @@ rules:
     category: policy
     applies_to: ScannerScreen, AssessmentPanel
     trigger: resposta vazia com search
-    logic: SE a resposta tem 0 tokens e há busca ENTÃO o estado sem resultado da busca aparece (data-testid scanner-search-empty, botão scanner-search-clear); SE a pessoa ativa Limpar busca ENTÃO o endereço perde search, sai uma leitura e o foco vai ao campo
-    violation: o teste Jest do estado sem resultado reprova
+    logic: SE a resposta tem 0 tokens e há busca ENTÃO o estado sem resultado da busca aparece (data-testid scanner-search-empty, botão scanner-search-clear), com o mesmo texto para qualquer termo - começo de símbolo ou mint de 32 a 44 caracteres Base58 (inclusive um mint colado com caixa errada, que não casa pelo mint e quase nunca pelo prefixo); não há texto próprio para mint; o termo mostrado é o termo aparado, como texto (nunca HTML); SE a pessoa ativa Limpar busca ENTÃO o endereço perde search, sai uma leitura e o foco vai ao campo
+    violation: o teste Jest do estado sem resultado reprova (um caso com termo curto e um com mint de 44 caracteres, os dois com o mesmo texto)
     source: FR8.3, AC2.1.10
   - id: BR2.7
     statement: Um 400 da busca não é repetido e mostra abaixo do campo a mensagem de formato do catálogo, nunca o texto do servidor; 429 e 503 seguem os estados de hoje.
@@ -170,7 +171,7 @@ rules:
     violation: o teste Jest do bloco reprova
     source: FR10.2, AC2.3.3
   - id: BR3.3
-    statement: "Ordenar por" mostra só as 5 ordens da API, com os rótulos do catálogo, sem "Variação 24h".
+    statement: '"Ordenar por" mostra só as 5 ordens da API, com os rótulos do catálogo, sem "Variação 24h".'
     category: constraint
     applies_to: ScannerFiltersForm, SORT_FIELDS
     trigger: carga do formulário
@@ -204,20 +205,20 @@ rules:
 
   # BR4 — Detalhe fixo e o botão (C6)
   - id: BR4.1
-    statement: O detalhe é um aside sempre presente, sem role="dialog" e sem botão "Fechar", ligado ao h2 do token por aria-labelledby; sem token escolhido, mostra "Escolha um token na lista.".
+    statement: O detalhe é um aside sempre presente (papel complementary), sem role="dialog" e sem botão "Fechar", ligado ao h2 do token por aria-labelledby e logo depois da tabela na ordem do DOM; sem token escolhido, mostra "Escolha um token na lista." e não chama nada; com token, chama a avaliação (GET /api/v1/tokens/{chain}/{mint}/assessment) como hoje.
     category: constraint
-    applies_to: AssessmentPanel (data-testid assessment-panel, id assessment-title)
+    applies_to: AssessmentPanel (data-testid assessment-panel, id assessment-title, data-testid assessment-empty novo), ScannerScreen
     trigger: carga do scanner e escolha de linha
-    logic: SE não há token escolhido ENTÃO o aside mostra o texto de escolha (data-testid assessment-empty); SE há ENTÃO o h2 é o símbolo e a linha abaixo traz fonte e horário; o aside não é região viva
-    violation: o teste Jest do detalhe reprova
+    logic: SE não há token escolhido ENTÃO o aside mostra só o texto de escolha (data-testid assessment-empty), sem h2 visível (o interaction-spec.md não desenha título no estado sem escolha), e leva o nome acessível "Detalhe do token" por aria-label do catálogo, que não muda nada na tela; nenhum campo do detalhe (assessment-detail, assessment-liquidity e os demais, token-price-summary, token-price-chart, assessment-create-bot) existe no DOM e nenhuma chamada sai (nem a avaliação nem a série de preço); SE há ENTÃO o h2 é o símbolo e a linha abaixo traz fonte e horário, sai uma chamada da avaliação por token escolhido (a mesma de hoje, no grupo assessment do limitador) e a série de preço do gráfico, como hoje; trocar de token cancela a resposta da avaliação antiga (key por token, como hoje); o aside não é região viva, e a região de carga da avaliação continua com aria-live como hoje; vir depois da tabela no DOM mantém a ordem do Tab de hoje (linha, depois as células de valor, depois o detalhe)
+    violation: os testes Jest do detalhe reprovam (sem token não há chamada nem campo; com token há uma chamada)
     source: FR8.3, FR10.4, Q1, AC2.3.5
   - id: BR4.2
-    statement: O detalhe mostra Liquidez, Volume 24h, Holders, Idade e Risco, cada um com data-testid e data-status próprios, e o seletor do gráfico com 1h, 4h e 1D, sem 5 min.
+    statement: Com token escolhido, o detalhe mostra, nesta ordem, o topo com preço e variação de 24 h, o gráfico com o seletor 1h, 4h e 1D (sem 5 min), os campos Liquidez, Volume 24h, Holders, Idade e Risco, cada um com data-testid e data-status próprios, o bloco do Indicador da avaliação de hoje, sem mudança de conteúdo nem de data-testid, e por fim o link de BR4.4.
     category: constraint
-    applies_to: AssessmentPanel, TokenDetailPriceChart
+    applies_to: AssessmentPanel, TokenPriceSummary, TokenDetailPriceChart
     trigger: token escolhido
-    logic: SE um campo falta ENTÃO mostra desconhecido com data-status UNKNOWN (assessment-liquidity, assessment-volume, assessment-holders, assessment-age, assessment-risk); o Risco segue as regras de hoje (sem score com cobertura insuficiente); o seletor é um grupo de botões com aria-pressed
-    violation: os testes Jest do detalhe e o u4-discovery reprovam
+    logic: 'SE um campo falta ENTÃO mostra desconhecido com data-status UNKNOWN (assessment-liquidity, assessment-volume, assessment-holders, assessment-age, assessment-risk); o Risco segue as regras de hoje (sem score com cobertura insuficiente); o seletor é um grupo de botões com aria-pressed. O bloco do Indicador continua o de hoje, dentro do mesmo detalhe e com os mesmos data-testid - assessment-loading ("Carregando avaliação", sem número provisório, na região aria-live), assessment-detail, assessment-in-validation ("Indicador em validação"), assessment-score ("Indicador: N de 100 — Risco ..."), assessment-scale, assessment-raised, assessment-unavailable e assessment-unavailable-reason (indicador indisponível com o motivo e sem score), assessment-decision ("Avaliação: ELIGIBLE" ou "Avaliação: NO_TRADE"), assessment-version, assessment-coverage, assessment-computed-at, a nota de fonte e a tabela assessment-factors com assessment-factor-<id>, -stale e -contribution; os estados assessment-error e assessment-not-found continuam; nada do Indicador sai, porque é ele que mostra NO_TRADE e o motivo de um score indisponível (regra NEVER de score com cobertura insuficiente); a prancheta não desenha o bloco, e ele fica como já está no produto (dentro da lista fechada, sem desvio novo: o desvio nº 9 já leva os dados da avaliação ao detalhe)'
+    violation: os testes Jest do detalhe (AssessmentPanel.test.tsx) e o u4-discovery reprovam
     source: FR10.4, desvios nº 6 e nº 9, AC2.3.5
   - id: BR4.3
     statement: Escolher uma linha marca a linha com aria-selected e o fundo de linha escolhida e troca o detalhe, sem mover o foco nem rolar a página.
@@ -236,13 +237,13 @@ rules:
     violation: o teste Jest do link reprova
     source: FR9.1, FR9.5, C6, AC2.2.1, AC2.2.5
   - id: BR4.5
-    statement: A entrada /bots/new guarda a query na origem quando a sessão falta ou expirou; o safeOrigin não muda.
+    statement: A entrada /bots/new guarda a query na origem quando a sessão falta ou expirou, e, pela Q7 (A, decisão do fundador de 2026-12-14, "Acrescentar /bots/new"), o caminho exato /bots/new entra em GUEST_ROUTES de apps/web/src/features/auth/origin.ts, para que o safeOrigin devolva a pessoa a /bots/new?chain=..&mint=.. depois do login.
     category: authorization
-    applies_to: BotCreate, useRequireSession
+    applies_to: BotCreate, useRequireSession, origin.ts (GUEST_ROUTES, safeOrigin), origin.test.ts, LoginScreen
     trigger: abrir /bots/new?chain=&mint= sem sessão ou com sessão expirada
-    logic: SE a sessão falta ENTÃO a origem enviada à entrada é /bots/new mais a query atual; depois do login, o safeOrigin de hoje aceita só caminhos da lista de rotas e manda o resto ao painel
-    violation: os testes Jest de useRequireSession e de origin.ts reprovam
-    source: FR9.1, C6, AC2.2.1
+    logic: SE a sessão falta ou expirou ENTÃO o BotCreate passa ao useRequireSession a origem /bots/new mais a query atual (só chain e mint, codificados pelo URLSearchParams), e a entrada recebe /entrar?origem=<origem codificada>; depois do login, o safeOrigin continua igual em tudo menos a lista - recusa caracteres de controle, barra invertida, o que não começa por exatamente uma "/", decodifica uma vez e repete as conferências, e só então compara o caminho sem query nem fragmento com GUEST_ROUTES pela igualdade exata. GUEST_ROUTES passa a ser ['/', '/scanner', '/conta', '/bots', '/pnl', '/bots/new'] - só o caminho exato, sem prefixo; /bots/new/<botId> (o assistente) e /bots/<botId> continuam indo ao painel, como hoje. A query só passa quando o caminho é da lista (regra de hoje), e o valor devolvido é o recebido, sem montagem. Os valores chain e mint que voltam continuam dados não confiáveis - o BotCreate só os repassa na query ao assistente, e a API valida o mint ao entrar na seleção, como hoje. Mudança num teste de segurança (origin.test.ts, BR4.2 e NFR6.11 do MVP), por decisão registrada do fundador (Q7) - (a) o caso da lista passa a esperar a lista com /bots/new; (b) /bots/new e /bots/new?chain=solana&mint=<mint de teste> são aceitos e devolvidos sem mudança; (c) //exemplo.com, /\exemplo.com, /%2F%2Fexemplo.com, /%2f%2fexemplo.com, /bots/new/../admin e /bots/newx continuam indo ao painel; nenhum caso de hoje é apagado. Testes Jest novos - useRequireSession (ou BotCreate) envia origem com a query de /bots/new?chain=..&mint=.. quando a sessão falta e quando expirou; e a LoginScreen, com origem=/bots/new?chain=..&mint=.. (codificada), leva a pessoa a /bots/new?chain=..&mint=.. depois do login, com chain e mint intactos
+    violation: os testes Jest de origin.ts, de useRequireSession ou BotCreate e da LoginScreen reprovam
+    source: FR9.1, C6, Q7, AC2.2.1
   - id: BR4.6
     statement: O assistente aberto pelo link começa novo, na etapa 1 com Simulado e Escolher tokens marcados; nada é criado antes de "Criar rascunho"; depois dele, o token aparece uma vez só na seleção e os rascunhos que já existem não mudam.
     category: policy
@@ -251,6 +252,14 @@ rules:
     logic: SE a pessoa sai da etapa 1 sem Criar rascunho ENTÃO nenhum bot existe; SE cria ENTÃO o mint entra na seleção sem repetir; o REAL desligado deixa o modo Real indisponível, como hoje; a etapa 2 mostra desconhecido onde faltar dado
     violation: os testes Jest de BotCreate e do assistente reprovam
     source: FR9.1 a FR9.5, AC2.2.1 a AC2.2.5
+  - id: BR4.7
+    statement: Com um token escolhido, Esc limpa a escolha - o detalhe volta a "Escolha um token na lista.", os campos do detalhe somem, a linha perde aria-selected e o foco volta ao botão da linha que estava escolhida.
+    category: policy
+    applies_to: AssessmentPanel (ouvinte de teclado de hoje), ScannerScreen (select, focusAfterClose), ScannerTable
+    trigger: tecla Escape com um token escolhido
+    logic: SE há token escolhido e a pessoa aperta Esc ENTÃO a TokenSelection fica vazia (selected e o token do detalhe), o aside mostra assessment-empty e nenhum campo do detalhe fica no DOM, e o foco vai a scanner-row-select-<mint> (o mecanismo focusAfterClose de hoje); SE não há token escolhido ENTÃO Esc não faz nada. O ouvinte continua no document, como hoje, mas só existe com token escolhido e ignora o Esc quando o evento já foi tratado (defaultPrevented), quando o foco está num input, select ou textarea (o Esc nativo do campo type=search limpa o texto e não a escolha) ou dentro de um elemento com role="dialog" (o diálogo de Feedback e o menu em painel lateral fecham sozinhos, sem limpar a escolha). Por que esta opção - mantém com sentido todos os casos que leem o Esc (o u4-discovery espera o detalhe escondido e o foco de volta na linha; o Jest espera onClose e o foco na linha), dá ao teclado um jeito de sair do detalhe sem o botão "Fechar" e devolve o mesmo estado da carga e da busca sem resultado (SemEscolha). A outra opção, Esc só devolver o foco à linha sem esconder nada, deixaria o toBeHidden do u4-discovery sem conferência equivalente
+    violation: o u4-discovery e os testes Jest do detalhe e da tela reprovam
+    source: FR10.4, Q1, AC2.3.5, AC1.6.4, AC1.6.8
 
   # BR5 — Painel (Main, PainelEscuro)
   - id: BR5.1
@@ -266,19 +275,19 @@ rules:
     category: policy
     applies_to: DashboardModeCards (data-testid dashboard-mode-cards)
     trigger: carga do painel
-    logic: SE o painel carrega ENTÃO cada cartão lê só o seu modo, PAPER em US$ e REAL em SOL (formatado só por features/real/money.ts), com "desde o início" no lugar de "P&L do período" (desvio nº 3) e os textos "Simulado: não é dinheiro real." e "Os dois modos nunca são somados."; o comportamento com o REAL desligado é o de hoje
+    logic: 'SE o painel carrega ENTÃO cada cartão lê só o seu modo, PAPER em US$ e REAL em SOL (formatado só por features/real/money.ts), com "desde o início" no lugar de "P&L do período" (desvio nº 3) e os textos "Simulado: não é dinheiro real." e "Os dois modos nunca são somados."; o comportamento com o REAL desligado é o de hoje'
     violation: os testes Jest dos cartões e os testes de separação entre modos reprovam
     source: FR11.2, AC2.4.3
   - id: BR5.3
-    statement: O cartão "Do scanner" mostra os 4 primeiros tokens da lista na ordem padrão, da mesma leitura que o painel já faz, com a variação de 24 h da leitura da tendência; as linhas são texto, sem link.
+    statement: O cartão "Do scanner" mostra os 4 primeiros tokens da lista na ordem padrão, cada um com símbolo, fonte, preço e variação de 24 h, todos vindos da mesma resposta da lista (ScannerRow.price e ScannerRow.change24h); as linhas são texto, sem link; o cartão não lê a rota de tendência.
     category: policy
-    applies_to: o cartão novo do painel (data-testid dashboard-scanner-card), dashboard-loader
+    applies_to: o cartão novo do painel (data-testid dashboard-scanner-card, dashboard-scanner-row-<mint>, dashboard-scanner-price-<mint>, dashboard-scanner-change-<mint>), dashboard-loader, DashboardProvider
     trigger: carga do painel
-    logic: SE o painel carrega ENTÃO a leitura da lista passa de limit=1 a limit=4, sem filtro nem busca, e uma leitura da tendência traz a variação dos 4; um campo ausente mostra desconhecido no selo neutro; lista vazia mostra o texto de vazio do catálogo e erro mostra o CardError de hoje
-    violation: os testes Jest do cartão reprovam
+    logic: SE o painel carrega ENTÃO sai a leitura de BR5.8 (lista com limit=4, sem filtro, sem busca e na ordem padrão) e o cartão mostra os itens na ordem da resposta; a fonte da linha é o nome da fonte do preço (price.source.name quando KNOWN; desconhecido quando o preço é UNKNOWN); a variação de 24 h é o campo change24h da linha, o mesmo valor da coluna "24h" do scanner (Change24hCell), porque a prancheta Main mostra só preço e variação, sem a linha de tendência; por isso o cartão não chama /api/v1/scanner/trends e não existe falha parcial entre lista e tendência. Falha parcial por campo - preço com status UNKNOWN ou change24h com status UNKNOWN mostra desconhecido no selo neutro com data-status UNKNOWN naquela célula, e o resto da linha e do cartão continua; nunca zero. Lista vazia (200 sem itens) mostra o texto de vazio do catálogo (data-testid dashboard-scanner-empty); falha da leitura mostra o CardError de hoje com "Tentar de novo", que repete só a leitura do cartão; 401 segue o fluxo de sessão expirada de hoje. Correção da revisão 1 - a premissa da Q3 de que o painel "já lê" a lista com limit=1 em toda carga era falsa (ver BR5.8)
+    violation: os testes Jest do cartão reprovam (4 linhas na ordem da resposta, preço e variação desconhecido sem derrubar o cartão, vazio, erro e "Tentar de novo", nenhuma chamada de getScannerTrends)
     source: FR11.3, Q3, AC2.4.4
   - id: BR5.4
-    statement: "Seus bots" é uma tabela com Nome, Modo, Estado, P&L e Última ordem e o link "Novo bot"; cada P&L fica na unidade do próprio modo, sem total. A coluna "Ações" com "Pausar" e a linha de contagem dependem da Q4, com o fundador.
+    statement: '"Seus bots" é uma tabela com Nome, Modo, Estado, P&L e Última ordem e o link "Novo bot"; cada P&L fica na unidade do próprio modo, sem total. Pela Q4 (A, decisão do fundador), a tabela ganha a coluna "Ações" com "Pausar" nos bots ativos (`dashboard-bot-pause-button-<id>`), e a linha de contagem (`dashboard-bots-counts`) fica logo abaixo da tabela, como desvio nº 22.'
     category: policy
     applies_to: BotsCard, BotRow (data-testid dashboard-bots-card, dashboard-bot-row-<id>, dashboard-bot-state-<id>)
     trigger: carga do painel
@@ -286,11 +295,11 @@ rules:
     violation: os testes Jest do cartão e o u9-dashboard reprovam
     source: FR11.3, AC2.4.4
   - id: BR5.5
-    statement: O ajuste do spec u9-dashboard e dos testes Jest do cartão de bots segue a resposta da Q4 e entra na lista do resumo da Unit, sem apagar caso.
+    statement: Pela Q4 (A), o spec u9-dashboard não muda; os testes Jest do cartão de bots seguem conferindo "Pausar" e a contagem, e o desvio nº 22 entra na lista fechada e no resumo da Unit, sem apagar caso.
     category: policy
     applies_to: e2e/u9-dashboard/smoke.spec.ts, BotsCard e BotRow nos testes Jest
-    trigger: a decisão da Q4
-    logic: SE Q4 = A ENTÃO o spec não muda e o desvio nº 22 entra na lista; SE Q4 = B ENTÃO o caso pausa e confere pelo detalhe do bot e lê a contagem nos cartões por modo
+    trigger: a decisão da Q4 (A)
+    logic: 'SE o painel carrega ENTÃO "Pausar" aparece em cada bot ativo e a linha "Ativos: … · Pausados: …" aparece abaixo da tabela; o desvio nº 22 fica registrado'
     violation: a contagem de casos do verify.sh fica abaixo de 111
     source: AC1.6.2, AC1.6.4
   - id: BR5.6
@@ -309,6 +318,14 @@ rules:
     logic: SE a largura é de 1280 px ou mais ENTÃO aviso, os dois cartões por modo, gráfico ao lado de Do scanner e Seus bots, como a prancheta; abaixo disso, uma coluna; o foco vai ao h2 "Simulado · PAPER"
     violation: os testes Jest do painel e os specs de largura reprovam
     source: FR11, AC2.4.1, AC1.6.8, AC1.6.9
+  - id: BR5.8
+    statement: O painel faz, em toda carga autenticada, uma leitura incondicional da lista para o cartão "Do scanner" (GET /api/v1/scanner/tokens?limit=4); o fallback das fontes de hoje passa a reaproveitar essa resposta em vez de ler de novo, e nada mais no painel lê o grupo scanner.
+    category: constraint
+    applies_to: dashboard-loader (loadScannerCard novo, loadSources), DashboardProvider (efeito de carga e o temporizador SOURCES_FALLBACK_MS), ScannerRateLimitFilter
+    trigger: o painel abre com a sessão autenticada, ou "Tentar de novo" do cartão
+    logic: Premissa corrigida - hoje o painel só lê a lista (listTokens com limit=1) no fallback, quando nenhum data.status chega em 5 s (DashboardProvider, loadSources), e não em toda carga; o cartão é tráfego novo. Leitura - SE o painel abre autenticado ENTÃO, junto com bots e reconciliação, sai uma única leitura listTokens({cursor null, limit 4}), em voo único (singleFlight), sem repetição periódica - o canal ao vivo não atualiza o cartão e o cartão não tem relógio; "Tentar de novo" do cartão repete só essa leitura. Relação com o fallback - o temporizador de 5 s continua; SE nenhum data.status chegou ENTÃO loadSources usa a resposta da leitura do cartão (já pronta, ou em voo e aguardada por no máximo 5 s a mais, a mesma janela do cliente de hoje; passado esse teto, loadSources faz a própria leitura com limit=1) - 200 dá SOURCES_LOADED com page.sources; 503 SOURCE_UNAVAILABLE dá SOURCES_LOADED com as fontes do erro, como hoje; SE a leitura do cartão falhou com 429 ENTÃO loadSources não faz uma segunda leitura imediata no mesmo balde e dá SOURCES_FAILED (o cartão e o aviso das fontes mostram o CardError com "Tentar de novo"), coberto por um caso novo no dashboard-state.test.ts; SE falhou por outro motivo (500, rede) ENTÃO loadSources faz a sua própria leitura com limit=1, como hoje, e uma falha dela dá SOURCES_FAILED; SE o loader é usado sem a leitura do cartão (testes do loader sozinho) ENTÃO loadSources lê limit=1 como hoje. Resultado - uma leitura da lista por abertura do painel no caso normal (antes eram zero ou uma) e no máximo duas quando a do cartão falha por motivo que não é 503. Limite - a leitura cai no grupo scanner do ScannerRateLimitFilter, 60 leituras por pessoa em 60 s (SCANNER_RATE_LIMIT_PER_MINUTE), o mesmo balde da lista, da tendência e da série de preço do scanner; a tela do scanner com o detalhe aberto gasta hoje até 11 leituras por minuto (4 da lista, 1 da tendência e 6 da série de preço, pelas contas de charts.mjs), então uma abertura do painel por minuto leva a 12 de 60; um 429 no cartão mostra o CardError e não derruba o resto do painel; o limite não muda (BR1.10). A leitura do painel entra na mistura do cenário charts (BR7.1)
+    violation: os testes Jest do loader e do painel reprovam - (a) DashboardScreen - "without data.status in 5 s, the sources come from the scanner list" passa a conferir uma única chamada listTokens com {cursor null, limit 4} na abertura e o aviso "Fonte A sem atualização" só aos 5 s, sem segunda chamada (mesmo comportamento conferido - as fontes chegam pelo fallback de 5 s); (b) dashboard-state - "reads the sources from the scanner list of one row" não muda (loader sozinho, limit=1) e ganha um caso novo de reaproveitamento (cartão 200 então loadSources sem requisição nova; cartão 500 então loadSources lê limit=1); (c) um caso novo confere que data.status antes de 5 s não usa a resposta do cartão para as fontes
+    source: FR11.3, Q3, NFR6, AC2.4.4
 
   # BR6 — Provas e testes da parte (US1.6 aplicada à B2)
   - id: BR6.1
@@ -316,8 +333,8 @@ rules:
     category: policy
     applies_to: smoke.spec.ts e keyboard.spec.ts (U1 do MVP), u4-discovery, zz-pnl-chart, canvas-fidelity-slice, u9-dashboard e os testes Jest do scanner e do painel
     trigger: o fim da parte
-    logic: SE um spec ou teste lia texto, coluna ou ordem do Tab que mudou ENTÃO confere o mesmo comportamento pelo texto ou lugar novo (Price vira Preço; holders unknown no detalhe, pela Q2; 7D e depois 1D, pela Q5); data-testid, data-status, data-state, ids, papéis e estrutura continuam, exceto o papel dialog do detalhe (Q1), que nenhum spec lê
-    violation: a contagem com playwright test --list fica abaixo da referência
+    logic: SE um spec ou teste lia texto, coluna, ordem do Tab ou comportamento que mudou ENTÃO confere o mesmo comportamento pelo texto ou lugar novo (Price vira Preço; holders unknown no detalhe, pela Q2; 7D e depois 1D, pela Q5; Esc limpa a escolha, por BR4.7); data-testid, data-status, data-state, ids e estrutura continuam; os únicos papéis que mudam são o dialog do detalhe, que vira complementary (Q1), e o botão assessment-close, que sai - os casos que os liam estão na tabela "Casos afetados (BR6.1)" abaixo, cada um com o comportamento equivalente conferido; nenhum caso é apagado e nenhum arquivo de spec sai do verify.sh, então a contagem com playwright test --list fica em 111 ou mais (a referência de 110 do commit 0367a99 mais o caso do canvas-fidelity-slice da U1)
+    violation: a contagem com playwright test --list fica abaixo de 111, ou um caso da tabela fica sem a conferência equivalente
     source: AC1.6.1, AC1.6.4, NFR1
   - id: BR6.2
     statement: O spec da fatia ganha, só de leitura, a busca de um símbolo, o estado sem resultado com "Limpar busca" e o endereço do link "Criar bot PAPER com este token", sem criar bot.
@@ -352,7 +369,7 @@ rules:
     violation: a CI fica vermelha
     source: AC2.1.11, project.md (Testing Posture)
   - id: BR6.6
-    statement: A comparação lado a lado de Scanner, ScannerEscuro, Main e PainelEscuro só termina com os desvios nº 3, 6, 9, 10 e 21 (e o nº 22, se a Q4 for A); uma diferença nova volta ao fundador antes do código.
+    statement: A comparação lado a lado de Scanner, ScannerEscuro, Main e PainelEscuro só termina com os desvios nº 3, 6, 9, 10, 21 e 22 (Q4); uma diferença nova volta ao fundador antes do código.
     category: policy
     applies_to: o fim da parte
     trigger: a comparação
@@ -370,15 +387,15 @@ rules:
 
   # BR7 — Carga (ScannerLoadScenario)
   - id: BR7.1
-    statement: A parte do scanner do cenário charts mistura leituras sem busca (metade), com começo de símbolo (um quarto) e com mint exato (um quarto), metade das com busca também com minLiquidity, por 20 pessoas.
+    statement: A parte do scanner do cenário charts mistura leituras sem busca (metade), com começo de símbolo (um quarto) e com mint exato (um quarto), metade das com busca também com minLiquidity, por 20 pessoas, e acrescenta a leitura do painel (lista com limit=4, BR5.8).
     category: policy
-    applies_to: scripts/load/charts.mjs
+    applies_to: scripts/load/charts.mjs (scannerTraffic, scannerReadStats, scannerMarkdown), scripts/load/load-test-charts.test.mjs
     trigger: run do cenário charts
-    logic: SE o cenário roda ENTÃO tira os termos da primeira página lida (2 caracteres de um símbolo e um mint inteiro) e mede o p95 da lista com busca separado do sem busca
-    violation: o load-test-charts.test.mjs reprova
+    logic: Mistura da lista (a cada 15 s por pessoa, SCANNER_LIST_PACE_MS) - pelo contador n de leituras da pessoa, n mod 4 igual a 0 ou 2 sem busca, 1 com prefixo e 3 com mint; as leituras com busca são contadas à parte (k = n dividido por 2, arredondado para baixo), e as de k ímpar levam também minLiquidity, para que prefixo e mint tenham os dois casos, com e sem minLiquidity. Leitura do painel - cada pessoa lê GET /api/v1/scanner/tokens?limit=4, sem filtro nem busca, a cada 60 s (uma abertura do painel por minuto, mais do que o uso esperado, porque o cartão não se atualiza sozinho), com tempo, contagem e p95 próprios. Somando a tendência (a cada 60 s) e a série de preço do detalhe (priceTraffic, a cada 10 s) de hoje, cada pessoa passa de 11 para 12 leituras por minuto no grupo scanner (4 da lista, 1 do painel, 1 da tendência e 6 da série de preço), abaixo das 60 de produção (o perfil loadtest sobe o limite para 100000, então nenhum 429 vem do limitador no run). Termos - antes da medida, o cenário lê a primeira página (SCANNER_LIST_ROUTE, limit=100) de uma das pessoas; o prefixo são os 2 primeiros caracteres do símbolo da primeira linha cujo símbolo não é unknown (em qualquer caixa), tem 2 caracteres ou mais e cujos 2 primeiros caracteres casam com ^[A-Za-z0-9$._-]+$; SE nenhuma linha serve (símbolos unknown ou com menos de 2 caracteres) ENTÃO o prefixo é CH, o começo do símbolo CHRT semeado por chartsSamplesSql, que sempre existe; o mint é o da primeira linha com mint de 32 a 44 caracteres Base58, e SE nenhuma serve ENTÃO chartsMint(0), também semeado. Pior caso intencional - a semente dá o mesmo símbolo CHRT aos 100 tokens sintéticos, então um prefixo tirado deles (CH) casa com todas as 100 linhas semeadas; é o pior caso do prefixo (o maior conjunto de candidatos, sem seletividade), que é o que o NFR5 pede medir, e por isso não semeamos símbolos distintos; quando a primeira linha é de uma fonte simulada com outro símbolo, o prefixo fica seletivo, e por isso o relatório registra o termo usado e o total que ele casou (total da resposta), para dizer qual caso foi medido. O relatório dá o p95 da lista com busca, da lista sem busca e da leitura do painel separados
+    violation: o load-test-charts.test.mjs reprova (a mistura por n, minLiquidity nas leituras com busca de k ímpar, com k = n dividido por 2 arredondado para baixo, a leitura do painel a cada 60 s, o termo nos casos símbolo válido, unknown, com 1 caractere e sem linha que sirva, e os três p95 separados)
     source: NFR5, AC2.5.1
   - id: BR7.2
-    statement: As metas são p95 de até 1 s para a lista com busca e sem busca e cada contêiner abaixo de 900 MB; o relatório registra as pausas do GC e o heap usado, sem portão.
+    statement: As metas são p95 de até 1 s para a lista com busca, a lista sem busca e a leitura do painel, e cada contêiner abaixo de 900 MB; o relatório registra as pausas do GC e o heap usado, sem portão.
     category: calculation
     applies_to: scripts/load/charts.mjs
     trigger: fim do run
@@ -395,6 +412,27 @@ rules:
     source: NFR5.1, NFR7, AC2.5.2, AC2.5.4
 ```
 
+## Casos afetados (BR6.1)
+
+Cada caso abaixo continua existindo, com o mesmo título ou um título que diz o mesmo comportamento, e entra na lista do resumo da Unit. Os casos de ponta a ponta contam para a referência do `verify.sh` (111 ou mais); os de Jest contam para o piso de 80%.
+
+| Arquivo e caso de hoje | O que muda na tela | Conferência equivalente depois da U2 | Regra |
+|---|---|---|---|
+| `e2e/u4-discovery/smoke.spec.ts` — "U4: filter, unknown counter, assessment panel and Esc back to the row" | o detalhe fica sempre presente; o h2 é o símbolo; Esc limpa a escolha | Enter na linha mostra `assessment-detail`; o Indicador continua conferido sem mudança (`assessment-in-validation`, `assessment-score` ou `assessment-unavailable-reason` com `assessment-decision` NO_TRADE, `assessment-factors`); o símbolo vem direto de `#assessment-title` (o `replace(/^Avaliação de /, '')` vira inofensivo e sai); o gráfico e a CSP continuam iguais; depois do Escape, o `toBeHidden` passa de `panel` para `panel.getByTestId('assessment-detail')`, mais `panel.getByTestId('assessment-empty')` visível e o foco de volta em `rowTestId`, como hoje | BR4.1, BR4.2, BR4.7 |
+| `e2e/u1-walking-skeleton/smoke.spec.ts` — "F7: login, scanner list with source, time and unknown, and nonce replay refused" | Holders sai da tabela; "Price" vira "Preço" | escolhe linhas até o detalhe mostrar `assessment-holders` com `data-status="UNKNOWN"` e "desconhecido"; "24h" logo depois de "Preço" | BR3.1, BR4.2 (Q2) |
+| `e2e/canvas-fidelity-slice/slice.spec.ts` — "the common base of the canvas, in both themes…" | Holders sai da tabela; a fatia ganha a busca e o link | o mesmo ajuste de Holders no detalhe, mais BR6.2 (só leitura) | BR4.2, BR6.2 |
+| `e2e/u1-walking-skeleton/keyboard.spec.ts` — "S1 and S3 work with the keyboard only" | o campo "Buscar token" entra antes dos filtros | nenhum ajuste: o laço de até 30 Tabs chega a `scanner-price-*`, que continua antes do detalhe no DOM; confere-se a margem do laço na geração de código | BR2.1, BR4.1 |
+| `e2e/zz-pnl-chart/pnl-chart.spec.ts` — "the card opens on 1D with the line, the gap of the unknown hour and its legend" | o gráfico abre em 7D | abre em 7D com `aria-pressed`, ativa "1D" e confere a lacuna e a legenda | BR5.6 (Q5) |
+| `e2e/u9-dashboard/smoke.spec.ts` — "U9: the dashboard shows a pause made in another tab without reloading" | nada (Q4, desvio nº 22) | sem mudança | BR5.5 |
+| `AssessmentPanel.test.tsx` — "closes with "Fechar" and with Esc" | "Fechar" sai; Esc limpa a escolha | vira "Esc clears the choice and there is no "Fechar"": `assessment-close` não existe; Esc chama o retorno de limpar uma vez; Esc com o foco num `input` não chama | BR4.7 |
+| `AssessmentPanel.test.tsx` — "is a labelled non-modal dialog next to the list" | o papel `dialog` vira `complementary` | vira "is a complementary region named by the token symbol, not a dialog": `getByRole('complementary', { name: 'PEPE' })` e `queryByRole('dialog')` nulo | BR4.1 |
+| `AssessmentPanel.test.tsx` — os demais 7 casos (carga sem número, como o Indicador é feito, nível subido por `unknown`, indisponível com NO_TRADE, sem dado recente, falha técnica, sessão expirada) | nada além do título | sem mudança de conferência; o caso novo "without a token shows "Escolha um token na lista." and calls nothing" se soma | BR4.1, BR4.2 |
+| `ScannerScreen.test.tsx` — "opens the panel without reloading the list and Esc gives the focus back to the same row" | "Fechar" sai; Esc limpa a escolha | o clique em `assessment-close` vira a escolha de outra linha, que troca o detalhe sem nova leitura da lista; depois o Esc: `assessment-detail` some, `assessment-empty` aparece, o foco volta à linha e ela perde `aria-selected`; a espera `queryByTestId('assessment-panel')` nulo passa a `assessment-detail` nulo | BR4.3, BR4.7 |
+| `ScannerScreen.test.tsx` — "is operable by keyboard: tab reaches the filters, the row buttons and the value cells" | o primeiro campo é "Buscar token"; o aside sempre existe | o primeiro Tab do formulário espera `scanner-filter-search`; `findByTestId('assessment-panel')` (sempre presente) passa a `findByTestId('assessment-detail')`; o Tab seguinte continua em `scanner-price-*` | BR2.1, BR4.1 |
+| `DashboardScreen.test.tsx` — "without data.status in 5 s, the sources come from the scanner list" | a lista é lida na abertura com `limit=4` | uma só chamada `listTokens({ cursor: null, limit: 4 })` na abertura; o aviso "Fonte A sem atualização" só aos 5 s, sem segunda chamada | BR5.8 |
+| `dashboard-state.test.ts` — "reads the sources from the scanner list of one row, also when every source failed" | nada (loader sozinho) | sem mudança; um caso novo de reaproveitamento se soma | BR5.8 |
+| `origin.test.ts` — "the home page is the dashboard and the guest routes are listed (U9)" e "keeps the guest route %s" | `/bots/new` entra na lista (Q7) | a lista esperada ganha `/bots/new`; `/bots/new` e `/bots/new?chain=solana&mint=<mint de teste>` entram nos aceitos; "turns %j into the home page" ganha `/bots/new/../admin` e `/bots/newx`; nenhum caso sai | BR4.5 |
+
 ## Resumo
 
 | Grupo | Regras | Do que trata |
@@ -402,11 +440,13 @@ rules:
 | BR1 | BR1.1 a BR1.10 | busca no servidor: parâmetro, validação, prefixo, mint, literais, cursor, `unknown`, tenant, contrato, sem índice |
 | BR2 | BR2.1 a BR2.7 | busca na tela: campo, envio, validação, endereço, carga, sem resultado, erros |
 | BR3 | BR3.1 a BR3.6 | layout do scanner: 7 colunas, "Mais filtros", ordens, campos nativos, "desconhecido", 360 px |
-| BR4 | BR4.1 a BR4.6 | detalhe fixo, campos, escolha de linha, link "Criar bot PAPER com este token", origem e assistente |
-| BR5 | BR5.1 a BR5.7 | painel: aviso, cartões por modo, "Do scanner", "Seus bots" (Q4 pendente), 7D, grade e foco |
+| BR4 | BR4.1 a BR4.7 | detalhe fixo com o Indicador de hoje, campos, escolha de linha, link "Criar bot PAPER com este token", origem com `/bots/new` em `GUEST_ROUTES` (Q7), assistente e Esc que limpa a escolha |
+| BR5 | BR5.1 a BR5.8 | painel: aviso, cartões por modo, "Do scanner" com preço e variação da própria linha, "Seus bots" com "Pausar" e contagem (Q4, desvio nº 22), 7D, grade e foco, e a leitura incondicional com `limit=4` que o fallback das fontes reaproveita |
 | BR6 | BR6.1 a BR6.7 | provas da parte: ajustes de teste, fatia, captura, guardas, listas fechadas, comparação, acessibilidade |
-| BR7 | BR7.1 a BR7.3 | cenário de carga com a busca e o texto pronto do `load-test.yml` |
+| BR7 | BR7.1 a BR7.3 | cenário de carga com a busca, a leitura do painel, o termo no pior caso e o texto pronto do `load-test.yml` |
 
 ## Assumptions & Open Questions
 
-- A Q4 espera o fundador; BR5.4 e BR5.5 ficam abertas só na coluna "Ações" e na linha de contagem.
+- A Q4 foi respondida pelo fundador (A): "Pausar" e a contagem ficam no painel como desvio nº 22.
+- A Q7 foi respondida pelo fundador (A, 2026-12-14, "Acrescentar /bots/new"): o caminho exato `/bots/new` entra em `GUEST_ROUTES`, e o `origin.test.ts` muda por essa decisão registrada.
+- Correções da revisão 1, conferidas no código: a premissa da Q1 ("nenhum spec lê o papel `dialog` nem o Esc") e a da Q3 ("o painel já lê a lista com `limit=1`") eram falsas; as respostas continuam A, com BR4.7, BR5.3 e BR5.8 desenhando o que faltava. O cartão "Do scanner" não lê a tendência, porque `ScannerRow.change24h` já traz a variação de 24 h.

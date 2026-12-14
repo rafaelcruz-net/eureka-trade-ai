@@ -12,10 +12,17 @@
 
 - 2026-12-14T19:10:00Z — u2-scanner-painel: a Q4 (coluna "Ações" com "Pausar" e a contagem de bots no painel) ficou sem resposta, contra a instrução de responder sempre a recomendada, porque pede um desvio novo da lista fechada (AC1.6.2) e mexe num atalho de controle de risco.
 
+- 2026-12-14T21:00:00Z — u2-scanner-painel (revisão 1, R-03): o cartão "Do scanner" não lê a rota de tendência, ao contrário do que pedia o texto da reparação ("lista limit=4 + tendência"), porque `ScannerRow.change24h` já traz a variação de 24 h na resposta da lista e a prancheta `Main` mostra só preço e variação; isso tira a falha parcial entre lista e tendência e economiza uma leitura do grupo `scanner`.
+- 2026-12-14T21:00:00Z — u2-scanner-painel (revisão 1, R-01): o `safeOrigin` muda (Q7, decisão do fundador "Acrescentar /bots/new"), contra o "o safeOrigin não muda" do primeiro desenho; só o caminho exato entra em `GUEST_ROUTES`, e o `origin.test.ts` ganha casos sem perder nenhum.
+
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
 
 - 2026-12-14T19:10:00Z — u2-scanner-painel: Holders, Idade e Risco saem da tabela (desvio nº 9); a prova de "desconhecido, nunca zero" do `smoke.spec.ts` e da fatia passa ao detalhe, escolhendo linhas até achar Holders `UNKNOWN` (Q2), em troca de um spec um pouco mais longo.
+
+- 2026-12-14T21:00:00Z — u2-scanner-painel (revisão 1, R-02): no detalhe fixo, o Esc limpa a escolha e devolve o foco à linha, em vez de só devolver o foco sem esconder nada; assim o `toBeHidden` do u4-discovery continua com conferência equivalente (passa ao `assessment-detail`) e o detalhe volta ao estado da carga, ao custo de uma tecla que apaga a escolha. O Indicador da avaliação fica inteiro no detalhe, mesmo sem aparecer na prancheta, porque é ele que mostra NO_TRADE e o motivo do score indisponível.
+- 2026-12-14T21:00:00Z — u2-scanner-painel (revisão 1, R-03): o fallback de 5 s das fontes reaproveita a leitura do cartão (`limit=4`) e só lê de novo quando ela falha por motivo que não é 503; no caso normal, uma leitura da lista por abertura do painel, em troca de mudar o caso Jest do fallback para esperar a chamada já na abertura.
+- 2026-12-14T21:00:00Z — u2-scanner-painel (revisão 1, R-04): o prefixo do cenário de carga sai do símbolo `CHRT` semeado e casa com todos os 100 tokens; mantido como pior caso intencional em vez de semear símbolos distintos, e o relatório registra o termo e o total casado.
 
 ## Open questions
 - 2026-12-14T19:10:00Z — u2-scanner-painel: decisão do fundador na Q4 (manter "Pausar" e a contagem no painel como desvio nº 22, ou seguir a prancheta e mover o caso do `u9-dashboard` para o detalhe do bot).

@@ -2,7 +2,7 @@
 
 Histórias desta Unit (`inception/user-stories/stories.md`): US2.1, US2.2, US2.3, US2.4 e US2.5, mais a US1.6, que a U1 criou e que esta Unit aplica à parte B2 [desc].
 
-Base: `functional-design-questions.md` (Q1 a Q3, Q5 e Q6 com A; Q4 com o fundador) [Q1] [Q2] [Q3] [Q5] [Q6], `entities.md` e `rules.md` desta pasta, `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8), `inception/units-generation/unit-of-work.md` (U2), `inception/domain-design/components.md` (`ScannerListing`, `MarketListing`, `WebScannerScreen`, `WebDashboardScreen`, `ScannerLoadScenario`, `CapturesSuite`), `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/delivery-planning/bolt-plan.md` (B2) e `inception/refined-mockups/interaction-spec.md` [scope].
+Base: `functional-design-questions.md` (Q1 a Q3, Q5 e Q6 com A; Q4 e Q7 com A por decisão do fundador; Q1 e Q3 com a premissa corrigida na revisão 1) [Q1] [Q2] [Q3] [Q4] [Q5] [Q6] [Q7], `entities.md` e `rules.md` desta pasta, `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8), `inception/units-generation/unit-of-work.md` (U2), `inception/domain-design/components.md` (`ScannerListing`, `MarketListing`, `WebScannerScreen`, `WebDashboardScreen`, `ScannerLoadScenario`, `CapturesSuite`), `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/delivery-planning/bolt-plan.md` (B2) e `inception/refined-mockups/interaction-spec.md` [scope].
 
 Esta especificação é a fonte dos fluxos e das transições de estado. O diagrama de entidades é derivado de `entities.md`, e o resumo das regras é derivado de `rules.md`; os dois arquivos YAML são a fonte.
 
@@ -10,7 +10,7 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
 
 - [desc] Initial description: "Deixar os apps apps/web e apps/admin exatamente iguais ao protótipo do canvas da reestilização v2 (docs/design/reestilizacao-v2/canvas/*.dc.html): fontes, textos, links, layouts e a tela de login (painel de apresentação), inclusive os textos que os specs e os testes Jest leem, que mudam junto com os testes. Ponto de partida: a comparação em docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md. O que o protótipo mostra e o produto não tem (busca de token, Criar bot PAPER com este token, intervalo de 5 min, a frase Ao entrar você aceita os Termos) vira pergunta do plano."
 - [scope] Workflow-selected scope: `mvp`.
-- [Q1] a [Q6]: as perguntas de `functional-design-questions.md`, nesta pasta.
+- [Q1] a [Q7]: as perguntas de `functional-design-questions.md`, nesta pasta.
 
 ## Fluxos
 
@@ -24,7 +24,7 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
 6. O `ScannerService` monta o `ListingRequest` com `search` e chama `MarketListingQuery.list`.
 7. O `JdbcMarketListingQuery` acrescenta à CTE de candidatos `((starts_with(lower(t.symbol), lower(:searchPrefix)) and lower(t.symbol) <> 'unknown') or t.mint = :searchMint)`; sem mint, só a primeira metade. Tudo com parâmetros ligados (BR1.3 a BR1.5).
 8. Os filtros, a classificação `fails` e `unknowns`, os contadores, a ordem, o cursor e o limite seguem sem mudança sobre os candidatos que casam (BR1.6, BR1.7).
-9. A resposta é a `ScannerPage` de hoje. O limite de 60 leituras por minuto não muda (BR1.10).
+9. A resposta é a `ScannerPage` de hoje. O limite de 60 leituras por pessoa em 60 s do grupo `scanner` (lista, tendência e série de preço) não muda (BR1.10).
 
 ### F2 — Buscar na tela do scanner (US2.1, US2.3; BR2.1 a BR2.7, BR3.2)
 
@@ -36,25 +36,27 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
    3. sem erro → o endereço passa a ter só os parâmetros com valor (`search` só quando o termo aparado não é vazio), o cursor é descartado e sai uma leitura da lista.
 4. Durante a carga: a região da tabela mantém o lugar e mostra "Carregando a lista…" (`aria-live="polite"`); o detalhe continua com o último token.
 5. Resposta com tokens → a tabela com as 7 colunas e a nota sobre "desconhecido".
-6. Resposta vazia com busca → "Nenhum token encontrado para "<termo>"." e "Limpar busca"; o detalhe mostra "Escolha um token na lista.".
+6. Resposta vazia com busca → "Nenhum token encontrado para "<termo>"." e "Limpar busca", com o mesmo texto para começo de símbolo e para mint; o detalhe mostra "Escolha um token na lista.".
 7. "Limpar busca" → o campo fica vazio, o endereço perde `search`, sai uma leitura sem busca e o foco volta ao campo "Buscar token".
 8. Resposta 400 com `search` na lista de campos → o erro de formato do catálogo abaixo do campo, sem repetir o pedido; 429 → espera o `Retry-After`, como hoje; 503 → o estado de fonte indisponível de hoje.
 9. "Próxima página" → leva o mesmo `search` e o cursor da resposta.
 
-### F3 — Detalhe do token e o link para o assistente (US2.2, US2.3; BR4.1 a BR4.6)
+### F3 — Detalhe do token e o link para o assistente (US2.2, US2.3; BR4.1 a BR4.7)
 
-1. Sem token escolhido, o `aside` do detalhe mostra "Escolha um token na lista.".
-2. A pessoa escolhe uma linha (clique ou Enter): a linha fica com `aria-selected="true"` e o fundo de linha escolhida, o detalhe mostra o token, e o foco e a rolagem não mudam.
+1. Sem token escolhido, o `aside` do detalhe (papel `complementary`, logo depois da tabela no DOM) mostra só "Escolha um token na lista." e não chama nada.
+2. A pessoa escolhe uma linha (clique ou Enter): a linha fica com `aria-selected="true"` e o fundo de linha escolhida, o detalhe mostra o token e sai a chamada da avaliação, como hoje; o foco e a rolagem não mudam.
 3. O detalhe mostra:
    - o h2 com o símbolo (`id="assessment-title"`) e a linha "fonte · horário";
    - o preço e a variação de 24 h;
    - o seletor do gráfico (1h, 4h e 1D, com `aria-pressed`);
    - Liquidez, Volume 24h, Holders, Idade e Risco, cada um com `data-status`;
+   - o bloco do Indicador de hoje, sem mudança ("Indicador em validação", score ou motivo da indisponibilidade com NO_TRADE, decisão, versão, cobertura, horário e fatores, com os mesmos `data-testid`);
    - o link "Criar bot PAPER com este token".
-4. A pessoa ativa o link → `/bots/new?chain=<chain>&mint=<mint>`.
-5. Sem sessão ou com sessão expirada → a entrada recebe a origem `/bots/new?chain=…&mint=…`. Depois do login, o `safeOrigin` de hoje devolve a pessoa a esse endereço, porque o caminho está na lista de rotas.
-6. `BotCreate`: Simulado marcado, nome e estratégia. Sair daqui não cria nada. "Criar rascunho" → `/bots/new/<botId>?chain=…&mint=…`.
-7. O assistente começa em "Escolher tokens" com o token uma vez só na seleção. A etapa 2 mostra "desconhecido" onde faltar dado. Os rascunhos que já existem não mudam.
+4. Esc, com um token escolhido e o foco fora de campo de texto e de diálogo → a escolha é limpa, o detalhe volta a "Escolha um token na lista." sem nenhum campo, a linha perde `aria-selected` e o foco volta ao botão dela (BR4.7).
+5. A pessoa ativa o link → `/bots/new?chain=<chain>&mint=<mint>`.
+6. Sem sessão ou com sessão expirada → a entrada recebe a origem `/bots/new?chain=…&mint=…`. Depois do login, o `safeOrigin` devolve a pessoa a esse endereço porque, pela Q7 (decisão do fundador), o caminho exato `/bots/new` entra em `GUEST_ROUTES`; as demais conferências do `safeOrigin` não mudam, e `/bots/new/<botId>` continua indo ao painel (BR4.5).
+7. `BotCreate`: Simulado marcado, nome e estratégia. Sair daqui não cria nada. "Criar rascunho" → `/bots/new/<botId>?chain=…&mint=…`.
+8. O assistente começa em "Escolher tokens" com o token uma vez só na seleção. A etapa 2 mostra "desconhecido" onde faltar dado. Os rascunhos que já existem não mudam.
 
 ### F4 — Painel (US2.4; BR5.1 a BR5.7)
 
@@ -62,16 +64,17 @@ Esta especificação é a fonte dos fluxos e das transições de estado. O diagr
 2. O conteúdo aparece nesta ordem:
    1. aviso "Fonte simulada ativa. Os dados de mercado não são reais." (com a fonte simulada) e os avisos de dados desatualizados de hoje;
    2. os cartões "Simulado · PAPER" (US$) e "Real · carteira do bot" (SOL), cada um com o resultado "desde o início" do próprio modo, os bots ativos do modo e a frase de rodapé da prancheta. Nada soma os dois;
-   3. o gráfico do P&L PAPER, aberto em 7D, ao lado do cartão "Do scanner" (os 4 primeiros tokens da lista, da leitura que o painel já faz com `limit=4`, e a variação de 24 h da leitura da tendência);
-   4. "Seus bots": tabela com Nome, Modo, Estado, P&L e Última ordem, e o link "Novo bot". A coluna "Ações" e a linha de contagem dependem da Q4.
+   3. o gráfico do P&L PAPER, aberto em 7D, ao lado do cartão "Do scanner" (os 4 primeiros tokens da lista na ordem padrão, com símbolo, fonte, preço e variação de 24 h, tudo da mesma resposta; um campo ausente mostra "desconhecido" sem derrubar o cartão; sem leitura da tendência);
+   4. "Seus bots": tabela com Nome, Modo, Estado, P&L e Última ordem, e o link "Novo bot". A coluna "Ações" com "Pausar" nos bots ativos e a linha de contagem abaixo da tabela ficam (Q4, desvio nº 22).
 3. Abaixo de 1280 px tudo fica em uma coluna; em 360 px a tabela de bots rola dentro do `TableScroll`.
-4. O canal ao vivo de hoje continua atualizando estado, P&L e última ordem sem recarregar.
+4. O canal ao vivo de hoje continua atualizando estado, P&L e última ordem sem recarregar; ele não atualiza o cartão "Do scanner".
+5. Leituras (BR5.8): na abertura autenticada, junto com bots e reconciliação, sai uma única leitura `GET /api/v1/scanner/tokens?limit=4` para o cartão, sem repetição periódica. Se nenhum `data.status` chega em 5 s, o fallback das fontes usa essa mesma resposta (200 → fontes da página; 503 `SOURCE_UNAVAILABLE` → fontes do erro); só quando a leitura do cartão falha por outro motivo o fallback lê `limit=1`, como hoje. A leitura conta no grupo `scanner` do limitador (60 por pessoa em 60 s); um 429 mostra o `CardError` do cartão, com "Tentar de novo", e o resto do painel continua.
 
 ### F5 — Cenário de carga com a busca (US2.5; BR7.1 a BR7.3)
 
-1. O cenário `charts` sobe as 20 pessoas e lê a primeira página da lista de uma delas, para tirar os termos: 2 caracteres de um símbolo e um mint inteiro.
-2. Cada pessoa lê a lista a cada 15 s, alternando metade sem busca, um quarto com prefixo e um quarto com mint; metade das leituras com busca leva também `minLiquidity`. As demais leituras do cenário (série do P&L e tendência) seguem iguais.
-3. No fim, o relatório traz o p95 da lista com busca e o da lista sem busca (meta de até 1 s cada), o pico de memória de cada contêiner (abaixo de 900 MB) e as pausas do GC e o heap, sem portão.
+1. O cenário `charts` sobe as 20 pessoas e lê a primeira página da lista de uma delas, para tirar os termos: os 2 primeiros caracteres do símbolo da primeira linha com símbolo conhecido, de 2 caracteres ou mais e no formato, e o mint da primeira linha com mint Base58 de 32 a 44 caracteres. Sem linha que sirva (símbolo `unknown` ou com menos de 2 caracteres), o prefixo é `CH` e o mint é `chartsMint(0)`, os dois semeados. Como a semente dá o símbolo `CHRT` aos 100 tokens sintéticos, o prefixo `CH` casa com todos eles: é o pior caso do prefixo, intencional, e o relatório registra o termo e o total casado.
+2. Cada pessoa lê a lista a cada 15 s, alternando metade sem busca, um quarto com prefixo e um quarto com mint; metade das leituras com busca leva também `minLiquidity`, contadas à parte (k = n dividido por 2, arredondado para baixo, com `minLiquidity` quando k é ímpar), para que prefixo e mint tenham os dois casos. Cada pessoa lê também a lista do painel (`limit=4`, sem filtro) a cada 60 s. As demais leituras do cenário (série do P&L, tendência e série de preço) seguem iguais; no grupo `scanner`, cada pessoa passa de 11 para 12 leituras por minuto.
+3. No fim, o relatório traz o p95 da lista com busca, o da lista sem busca e o da leitura do painel (meta de até 1 s cada), o pico de memória de cada contêiner (abaixo de 900 MB) e as pausas do GC e o heap, sem portão.
 4. Uma meta não cumprida deixa o run vermelho. Na busca, isso leva a decisão ao fundador com os números, sem índice.
 
 ## Estados
@@ -104,9 +107,10 @@ stateDiagram-v2
     Escolhido --> Escolhido: escolher outra linha
     Escolhido --> Escolhido: lista carregando (mantém o último)
     Escolhido --> SemEscolha: busca sem resultado
+    Escolhido --> SemEscolha: Esc
 ```
 
-Texto: o detalhe começa sem escolha. Escolher uma linha o leva a "escolhido", e outra linha só troca o token. Durante a carga ele mantém o último token, e uma busca sem resultado o devolve a "sem escolha".
+Texto: o detalhe começa sem escolha. Escolher uma linha o leva a "escolhido", e outra linha só troca o token. Durante a carga ele mantém o último token. Uma busca sem resultado ou o Esc o devolvem a "sem escolha"; com o Esc, o foco volta à linha que estava escolhida.
 
 ### Bloco "Mais filtros"
 
@@ -122,11 +126,11 @@ erDiagram
     ScannerQuery ||--o| TokenSearch : "search"
     ScannerFormState ||--o| SearchTerm : "envia"
     ScannerFormState ||--|| TokenSelection : "tela"
-    DashboardScannerTokens }o--|| ListingRequest : "limit 4, sem busca"
+    DashboardScannerTokens }o--|| ListingRequest : "limit 4, sem busca, sem tendencia"
     LoadSearchMix ||--o{ SearchTerm : "gera"
 ```
 
-Texto: um `SearchTerm` válido gera um `TokenSearch`, que vai no `ScannerQuery` e no `ListingRequest`. O formulário (`ScannerFormState`) envia o termo, e a tela guarda a `TokenSelection`. O cartão "Do scanner" usa um `ListingRequest` com `limit=4` e sem busca. O cenário de carga gera termos com o `LoadSearchMix`.
+Texto: um `SearchTerm` válido gera um `TokenSearch`, que vai no `ScannerQuery` e no `ListingRequest`. O formulário (`ScannerFormState`) envia o termo, e a tela guarda a `TokenSelection`. O cartão "Do scanner" usa um `ListingRequest` com `limit=4` e sem busca, e tira preço e variação da própria resposta, sem a tendência. O cenário de carga gera termos e a leitura do painel com o `LoadSearchMix`.
 
 ## Resumo das regras (derivado de `rules.md`)
 
@@ -135,11 +139,13 @@ Texto: um `SearchTerm` válido gera um `TokenSearch`, que vai no `ScannerQuery` 
 | BR1.1 a BR1.10 | `search` opcional, aparado e validado no servidor; prefixo sem caixa e sem o símbolo `unknown`, ou mint exato; literais; dentro dos candidatos e do cursor; `unknown` nunca vira achado; tenant do contexto; contrato e listas fechadas juntos; sem índice e com o limite de hoje |
 | BR2.1 a BR2.7 | campo nativo com ajuda "Símbolo ou endereço"; envio só em "Aplicar" ou Enter; vazio não envia; erro junto do campo; busca no endereço; carga no lugar; sem resultado com "Limpar busca"; 400, 429 e 503 |
 | BR3.1 a BR3.6 | 7 colunas sob o h2 "Tokens"; "Mais filtros" nativo; 5 ordens; campos nativos com os `data-testid` de hoje; "desconhecido" com `data-status`; 360 px |
-| BR4.1 a BR4.6 | detalhe `aside` sempre presente; campos com `data-status`; seletor 1h, 4h e 1D; linha escolhida sem mover o foco; link para `/bots/new?chain=&mint=`; origem com query; assistente novo sem criar nada antes de "Criar rascunho" |
-| BR5.1 a BR5.7 | aviso da fonte simulada; cartões por modo sem soma; "Do scanner" da leitura de hoje; "Seus bots" (Q4 pendente); 7D; grade e foco |
-| BR6.1 a BR6.7 | ajustes de teste listados e nenhum caso apagado; fatia com a busca e o link; captura do detalhe; guardas e piso; listas fechadas antes do push; comparação com os desvios da parte; acessibilidade |
-| BR7.1 a BR7.3 | mistura de buscas no cenário `charts`, metas e texto pronto do `load-test.yml` |
+| BR4.1 a BR4.7 | detalhe `aside` sempre presente, sem chamada sem token; campos com `data-status` e o Indicador de hoje; seletor 1h, 4h e 1D; linha escolhida sem mover o foco; link para `/bots/new?chain=&mint=`; origem com query e `/bots/new` em `GUEST_ROUTES` (Q7); assistente novo sem criar nada antes de "Criar rascunho"; Esc limpa a escolha e devolve o foco à linha |
+| BR5.1 a BR5.8 | aviso da fonte simulada; cartões por modo sem soma; "Do scanner" com preço e variação da própria linha; "Seus bots" com "Pausar" e contagem (Q4, desvio nº 22); 7D; grade e foco; leitura incondicional com `limit=4` reaproveitada pelo fallback das fontes |
+| BR6.1 a BR6.7 | ajustes de teste listados caso a caso (tabela "Casos afetados (BR6.1)" de `rules.md`) e nenhum caso apagado; fatia com a busca e o link; captura do detalhe; guardas e piso; listas fechadas antes do push; comparação com os desvios da parte; acessibilidade |
+| BR7.1 a BR7.3 | mistura de buscas e leitura do painel no cenário `charts`, termo no pior caso, metas e texto pronto do `load-test.yml` |
 
 ## Assumptions & Open Questions
 
-- A Q4 (coluna "Ações" com "Pausar" e a linha de contagem no painel) espera o fundador. O resto do painel não depende dela.
+- A Q4 foi respondida pelo fundador (A): a coluna "Ações" com "Pausar" e a linha de contagem ficam no painel como desvio nº 22.
+- A Q7 foi respondida pelo fundador (A, 2026-12-14, "Acrescentar /bots/new"): o caminho exato `/bots/new` entra em `GUEST_ROUTES`.
+- As premissas da Q1 e da Q3 foram corrigidas na revisão 1, conferidas no código; as respostas continuam A.

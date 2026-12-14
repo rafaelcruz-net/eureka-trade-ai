@@ -2,7 +2,7 @@
 
 Base: `inception/units-generation/unit-of-work.md` (U2) e `unit-of-work-story-map.md`, `inception/user-stories/stories.md` (US2.1 a US2.5 e a US1.6, compartilhada), `inception/requirements-analysis/requirements.md` (FR7 a FR11; NFR5 a NFR8), `inception/domain-design/components.md`, `inception/contract-design/contract-summary.md` (C1, C2, C6), `inception/delivery-planning/bolt-plan.md` (B2), `inception/refined-mockups/interaction-spec.md`, as pranchetas `Scanner`, `ScannerEscuro`, `Main` e `PainelEscuro`, a comparação de 2026-12-13 e o código de hoje: `ScannerQueryParser.java`, `ScannerQuery.java`, `MarketListingQuery.java`, `JdbcMarketListingQuery.java`, `SimulatedMarketSource.java`, `ScannerScreen.tsx`, `ScannerFiltersForm.tsx`, `ScannerTable.tsx`, `AssessmentPanel.tsx`, `filters.ts`, `DashboardScreen.tsx`, `BotsCard.tsx`, `DashboardModeCards.tsx`, `PnlChartCard.tsx`, `dashboard-loader.ts`, `BotCreate.tsx`, `useRequireSession.ts`, `origin.ts`, `scripts/load/charts.mjs` e os specs `u1-walking-skeleton/smoke.spec.ts`, `u4-discovery/smoke.spec.ts`, `u9-dashboard/smoke.spec.ts`, `zz-pnl-chart` e `canvas-fidelity-slice` [desc] [scope].
 
-As respostas seguem a opção recomendada, por pedido do fundador de 2026-12-14 ("Faça sempre todas as recomendadas") [desc]. A exceção é a Q4: ela pede um desvio novo da lista fechada e toca um controle de risco (pausar o bot), e por isso fica com o fundador (AC1.6.2). A confirmação do resumo está desligada neste intent.
+As respostas seguem a opção recomendada, por pedido do fundador de 2026-12-14 ("Faça sempre todas as recomendadas") [desc]. As exceções são a Q4, que pede um desvio novo da lista fechada e toca um controle de risco (pausar o bot), e por isso fica com o fundador (AC1.6.2), e a Q7, aberta na revisão 1, que muda um teste de segurança (`origin.test.ts`) e por isso também fica com o fundador. A confirmação do resumo está desligada neste intent.
 
 ## Sources
 
@@ -12,7 +12,7 @@ As respostas seguem a opção recomendada, por pedido do fundador de 2026-12-14 
 
 ## Assumptions & Open Questions
 
-- A Q4 está sem resposta: espera a decisão do fundador antes da geração de código do painel. As regras BR5.4 e BR5.5 dependem dela.
+None.
 
 ## Já decidido
 
@@ -31,6 +31,8 @@ B. Manter o `role="dialog"` e o botão "Fechar" (um desvio novo, que voltaria ao
 X. Other (please specify)
 
 [Answer]: A
+
+Correção da revisão 1 (R-02), conferida no código: a frase "nenhum spec lê o papel `dialog` do detalhe nem `assessment-close`" estava incompleta. O `apps/web/e2e/u4-discovery/smoke.spec.ts` aperta Escape e espera o `assessment-panel` escondido e o foco de volta na linha, e confere o Indicador (`assessment-in-validation`, `assessment-score`, `assessment-unavailable-reason`, `assessment-decision`, `assessment-factors`). O `AssessmentPanel.test.tsx` tem "closes with "Fechar" and with Esc" e "is a labelled non-modal dialog next to the list", e o `ScannerScreen.test.tsx` clica em `assessment-close`. A resposta A continua: o Indicador fica no detalhe com os mesmos `data-testid` (BR4.2), o Esc passa a limpar a escolha e devolver o foco à linha (BR4.7), e cada caso tem a sua conferência equivalente na tabela "Casos afetados (BR6.1)" de `rules.md`, sem apagar nenhum.
 
 ## Q2. [Tabela] Como os specs continuam conferindo "desconhecido" quando Holders, Idade e Risco saem da tabela?
 
@@ -52,6 +54,8 @@ X. Other (please specify)
 
 [Answer]: A
 
+Correção da revisão 1 (R-03), conferida no código: a premissa estava errada. Em `dashboard-loader.ts`, a leitura `listTokens({ cursor: null, limit: 1 })` é só o fallback das fontes, que o `DashboardProvider` chama quando nenhum `data.status` chega em 5 s; o painel não lê a lista em toda carga. O cartão é, portanto, uma leitura nova. A resposta A continua (os 4 primeiros na ordem padrão, sem filtro nem busca), com três ajustes desenhados em BR5.3 e BR5.8: (1) o painel faz uma leitura incondicional com `limit=4` na abertura, e o fallback de 5 s reaproveita essa resposta em vez de ler de novo, então o caso normal fica com uma leitura por abertura; (2) o cartão não lê a rota de tendência, porque a prancheta mostra só preço e variação e `ScannerRow.change24h` já traz a variação de 24 h na própria resposta da lista, o que tira a falha parcial entre lista e tendência; (3) a leitura cai no grupo `scanner` do `ScannerRateLimitFilter` (60 por pessoa em 60 s, um balde para lista, tendência e série de preço) e entra na mistura do cenário `charts` (BR7.1).
+
 ## Q4. [Painel] O que acontece com "Pausar" e com a contagem de bots do painel? (fica com o fundador)
 
 A prancheta `Main` mostra "Seus bots" como tabela com Nome, Modo, Estado, P&L e Última ordem, sem coluna de ações e sem a linha de contagem. Hoje o cartão de bots do painel tem o botão "Pausar" em cada bot ativo (`dashboard-bot-pause-button-<id>`, AC4.8.1 do MVP) e a linha "Ativos: … · Pausados: …" (`dashboard-bots-counts`). O spec `u9-dashboard/smoke.spec.ts` confere os dois. Tirar o botão apaga um atalho de controle de risco; manter qualquer um dos dois é uma diferença nova fora da lista fechada, e pela AC1.6.2 a decisão é do fundador.
@@ -60,7 +64,7 @@ A. Manter: "Seus bots" ganha a coluna "Ações" com "Pausar" nos bots ativos, e 
 B. Seguir a prancheta: "Pausar" e a contagem saem do painel; o caso do spec passa a pausar e conferir pelo detalhe do bot, e a contagem passa a valer pelos cartões por modo ("3 bots ativos")
 X. Other (please specify)
 
-[Answer]:
+[Answer]: A (decisão do fundador em 2026-12-14: "Manter")
 
 ## Q5. [Gráfico] Como fica o spec do gráfico com o painel abrindo em 7D?
 
@@ -81,3 +85,15 @@ B. Um cenário novo só da busca
 X. Other (please specify)
 
 [Answer]: A
+
+Complemento da revisão 1 (R-04): a semente do cenário dá o símbolo `CHRT` aos 100 tokens sintéticos, e por isso o prefixo tirado deles (`CH`) casa com todas as linhas semeadas. Isso é o pior caso do prefixo, intencional (BR7.1). Quando a primeira página não tem símbolo que sirva (`unknown` ou com menos de 2 caracteres), o prefixo é `CH`; o relatório registra o termo usado e quantas linhas ele casou.
+
+## Q7. [Origem] Depois do login, para onde volta quem abriu "Criar bot PAPER com este token" sem sessão? (fica com o fundador)
+
+A revisão 1 (R-01) mostrou no código que `GUEST_ROUTES` de `apps/web/src/features/auth/origin.ts` é `['/', '/scanner', '/conta', '/bots', '/pnl']`, comparada pelo caminho exato; `/bots/new` cai no painel, e o fluxo C6 com sessão expirada perde `chain` e `mint`. Mudar a lista mexe num teste de segurança (`origin.test.ts`, BR4.2 e NFR6.11 do MVP), que só muda com decisão registrada do responsável.
+
+A. Acrescentar só o caminho exato `/bots/new` a `GUEST_ROUTES` (sem prefixo), manter a regra de que a query só passa quando o caminho é da lista e ajustar o `origin.test.ts`: a lista com `/bots/new`, `/bots/new?chain=..&mint=..` aceito, e `//`, `\`, `%2F%2F` ainda recusados, sem apagar caso (Recomendada: a AC2.2.1 vale também com a sessão expirada, e o risco de redirecionamento aberto não muda, porque as conferências do `safeOrigin` continuam todas)
+B. Não mudar o `safeOrigin`: depois do login a pessoa vai ao painel e precisa voltar ao scanner e escolher o token de novo
+X. Other (please specify)
+
+[Answer]: A (decisão do fundador em 2026-12-14: "Acrescentar /bots/new")
