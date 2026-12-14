@@ -23,6 +23,8 @@
 
 - Desde 2026-12-12, a prova de cada ponto de controle do AI-DLC é só o run verde do `ci` do commit (jobs `smoke` e `e2e`), com a árvore limpa fora dos registros do AI-DLC e o commit no remoto; o `scripts/verify-checkpoint.sh` não roda mais o `verify.sh` na máquina local, que não aguenta por falta de memória. Uma falha 429 do Maven Central na CI se resolve repetindo só o job que falhou. (learned 2026-12-13) <!-- cid:261211-canvas-charts:code-generation:a70ebfa903a29b581f965686b3a8b64dfcb0678aad74937f4f9b805b85c75b64 -->
 
+- No intent `261213-canvas-fidelity`, o run do `captures` nos dois temas e a revisão visual lado a lado acontecem uma vez só, no fim do intent (depois da U5), e não no fim de cada parte; o ponto de controle de cada parte é o run verde do `ci` do commit e a aprovação do fundador (decisão do fundador em 2026-12-14). (learned 2026-12-14) <!-- cid:261213-canvas-fidelity:code-generation:7e8d57fc1eabe38a4a37955fda3c44269371e7a2643319c94a8786633c2aa64b -->
+
 ## Testing Posture
 
 <!-- Project-specific specialisation. -->
