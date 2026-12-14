@@ -8398,3 +8398,577 @@
 **Answer Mode**: guide (reused from intent-capture)
 
 ---
+
+## Memory Empty
+**Timestamp**: 2026-12-14T12:31:19Z
+**Event**: MEMORY_EMPTY
+**Stage**: units-generation
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T12:32:18Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-design-questions.md
+**Context**: inception > contract-design > contract-design-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T12:32:20Z
+**Event**: DECISION_RECORDED
+**Stage**: contract-design
+**Decision**: Perguntas do desenho dos contratos (Q1 a Q3)
+**Options**: A;B;C;X
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T12:32:35Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aa0439c875cf8820c
+**Message**: A,A,A
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T13:26:14Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 18de3cec
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T13:26:31Z
+**Event**: DECISION_RECORDED
+**Stage**: contract-design
+**Decision**: Confirmação do resumo do desenho dos contratos
+**Options**: Looks correct;Request changes
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-design-questions.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:26:49Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a8646b1d29877e5f4
+**Message**: Looks correct
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T13:29:37Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: c879b4ed
+
+---
+
+## Ceremony Set
+**Timestamp**: 2026-12-14T13:29:45Z
+**Event**: CEREMONY_SET
+**Key**: summary_confirmation
+**Old**: on
+**New**: off
+**Source**: you
+**Person Reply**: Sim, desligue e siga direto
+
+---
+
+## Ceremony Set
+**Timestamp**: 2026-12-14T13:29:45Z
+**Event**: CEREMONY_SET
+**Key**: plan_approval
+**Old**: on
+**New**: off
+**Source**: you
+**Person Reply**: Sim, desligue e siga direto
+
+---
+
+## Summary Confirmation Recorded
+**Timestamp**: 2026-12-14T13:29:57Z
+**Event**: SUMMARY_CONFIRMATION_RECORDED
+**Stage**: contract-design
+**Details**: Looks correct
+**Checkpoint**: Consolidated Summary Confirmation
+**Questions File**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-design-questions.md
+**Questions SHA-256**: a4ae3737732355a167690cb9973e792fd57d1ff195c5e7ab13e60164edc823d7
+**Hash Scope**: confirmed-content-v2
+**Person Reply**: Sim, desligue e siga direto
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T13:30:56Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-14T13:31:04Z
+**Event**: REVIEW_REQUESTED
+**Stage**: contract-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:cf493d2df7c5c2221e3ac3be2d79804ee00a590242bce8e2801b7ebd8ca4c2f2
+**Request Id**: review:e421a36d97d87ed9c31633ddff681cd6
+**Review File**: .aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.e421a36d97d87ed9c31633ddff681cd6.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:31:31Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a02086102bab01879
+**Message**: Não, só neste intent
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:31:55Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a851074afd8c07dc6
+**Message**: Reading ScannerQuery.java digest
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:32:27Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: af1403c66ebae8e2b
+**Message**: Checking ListingRequest call sites
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T13:32:49Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/.aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.e421a36d97d87ed9c31633ddff681cd6.review.md
+**Context**: .aidlc-engine > reviews > contract-design > stage > a5b83651faa03c28 > 1.e421a36d97d87ed9c31633ddff681cd6.review.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T13:32:59Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 2db8ba77
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:33:00Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a2b863e88ec5fdc01
+**Message**: Writing contract-design review file
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:33:00Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: ac8eecf0bc6be933c
+**Review File Digest**: .aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.e421a36d97d87ed9c31633ddff681cd6.review.md=2a564a4205762550ba9f6b36c36cf345a89f42449864f9abf03d0e41601dc40a
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-14T13:33:10Z
+**Event**: REVIEW_COMPLETED
+**Stage**: contract-design
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:cf493d2df7c5c2221e3ac3be2d79804ee00a590242bce8e2801b7ebd8ca4c2f2
+**Artifact Fingerprint**: sha256:cf493d2df7c5c2221e3ac3be2d79804ee00a590242bce8e2801b7ebd8ca4c2f2
+**Request Id**: review:e421a36d97d87ed9c31633ddff681cd6
+**Review Record**: .aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json
+**Review Record Digest**: sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:19Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:20Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:21Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:22Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:24Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:25Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:26Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:27Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:29Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:30Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:31Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:32Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:33Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:34Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:36Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:37Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:39Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-14T13:33:40Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: contract-design
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\inception\contract-design\contract-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-14T13:33:41Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Context**: inception > contract-design > contract-summary.md
+**Summary Authorization Id**: 834579ad0a175115cb6d39180b796884d50414ff600c4ba2d1af8ef9b638e5bc
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T13:33:55Z
+**Event**: DECISION_RECORDED
+**Stage**: contract-design
+**Decision**: Algo desta etapa para guardar como prática?
+**Options**: Nothing to add;Add a note
+**Question Kind**: learnings-note
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-14T13:33:56Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: contract-design
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Recorded**: sha256:cf493d2df7c5c2221e3ac3be2d79804ee00a590242bce8e2801b7ebd8ca4c2f2
+**Current**: sha256:f5b82cc29c293cdec9524c23024c4f4631957e3b1bb5f30f40edcc1b51b549e1
+**Details**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md changed after the Contract Design review; carrying on.
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T13:33:56Z
+**Event**: SENSOR_FIRED
+**Fire id**: ee5f32a3
+**Sensor ID**: required-sections
+**Stage slug**: contract-design
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T13:33:56Z
+**Event**: SENSOR_PASSED
+**Fire id**: ee5f32a3
+**Sensor ID**: required-sections
+**Stage slug**: contract-design
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Duration ms**: 153
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-14T13:33:56Z
+**Event**: SENSOR_FIRED
+**Fire id**: 732c9f0c
+**Sensor ID**: upstream-coverage
+**Stage slug**: contract-design
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-14T13:33:57Z
+**Event**: SENSOR_PASSED
+**Fire id**: 732c9f0c
+**Sensor ID**: upstream-coverage
+**Stage slug**: contract-design
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md
+**Duration ms**: 149
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-14T13:33:57Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: contract-design
+**Next Stage**: delivery-planning
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md=passed; upstream-coverage@aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md=passed
+**Open Decisions**: 0
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T13:34:12Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: abff94633d8812a67
+**Message**: 1
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T13:39:10Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: b2ec9788
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-14T13:39:21Z
+**Event**: GATE_APPROVED
+**Stage**: contract-design
+**User Input**: Approve
+**Person Reply**: Approve
+**Review Finding Dispositions**: {"version":1,"dispositions":[{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md","id":"R-01","fingerprint":"sha256:7c82b1680ee61ed49d9e34b58c28f6c9d3e14009f162d10c8bfd6a7ce65c62ed","status":"Accepted risk","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json","digest":"sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md","id":"R-02","fingerprint":"sha256:d3fd43a36e9c974d617a10e0e53450980993bea782b9c5c4817159d2bb3c7ce5","status":"Accepted risk","decided_at_severity":"Major","reviewed_record":{"path":".aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json","digest":"sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md","id":"R-03","fingerprint":"sha256:ab3858d76fae5d605e535a2c6996a2f3627b8c429caffd93d4b7454f3f75f0ed","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json","digest":"sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md","id":"R-04","fingerprint":"sha256:6f071bfbfd051e83037d22862f23b2284d330cc1d643c11d3eb427fa5d89e9bd","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json","digest":"sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md","id":"R-05","fingerprint":"sha256:4a697ade66cdb246862b4616e4f23782deb97b7412bc749d1538aa8477159799","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json","digest":"sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991"}},{"artifact":"aidlc/spaces/default/intents/261213-canvas-fidelity/inception/contract-design/contract-summary.md","id":"R-06","fingerprint":"sha256:17515d5f3ca6e0d9640db0b050011614cd64ecd33c234e74900b1240568ee602","status":"Accepted risk","decided_at_severity":"Minor","reviewed_record":{"path":".aidlc-engine/reviews/contract-design/stage/a5b83651faa03c28/1.json","digest":"sha256:67bb05591b6eada42b3641c1944a53fbca90dd45906f91b5ae5b1535de295991"}}]}
+**Brief Digest**: none
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-14T13:39:21Z
+**Event**: STAGE_COMPLETED
+**Stage**: contract-design
+**Validation Basis**: {"graphContract":"sha256:ad5599bf4da38de3dec2bfb4bf705de33d27113e18b6a160549a97c4b694fea3","inputs":[{"artifact":"components","contentHash":"sha256:b736d5c6ed9aa590bd74f47ff51d76466e3464ccdafc0f49d0c818ae60304d12","instanceCount":1,"presentCount":1,"producer":"domain-design","required":false,"structureHash":"sha256:7d285547c3b7ffbc9dbf3df4c7fcc902db6e934aef09eed246a50309831da6b3"},{"artifact":"requirements","contentHash":"sha256:818247d524604f87a1fc8c2e6e711962f6c0b9ce7db429cfb1ca81ca45b69ea3","instanceCount":1,"presentCount":1,"producer":"requirements-analysis","required":false,"structureHash":"sha256:0561eb295f2ad5095439b46cce3f0a59cee500674d19a2de8b660a733e7ff629"},{"artifact":"unit-of-work-dependency","contentHash":"sha256:121ff65b1cb8cb805ad1cce94605d485fdbd2f6932f49a942fad09138f587047","instanceCount":1,"presentCount":1,"producer":"units-generation","required":true,"structureHash":"sha256:d59c08319cdb97b5590e95f8762499606d5104c4ee153f9a317401a00c2c5c2b"},{"artifact":"unit-of-work","contentHash":"sha256:41663bac147b0d4a24b816294cf076048c0368ce6ed09bb751f10a63ab6da525","instanceCount":1,"presentCount":1,"producer":"units-generation","required":true,"structureHash":"sha256:5da22c476bd2008a74a68107202292b785ceee16acb111dca7674d8d7a6c64ad"}],"outputs":[{"artifact":"contract-summary","contentHash":"sha256:7cdcbadbf82e64a709735b3d284513d1e5d4ee8e4ba3b7fb40e5d0928a99ad19","instanceCount":1,"presentCount":1,"producer":"contract-design","required":true,"structureHash":"sha256:1ca9896c5ef1d111e8ce41894483a0e72e2718cfa27d6b3211d40cc9ff35aca9"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Contract Design approved by gate
+**Tokens In**: 64
+**Tokens Out**: 23415
+**Cache Read**: 4930883
+**Cache Write**: 199065
+**Cost USD**: 2.09
+**By Model**: opus-5-5=1.46; sonnet-5-5=0.63
+**By Agent**: main=1.46; aidlc-architecture-reviewer-agent=0.63
+**Tokens By Model**: opus-5-5=50/20.2k/4M/31.1k; sonnet-5-5=14/3.2k/909.1k/168k
+**Tokens By Agent**: main=50/20.2k/4M/31.1k; aidlc-architecture-reviewer-agent=14/3.2k/909.1k/168k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-14T13:39:21Z
+**Event**: STAGE_STARTED
+**Stage**: delivery-planning
+**Agent**: aidlc-delivery-agent
+**Answer Mode**: guide (reused from intent-capture)
+
+---
