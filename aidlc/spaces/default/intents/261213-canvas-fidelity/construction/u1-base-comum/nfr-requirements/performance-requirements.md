@@ -23,7 +23,7 @@ A U1 é só de interface. Não há rota, consulta nem job novo, e por isso não 
 | ID | Requisito | Como é conferido |
 |---|---|---|
 | NFR3.1 | O spec da fatia faz uma única entrada da conta do smoke, por causa do limite de 10 entradas por minuto por IP (429), e passa pelos dois temas na mesma sessão (BR7.1). | spec `canvas-fidelity-slice` verde no `ci` |
-| NFR3.2 | A prova do ponto de controle é o run verde do `ci` do commit (jobs `smoke` e `e2e`), com a árvore limpa fora dos registros do AI-DLC e o commit no remoto (BR7.2). | o run verde do `ci` do commit no GitHub Actions, esperado e conferido pelo `bash scripts/verify-checkpoint.sh`, que não roda nenhum teste na máquina local |
+| NFR3.2 | A prova do ponto de controle é o run verde do `ci` do commit (jobs `smoke` e `e2e`), com a árvore limpa fora dos registros do AI-DLC e o commit no remoto (BR7.2). | o run verde do `ci` do commit no GitHub Actions, esperado e conferido pelo `bash scripts/verify-checkpoint.sh`; o `verify.sh` não roda na máquina local, e o Jest antes do push (NFR1.3) é permitido |
 | NFR4.1 | O fundador sobe o `timeout-minutes` do `captures.yml` de 90 para 180 antes do run da U1; sem isso a U1 não fecha (BR7.4). | `captures.yml` no commit do run |
 | NFR4.2 | O primeiro run do `captures` nos dois temas, com o admin nos dois temas e a entrada do admin, cabe em 180 minutos; o tempo medido vai para o resumo da Unit, e acima de 180 minutos a divisão volta ao fundador (BR7.4, BR7.10). | duração do run do `captures` |
 
