@@ -1,0 +1,70 @@
+# Desenho de desempenho e qualidade — U3 `u3-resto-paper`
+
+Base: `construction/u3-resto-paper/nfr-requirements/performance-requirements.md` (NFR13.1 a NFR13.3, NFR7.1 a NFR7.3, NFR1.1, NFR1.3, NFR1.4, NFR3.1, NFR3.2, NFR4.3, NFR2.1, NFR9.1, NFR10.4 a NFR10.6, NFR11.1), `tech-stack-decisions.md`, `functional-design/functional-spec.md` (F1 a F9), `functional-design/frontend-components.md`, `functional-design/rules.md` (BR1.4, BR1.8, BR1.9, BR2.6, BR2.8 a BR2.11, BR4.4, BR5.6, BR9.1, BR9.7, tabela "Casos afetados"), as decisões do fundador de 2026-12-14 (Q4 a Q12 e Q17 a Q20 do desenho funcional; Q5 `selectionKind`, Q19 sem portão de carga) e `inception/contract-design/contract-summary.md` (C3 a C6), conferidos no código do commit `abaf309` (`BotSummaryView.java`, `DashboardMarkPoller.java`, `BotCommandService.java`, `features/bots/BotWizard.tsx`, `features/bots/BotDetail.tsx`, `features/pnl/PnlModeBlock.tsx`) [desc] [scope].
+
+A U3 não tem cache, fila, pool, rota, consulta, índice nem job novo. O desenho trata de três coisas: (1) quantas leituras e gravações cada tela faz, com um teste que conta as chamadas; (2) o custo do `selectionKind` no servidor, que é zero consultas por construção; (3) a suíte de provas e a qualidade conferida na CI.
+
+## Sources
+
+- [desc] Initial description: "Deixar os apps apps/web e apps/admin exatamente iguais ao protótipo do canvas da reestilização v2 (docs/design/reestilizacao-v2/canvas/*.dc.html): fontes, textos, links, layouts e a tela de login (painel de apresentação), inclusive os textos que os specs e os testes Jest leem, que mudam junto com os testes. Ponto de partida: a comparação em docs/design/reestilizacao-v2/comparacao-app-canvas-2026-12-13.md. O que o protótipo mostra e o produto não tem (busca de token, Criar bot PAPER com este token, intervalo de 5 min, a frase Ao entrar você aceita os Termos) vira pergunta do plano."
+- [scope] Workflow-selected scope: `mvp`.
+- As decisões citadas como "Q4" a "Q20 do desenho funcional" estão em `construction/u3-resto-paper/functional-design/functional-design-questions.md`.
+
+## Leituras e gravações por tela
+
+O padrão é o mesmo em todas as telas: a API simulada do teste Jest (`useApi` com `jest.fn()`) conta as chamadas de cada método, e o teste reprova se uma tela fizer uma leitura a mais do que no commit de partida.
+
+| Requisito | Desenho | Controle |
+|---|---|---|
+| NFR13.1 | Nenhum arquivo de fonte e nenhuma linha em `dependencies` dos dois `package.json`. Os componentes novos (`WizardStepList`, `SelectionKindField`, `BotSummaryCards`, os cartões do `PnlModeBlock`) ficam em `src/features/bots` e `src/features/pnl`, sem biblioteca; os valores usam a JetBrains Mono 500 que a U1 trouxe. Sem teto numérico de bundle, como decidido na U2. | `font-guard.test.ts` (soma de 107 520 bytes) e `real-lint.test.ts` dos dois apps, sem mudança; diff de `package.json` e `pnpm-lock.yaml` sem dependência nova |
+| NFR13.2 — lista | `BotList` continua com uma `listBots` por abertura (mais o `getPnlByMode` de hoje). A coluna "Seleção" lê `bot.selectionKind` do próprio item pela função pura `parseSelectionKind` (ver `security-design.md`), sem `getBot` por linha. | `BotList.test.tsx`: `listBots` chamada uma vez e `getBot` nunca chamada ao abrir com três bots |
+| NFR13.2 — detalhe | `BotDetail` faz `getBot`, `getPnlByMode({ market })` (P&L do bot) e, só no PAPER, `getPnl` (posições abertas) e `listBotTrades(botId, { limit: 1 })`. A leitura `listBotTrades` sai do `useEffect` do `TradesPanel` (hoje na linha 651) e passa ao `BotDetail`, que guarda um estado `trades: Load<TradesPage>` e o entrega ao `TradesPanel` e ao cartão "Ordens PAPER" por propriedade. Quando ela se repete: hoje o `TradesPanel` é remontado por `key={`trades-${revision}`}` (linha 439), e o `revision` sobe depois de cada comando; o `BotDetail` mantém essa cadência com o `fetchTrades` num efeito que depende de `[botId, revision]` (uma leitura na abertura e uma depois de cada comando que sobe o `revision`), mais a do "Tentar de novo" do cartão. Nunca há outra. O `TradesPanel` deixa de ler; com `trades.kind === 'error'` ele mantém o comportamento de hoje (`setAny(true)`: mostra o `BotTradesTable`, que tem o próprio erro). O REAL não ganha `getPnl` nem `listBotTrades` (desvio nº 32). | `BotDetail.test.tsx`: no PAPER, `listBotTrades` chamada uma vez por abertura e uma por comando (abrir e pausar: duas chamadas, sempre com `{ limit: 1 }`), nunca uma a mais pelo `TradesPanel`; no REAL, `getPnl` e `listBotTrades` nunca chamadas |
+| NFR13.2 — falha de `getPnl` | O `catch { setPositions([]) }` de hoje (linhas 180 e 191) vira um estado `positions: Load<PnlTokenLine[]>` com `loading`, `error` e `ready`; o cartão "Posições abertas" mostra o erro e "Tentar de novo", e o aviso `bot-paused-positions` só aparece com `ready` e pelo menos uma linha. Nenhuma leitura a mais. | `BotDetail.test.tsx`: `getPnl` rejeitada mostra o erro do cartão, nunca "0", e esconde `bot-paused-positions` |
+| NFR13.2 — P&L | `PnlScreen` mantém as duas leituras por modo de hoje por período; não existe leitura do período anterior (desvio nº 27); o cartão "Taxas" do PAPER lê `block.fees`, que o bloco já traz (hoje mostrado como linha `<dt>{text.PAPER.fees}</dt>`). | `PnlScreen.test.tsx`: ao abrir e ao trocar o período, uma chamada por modo, nenhuma com o período anterior |
+| NFR13.2 — conta, convite, novo aceite, páginas legais | Mudança só de layout e texto; as chamadas de hoje ficam. | os testes Jest dessas telas, sem caso novo de contagem |
+| NFR13.3 | `wizard-next-2` só chama a validação local do saldo (`validateBalance`) e troca a etapa. `wizard-next-3` chama `saveBotDraft` do passo 2 e, só se der certo, do passo 3, na ordem; falha do passo 3 deixa a Etapa 4 aberta e o mesmo botão repete os dois. "Voltar" só troca a etapa. "Tentar de novo" de um cartão chama só a leitura daquele cartão (`fetchBotPnl`, `fetchPositions` ou `fetchTrades`). | `BotWizard.test.tsx`: nenhuma `saveBotDraft` no `wizard-next-2` nem no "Voltar"; duas no `wizard-next-3`, a segunda só depois da primeira; `BotDetail.test.tsx`: o retry de cada cartão chama só o método dele |
+
+### Leitura única do rascunho no assistente (NFR13.3, BR2.6)
+
+Hoje `fetchDraft` depende de `scanQuery` (`useSearchParams().toString()`), então qualquer troca do endereço refaria `getBot` e `listStrategyTemplates`. O desenho:
+
+1. `kind`, `chain` e `mint` são lidos uma vez por bot, num `useRef` que guarda `{ botId, query }` (`entryQuery.current`): se o `botId` da rota mudar sem remontar o componente (a página `app/bots/new/[botId]/page.tsx` só devolve `<BotWizard />`, sem `key`), o ref é refeito com o endereço desse momento, e um rascunho nunca herda a entrada de outro. `scanQuery` sai das dependências de `fetchDraft`; as dependências ficam `[api, botId, expire]`.
+2. `kind` só vale quando a seleção gravada está vazia (sem tokens e sem regras) e passa por `parseSelectionKind` (ver `security-design.md`); valor fora da lista cai na regra de hoje (`TOKENS` com `mint`, senão o tipo gravado).
+3. Depois que o passo 1 grava com sucesso, `router.replace(`/bots/new/${botId}`, { scroll: false })` tira os três parâmetros. Como `fetchDraft` não depende mais do endereço, o efeito da carga não roda de novo, e a etapa seguinte à de seleção continua aberta (a Etapa 3: "Saldo virtual" no PAPER, "Limites REAL da conta" no REAL).
+4. "Tentar de novo" da carga (hoje na linha 293) continua chamando `fetchDraft`, que usa `entryQuery.current`.
+
+Controle: `BotWizard.test.tsx` simula `useSearchParams` mudando depois do `router.replace` e confere `getBot` chamada uma vez, `router.replace` chamado com o caminho sem query e a etapa seguinte à de seleção aberta (`wizard-step` com "Etapa 3 de 5: Saldo virtual" no PAPER e "Etapa 3 de 5: Limites REAL da conta" no REAL); um caso troca o `botId` do `useParams` sem remontar e confere que vale o `kind` do endereço novo.
+
+## Custo do `selectionKind` no servidor e portão da publicação
+
+| Requisito | Desenho | Controle |
+|---|---|---|
+| NFR7.1 | O record `BotSummaryView` ganha o último componente `String selectionKind`, preenchido em `BotSummaryView.of(Bot, Instant)` com `bot.selection().kind().name()`. O `TokenSelection` é o JSONB da própria linha `bot`, já carregada por `bots.list` (lista e `DashboardMarkPoller`, até 100 itens) e pelo comando (`BotCommandService`, linha 995, que serializa um item para o corpo idempotente). `of` continua com a assinatura `(Bot, Instant)`: sem repositório, porta nem consulta como argumento, o que impede por construção uma leitura a mais. Custo: um enum de até 12 caracteres por item. | `BotSummaryModeTest` monta o resumo de um `Bot` em memória, sem Spring nem banco; revisão do diff de `BotSummaryView`, `BotController`, `BotQueries` e `DashboardMarkPoller` (nenhuma consulta nova) |
+| NFR7.2 | Sem cenário de carga novo e sem mudança em `scripts/load/` (Q19 do desenho funcional, decisão do fundador). Gatilho de volta ao fundador: se a geração de código precisar mudar a assinatura de `of` ou acrescentar consulta ao caminho da lista, a decisão volta a ele antes do commit. | o resumo da Unit registra a justificativa; a assinatura `of(Bot, Instant)` no diff |
+| NFR7.3 | O portão da publicação continua o do cenário `charts` com a busca (U2). A U3 não implanta e não toca `.github/workflows/`. | run do `load-test` no SHA final, fora da U3; diff sem `.github/workflows/` |
+
+## Suíte de provas
+
+| Requisito | Desenho | Controle |
+|---|---|---|
+| NFR1.1 | No fim da Unit, `playwright test --list` sobre as pastas do `verify.sh`, comparado aos 111 casos medidos no fim da U2. Os casos de `account-real-mode` e `bot-shortcuts` passam a conferir `toHaveCount(0)`, sem sair. | contagem no resumo da Unit |
+| NFR1.3 | Antes do push, na máquina local: `mvnw -pl apps/api test -Dtest=GuestOpenApiContractTest,U5OpenApiContractTest,U9OpenApiContractTest,BotSummaryModeTest` (forma exata do comando fica com a geração de código), `pnpm gen:api` e `pnpm check:api` no `apps/web` (com o `lib/api/schema.d.ts` gerado no mesmo commit), `pnpm check:api` no `apps/admin` (confirma que nada mudou) e o Jest das telas da U3. Os componentes novos ficam fora de `src/components/ui`, então a paridade só roda se um arquivo do kit mudar. | Maven e Jest locais; CI (`backend`, `frontend`, `admin`, `contract`) |
+| NFR1.4 | Cada ajuste da tabela "Casos afetados" de `rules.md` troca o texto ou o lugar lido e mantém o comportamento; os casos de `DetailShortcuts.test.tsx` passam ao `BotDetail.test.tsx` (cada parte com o seu h2 `bot-part-*` e alcançável pelo Tab) e o arquivo sai com o componente. | revisão do diff; lista no resumo da Unit |
+| NFR3.1 | Nenhum spec novo e nenhuma linha nova no `verify.sh`; nenhum ajuste acrescenta outra entrada da conta do smoke; os `zz-` ficam na ordem de hoje. | diff de `scripts/verify.sh` vazio |
+| NFR3.2 | Commit em `main`; `verify-checkpoint.sh` só espera o run do `ci` do commit (`smoke`, `e2e`, `backend`, `contract`) e confere a árvore limpa; o `verify.sh` não roda na máquina local. | run do `ci` do commit |
+| NFR4.3 | A geração de código roda `captures.spec.ts` só por leitura do código: se a espera em `bot-create-step` ou `wizard-step` (agora h2 `sr-only`) usar `toBeVisible`, ela troca para `toBeAttached` ou para a lista "Etapas" (`ol` com `aria-label` do catálogo). O run das capturas fica para o fim do intent. | diff de `captures.spec.ts`; run do fim do intent |
+
+## Qualidade conferida na CI
+
+| Requisito | Desenho | Controle |
+|---|---|---|
+| NFR2.1 | Cada componente novo ganha arquivo de teste próprio (`WizardStepList.test.tsx`, `SelectionKindField.test.tsx`, `BotSummaryCards.test.tsx`, os cartões no `PnlModeBlock.test.tsx`); `parseSelectionKind` ganha teste puro (`selection-kind.test.ts`); o `BotSummaryView` fica coberto pelo `BotSummaryModeTest`. Sem exclusão nova em `collectCoverageFrom` nem no JaCoCo. | `coverageThreshold.global.lines = 80` e o piso do JaCoCo |
+| NFR9.1 | O realce da etapa atual usa `aria-[current=step]:` com as variáveis que a U1 já pôs no contraste (`--option-selected`, `--segment-active`, `--row-selected`); o segmento do período, a classe de `pillRadioClasses` com `--segment-active`. Variável nova só entra nas duas paletas dos dois apps com o par no teste de contraste, antes de uma tela usá-la. | teste de contraste e `theme.test.ts` dos dois apps; ESLint sem cor solta (revisão) |
+| NFR10.4 | Grupos em `fieldset` com `legend` (Modo, Estratégia modelo, "Como o bot escolhe os tokens", Período, Tipo de pedido) e controles nativos onde os testes dirigem; sinal do P&L e estados em texto ao lado da cor. | testes Jest de cada tela (`getByRole('group', { name })`, texto do sinal) |
+| NFR10.5 | Foco: na etapa 1, `ref` no rádio "Simulado" com `focus()` no `useEffect` da montagem, e o `BotsShell` deixa de focar o h1 nesta tela; em cada troca de etapa, o primeiro campo da etapa nova (troca do `stepTitle` de hoje, que foca o h2, por um `firstField` por etapa); na Revisão, o h3 "Revisão" com `tabIndex={-1}`; números da lista "Etapas" em `span aria-hidden`. | `WizardSteps.test.tsx`, `BotCreate.test.tsx`, `BotWizard.test.tsx` (`toHaveFocus`) |
+| NFR10.6 | As três partes do detalhe ficam com `DetailPartCard` e os h2 `bot-part-*`; "Tentar de novo" de cada cartão com `aria-label` do catálogo que nomeia a leitura ("Tentar de novo: Posições abertas"); "(abre em outra aba)" num `span.sr-only` dentro do link; o índice "Nesta página" com `href="#<id>"` e foco programático no h2 (`tabIndex={-1}`), sem mudar a ordem do HTML. | `BotDetail.test.tsx`, `ReacceptanceScreen.test.tsx`, `LegalDocument.test.tsx`, `LegalLayout.test.tsx` |
+| NFR11.1 | As tabelas de bots, "P&L por bot", tokens do último ciclo e ledger ficam dentro de `TableScroll`; a linha de controles e as grades de cartões usam `flex-wrap` e `grid-cols-1 sm:grid-cols-2 xl:grid-cols-4`; a grade legal só vira duas colunas em `xl:`. | `zz-u2-screen-width` (W7 com a seção do estado e os cartões), `zz-bot-deletion` |
+
+## Assumptions & Open Questions
+
+None.
