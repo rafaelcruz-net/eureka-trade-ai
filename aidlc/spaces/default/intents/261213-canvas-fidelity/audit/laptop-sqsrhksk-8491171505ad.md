@@ -24374,3 +24374,110 @@
 **Run floor**: WORKFLOW_STARTED:2026-12-13T23:51:24Z#1
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-15T15:02:33Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["Repetir só o e2e (Recommended)"]
+**Message Id**: 4ebf79b2
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-15T15:02:33Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: O que fazemos com as 2 falhas de tempo de espera no job e2e da U3?
+**Reply**: Repetir só o e2e (Recommended)
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-15T15:32:04Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: functional-design
+**Unit**: u3-resto-paper
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:df1a8943a7c1fae618943ead2fd8025b376ba2537bc86e9b28033e793be9707c
+**Current**: sha256:9c0d1ff28789a121313a24eff66b238051f76d0376566c5e83bfb1952a7e014b
+**Details**: The resto paper Unit's Functional Design documents changed after they were reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-15T15:32:04Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-requirements
+**Unit**: u3-resto-paper
+**Checkpoint**: review-receipt
+**Changed**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/tech-stack-decisions.md, aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/performance-requirements.md, aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Recorded**: sha256:5f8b1cb57cfc28688a103c99c3f1ad1fd589947b885826d83e77664b38d21582
+**Current**: sha256:ab22c26a59791c2abea3245c1acee83d1c63499661a75e0cfd0eb9e530e9342a
+**Details**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/tech-stack-decisions.md, aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/security-requirements.md, aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/performance-requirements.md, aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json changed after the resto paper Unit was reviewed; carrying on.
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-15T15:32:04Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: nfr-design
+**Unit**: u3-resto-paper
+**Checkpoint**: review-receipt
+**Changed**: (paths unavailable)
+**Recorded**: sha256:20d1d61ce4c446643656d64d06c627caf12071192b1f4455ee4ceb314d11797d
+**Current**: sha256:1845123aae5252629ba7534521f3a7b6fb9f0a267bdee0a1efb33d06abcd1f5a
+**Details**: The resto paper Unit's NFR Design documents changed after they were reviewed; carrying on.
+
+---
+
+## Checkpoint Verification Recorded
+**Timestamp**: 2026-12-15T15:32:11Z
+**Event**: CHECKPOINT_VERIFICATION_RECORDED
+**Unit**: u3-resto-paper
+**Kind**: unit
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Verification Id**: 67f3860a-b7a6-468f-9763-a8370f8c2889
+**Fingerprint**: sha256:a8622c8b7c10bb3c0ef20d200f2e80768d58f8a81e73db3bad7b37c2e392a2d7
+**Command SHA-256**: 103f9fa5575ec81e4b72ba585c727b24698d884af170b5a66c3308d3780cbc5d
+**Exit Code**: 0
+**Verified**: true
+**Run floor**: WORKFLOW_STARTED:2026-12-13T23:51:24Z#1
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-15T15:32:19Z
+**Event**: GATE_APPROVED
+**Unit**: u3-resto-paper
+**Stage**: code-generation
+**Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Stages**: functional-design, nfr-requirements, nfr-design, infrastructure-design, code-generation
+**Gate Scope**: unit-end
+**Checkpoint**: construction-unit
+**Fingerprint**: sha256:a8622c8b7c10bb3c0ef20d200f2e80768d58f8a81e73db3bad7b37c2e392a2d7
+**Run floor**: WORKFLOW_STARTED:2026-12-13T23:51:24Z#1
+**Run floors**: {"functional-design":"WORKFLOW_STARTED:2026-12-13T23:51:24Z#1","nfr-requirements":"WORKFLOW_STARTED:2026-12-13T23:51:24Z#1","nfr-design":"WORKFLOW_STARTED:2026-12-13T23:51:24Z#1","infrastructure-design":"WORKFLOW_STARTED:2026-12-13T23:51:24Z#1","code-generation":"WORKFLOW_STARTED:2026-12-13T23:51:24Z#1"}
+**Verification Command SHA-256**: 103f9fa5575ec81e4b72ba585c727b24698d884af170b5a66c3308d3780cbc5d
+**Verification Id**: 67f3860a-b7a6-468f-9763-a8370f8c2889
+**Approved Evidence**: {"functional-design":["sha256:df1a8943a7c1fae618943ead2fd8025b376ba2537bc86e9b28033e793be9707c",null],"nfr-requirements":["sha256:5f8b1cb57cfc28688a103c99c3f1ad1fd589947b885826d83e77664b38d21582",null],"nfr-design":["sha256:20d1d61ce4c446643656d64d06c627caf12071192b1f4455ee4ceb314d11797d",null],"infrastructure-design":["sha256:6897513f70f33d360d8e4a79ba11eb0f5b9f3266d39a8bf6dbafc21f69ef00fc",null],"code-generation":["sha256:d647fe71e628e627b5916d02c975586c9088f3e903649105b75cc70d46cacf2e","sha256:b1496a6c2925ed929c43aa0ea053e91c255188da1eb12901fc96ba33318f1aad"]}
+**Autonomous**: true
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T15:32:30Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: grant
+**Grant**: turn-marker
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\code-generation\code-summary.md
+
+---

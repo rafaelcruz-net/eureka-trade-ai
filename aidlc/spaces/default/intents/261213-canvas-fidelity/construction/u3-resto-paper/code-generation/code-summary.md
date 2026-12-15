@@ -122,3 +122,7 @@ O run verde do `ci` do commit (jobs `smoke` e `e2e`, mais `backend` e `contract`
 ## Assumptions & Open Questions
 
 - A decisão 4 (linha do ciclo com a data) e a decisão 5 ("7 dias" e "30 dias") ficam para a comparação lado a lado do fim do intent; mudar uma delas é uma linha do catálogo.
+
+## Casos instáveis no `ci` do commit `a496d1b`
+
+No run 49551928548, o job `e2e` falhou por tempo de espera (30 s) em dois casos que passaram no `smoke` do mesmo commit: `u4-admin-width` ("the menu opens the navigation in its side panel…", espera `status-guests`) e `zz-paper-real-unico` ("U3 8. at 360 px no new screen scrolls sideways"). O fundador escolheu repetir só o `e2e` (2026-12-15), e a repetição passou. Pela prática do time, teste instável é defeito: os dois casos ficam registrados aqui para investigar a espera antes do fim do intent.
