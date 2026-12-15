@@ -324,12 +324,12 @@ rules:
     violation: 'os testes de saque sempre disponível reprovam'
     source: FR19
   - id: BR7.3
-    statement: 'Os valores do REAL continuam formatados só por features/real/money.ts (formatSolAmount, formatSignedSol, formatToken, parseSol), com as 9 casas decimais de hoje, e bigint só existe nesse arquivo; as 6 casas e os valores das pranchetas são dado de exemplo (FR1.2). Os textos vêm do catálogo features/real/messages.ts, que recebe só os textos novos das pranchetas (contrato C5).'
+    statement: 'Os valores do REAL continuam formatados só por features/real/money.ts (formatSolAmount, formatSignedSol, formatToken, parseSol), com as 9 casas decimais de hoje; nas pastas do REAL nenhum valor vira ponto flutuante (o ESLint do bloco REAL_FILES proíbe Number(, o + unário, toFixed, parseFloat, parseInt e Math.round, floor e ceil), e bigint como tipo continua permitido nelas (a proibição de BigInt( e de literal bigint vale só em features/pnl e app/pnl); as 6 casas e os valores das pranchetas são dado de exemplo (FR1.2). Os textos vêm do catálogo features/real/messages.ts, que recebe só os textos novos das pranchetas (contrato C5).'
     category: constraint
     applies_to: features/real/**, realMessages
     trigger: cada valor ou texto do REAL
     logic: 'SE uma tela mostra um valor do REAL ENTÃO ele passa por uma função do money.ts; SE mostra um texto ENTÃO ele vem do catálogo'
-    violation: 'o ESLint (bigint só no money.ts), o money.test.ts e o prohibited-terms.test.ts reprovam'
+    violation: 'o ESLint das pastas do REAL (ponto flutuante), o money.test.ts, a revisão do diff (leitura e formatação fora do money.ts) e o prohibited-terms.test.ts reprovam'
     source: FR19, AC4.1.2
   - id: BR7.4
     statement: 'PAPER e REAL nunca são somados: o cartão do P&L REAL recebe só o P&L REAL, a frase "Separado do PAPER; os valores nunca são somados." fica, e nenhuma tela do REAL mostra total que junte os modos (project.md, Forbidden).'
@@ -348,7 +348,7 @@ rules:
     violation: 'a revisão do ponto de controle reprova'
     source: FR19, AC4.1.3
   - id: BR7.6
-    statement: 'As regras do código do REAL continuam: o ESLint das pastas do REAL (sem localStorage nem sessionStorage, sem bigint fora do money.ts), a lista fechada de dependências do real-lint.test.ts sem mudança, nenhum style nem atributo style, nenhum <style> sem o nonce, nenhum pacote novo de produção, a CSP sem mudança, os ícones do lucide-react com aria-hidden e os rádios, caixas e campos que os testes dirigem nativos.'
+    statement: 'As regras do código do REAL continuam: o ESLint das pastas do REAL (sem localStorage, sessionStorage nem console, sem ponto flutuante, sem bibliotecas de transação), a lista fechada de dependências do real-lint.test.ts sem mudança, nenhum style nem atributo style, nenhum <style> sem o nonce, nenhum pacote novo de produção, a CSP sem mudança, os ícones do lucide-react com aria-hidden e os rádios, caixas e campos que os testes dirigem nativos.'
     category: constraint
     applies_to: features/real/**, app/real/**
     trigger: cada commit da Unit

@@ -1,0 +1,110 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u4-real-web",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.1, NFR1.3, NFR1.4",
+      "note": "performance-requirements.md; NFR1.1 e NFR1.3 reaproveitam os IDs de requirements.md (referência de 111 casos medida no fim da U2); NFR1.2 (causa da diferença 125 x 110) é da parte B1 e foi entregue pela u1-base-comum; NFR1.4 (lista dos ajustes de teste) é sub-ID da U4, no mesmo sentido do NFR1.4 da U3"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.1",
+      "note": "performance-requirements.md; só o Jest do apps/web, porque a U4 não muda a API, o TxSigner nem o apps/admin"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.1, NFR3.2",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.3",
+      "note": "performance-requirements.md; NFR4.3 é a captura da W16 por page.route (Q3 do desenho funcional); NFR4.1 (timeout de 180 min) foi aplicado pelo fundador na U1 e NFR4.2 (tempo do primeiro run) é medido no run único do fim do intent (project.md, 2026-12-14)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "desempenho da lista do scanner com a busca, entregue pela u2-scanner-painel; a U4 não muda a rota do scanner"
+    },
+    {
+      "id": "NFR6",
+      "status": "N/A",
+      "target": "limite de leituras da busca do scanner, entregue pela u2-scanner-painel; a U4 não muda o ScannerRateLimitFilter"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.1, NFR7.2, NFR7.3",
+      "note": "performance-requirements.md; NFR7.1 (nada fora de apps/web) e NFR7.2 (sem portão de carga por ser só visual, team.md 'Desempenho') são sub-IDs da U4 sob o prefixo NFR7 ('Portão da publicação' em requirements.md)"
+    },
+    {
+      "id": "NFR8",
+      "status": "N/A",
+      "target": "testes obrigatórios da busca de token, entregues pela u2-scanner-painel; a U4 não muda a busca"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.1",
+      "note": "performance-requirements.md; inclui o par de sucesso do passo concluído do trilho da ativação"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.4, NFR10.5",
+      "note": "performance-requirements.md; NFR10.1 a NFR10.3 (paradas do Tab da moldura) são da parte B1 e foram entregues pela u1-base-comum; NFR10.4 e NFR10.5 são sub-IDs da U4 (teclado, cor com texto e primeiro foco das cinco telas do REAL)"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.1",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.1, NFR12.2, NFR12.3, NFR12.4",
+      "note": "security-requirements.md; NFR12.4 (links só para páginas do app, 'Cancelar' para '/') é sub-ID da U4 sob o prefixo NFR12 ('CSP e estilo' em requirements.md)"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.1, NFR13.2, NFR13.3, NFR13.4",
+      "note": "NFR13.1 a NFR13.3 em performance-requirements.md; NFR13.4 em security-requirements.md. NFR13.2 (leituras por tela) e NFR13.3 (chamadas por ação, 'Cancelar' e 'Copiar' sem chamada) são sub-IDs da U4 com assunto próprio sob o prefixo NFR13 ('Sem pacote novo' em requirements.md), agrupados pela carga da página; não aparecem na concepção"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.1, NFR14.2",
+      "note": "security-requirements.md. NFR14.2 (textos de risco e de consentimento do REAL sem mudança de sentido) é sub-ID da U4 com assunto próprio sob o prefixo NFR14 (varredura de termos proibidos e catálogo em requirements.md); não aparece na concepção"
+    },
+    {
+      "id": "NFR15",
+      "status": "OK",
+      "target": "NFR15.1, NFR15.2, NFR15.3, NFR15.4, NFR15.5, NFR15.6, NFR15.7, NFR15.8, NFR15.9, NFR15.10",
+      "note": "security-requirements.md. NFR15.2 a NFR15.10 são sub-IDs da U4 com assunto próprio sob o prefixo NFR15 (testes de guarda que leem o código em requirements.md): REAL desligado por padrão (15.2), saque sempre disponível (15.3), ativação, teto, modo e assinatura sem mudança (15.4), ordens, saídas e exportação sem mudança (15.5), valores só por money.ts e setas por signOfLamports (15.6), PAPER e REAL sem soma (15.7), unknown nunca zero (15.8), endereços só do servidor e cópia inteira (15.9), segredos, security e a resposta simulada da captura (15.10); não aparecem na concepção. Os mesmos números da U3 (15.2 a 15.8) têm outro assunto lá: o ID vale dentro da Unit"
+    }
+  ]
+}
