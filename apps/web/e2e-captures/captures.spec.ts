@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { expect, test, type Browser, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Browser, type Locator, type Page, type Route } from '@playwright/test';
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
 import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
@@ -19,6 +19,11 @@ import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
  *   captures.json, never in silence. The keyboard checks only move the focus; they never press a button.
  * - The error state of the scanner is shown by answering its API call with 503 inside this browser only (page.route);
  *   nothing reaches the API.
+ * - 261213-canvas-fidelity U4 (BR8.7, NFR4.3, NFR15.10; founder Q3): the six REAL screens (W15 to W20) are put in the
+ *   state of their artboards by answering four reads of /api/v1/real inside this browser only, with fixed synthetic
+ *   data declared below (realCaptureRoute): the release, the bot wallet (or 404 for the consent step of W16), the P&L
+ *   REAL and the first page of the orders. Every method that is not GET is aborted, so no capture can write; the other
+ *   GET calls go on to the server. The route is removed in a `finally` before the screens of U1 and U2.
  * - It is also a test, in every engine: for each screen and width the ready data-testid of the screen (never the
  *   loading state) must be visible, and at 360 px the page must not scroll sideways (scrollWidth <= clientWidth).
  *   Those are soft assertions: a failure marks the test failed, and the other screens are still captured. One button
@@ -76,6 +81,154 @@ async function storeTheme(page: Page, theme: Theme): Promise<void> {
   );
 }
 const INVALID_INVITE = 'capturas-convite-invalido-0000';
+
+/**
+ * 261213-canvas-fidelity U4 (BR8.7, NFR15.10): the fixed synthetic answers of the REAL captures. No real wallet, mint
+ * nor key: the addresses and the mints are made-up base58 texts, the instants are fixed and every amount is a text of
+ * lamports or base units, as the API sends them.
+ */
+const REAL_ROUTES = '**/api/v1/real/**';
+const REAL_CAPTURE_INSTANT = '2026-12-15T12:00:00Z';
+const REAL_CAPTURE_BOT = 'CaptureBotWa11et111111111111111111111111111';
+const REAL_CAPTURE_MAIN = 'CaptureMainWa11et11111111111111111111111111';
+const REAL_CAPTURE_MINT = 'CaptureMint1111111111111111111111111111111';
+const REAL_CAPTURE_SOL = 'So11111111111111111111111111111111111111112';
+const REAL_CAPTURE_RELEASE = {
+  network: 'LOCALNET',
+  release: { state: 'ACTIVE', effectiveAt: '2026-12-01T12:00:00Z' },
+  exitsEnabled: false,
+};
+const REAL_CAPTURE_WALLET = {
+  address: REAL_CAPTURE_BOT,
+  mainWalletAddress: REAL_CAPTURE_MAIN,
+  status: 'ACTIVE',
+  mode: 'SIGNED',
+  capLamports: '3000000000',
+  maxCapLamports: '10000000000',
+  maxSlippageBps: 200,
+  balance: {
+    totalLamports: '1460000000',
+    freeLamports: '1250000000',
+    reservedLamports: '200000000',
+    feeReserveLamports: '10000000',
+    aboveCapLamports: '0',
+    operableLamports: '1250000000',
+    asOf: REAL_CAPTURE_INSTANT,
+  },
+  pausedReason: 'NONE',
+  network: 'LOCALNET',
+  policyResetRequired: false,
+  capSetBy: 'USER',
+  release: REAL_CAPTURE_RELEASE.release,
+};
+const REAL_CAPTURE_PNL = {
+  realizedLamports: '84000000',
+  unrealizedLamports: '-12000000',
+  unrealizedStatus: 'KNOWN',
+  feesLamports: '15000',
+  positions: [
+    {
+      mint: REAL_CAPTURE_MINT,
+      baseUnits: '16260000000',
+      costLamports: '200000000',
+      priceStatus: 'KNOWN',
+      valueLamports: '188000000',
+      unrealizedLamports: '-12000000',
+    },
+  ],
+};
+function realCaptureOrder(id: string, state: string, side: 'BUY' | 'SELL', txSignature?: string) {
+  const sol = { mint: REAL_CAPTURE_SOL, baseUnits: '200000000', decimals: 9 };
+  const token = { mint: REAL_CAPTURE_MINT, baseUnits: '16260000000', decimals: 6 };
+  return {
+    realOrderId: id,
+    state,
+    side,
+    operationMode: 'SIGNED',
+    origin: 'BOT',
+    input: side === 'BUY' ? sol : token,
+    output: side === 'BUY' ? token : sol,
+    feeLamports: '5000',
+    createdAt: REAL_CAPTURE_INSTANT,
+    updatedAt: REAL_CAPTURE_INSTANT,
+    ...(txSignature ? { txSignature } : {}),
+  };
+}
+const REAL_CAPTURE_ORDERS = {
+  items: [
+    realCaptureOrder('0dde0000-0000-4000-8000-0000000000c1', 'CONFIRMED', 'BUY', '5'.repeat(64)),
+    realCaptureOrder('0dde0000-0000-4000-8000-0000000000c2', 'AMBIGUOUS', 'BUY'),
+    realCaptureOrder('0dde0000-0000-4000-8000-0000000000c3', 'FAILED', 'SELL'),
+  ],
+  nextCursor: null,
+  total: 3,
+};
+
+/**
+ * 261213-canvas-fidelity U4 (BR8.7, NFR15.10; founder Q3): the handler of page.route for the REAL captures. It answers
+ * only four reads by their exact path: the release, the bot wallet ('ACTIVE', or 404 'NONE' for the consent of W16),
+ * the P&L REAL and the first page of the orders (the read of the signing banner, state=QUOTED, answers an empty page, so
+ * no banner is drawn over the screen). Every other method is aborted (nothing is written); every other GET goes on.
+ */
+function realCaptureRoute(wallet: 'ACTIVE' | 'NONE') {
+  const json = (body: unknown, status = 200, contentType = 'application/json') => ({
+    status,
+    contentType,
+    body: JSON.stringify(body),
+  });
+  return async (route: Route): Promise<void> => {
+    const request = route.request();
+    if (request.method() !== 'GET') {
+      await route.abort();
+      return;
+    }
+    const url = new URL(request.url());
+    switch (url.pathname) {
+      case '/api/v1/real/release':
+        await route.fulfill(json(REAL_CAPTURE_RELEASE));
+        return;
+      case '/api/v1/real/bot-wallet':
+        await route.fulfill(
+          wallet === 'ACTIVE'
+            ? json(REAL_CAPTURE_WALLET)
+            : json(
+                { type: 'about:blank', title: 'Not Found', status: 404, code: 'NONE' },
+                404,
+                'application/problem+json',
+              ),
+        );
+        return;
+      case '/api/v1/real/pnl':
+        await route.fulfill(json(REAL_CAPTURE_PNL));
+        return;
+      case '/api/v1/real/orders':
+        await route.fulfill(
+          json(
+            url.searchParams.get('state') === 'QUOTED'
+              ? { items: [], nextCursor: null, total: 0 }
+              : REAL_CAPTURE_ORDERS,
+          ),
+        );
+        return;
+      default:
+        await route.continue();
+    }
+  };
+}
+
+/** Runs the captures with the REAL answers of {@link realCaptureRoute}, removing the route afterwards in any case. */
+async function withRealRoute(
+  page: Page,
+  wallet: 'ACTIVE' | 'NONE',
+  captures: () => Promise<void>,
+): Promise<void> {
+  await page.route(REAL_ROUTES, realCaptureRoute(wallet));
+  try {
+    await captures();
+  } finally {
+    await page.unroute(REAL_ROUTES);
+  }
+}
 
 type UnitName = 'u1-web-foundation' | 'u2-web-paper-screens' | 'u3-web-real-screens' | 'u4-admin';
 
@@ -520,24 +673,33 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
 
   test('U3: W15 to W20 and the screens of U1 and U2 touched by the base layer', async () => {
     const album = albumOf('u3-web-real-screens');
-    // Each REAL screen is ready in its own state, or in the state the account allows (REAL off, or no bot wallet
-    // yet, which leads to the activation); captures.json records where the page landed.
-    const real = (p: Page, testId: string) =>
-      anyTestId(p, testId, 'real-unavailable', 'real-activation-terms');
-    await capture(page, album, 'W15-real', '/real', (p) => real(p, 'real-overview-balance'));
-    await capture(page, album, 'W16-real-ativacao', '/real/ativacao', (p) =>
-      real(p, 'real-overview-balance'),
-    );
-    await capture(page, album, 'W17-real-carteira', '/real/carteira', (p) =>
-      real(p, 'real-overview-balance'),
-    );
-    await capture(page, album, 'W18-real-deposito-saque', '/real/deposito-saque', (p) =>
-      real(p, 'real-withdraw'),
-    );
-    await capture(page, album, 'W19-real-modo', '/real/modo', (p) => real(p, 'real-mode-selector'));
-    await capture(page, album, 'W20-real-ordens', '/real/ordens', (p) =>
-      real(p, 'real-orders-tabs'),
-    );
+    // 261213-canvas-fidelity U4 (BR8.7, NFR15.10; founder Q3): each REAL screen in the state of its artboard, by the
+    // read-only answers of realCaptureRoute; no screen waits for "real-unavailable" nor for the terms any more.
+    await withRealRoute(page, 'ACTIVE', async () => {
+      await capture(page, album, 'W15-real', '/real', (p) =>
+        p.getByTestId('real-overview-balance'),
+      );
+    });
+    // W16: the consent step of WebRealAtivacao (the release in force and no bot wallet yet).
+    await withRealRoute(page, 'NONE', async () => {
+      await capture(page, album, 'W16-real-ativacao', '/real/ativacao', (p) =>
+        p.getByTestId('real-activation-consent'),
+      );
+    });
+    await withRealRoute(page, 'ACTIVE', async () => {
+      await capture(page, album, 'W17-real-carteira', '/real/carteira', (p) =>
+        p.getByTestId('real-overview-balance'),
+      );
+      await capture(page, album, 'W18-real-deposito-saque', '/real/deposito-saque', (p) =>
+        p.getByTestId('real-withdraw'),
+      );
+      await capture(page, album, 'W19-real-modo', '/real/modo', (p) =>
+        p.getByTestId('real-mode-selector'),
+      );
+      await capture(page, album, 'W20-real-ordens', '/real/ordens', (p) =>
+        p.getByTestId('real-orders-tabs'),
+      );
+    });
 
     await capture(page, album, 'W02-painel', '/', (p) => p.getByTestId('dashboard-title'));
     await capture(page, album, 'W03-scanner', '/scanner', (p) => p.getByTestId('scanner-filters'));

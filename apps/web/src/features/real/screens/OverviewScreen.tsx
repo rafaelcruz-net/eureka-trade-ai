@@ -15,9 +15,8 @@ import {
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import {
-  realCardClasses,
-  realGridClasses,
-  realTileClasses,
+  realInsetClasses,
+  realPanelClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 import type { WalletPort } from '@/features/auth/wallets';
@@ -90,9 +89,13 @@ export function OverviewScreen({
 
 /**
  * 261210-restyle-v2 U3 (W15 WebReal; BR2.1, BR3.1): the balance card. The total the server sends ("Saldo total", never
- * a sum made here) in JetBrains Mono, the shortcuts "Depósito e saque" and "Ordens" (the links and test ids of today,
- * now drawn as the pills of the canvas), and the four parts of the balance as REAL tiles, as many per row as fit and one
- * per row at 360 px. Every value comes only from money.ts.
+ * a sum made here), the shortcuts "Depósito e saque" and "Ordens" (the links and test ids of today, now drawn as the
+ * pills of the canvas), and the four parts of the balance, as many per row as fit and one per row at 360 px. Every
+ * value comes only from money.ts.
+ *
+ * 261213-canvas-fidelity U4 (BR1.2, BR1.3; deviation no. 34): the section "Saldo" of WebReal: the total in 44 px, 700,
+ * in the font of the text with digits of the same width (no longer JetBrains Mono); the four parts on the muted blocks
+ * of 14 px with a base of 180 px and the value in JetBrains Mono of 15 px; the time of the balance below, in 13 px.
  */
 function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: string }) {
   const balance = wallet.balance;
@@ -104,15 +107,15 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
   ];
   return (
     <CardSection
-      aria-label={copy.total}
-      className={realCardClasses}
+      aria-label={copy.section}
+      className={realPanelClasses}
       data-testid="real-overview-balance"
     >
       <div className="flex flex-wrap items-end gap-4">
         <p className="my-0 grid min-w-0 gap-1">
           <span className="text-sm text-muted-foreground">{copy.total}</span>
           <span
-            className={cn(realValueClasses, 'text-3xl leading-tight font-bold md:text-4xl')}
+            className="text-[2rem] leading-tight font-bold tracking-[-0.03em] tabular-nums md:text-[2.75rem]"
             data-testid="real-overview-total"
           >
             {balance ? formatSolAmount(balance.total) : text.noData}
@@ -135,12 +138,12 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
           </Link>
         </p>
       </div>
-      <dl className={realGridClasses}>
+      <dl className="my-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11.25rem),1fr))] gap-3">
         {cells.map(([id, label, value]) => (
-          <div key={id} className={cn(realTileClasses, 'bg-muted')}>
-            <dt className="text-sm text-muted-foreground">{label}</dt>
+          <div key={id} className={realInsetClasses}>
+            <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
             <dd
-              className={cn(realValueClasses, 'm-0 text-base font-medium')}
+              className={cn(realValueClasses, 'm-0 text-[0.9375rem] font-medium')}
               data-testid={`real-overview-${id}`}
             >
               {value === undefined ? text.noData : formatSolAmount(value)}
@@ -149,7 +152,10 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
         ))}
       </dl>
       {balance?.asOf && (
-        <p className={mutedText} data-testid="real-overview-as-of">
+        <p
+          className="my-0 text-[0.8125rem] text-muted-foreground"
+          data-testid="real-overview-as-of"
+        >
           {copy.lastReconciliation(formatInstant(balance.asOf, timeZone))}
         </p>
       )}
@@ -158,16 +164,23 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
 }
 
 /**
- * 261210-restyle-v2 U3 (W15 WebReal; BR2.1): the card of the mode: "Modo: <name>" (the text the specs read), the
+ * 261210-restyle-v2 U3 (W15 WebReal; BR2.1): the card of the mode: the name of the mode (the text the specs read), the
  * description of the mode from the catalog, and "Trocar modo" (the link of today) as an outline pill.
+ *
+ * 261213-canvas-fidelity U4 (BR1.4): the h2 "Modo" (17 px, 700) names the section; the name of the mode in 22 px, 700.
  */
 function ModeCard({ mode }: { mode: BotWallet['mode'] }) {
   const option = text.mode.options[mode];
   return (
-    <CardSection aria-label={copy.mode} className={cn(realCardClasses, 'gap-3')}>
-      <p className="my-0 grid gap-1" data-testid="real-overview-mode">
-        <span className="text-sm text-muted-foreground">{copy.mode}:</span>{' '}
-        <span className="text-xl leading-7 font-bold">{option?.name ?? mode}</span>
+    <CardSection
+      aria-labelledby="real-overview-mode-title"
+      className={cn(realPanelClasses, 'gap-3')}
+    >
+      <h2 id="real-overview-mode-title" className="my-0 text-[1.0625rem] leading-6 font-bold">
+        {copy.mode}
+      </h2>
+      <p className="my-0 text-[1.375rem] leading-7 font-bold" data-testid="real-overview-mode">
+        {option?.name ?? mode}
       </p>
       {option && <p className={mutedText}>{option.description}</p>}
       <Link
@@ -378,13 +391,15 @@ function CapSection({
   }
 
   return (
-    // 261206-frontend-redesign U3 (BR3.1): the cap in its own REAL Card of the theme.
+    // 261206-frontend-redesign U3 (BR3.1): the cap in its own Card of the theme.
+    // 261213-canvas-fidelity U4 (BR1.5; deviation no. 35): the card of WebReal; the current cap above, then the field and
+    // "Salvar teto" on one line that wraps at 360 px, with the sentence of the path below the field.
     <CardSection
       aria-labelledby="real-cap-title"
-      className={realCardClasses}
+      className={realPanelClasses}
       data-testid="real-cap"
     >
-      <h2 id="real-cap-title" className={sectionTitleClasses}>
+      <h2 id="real-cap-title" className={cn(sectionTitleClasses, 'text-[1.0625rem] font-bold')}>
         {text.cap.title}
       </h2>
       <p className="my-0 tabular-nums" data-testid="real-cap-current">
@@ -396,28 +411,32 @@ function CapSection({
           </>
         )}
       </p>
-      <SolAmountInput
-        id="real-cap-input"
-        label={text.cap.label}
-        value={value}
-        onChange={(next) => {
-          setValue(next);
-          setNotice(null);
-        }}
-        hint={parsed.ok ? (raising ? text.cap.raisePath : text.cap.lowerPath) : undefined}
-        error={error}
-        testId="real-cap-input"
-      />
-      <button
-        ref={opener}
-        type="button"
-        className={cn(buttonVariants(), 'self-start')}
-        disabled={save.sending}
-        onClick={onSubmit}
-        data-testid="real-cap-save"
-      >
-        {save.sending && !confirming ? text.sending : text.cap.save}
-      </button>
+      <div className="flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-[1_1_10rem]">
+          <SolAmountInput
+            id="real-cap-input"
+            label={text.cap.label}
+            value={value}
+            onChange={(next) => {
+              setValue(next);
+              setNotice(null);
+            }}
+            hint={parsed.ok ? (raising ? text.cap.raisePath : text.cap.lowerPath) : undefined}
+            error={error}
+            testId="real-cap-input"
+          />
+        </div>
+        <button
+          ref={opener}
+          type="button"
+          className={cn(buttonVariants(), 'sm:mt-6.5')}
+          disabled={save.sending}
+          onClick={onSubmit}
+          data-testid="real-cap-save"
+        >
+          {save.sending && !confirming ? text.sending : text.cap.save}
+        </button>
+      </div>
       {notice && (
         <p role="status" className={noticeClasses()} data-testid="real-cap-notice">
           {notice}

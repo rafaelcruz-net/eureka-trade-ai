@@ -65,9 +65,13 @@ export function ModeSelector({
               onChange={() => onChange(mode)}
               data-testid={`real-mode-option-${mode}`}
             />{' '}
+            {/* 261213-canvas-fidelity U4 (BR4.2): " (atual)" in its own span of weight 400 in the muted color, inside
+                the same label, so the accessible name stays "<name> (atual)". */}
             <label htmlFor={id} className="m-0 cursor-pointer font-bold">
               {option.name}
-              {mode === current ? ` ${text.mode.current}` : ''}
+              {mode === current && (
+                <span className="font-normal text-muted-foreground">{` ${text.mode.current}`}</span>
+              )}
             </label>{' '}
             <span id={`${id}-description`} className="col-start-2 text-sm text-text-secondary">
               {soon ? text.mode.soon : option.description}

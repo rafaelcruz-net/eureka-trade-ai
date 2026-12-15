@@ -53,15 +53,30 @@ function expectThemedButtons() {
 beforeEach(() => resetSessionReal());
 afterEach(() => tokenStore.clear());
 
+/**
+ * 261213-canvas-fidelity U4 (BR6.3; founder Q1): a card of the REAL is the card of the artboards (the card surface and
+ * the line of the theme), never with the violet side, which stays only on the notices.
+ */
+function expectPanel(element: Element | null) {
+  expect(element).toHaveClass('bg-card', 'border-border');
+  expect(element?.className).not.toMatch(/border-l-real/);
+}
+
+/** 261213-canvas-fidelity U4 (NFR12.2): no element of the screen carries a style attribute. */
+function expectNoStyle(container: HTMLElement) {
+  expect(container.querySelectorAll('[style]')).toHaveLength(0);
+}
+
 describe('the REAL badge and the notices (BR3.1, BR3.3)', () => {
-  it('RealBadge is the real Badge of the UI kit, with icon and text', () => {
+  it('RealBadge is the real Badge of the UI kit, with its text and no hidden glyph', () => {
     render(<RealBadge />);
     const badge = screen.getByTestId('real-badge');
     expect(badge).toHaveAttribute('data-slot', 'badge');
     // 261210-restyle-v2 U1 (C3; BR4.5): the REAL pair of the theme replaces the background bg-real.
     expect(badge).toHaveClass('bg-badge-real-bg', 'text-badge-real-fg');
-    expect(badge).toHaveTextContent('◆ REAL');
-    expect(badge.querySelector('[aria-hidden="true"]')).toHaveTextContent('◆');
+    // 261213-canvas-fidelity U4 (BR6.1; founder Q1): the same text, without the "◆".
+    expect(badge).toHaveTextContent(/^REAL$/);
+    expect(badge.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
   it('PauseBanner and ReleaseStatus are warning Alerts with an icon, the text and role status', () => {
@@ -98,26 +113,34 @@ describe('the REAL badge and the notices (BR3.1, BR3.3)', () => {
     expect(retry).toHaveBeenCalledTimes(1);
   });
 
-  it('OrderStateBadge is a Badge with icon and text, never an Alert', () => {
+  it('OrderStateBadge is a Badge with its text, never an Alert, and no hidden glyph', () => {
     render(<OrderStateBadge state="AMBIGUOUS" reservedLamports={500_000_000n} testId="s" />);
     const badge = screen.getByTestId('s');
     expect(badge).toHaveAttribute('data-slot', 'badge');
     expect(badge).not.toHaveAttribute('role');
     expect(badge).toHaveTextContent(text.orderStates.AMBIGUOUS as string);
     expect(badge).toHaveTextContent('0,500000000 SOL');
-    expect(badge.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe('⟳');
+    // 261213-canvas-fidelity U4 (BR6.2; founder Q1): the variant of today and no glyph.
+    expect(badge).toHaveClass('bg-badge-warning-bg', 'text-badge-warning-fg');
+    expect(badge.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });
 
 describe('the REAL screens with the look of the theme (BR3.1, BR3.4, BR3.7, BR3.8)', () => {
-  it('W15: the title carries the REAL badge, the balance sits in REAL tiles and the cap in a REAL Card', async () => {
+  it('W15: the title carries the REAL badge, the balance sits in muted blocks and the cap in a card of the artboard', async () => {
     await renderReal(realApi(), <OverviewScreen timeZone="America/Sao_Paulo" />);
 
     const title = screen.getByRole('heading', { level: 1 });
     expect(within(title).getByTestId('real-overview-title-badge')).toHaveTextContent('REAL');
-    expect(screen.getByTestId('real-overview-free').closest('div')).toHaveClass('border-l-real');
+    // 261213-canvas-fidelity U4 (BR1.2, BR6.3, BR6.4; founder Q1): the parts of the balance on the muted blocks of 14 px
+    // and every card without the violet side.
+    const part = screen.getByTestId('real-overview-free').closest('div');
+    expect(part).toHaveClass('bg-muted', 'rounded-[0.875rem]');
+    expect(part?.className).not.toMatch(/border-l-real/);
     expect(screen.getByTestId('real-cap')).toHaveAttribute('data-slot', 'card');
-    expect(screen.getByTestId('real-cap')).toHaveClass('border-l-real');
+    for (const testId of ['real-overview-balance', 'real-cap', 'real-pnl-card']) {
+      expectPanel(screen.getByTestId(testId));
+    }
     expect(screen.getByTestId('real-pnl-card')).toHaveAttribute('data-slot', 'card');
     expectThemedButtons();
   });
@@ -227,25 +250,44 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     );
   }
 
-  it('W15: a gain of the P&L REAL takes the gain color, with the "+" written and no arrow (BR3.2)', async () => {
+  it('W15: a gain of the P&L REAL takes the gain color, with the "+" written and the hidden arrow ▲ (BR1.6)', async () => {
     await renderPnl({ realizedLamports: '84000000', unrealizedLamports: '12000000' });
 
+    // 261213-canvas-fidelity U4 (BR1.6; founder Q7): the arrow ▲ in a hidden child before the text, in the color of
+    // the value; the "+" stays written in the text (it was "no arrow" in 261210-restyle-v2).
     for (const testId of ['real-pnl-realized', 'real-pnl-unrealized']) {
       const value = screen.getByTestId(testId);
       expect(value).toHaveClass('text-gain');
       expect(value).not.toHaveClass('text-loss');
-      expect(value.textContent).toMatch(/^\+/);
+      expectArrow(value, '▲', '+');
     }
-    expect(screen.getByTestId('real-pnl-card').textContent).not.toMatch(/[▲▼↑↓]/);
   });
 
-  it('W15: a loss takes the loss color, with the "-" written (BR3.2)', async () => {
+  it('W15: a loss takes the loss color, with the "-" written and the hidden arrow ▼ (BR1.6)', async () => {
     await renderPnl({ realizedLamports: '-120000000', unrealizedLamports: '-1' });
 
     expect(screen.getByTestId('real-pnl-realized')).toHaveClass('text-loss');
     expect(screen.getByTestId('real-pnl-realized')).toHaveTextContent('-0,120000000 SOL');
     expect(screen.getByTestId('real-pnl-unrealized')).toHaveClass('text-loss');
     expect(screen.getByTestId('real-pnl-unrealized')).toHaveTextContent('-0,000000001 SOL');
+    expectArrow(screen.getByTestId('real-pnl-realized'), '▼', '-');
+    expectArrow(screen.getByTestId('real-pnl-unrealized'), '▼', '-');
+  });
+
+  it('W15: beyond 2^53 lamports the arrow and the color follow signOfLamports and every digit stays (BR1.6, NFR15.6)', async () => {
+    await renderPnl({
+      realizedLamports: '9007199254740993',
+      unrealizedLamports: '-9007199254740993',
+    });
+
+    const realized = screen.getByTestId('real-pnl-realized');
+    expect(realized).toHaveClass('text-gain');
+    expectArrow(realized, '▲', '+');
+    expect(realized).toHaveTextContent('+9.007.199,254740993 SOL');
+    const unrealized = screen.getByTestId('real-pnl-unrealized');
+    expect(unrealized).toHaveClass('text-loss');
+    expectArrow(unrealized, '▼', '-');
+    expect(unrealized).toHaveTextContent('-9.007.199,254740993 SOL');
   });
 
   it('W15: zero and an unknown unrealized P&L keep the color of the text, never gain nor loss (BR3.2)', async () => {
@@ -263,16 +305,28 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     }
     expect(screen.getByTestId('real-pnl-realized')).toHaveTextContent('0,000000000 SOL');
     expect(screen.getByTestId('real-pnl-unrealized')).toHaveTextContent(text.noPrice);
+    // 261213-canvas-fidelity U4 (BR1.6, NFR15.8): no arrow at zero nor without a price.
+    for (const testId of ['real-pnl-realized', 'real-pnl-unrealized']) {
+      expect(screen.getByTestId(testId).querySelector('[aria-hidden="true"]')).toBeNull();
+      expect(screen.getByTestId(testId).textContent).not.toMatch(/[▲▼]/);
+    }
   });
 
-  it('W15: the total of the server and every value of the balance and of the P&L are in JetBrains Mono (BR2.1)', async () => {
-    await renderReal(realApi(), <OverviewScreen timeZone="America/Sao_Paulo" />);
+  it('W15: the total of the server in the font of the text, every value of the balance and of the P&L in JetBrains Mono (BR1.2)', async () => {
+    const { container } = await renderRealWithContainer(
+      realApi(),
+      <OverviewScreen timeZone="America/Sao_Paulo" />,
+    );
 
     expect(screen.getByTestId('real-overview-balance')).toHaveAttribute('data-slot', 'card');
-    expect(screen.getByTestId('real-overview-balance')).toHaveClass('border-l-real');
-    expect(screen.getByTestId('real-overview-total')).toHaveTextContent('1,460000000 SOL');
+    expectPanel(screen.getByTestId('real-overview-balance'));
+    // 261213-canvas-fidelity U4 (BR1.2): the total in the font of the text with digits of the same width, the text of
+    // today (the total of the server, never a sum made here).
+    const total = screen.getByTestId('real-overview-total');
+    expect(total).toHaveTextContent('1,460000000 SOL');
+    expect(total).toHaveClass('tabular-nums');
+    expect(total).not.toHaveClass('font-mono');
     for (const testId of [
-      'real-overview-total',
       'real-overview-free',
       'real-overview-reserved',
       'real-overview-fee-reserve',
@@ -292,10 +346,11 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     expect(screen.getByTestId('real-overview-orders-link')).toHaveAttribute('href', '/real/ordens');
     expect(screen.getByTestId('real-overview-mode-link')).toHaveAttribute('href', '/real/modo');
     expect(screen.getByTestId('real-overview-mode-link')).toHaveClass('rounded-full');
+    expectNoStyle(container);
   });
 
   it('W18: the deposit address and the amounts of the withdrawal are in JetBrains Mono (BR2.1)', async () => {
-    await renderReal(realApi(), <DepositWithdrawScreen />);
+    const { container } = await renderRealWithContainer(realApi(), <DepositWithdrawScreen />);
 
     for (const testId of [
       'real-deposit-address',
@@ -305,20 +360,24 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     ]) {
       expect(screen.getByTestId(testId)).toHaveClass('font-mono');
     }
-    expect(screen.getByTestId('real-deposit')).toHaveClass('border-l-real');
-    expect(screen.getByTestId('real-withdraw')).toHaveClass('border-l-real');
+    // 261213-canvas-fidelity U4 (BR3.1, BR6.3; founder Q1): the two cards of the artboard, without the violet side.
+    expectPanel(screen.getByTestId('real-deposit'));
+    expectPanel(screen.getByTestId('real-withdraw'));
+    expectNoStyle(container);
   });
 
   it('W19: each mode is an option card around its native radio; the checked one takes the accent (BR2.4)', async () => {
-    await renderReal(realApi(), <ModeScreen />);
+    const { container } = await renderRealWithContainer(realApi(), <ModeScreen />);
 
     for (const mode of ['SIGNED', 'AUTO_EXITS', 'AUTO_FULL']) {
       const card = screen.getByTestId(`real-mode-card-${mode}`);
       const radio = within(card).getByRole('radio');
       expect(radio).toBe(screen.getByTestId(`real-mode-option-${mode}`));
       expect(radio.tagName).toBe('INPUT');
+      // 261213-canvas-fidelity U4 (BR6.4): the radius of 16 px of WebRealModo in place of rounded-md.
       expect(card).toHaveClass(
-        'rounded-md',
+        'rounded-2xl',
+        'p-4',
         'border-border',
         'has-[:checked]:border-primary',
         'has-[:checked]:bg-accent',
@@ -333,10 +392,12 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     );
     fireEvent.click(screen.getByLabelText('Automática total'));
     expect(screen.getByTestId('real-mode-option-AUTO_FULL')).toBeChecked();
+    expectPanel(screen.getByTestId('real-mode-form'));
+    expectNoStyle(container);
   });
 
   it('W20: the tabs sit in the segmented rail of the canvas, and the amounts of an order are in JetBrains Mono (BR2.5)', async () => {
-    await renderReal(
+    const { container } = await renderRealWithContainer(
       realApi({
         listRealOrders: jest.fn(async (request: { state?: string } = {}) =>
           request.state === 'QUOTED'
@@ -353,10 +414,33 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     for (const tab of within(rail).getAllByRole('tab')) {
       expect(tab).toHaveClass('rounded-full', 'aria-selected:bg-card');
     }
+    // 261213-canvas-fidelity U4 (BR5.3, BR6.3; founder Q1): the table and the order cards on the card surface with the
+    // line of the theme, and no card of the REAL with the violet side.
     const region = screen.getByTestId('real-orders-scroll');
-    expect(region).toHaveClass('bg-card', 'border-l-real');
+    expectPanel(region);
+    expectPanel(screen.getByTestId(`real-order-card-${orderDto().realOrderId}`));
+    expectPanel(screen.getByTestId('real-fiscal-export'));
+    expect(container.querySelectorAll('[class*="border-l-real"]')).toHaveLength(0);
     const row = screen.getByTestId(`real-order-row-${orderDto().realOrderId}`);
     expect(within(row).getByText('0,200000000 SOL')).toHaveClass('font-mono');
     expect(within(row).getByText('0,000005000 SOL')).toHaveClass('font-mono');
+    expectNoStyle(container);
   });
 });
+
+/** The hidden arrow is the first child of the value; the text without it starts with the sign written. */
+function expectArrow(value: HTMLElement, arrow: string, sign: '+' | '-') {
+  const hidden = value.querySelector('[aria-hidden="true"]');
+  expect(hidden).not.toBeNull();
+  expect(hidden).toBe(value.firstElementChild);
+  expect(hidden?.textContent?.trim()).toBe(arrow);
+  const written = (value.textContent ?? '').replace(hidden?.textContent ?? '', '');
+  expect(written.startsWith(sign)).toBe(true);
+}
+
+async function renderRealWithContainer(api: jest.Mocked<GuestApi>, screenNode: ReactNode) {
+  tokenStore.set('access-token-value');
+  const result = render(<RealProviders api={api}>{screenNode}</RealProviders>);
+  await act(async () => settle(20));
+  return result;
+}

@@ -209,7 +209,10 @@ describe('AppShell with the REAL', () => {
     expect(item).toHaveTextContent('Carteira do bot');
     expect(item).toHaveAttribute('href', '/real');
     expect(item).toHaveAttribute('aria-current', 'page');
-    expect(within(item).getByTestId('app-nav-real-badge')).toHaveTextContent('◆ REAL');
+    // 261213-canvas-fidelity U4 (BR6.1; founder Q1): the badge of the menu is only "REAL", without the hidden "◆".
+    const badge = within(item).getByTestId('app-nav-real-badge');
+    expect(badge).toHaveTextContent(/^REAL$/);
+    expect(badge.querySelector('[aria-hidden="true"]')).toBeNull();
     const links = within(screen.getByRole('navigation', { name: nav.label })).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',

@@ -111,10 +111,12 @@ describe('components', () => {
     expect(retry).toHaveBeenCalled();
   });
 
-  it('RealBadge has text and icon, and the amber keeps 4.5:1 on its uses (BR7.1, U6-NFR6.4)', () => {
+  it('RealBadge has text, never the color alone, and the color keeps 4.5:1 on its uses (BR7.1, U6-NFR6.4)', () => {
     render(<RealBadge />);
 
-    expect(screen.getByTestId('real-badge')).toHaveTextContent('◆ REAL');
+    // 261213-canvas-fidelity U4 (BR6.1; founder Q1): the exact text "REAL" and no hidden child (the "◆" left).
+    expect(screen.getByTestId('real-badge')).toHaveTextContent(/^REAL$/);
+    expect(screen.getByTestId('real-badge').querySelector('[aria-hidden="true"]')).toBeNull();
     // 261206-frontend-redesign U1: the colors come from theme.css (the single theme file), no longer from tokens.ts.
     const colors = themeColors(readFileSync(join(__dirname, '../../../app/theme.css'), 'utf8'));
     for (const background of [colors.background, colors.card, colors.popover]) {
@@ -278,6 +280,49 @@ describe('MoneyConfirmDialog', () => {
 
     expect(send).toHaveBeenCalledTimes(2);
     expect(send.mock.calls[1]).toEqual(send.mock.calls[0]);
+  });
+
+  /**
+   * 261213-canvas-fidelity U4, written after the code (BR4.4; founder Q4): without an amount and a destination (the
+   * change of mode of WebRealModo) the effect is a plain paragraph with the same test id, without the "Efeito" label;
+   * with an amount the three pairs stay.
+   */
+  it('without amount nor destination the effect is a paragraph with no dt; with an amount the pairs stay (BR4.4)', () => {
+    const idle = { state: { kind: 'idle' as const }, sending: false, retry: async () => undefined };
+    const { rerender } = render(
+      <MoneyConfirmDialog
+        title="Subir de modo"
+        effect="O bot passa a operar no modo Automática total."
+        action={idle}
+        onConfirm={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+
+    const effect = screen.getByTestId('real-confirm-effect');
+    expect(effect.tagName).toBe('P');
+    expect(effect).toHaveTextContent('O bot passa a operar no modo Automática total.');
+    expect(screen.getByRole('alertdialog').querySelector('dt')).toBeNull();
+    expect(screen.getByRole('alertdialog')).not.toHaveTextContent(text.confirmDialog.effect);
+
+    rerender(
+      <MoneyConfirmDialog
+        title="Confirmar saque"
+        amount="0,500000000 SOL"
+        destination="Main…1111"
+        effect="Saque para a carteira principal"
+        action={idle}
+        onConfirm={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    const terms = Array.from(screen.getByRole('alertdialog').querySelectorAll('dt'));
+    expect(terms.map((term) => term.textContent)).toEqual([
+      text.confirmDialog.amount,
+      text.confirmDialog.destination,
+      text.confirmDialog.effect,
+    ]);
+    expect(screen.getByTestId('real-confirm-effect').tagName).toBe('DD');
   });
 });
 

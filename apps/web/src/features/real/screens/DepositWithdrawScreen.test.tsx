@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { tokenStore } from '@/lib/auth/token-store';
 import { settle } from '@/features/dashboard/test-support';
@@ -383,4 +383,110 @@ describe('R6 sell everything and withdraw', () => {
     expect(abbreviateAddress('AbCdEfGhIjKlMnOpWxYz')).toBe('AbCd…WxYz');
     expect(abbreviateAddress('short')).toBe('short');
   });
+});
+
+/**
+ * 261213-canvas-fidelity U4, written after the code (W18 WebRealSaque; BR3.1 to BR3.4; founder Q11 and Q12; NFR13.2,
+ * NFR15.3, NFR15.9): the sentence of "Depositar", the destination in two parts around the short address, the note that
+ * the withdrawal is always available, "Copiar" with the whole address, the reads of today, and the withdrawal still
+ * shown and enabled with every lock at once.
+ */
+describe('W18 deposit and withdrawal in the layout of WebRealSaque (U4)', () => {
+  it('"Depositar" says the sentence of the artboard above the whole address (Q11, BR3.2)', async () => {
+    await renderScreen();
+
+    const deposit = screen.getByTestId('real-deposit');
+    expect(deposit).toHaveTextContent(
+      'Envie SOL da sua carteira principal para o endereço da carteira do bot:',
+    );
+    expect(screen.getByTestId('real-deposit-address')).toHaveTextContent(BOT_ADDRESS);
+    // "Copiar" comes before the field of the withdrawal in the order of the HTML (and of the Tab).
+    expect(
+      screen
+        .getByTestId('real-deposit-copy')
+        .compareDocumentPosition(screen.getByLabelText(text.depositWithdraw.amountLabel)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('the destination keeps its exact sentence with the short address in JetBrains Mono (NFR15.9)', async () => {
+    await renderScreen();
+
+    const destination = screen.getByTestId('real-withdraw-destination');
+    expect(destination).toHaveTextContent(
+      new RegExp(`^Sacar para: ${MAIN_SHORT} \\(sua carteira principal\\)$`),
+    );
+    expect(within(destination).getByText(MAIN_SHORT)).toHaveClass('font-mono');
+    expect(screen.getByTestId('real-withdraw')).not.toHaveTextContent(MAIN_ADDRESS);
+  });
+
+  it('the "Sacar" card ends with the note that the withdrawal is always available (Q12, BR3.3)', async () => {
+    await renderScreen();
+
+    const note = screen.getByTestId('real-withdraw-always');
+    expect(note).toHaveTextContent(
+      'O saque para a carteira principal fica disponível a qualquer momento, inclusive com o REAL pausado.',
+    );
+    expect(screen.getByTestId('real-withdraw')).toContainElement(note);
+    expect(screen.getByTestId('real-withdraw').lastElementChild).toBe(note);
+  });
+
+  it('"Copiar" writes the whole address of the bot wallet, and only it', async () => {
+    const writeText = jest.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    await renderScreen();
+
+    await click('real-deposit-copy');
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).toHaveBeenCalledWith(walletDto().address);
+    expect(screen.getByText(text.copied)).toBeInTheDocument();
+  });
+
+  it('opens with one read of the wallet and only the probe of the terms on the release (NFR13.2)', async () => {
+    const api = await renderScreen(realApi({ listRealWithdrawals: jest.fn() }));
+
+    // The RealArea of this screen never reads the release (BR6.4); the only reads of it are the probe of the new
+    // acceptance of this screen and the menu of the shell, as before this Unit.
+    expect(api.getRealRelease).toHaveBeenCalledTimes(2);
+    expect(api.getBotWallet).toHaveBeenCalledTimes(2);
+    expect(api.getRealPnl).not.toHaveBeenCalled();
+    expect(api.listRealWithdrawals).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['without the new acceptance', 'TERMS_REACCEPTANCE_REQUIRED', 'real-terms-pending'],
+    ['with the REAL off', 'REAL_DISABLED', null],
+  ])(
+    'with the kill switch and %s at once, the three actions stay and "Sacar" works (NFR15.3)',
+    async (_case, code, band) => {
+      const requestRealWithdrawal = jest.fn(async () => withdrawalDto());
+      await renderScreen(
+        realApi({
+          getBotWallet: jest.fn(async () => walletDto({ pausedReason: 'KILL_SWITCH' })),
+          getRealRelease: jest.fn(async () => {
+            throw problem(403, code);
+          }),
+          requestRealWithdrawal,
+        }),
+      );
+
+      expect(screen.getByTestId('real-kill-switch')).toBeInTheDocument();
+      if (band) {
+        expect(screen.getByTestId(band)).toBeInTheDocument();
+      }
+      for (const testId of ['real-withdraw-submit', 'real-withdraw-all', 'real-sell-all']) {
+        expect(screen.getByTestId(testId)).toBeEnabled();
+      }
+      fireEvent.change(screen.getByTestId('real-withdraw-amount'), { target: { value: '0,1' } });
+      expect(screen.getByTestId('real-withdraw-submit')).not.toBeDisabled();
+      await click('real-withdraw-submit');
+      await click('real-withdraw-confirm-submit');
+      expect(requestRealWithdrawal).toHaveBeenCalledWith(
+        { amount: { lamports: '100000000' } },
+        expect.any(String),
+      );
+      expect(screen.getByTestId('real-withdraw-always')).toBeInTheDocument();
+    },
+  );
 });

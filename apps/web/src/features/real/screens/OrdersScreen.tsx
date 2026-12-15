@@ -8,10 +8,9 @@ import { buttonVariants } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import { plainTableClasses } from '@/components/screen-classes';
 import {
-  realCardClasses,
+  realPanelCompactClasses,
   realSegmentRailClasses,
   realSegmentTabClasses,
-  realTileClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 import type { Order, RealError, RealReads } from '@/features/real/api';
@@ -28,6 +27,20 @@ const copy = text.orders;
 /** U6-NFR3.6: pages of 20 by cursor (the contract would give 50 by default). */
 export const ORDERS_PAGE = 20;
 const SOL_MINT = 'So11111111111111111111111111111111111111112';
+/** 261213-canvas-fidelity U4 (BR5.3; deviation no. 39): the amounts of the table, aligned to the right. */
+const NUMERIC_COLUMNS: readonly string[] = [
+  copy.columns.quantity,
+  copy.columns.output,
+  copy.columns.fee,
+];
+/**
+ * 261213-canvas-fidelity U4 (BR5.3): the headers of WebRealOrdens: upper case, 12 px, 600, muted, spacing of 0.04em;
+ * thin lines between the rows (the plain table of the theme).
+ */
+const ordersTableClasses = cn(
+  plainTableClasses,
+  'my-0 [&_thead_th]:font-semibold [&_thead_th]:tracking-[0.04em] [&_thead_th]:uppercase',
+);
 
 /**
  * BR8.5: the explorer of the configured network. Mainnet: `https://solscan.io/tx/<signature>`; devnet: the same with
@@ -68,6 +81,10 @@ function amountText(amount: {
  * newest first, 20 per page by cursor; each with its state in text and icon, the signature with the link of the
  * explorer of the network (none on the local network), the dates in the time zone of the browser and the amounts with
  * the decimals of their mint. Below 768 px the table becomes cards.
+ *
+ * 261213-canvas-fidelity U4 (BR5.1 to BR5.6; WebRealOrdens; founder Q1): the h1 "Ordens" with the REAL badge of the
+ * shell, the state in text only (no glyph), the table in a card of the artboard without the violet side, and the export
+ * below the tabs (deviation no. 40). The reads do not change.
  */
 export function OrdersScreen({ timeZone, newKey }: { timeZone?: string; newKey?: () => string }) {
   return (
@@ -106,7 +123,7 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
     <div className="grid gap-4">
       <div
         role="tablist"
-        aria-label={copy.title}
+        aria-label={copy.tabsLabel}
         className={realSegmentRailClasses}
         data-testid="real-orders-tabs"
       >
@@ -230,17 +247,23 @@ function OrdersList({
     // 261206-frontend-redesign U3 (BR3.7): the two forms of today, switched at the same 767 px break by Tailwind classes:
     // from 768 px (md) the table inside its own scroll region, below it the cards. Only one is shown at a time.
     <div className="grid gap-3">
-      {/* 261210-restyle-v2 U3 (W20; BR2.5, BR5.2): the table on the card surface of the canvas, with the REAL side. */}
+      {/* 261210-restyle-v2 U3 (W20; BR2.5, BR5.2): the table on the card surface of the canvas.
+          261213-canvas-fidelity U4 (BR5.3, BR6.3): the card of WebRealOrdens (radius of 20 px, padding of 8 by 12 px,
+          the line of the theme from TableScroll), without the violet side; the region named "Tabela de ordens REAL". */}
       <TableScroll
-        label={copy.title}
+        label={copy.tableLabel}
         testId="real-orders-scroll"
-        className={cn('hidden bg-card px-3 py-2 md:block', realCardClasses)}
+        className="hidden rounded-[1.25rem] bg-card px-3 py-2 md:block"
       >
-        <Table className={cn(plainTableClasses, 'my-0')} data-testid="real-orders-table">
+        <Table className={ordersTableClasses} data-testid="real-orders-table">
           <thead>
             <tr>
               {Object.values(copy.columns).map((column) => (
-                <th key={column} scope="col">
+                <th
+                  key={column}
+                  scope="col"
+                  className={NUMERIC_COLUMNS.includes(column) ? 'text-right' : undefined}
+                >
                   {column}
                 </th>
               ))}
@@ -259,7 +282,7 @@ function OrdersList({
         {state.items.map((order) => (
           <li
             key={order.id}
-            className={realTileClasses}
+            className={cn(realPanelCompactClasses, 'gap-1')}
             data-testid={`real-order-card-${order.id}`}
           >
             <dl className="my-0 grid gap-1.5">
@@ -308,7 +331,10 @@ function OrderCells({
   const reserved =
     order.side === 'BUY' && order.input.mint === SOL_MINT ? order.input.baseUnits : undefined;
   // 261210-restyle-v2 U3 (W20; BR2.1): the amounts in JetBrains Mono (a missing one keeps the font of the text).
-  const mono = (value: string) => <span className={realValueClasses}>{value}</span>;
+  // 261213-canvas-fidelity U4 (BR5.3): in the table, JetBrains Mono of 13 px.
+  const mono = (value: string) => (
+    <span className={cn(realValueClasses, variant === 'row' && 'text-[0.8125rem]')}>{value}</span>
+  );
   const cells: Array<[string, React.ReactNode]> = [
     [copy.columns.date, formatInstant(order.createdAt, timeZone)],
     [copy.columns.token, abbreviateMint(token.mint)],
@@ -357,7 +383,9 @@ function OrderCells({
     return (
       <>
         {cells.map(([label, value]) => (
-          <td key={label}>{value}</td>
+          <td key={label} className={NUMERIC_COLUMNS.includes(label) ? 'text-right' : undefined}>
+            {value}
+          </td>
         ))}
       </>
     );

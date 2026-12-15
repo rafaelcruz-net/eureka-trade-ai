@@ -12,28 +12,30 @@ import {
   type Unknown,
 } from '@/features/real/money';
 import { realMessages as text } from '@/features/real/messages';
-import { RealBadge } from '@/features/real/components/RealBadge';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 import { abbreviateMint } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
 import { CardSection } from '@/components/ui/card';
 import {
   dividedListClasses,
-  mutedText,
   sectionTitleClasses,
   signColorClasses,
 } from '@/components/screen-classes';
 import {
-  realCardClasses,
   realGridClasses,
   realInsetClasses,
+  realPanelClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 
 /**
  * 261113-trading-real-bot U6 (BR7.2, BR8.2; U6-NFR2.1, U6-NFR7.5; US4.2): the card of the P&L REAL, with fees, in its
- * OWN card with the REAL label. It receives only the P&L REAL; the PAPER card receives only the PAPER one, and nothing
- * adds them. A position without a price shows its cost of purchase with "sem preço", never zero.
+ * OWN card. It receives only the P&L REAL; the PAPER card receives only the PAPER one, and nothing adds them. A
+ * position without a price shows its cost of purchase with "sem preço", never zero.
+ *
+ * 261213-canvas-fidelity U4 (BR1.6; founder Q1 and Q7): the card of WebReal: the h2 "P&L REAL (com taxas)" without the
+ * badge (the title already says REAL), "Separado do PAPER; os valores nunca são somados." on the same line from
+ * 1280 px, no violet side, and the arrow of {@link realPnlArrow} before a gain or a loss.
  */
 export function RealPnlCard({
   load,
@@ -46,20 +48,20 @@ export function RealPnlCard({
   positionAction?: (mint: string) => ReactNode;
 }) {
   return (
-    // 261206-frontend-redesign U3 (BR3.1): its own Card of the theme with the amber side and the REAL badge in the title.
     <CardSection
-      className={realCardClasses}
+      className={realPanelClasses}
       aria-labelledby="real-pnl-title"
       aria-busy={load.kind === 'loading'}
       data-testid="real-pnl-card"
     >
-      <h2
-        id="real-pnl-title"
-        className={cn(sectionTitleClasses, 'flex flex-wrap items-center gap-2')}
-      >
-        {text.pnl.title} <RealBadge testId="real-pnl-badge" />
-      </h2>
-      <p className={mutedText}>{text.pnl.separated}</p>
+      <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <h2 id="real-pnl-title" className={cn(sectionTitleClasses, 'text-[1.0625rem] font-bold')}>
+          {text.pnl.title}
+        </h2>
+        <p className="my-0 text-[0.8125rem] text-muted-foreground xl:ml-auto">
+          {text.pnl.separated}
+        </p>
+      </div>
       {load.kind === 'loading' && (
         <p role="status" className="my-0" data-testid="real-pnl-loading">
           {text.pnl.loading}
@@ -90,6 +92,25 @@ export function realPnlColorClasses(value: bigint | Unknown): string {
   return signColorClasses(signOfLamports(value));
 }
 
+/**
+ * 261213-canvas-fidelity U4 (BR1.6, NFR15.6; founder Q7): the arrow of a P&L REAL, from the catalog: ▲ for a gain and
+ * ▼ for a loss, by the same rule of money.ts (signOfLamports) that gives the color and the "+"/"-" of the text; none at
+ * zero and none for an unknown value. The component never compares the value with anything.
+ */
+export function realPnlArrow(value: bigint | Unknown): string | null {
+  if (isUnknown(value)) {
+    return null;
+  }
+  const sign = signOfLamports(value);
+  return sign === 'zero' ? null : text.pnl.arrow[sign];
+}
+
+/** The hidden arrow before the text of a value (the sign stays written in the text); nothing when there is none. */
+function PnlArrow({ value }: { value: bigint | Unknown }) {
+  const arrow = realPnlArrow(value);
+  return arrow === null ? null : <span aria-hidden="true">{arrow} </span>;
+}
+
 function PnlValues({
   pnl,
   positionAction,
@@ -108,6 +129,7 @@ function PnlValues({
             className={cn(realValueClasses, 'm-0', realPnlColorClasses(pnl.realized))}
             data-testid="real-pnl-realized"
           >
+            <PnlArrow value={pnl.realized} />
             {formatSignedSol(pnl.realized)}
           </dd>
         </div>
@@ -117,6 +139,7 @@ function PnlValues({
             className={cn(realValueClasses, 'm-0', realPnlColorClasses(pnl.unrealized))}
             data-testid="real-pnl-unrealized"
           >
+            <PnlArrow value={pnl.unrealized} />
             {isUnknown(pnl.unrealized) ? text.noPrice : formatSignedSol(pnl.unrealized)}
           </dd>
         </div>

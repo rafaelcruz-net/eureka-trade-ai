@@ -2,18 +2,6 @@ import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { formatSolAmount } from '@/features/real/money';
 import { realMessages as text } from '@/features/real/messages';
 
-/** interaction-spec.md OrderStateBadge: always text and icon, never color alone (BR8.4). */
-const ICONS: Record<string, string> = {
-  PROPOSED: '○',
-  QUOTED: '◔',
-  SIGNED: '◑',
-  SENT: '◕',
-  CONFIRMED: '✔',
-  FAILED: '✖',
-  AMBIGUOUS: '⟳',
-  CANCELLED: '⊘',
-};
-
 /** The eight states of a REAL order of the catalog (`realMessages.orderStates`). */
 export type OrderState =
   | 'PROPOSED'
@@ -57,6 +45,9 @@ export function orderStateVariant(state: string): BadgeVariant {
  *
  * 261210-restyle-v2 U3 (BR1.1, BR1.2): the variant comes from {@link ORDER_STATE_VARIANTS}; the hidden glyph, the text,
  * the reserved amount and the test id stay as they were, because Jest tests read them.
+ *
+ * 261213-canvas-fidelity U4 (BR6.2; founder Q1): the hidden glyph of each state leaves, as in WebRealOrdens; the state
+ * is always written in the text (never the color alone), with the variant of the badge.
  */
 export function OrderStateBadge({
   state,
@@ -69,7 +60,6 @@ export function OrderStateBadge({
 }) {
   return (
     <Badge variant={orderStateVariant(state)} className="whitespace-normal" data-testid={testId}>
-      <span aria-hidden="true">{ICONS[state] ?? '•'} </span>
       {text.orderStates[state] ?? state}
       {state === 'AMBIGUOUS' && reservedLamports !== undefined && (
         <span className="font-normal">

@@ -9,13 +9,12 @@ import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
 import {
   actionsClasses,
-  mutedText,
   noticeClasses,
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import {
-  realCardClasses,
   realInsetClasses,
+  realPanelClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
@@ -39,8 +38,10 @@ import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 import { SolAmountInput } from '@/features/real/components/SolAmountInput';
 
 const copy = text.depositWithdraw;
-/** The h2 of the cards Depositar and Sacar, in the size of WebRealSaque. */
-const cardTitleClasses = cn(sectionTitleClasses, 'text-xl font-bold');
+/** The h2 of the cards Depositar and Sacar, in the size of WebRealSaque (22 px, 700). */
+const cardTitleClasses = cn(sectionTitleClasses, 'text-[1.375rem] font-bold');
+/** 261213-canvas-fidelity U4 (BR3.2, BR3.3): the notes of the cards, in 13 px in the muted color. */
+const cardNoteClasses = 'my-0 text-[0.8125rem] text-muted-foreground';
 const FINAL_WITHDRAWAL = ['CONFIRMED', 'FAILED'];
 /** BR6.4: with these pauses the server names the maximum it returns now ("Disponível para saque agora"). */
 const LIMITED_PAUSES = ['DIVERGENCE', 'RESTORE', 'RESTORE_CHECK_PENDING'];
@@ -245,22 +246,25 @@ function DepositWithdraw({
         <PauseBanner reason={wallet.pausedReason} />
       )}
       {/* 261210-restyle-v2 U3 (W18 WebRealSaque; BR2.1, BR4.1): the cards Depositar and Sacar side by side when they
-          fit, one below the other at 360 px; only their look changed, never when the withdrawal shows or is enabled. */}
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21.25rem),1fr))] items-start gap-6">
+          fit, one below the other at 360 px; only their look changed, never when the withdrawal shows or is enabled.
+          261213-canvas-fidelity U4 (BR3.1 to BR3.4): the cards of the artboard (base of 340 px, padding of 28 px, h2 of
+          22 px); the sentence of the deposit (Q11), the destination with the short address in JetBrains Mono, and the
+          note "O saque … fica disponível a qualquer momento" (Q12) OUTSIDE any branch of the three buttons. */}
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21.25rem),1fr))] items-start gap-5">
         <CardSection
           aria-labelledby="real-deposit-heading"
-          className={realCardClasses}
+          className={realPanelClasses}
           data-testid="real-deposit"
         >
           <h2 id="real-deposit-heading" className={cardTitleClasses}>
             {copy.depositTitle}
           </h2>
-          <p className="my-0 text-text-secondary">{copy.depositText('').trim()}</p>
+          <p className="my-0 text-text-secondary">{copy.depositIntro}</p>
           <p className={cn(actionsClasses, 'my-0')}>
             <span
               className={cn(
                 realValueClasses,
-                'min-w-0 flex-[1_1_12.5rem] rounded-md bg-muted px-3.5 py-3 text-sm break-all',
+                'min-w-0 flex-[1_1_12.5rem] rounded-[0.875rem] bg-muted px-3.5 py-3 text-sm break-all',
               )}
               data-testid="real-deposit-address"
             >
@@ -268,7 +272,7 @@ function DepositWithdraw({
             </span>{' '}
             <button
               type="button"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              className={buttonVariants({ variant: 'outline' })}
               onClick={() => void copyAddress()}
               data-testid="real-deposit-copy"
             >
@@ -280,20 +284,22 @@ function DepositWithdraw({
               {copied}
             </p>
           )}
-          <p className={mutedText}>{copy.depositNote}</p>
+          <p className={cardNoteClasses}>{copy.depositNote}</p>
         </CardSection>
         <CardSection
           aria-labelledby="real-withdraw-heading"
-          className={realCardClasses}
+          className={realPanelClasses}
           data-testid="real-withdraw"
         >
           <h2 id="real-withdraw-heading" className={cardTitleClasses}>
             {copy.withdrawTitle}
           </h2>
           <p className="my-0 text-text-secondary" data-testid="real-withdraw-destination">
-            {copy.withdrawTo(main)}
+            {copy.withdrawToBefore}
+            <span className={realValueClasses}>{main}</span>
+            {copy.withdrawToAfter}
           </p>
-          <dl className="my-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-3">
+          <dl className="my-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
             <div className={realInsetClasses}>
               <dt className="text-sm text-muted-foreground">
                 {limited ? copy.availableNow : copy.available}
@@ -358,6 +364,9 @@ function DepositWithdraw({
           {!pending && liquidate.state.kind === 'error' && (
             <RealErrorNotice error={liquidate.state.error} testId="real-sell-all-error" />
           )}
+          <p className={cardNoteClasses} data-testid="real-withdraw-always">
+            {copy.alwaysAvailable}
+          </p>
         </CardSection>
       </div>
       {pending && (

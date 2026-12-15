@@ -89,7 +89,63 @@ describe('R2 overview', () => {
     expect(screen.getByTestId('real-overview-fee-reserve')).toHaveTextContent('0,010000000 SOL');
     expect(screen.getByTestId('real-overview-above-cap')).toHaveTextContent('0,000000000 SOL');
     expect(screen.getByTestId('real-overview-as-of')).toHaveTextContent('16/11/2026, 08:56:00');
-    expect(screen.getByTestId('real-overview-mode')).toHaveTextContent('Modo: Assinada');
+    // 261213-canvas-fidelity U4 (BR1.4; table "Casos afetados (BR8.1)"): the name of the mode under the h2 "Modo" of
+    // its card, in place of "Modo: Assinada".
+    expect(screen.getByTestId('real-overview-mode')).toHaveTextContent(/^Assinada$/);
+    const modeCard = screen.getByRole('region', { name: 'Modo' });
+    expect(within(modeCard).getByRole('heading', { level: 2, name: 'Modo' })).toBeInTheDocument();
+    expect(modeCard).toContainElement(screen.getByTestId('real-overview-mode'));
+  });
+
+  /**
+   * 261213-canvas-fidelity U4, written after the code (W15 WebReal; BR1.2 to BR1.5; NFR13.2, NFR13.3; deviation no.
+   * 34): the section "Saldo", the links of the pills, and the reads of today only.
+   */
+  it('the balance is the section "Saldo" with the total of the server and the time of the balance (BR1.2, BR1.3)', async () => {
+    await renderOverview();
+
+    const balance = screen.getByRole('region', { name: 'Saldo' });
+    expect(balance).toBe(screen.getByTestId('real-overview-balance'));
+    expect(within(balance).getByTestId('real-overview-total')).toHaveTextContent('1,460000000 SOL');
+    expect(within(balance).getByText(text.overview.total)).toBeInTheDocument();
+    expect(within(balance).getByTestId('real-overview-as-of')).toBeInTheDocument();
+  });
+
+  it('"Depósito e saque", "Ordens" and "Trocar modo" keep their addresses, in the same tab', async () => {
+    await renderOverview();
+
+    for (const [testId, href] of [
+      ['real-overview-deposit-link', '/real/deposito-saque'],
+      ['real-overview-orders-link', '/real/ordens'],
+      ['real-overview-mode-link', '/real/modo'],
+    ] as const) {
+      expect(screen.getByTestId(testId)).toHaveAttribute('href', href);
+      expect(screen.getByTestId(testId)).not.toHaveAttribute('target');
+    }
+  });
+
+  it('opens with one read each of the release, the wallet and the P&L, and no other read (NFR13.2)', async () => {
+    const api = await renderOverview(
+      realApi({
+        listRealConditionals: jest.fn(async () => ({ items: [], total: 0 })),
+        getCurrentLegalDocuments: jest.fn(),
+        listRealOrders: jest.fn(async () => ({ items: [], total: 0 })),
+        changeRealPreferences: jest.fn(),
+        requestRealChallenge: jest.fn(),
+      }),
+    );
+
+    // The release and the wallet are read twice each, as before this Unit: once by the shell (the menu item "Carteira
+    // do bot" and the signing banner of session-real.ts, U1) and once by the RealArea of the screen. The screen adds no
+    // read of its own.
+    expect(api.getRealRelease).toHaveBeenCalledTimes(2);
+    expect(api.getBotWallet).toHaveBeenCalledTimes(2);
+    expect(api.getRealPnl).toHaveBeenCalledTimes(1);
+    expect(api.listRealConditionals).not.toHaveBeenCalled();
+    expect(api.getCurrentLegalDocuments).not.toHaveBeenCalled();
+    expect(api.listRealOrders).not.toHaveBeenCalledWith(expect.objectContaining({ limit: 20 }));
+    expect(api.changeRealPreferences).not.toHaveBeenCalled();
+    expect(api.requestRealChallenge).not.toHaveBeenCalled();
   });
 
   it('with the REAL off it says so (S1, BR1.1)', async () => {
@@ -243,11 +299,18 @@ describe('R2 cap', () => {
 });
 
 describe('R2 P&L REAL', () => {
-  it('shows realized, unrealized and fees with the sign written, in its own card with the REAL label (S31)', async () => {
-    await renderOverview();
+  it('shows realized, unrealized and fees with the sign written, in its own card titled "P&L REAL (com taxas)" (S31)', async () => {
+    const api = await renderOverview();
 
+    // 261213-canvas-fidelity U4 (BR1.6; founder Q7): the h2 says REAL, without the badge inside the card; the card
+    // shows only the P&L REAL the screen read (never a sum with the PAPER).
     const card = screen.getByTestId('real-pnl-card');
-    expect(within(card).getByTestId('real-pnl-badge')).toHaveTextContent('REAL');
+    expect(within(card).getByRole('heading', { level: 2 })).toHaveTextContent(
+      /^P&L REAL \(com taxas\)$/,
+    );
+    expect(within(card).queryByTestId('real-pnl-badge')).toBeNull();
+    expect(card.querySelector('[data-slot="badge"]')).toBeNull();
+    expect(api.getRealPnl).toHaveBeenCalledTimes(1);
     expect(screen.getByTestId('real-pnl-realized')).toHaveTextContent('+0,084000000 SOL');
     expect(screen.getByTestId('real-pnl-unrealized')).toHaveTextContent('+0,012000000 SOL');
     expect(screen.getByTestId('real-pnl-fees')).toHaveTextContent('0,000015000 SOL');

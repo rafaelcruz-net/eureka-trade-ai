@@ -35,11 +35,14 @@ import { formatSolAmount, MAX_CAP_LAMPORTS, parseSol } from '@/features/real/mon
 import { realMessages as text } from '@/features/real/messages';
 import { isRealUnavailable } from '@/features/real/components/RealArea';
 import {
-  realCardClasses,
   realChoiceClasses,
-  realMainClasses,
+  realInsetClasses,
+  realNarrowMainClasses,
+  realPanelClasses,
+  realPanelCompactClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
+import { ActivationSteps } from '@/features/real/components/ActivationSteps';
 import { MoneyConfirmDialog } from '@/features/real/components/MoneyConfirmDialog';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
@@ -52,12 +55,15 @@ const copy = text.activation;
 const TITLE_ID = 'real-activation-title';
 
 /**
- * 261210-restyle-v2 U3 (W16 WebRealAtivacao; BR2.3): each step in its own REAL card, led by "Passo N de 3" (the text of
- * today, in the small muted line of the canvas) and the h2 of today in the size of the canvas. The rail with the names
- * of the steps of the artboard does not come in (decision Q3; on the list of the founder).
+ * 261210-restyle-v2 U3 (W16 WebRealAtivacao; BR2.3): each step in its own card, with the h2 of today in the size of the
+ * canvas. 261213-canvas-fidelity U4 (BR2.2 to BR2.5; founder Q2): the rail "Etapas da ativação" above the card takes the
+ * place of "Passo N de 3"; the h2 of the terms and of the consent in 22 px, the one of "Pronto" in 20 px.
  */
-const stepClasses = 'my-0 text-sm font-semibold text-muted-foreground';
-const stepTitleClasses = cn(sectionTitleClasses, 'text-xl font-bold');
+const stepTitleClasses = cn(sectionTitleClasses, 'text-[1.375rem] font-bold');
+const doneTitleClasses = cn(sectionTitleClasses, 'text-xl font-bold');
+
+/** The step of the rail of each step of the screen; the other states have no rail. */
+const RAIL_STEP: Partial<Record<Step['kind'], 1 | 2 | 3>> = { terms: 1, consent: 2, done: 3 };
 
 type Step =
   | { kind: 'loading' }
@@ -136,6 +142,7 @@ export function ActivationScreen({
     }
     return { kind: 'error', error: wallet.load.error, retry: wallet.reload };
   })();
+  const railStep = RAIL_STEP[step.kind];
 
   return (
     // 261206-frontend-redesign U3 (BR3.1): the main and the title of the REAL area; each step in a REAL Card.
@@ -145,8 +152,17 @@ export function ActivationScreen({
       titleId={TITLE_ID}
       title={copy.title}
       titleTag={<RealBadge testId="real-activation-badge" />}
-      className={realMainClasses}
+      className={realNarrowMainClasses}
     >
+      {railStep !== undefined && (
+        <ActivationSteps
+          current={railStep}
+          steps={copy.stepNames}
+          label={copy.stepsLabel}
+          doneLabel={copy.stepDone}
+          stepItem={copy.stepItem}
+        />
+      )}
       {step.kind === 'loading' && (
         <p role="status" className="my-0" data-testid="real-loading">
           {text.loading}
@@ -212,10 +228,9 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
   return (
     <CardSection
       aria-labelledby="real-terms-title"
-      className={realCardClasses}
+      className={realPanelClasses}
       data-testid="real-activation-terms"
     >
-      <p className={stepClasses}>{copy.step(1)}</p>
       <h2 id="real-terms-title" className={stepTitleClasses}>
         {copy.termsTitle}
       </h2>
@@ -358,27 +373,29 @@ function ConsentStep({
   return (
     <CardSection
       aria-labelledby="real-consent-title"
-      className={realCardClasses}
+      className={realPanelClasses}
       data-testid="real-activation-consent"
     >
-      <p className={stepClasses}>{copy.step(2)}</p>
       <h2 id="real-consent-title" className={stepTitleClasses}>
         {copy.consentTitle}
       </h2>
       <p className="my-0 text-text-secondary">{copy.consentIntro}</p>
-      {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao): the note of the consent on the muted surface, with the shield. */}
-      <p className="my-0 flex items-start gap-3 rounded-md bg-muted p-3.5 text-sm font-medium">
+      {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao): the note of the consent on the muted surface, with the shield.
+          261213-canvas-fidelity U4 (BR2.4): on the muted block of 14 px of the artboard. */}
+      <p className={cn(realInsetClasses, 'my-0 flex items-start gap-3 text-sm font-medium')}>
         <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
         <span>{copy.consentNotLogin}</span>
       </p>
-      <SolAmountInput
-        id="real-activation-cap"
-        label={copy.capLabel}
-        value={cap}
-        onChange={setCap}
-        error={capError}
-        testId="real-activation-cap"
-      />
+      <div className="max-w-80">
+        <SolAmountInput
+          id="real-activation-cap"
+          label={copy.capLabel}
+          value={cap}
+          onChange={setCap}
+          error={capError}
+          testId="real-activation-cap"
+        />
+      </div>
       {problem && !confirming && (
         <p
           role="alert"
@@ -388,16 +405,30 @@ function ConsentStep({
           {problem}
         </p>
       )}
-      <button
-        ref={opener}
-        type="button"
-        className={cn(buttonVariants(), 'self-start')}
-        disabled={!parsed.ok}
-        onClick={() => setConfirming(true)}
-        data-testid="real-activation-sign"
-      >
-        {copy.sign}
-      </button>
+      {/* 261213-canvas-fidelity U4 (BR2.4; founder Q9): "Assinar na carteira" as the primary pill of 48 px and, after it
+          in the order of the HTML, "Cancelar": a plain link to "/" that calls nothing (no challenge, no activation, no
+          wallet). It is not drawn while the confirmation is open. */}
+      <p className={cn(actionsClasses, 'my-0')}>
+        <button
+          ref={opener}
+          type="button"
+          className={cn(buttonVariants(), 'h-12')}
+          disabled={!parsed.ok}
+          onClick={() => setConfirming(true)}
+          data-testid="real-activation-sign"
+        >
+          {copy.sign}
+        </button>{' '}
+        {!confirming && (
+          <Link
+            href="/"
+            className={cn(buttonVariants({ variant: 'outline' }), 'h-12')}
+            data-testid="real-activation-cancel"
+          >
+            {text.cancel}
+          </Link>
+        )}
+      </p>
       {confirming && parsed.ok && (
         <MoneyConfirmDialog
           title={copy.confirmTitle}
@@ -434,17 +465,18 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
   return (
     <CardSection
       aria-labelledby="real-done-title"
-      className={realCardClasses}
+      className={realPanelCompactClasses}
       data-testid="real-activation-done"
     >
-      <p className={stepClasses}>{copy.step(3)}</p>
-      <h2 id="real-done-title" className={stepTitleClasses}>
+      <h2 id="real-done-title" className={doneTitleClasses}>
         {copy.doneTitle}
       </h2>
       {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao; BR2.1): the label, then the address in JetBrains Mono on the muted
-          surface, wrapping inside the card, with "Copiar" next to it (below it at 360 px). */}
+          surface, wrapping inside the card, with "Copiar" next to it (below it at 360 px).
+          261213-canvas-fidelity U4 (BR2.5; deviation no. 37): the label without the colon, the whole address in
+          JetBrains Mono of 14 px on a muted block of 12 px. */}
       <div className="grid gap-2">
-        <p className="my-0 text-sm text-muted-foreground">{copy.address}:</p>
+        <p className="my-0 text-sm text-muted-foreground">{copy.address}</p>
         <p className={cn(actionsClasses, 'my-0')}>
           <span
             className={cn(

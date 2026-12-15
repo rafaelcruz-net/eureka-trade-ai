@@ -2,7 +2,13 @@
  * 261113-trading-real-bot U6 (BR8.3, BR8.8, BR3.3, BR3.4, BR3.7; functional-spec.md; mockups R1 to R6): the pt-BR texts
  * of the REAL screens. Every state is written, never shown by color alone; nothing promises profit (project.md). The
  * text received from the server (a reason, a `detail`) is always rendered as text, never as markup.
+ *
+ * 261213-canvas-fidelity U4 (NFR14.1): the texts of the WebReal artboards (the "Saldo" section, the arrows of the P&L
+ * REAL, the rail of the activation, "Modo do REAL", "Salvar modo", "Ordens", the table label, the date column, the
+ * sentence of "Depositar" and the note of "Sacar") are here too; no component of the REAL keeps a text of its own.
  */
+import type { LamportsSign } from '@/features/real/money';
+
 export const realMessages = {
   badge: 'REAL',
   paperTag: 'PAPER',
@@ -86,7 +92,11 @@ export const realMessages = {
   },
   activation: {
     title: 'Carteira do bot',
-    step: (index: number) => `Passo ${index} de 3`,
+    /** 261213-canvas-fidelity U4 (BR2.2; founder Q2): the rail "Etapas da ativação" in place of "Passo N de 3". */
+    stepsLabel: 'Etapas da ativação',
+    stepNames: ['Termos do REAL', 'Consentimento', 'Pronto'],
+    stepDone: 'concluído',
+    stepItem: (index: number, name: string) => `${index} · ${name}`,
     termsTitle: 'Termos do REAL',
     termsLoading: 'Carregando os termos…',
     termsError: 'Não foi possível carregar os termos.',
@@ -112,6 +122,7 @@ export const realMessages = {
   },
   overview: {
     title: 'Carteira do bot · Visão geral',
+    section: 'Saldo',
     free: 'Saldo livre',
     reserved: 'Reservado em ordens',
     feeReserve: 'Reserva para taxas',
@@ -158,8 +169,15 @@ export const realMessages = {
     cost: 'Custo de compra',
     value: 'Valor atual',
     separated: 'Separado do PAPER; os valores nunca são somados.',
+    /**
+     * 261213-canvas-fidelity U4 (BR1.6; founder Q7): the hidden arrow before a gain or a loss, chosen by the sign of
+     * money.ts (signOfLamports); zero and an unknown value have none. The sign stays written ("+" or "-").
+     */
+    arrow: { gain: '▲', loss: '▼' } as Record<Exclude<LamportsSign, 'zero'>, string>,
   },
   mode: {
+    /** 261213-canvas-fidelity U4 (BR4.1): the h1 of /real/modo (WebRealModo). */
+    screenTitle: 'Modo do REAL',
     title: 'Como o bot opera com dinheiro real?',
     current: '(atual)',
     options: {
@@ -175,7 +193,7 @@ export const realMessages = {
       },
     } as Record<string, { name: string; description: string }>,
     soon: 'Em breve',
-    save: 'Salvar',
+    save: 'Salvar modo',
     unchanged: 'Escolha um modo diferente do atual.',
     raiseTitle: 'Subir de modo',
     raiseEffect: (mode: string) =>
@@ -210,13 +228,16 @@ export const realMessages = {
     noWallet: 'Nenhuma carteira compatível encontrada no navegador.',
   },
   orders: {
-    title: 'Ordens REAL',
+    title: 'Ordens',
+    /** 261213-canvas-fidelity U4 (BR5.2, BR5.3): the name of the tablist and of the scroll region of the table. */
+    tabsLabel: 'Ordens',
+    tableLabel: 'Tabela de ordens REAL',
     empty: 'Nenhuma ordem real ainda',
     loading: 'Carregando as ordens…',
     error: 'Não foi possível carregar as ordens.',
     more: 'Carregar mais',
     columns: {
-      date: 'Data (seu fuso)',
+      date: 'Data e hora (seu fuso)',
       token: 'Token',
       side: 'Lado',
       quantity: 'Quantidade',
@@ -244,10 +265,19 @@ export const realMessages = {
   depositWithdraw: {
     title: 'Depósito e saque',
     depositTitle: 'Depositar',
-    depositText: (address: string) => `Envie SOL da sua carteira principal para ${address}`,
+    /** 261213-canvas-fidelity U4 (BR3.2; founder Q11): the sentence of WebRealSaque above the whole address. */
+    depositIntro: 'Envie SOL da sua carteira principal para o endereço da carteira do bot:',
     depositNote: 'O bot opera até o teto; o que passar dele fica disponível só para saque.',
     withdrawTitle: 'Sacar',
-    withdrawTo: (address: string) => `Sacar para: ${address} (sua carteira principal)`,
+    /**
+     * 261213-canvas-fidelity U4 (BR3.3; NFR15.9): "Sacar para: <address> (sua carteira principal)" in two parts around
+     * the short address, which the screen draws in JetBrains Mono; the sentence does not change.
+     */
+    withdrawToBefore: 'Sacar para: ',
+    withdrawToAfter: ' (sua carteira principal)',
+    /** 261213-canvas-fidelity U4 (BR3.3, BR3.4; founder Q12): the note at the end of the "Sacar" card. */
+    alwaysAvailable:
+      'O saque para a carteira principal fica disponível a qualquer momento, inclusive com o REAL pausado.',
     available: 'Disponível para saque',
     availableNow: 'Disponível para saque agora',
     reserved: 'Reservado em ordens',

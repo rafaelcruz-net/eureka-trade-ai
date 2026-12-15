@@ -8,7 +8,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
 import { mutedText, noticeClasses } from '@/components/screen-classes';
 import type { WalletPort } from '@/features/auth/wallets';
-import { realCardClasses } from '@/features/real/components/real-classes';
+import { realPanelClasses } from '@/features/real/components/real-classes';
 import { MODES, realCall, toRealError, type BotWallet, type Mode } from '@/features/real/api';
 import { useMoneyAction } from '@/features/real/hooks/useMoneyAction';
 import { realMessages as text } from '@/features/real/messages';
@@ -33,6 +33,9 @@ type ModeBody = { mode: Mode; challengeId?: string; signature?: string };
  * back to SIGNED asks only the confirmation that says the orders not sent yet are cancelled, and takes effect at once.
  * The refusals of the server are in text. After `422 CONSENT_EXPIRED` a new confirmation asks a new challenge, a new
  * signature and so a NEW Idempotency-Key (BR6.2).
+ *
+ * 261213-canvas-fidelity U4 (BR4.1, BR4.3; WebRealModo): the h1 "Modo do REAL" (the question stays the legend of the
+ * fieldset) and "Salvar modo" as the primary pill of 44 px; the calls and the challenges do not change.
  */
 export function ModeScreen({
   pickWallet = firstWallet,
@@ -42,7 +45,7 @@ export function ModeScreen({
   newKey?: () => string;
 }) {
   return (
-    <RealArea origin="/real/modo" title={text.mode.title} titleId="real-mode-title">
+    <RealArea origin="/real/modo" title={text.mode.screenTitle} titleId="real-mode-title">
       {({ wallet, api, setWallet, release }) => (
         <>
           <PauseBanner reason={wallet.pausedReason} />
@@ -136,8 +139,8 @@ function ModeForm({
   }
 
   return (
-    // 261206-frontend-redesign U3 (BR3.1, BR3.8): the form in a REAL Card of the theme, with the native radios.
-    <CardSection className={realCardClasses} data-testid="real-mode-form">
+    // 261206-frontend-redesign U3 (BR3.1, BR3.8): the form in a Card of the theme, with the native radios.
+    <CardSection className={realPanelClasses} data-testid="real-mode-form">
       <ModeSelector
         current={wallet.mode}
         exitsEnabled={exitsEnabled}

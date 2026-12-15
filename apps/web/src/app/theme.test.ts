@@ -178,6 +178,13 @@ describe('the theme file (C1)', () => {
     expect(TEXT_PAIRS).toContainEqual(['text-secondary', 'option-selected']);
   });
 
+  // 261213-canvas-fidelity U4 (NFR9.1): the realized and the unrealized P&L REAL, with their arrow, sit on the muted
+  // blocks of WebReal; the pairs run in both palettes through the it.each of TEXT_PAIRS, with the limit of 4.5:1.
+  it('checks the gain and the loss on the muted surface of the REAL blocks, in both palettes', () => {
+    expect(TEXT_PAIRS).toContainEqual(['gain', 'muted']);
+    expect(TEXT_PAIRS).toContainEqual(['loss', 'muted']);
+  });
+
   // 261213-canvas-fidelity U1 (BR1.1, BR1.2): the typography of the canvas.
   it('sets the base text at 15 px with a line height of 1.5 and the -0.02em tracking of the titles', () => {
     expect(CSS).toMatch(/@theme\s*\{[^}]*--text-base:\s*0\.9375rem;/);

@@ -7,21 +7,29 @@ import { pageTitleClasses } from '@/components/screen-classes';
  * `real-*` classes of legacy.css. Only the colors of theme.css; no text of their own.
  */
 
-/** The main of the REAL area: the width of today (1080 px), its parts stacked with a gap, long values wrapping. */
-export const realMainClasses = 'grid max-w-[67.5rem] content-start gap-6 [overflow-wrap:anywhere]';
+/**
+ * The main of the REAL area: its parts stacked with a gap, long values wrapping. 261213-canvas-fidelity U4 (BR6.4): the
+ * 1180 px of the WebReal artboards (it was 1080 px).
+ */
+export const realMainClasses = 'grid max-w-[73.75rem] content-start gap-6 [overflow-wrap:anywhere]';
+
+/** 261213-canvas-fidelity U4 (BR2.1, BR6.4): the narrower main of the activation (WebRealAtivacao), 880 px. */
+export const realNarrowMainClasses = cn(realMainClasses, 'max-w-[55rem]');
 
 /** The h1 of a REAL screen with the REAL badge next to its text. */
 export const realTitleClasses = cn(pageTitleClasses, 'flex flex-wrap items-center gap-x-2 gap-y-1');
 
 /**
- * The side of a REAL card (the old `real-card`), added to a Card of the UI kit: since 261210-restyle-v2 U1 in the violet
- * of the REAL of the theme. 261210-restyle-v2 U3 (BR2.2) keeps it, as the sign of the real money that does not depend on
- * the badge alone (the artboards do not draw it; it is on the list of the founder).
+ * 261213-canvas-fidelity U4 (BR6.3; founder Q1): the card of the WebReal artboards: the card surface and the line of the
+ * theme, a radius of 20 px and a padding of 28 px (20 px below 768 px, so the 360 px screen keeps its width), its items
+ * in a column with a gap. It replaces `realCardClasses` and `realTileClasses`: the violet side of the REAL leaves the
+ * cards (the notices and the `real` Alert keep it). It can be given to a CardSection (tailwind-merge keeps these values)
+ * or to any element that is not a Card (a list item, a cell of a grid).
  */
-export const realCardClasses = 'border-l-4 border-l-real';
+export const realPanelClasses = cn(cardClasses, 'rounded-[1.25rem] p-5 md:p-7');
 
-/** A REAL card as plain classes, for an element that is not a Card (a list item, a cell of a grid). */
-export const realTileClasses = cn(cardClasses, realCardClasses, 'gap-1 md:p-4');
+/** The variant of 24 px of the same card (the "Pronto" step, the order cards below 768 px). */
+export const realPanelCompactClasses = cn(cardClasses, 'rounded-[1.25rem] p-5 md:p-6');
 
 /** The grid of the balance tiles (the old `real-grid`): as many 220 px columns as fit, one column at 360 px. */
 export const realGridClasses =
@@ -41,20 +49,22 @@ export const realValueClasses = 'font-mono tabular-nums';
 
 /**
  * 261210-restyle-v2 U3 (BR2.1): a part of a REAL card on the muted surface of the theme (the parts of the balance and of
- * the P&L of WebReal, the address of WebRealSaque); it wraps a long value inside it.
+ * the P&L of WebReal, the address of WebRealSaque); it wraps a long value inside it. 261213-canvas-fidelity U4 (BR6.4):
+ * the radius of 14 px and the padding of 14 px of the artboards.
  */
 export const realInsetClasses =
-  'grid min-w-0 gap-1 rounded-md bg-muted p-3.5 [overflow-wrap:anywhere]';
+  'grid min-w-0 gap-1 rounded-[0.875rem] bg-muted p-3.5 [overflow-wrap:anywhere]';
 
 /**
  * 261210-restyle-v2 U3 (W19; BR2.4): one mode of WebRealModo drawn as an option card around its NATIVE radio (the specs
  * drive it with check() and the label): the radio, then its label, then the description below the label. The card of
  * the checked radio takes the border of the primary color and the accent surface of the theme; the radio still says
  * which one is checked. A disabled option keeps the muted cursor of the radio. Own classes of the REAL: the option card
- * of the U2 (`optionCardClasses`) is not used here.
+ * of the U2 (`optionCardClasses`) is not used here. 261213-canvas-fidelity U4 (BR6.4): the radius of 16 px and the
+ * padding of 16 px of the artboard.
  */
 export const realOptionCardClasses =
-  'my-0 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-md border border-border bg-card p-4 [&>input]:mt-1 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:disabled]:cursor-not-allowed';
+  'my-0 grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1 rounded-2xl border border-border bg-card p-4 [&>input]:mt-1 has-[:checked]:border-primary has-[:checked]:bg-accent has-[:disabled]:cursor-not-allowed';
 
 /** The group of the option cards of the modes: no frame of its own, the cards stacked with a gap. */
 export const realOptionGroupClasses = 'm-0 grid min-w-0 gap-3 border-0 p-0';

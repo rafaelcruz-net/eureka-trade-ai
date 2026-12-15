@@ -62,27 +62,16 @@ export function MoneyConfirmDialog({
       initialFocus={cancel}
       returnFocusTo={returnFocusTo}
     >
-      {/* 261206-frontend-redesign U3 (BR3.2): value, destination and effect as label and value pairs of the theme. */}
-      <dl className={definitionListClasses}>
-        {amount !== undefined && (
-          <>
-            <dt>{text.confirmDialog.amount}</dt>
-            <dd className="font-semibold tabular-nums" data-testid={`${testId}-amount`}>
-              {amount}
-            </dd>
-          </>
-        )}
-        {destination !== undefined && (
-          <>
-            <dt>{text.confirmDialog.destination}</dt>
-            <dd className="font-mono" data-testid={`${testId}-destination`}>
-              {destination}
-            </dd>
-          </>
-        )}
-        <dt>{text.confirmDialog.effect}</dt>
-        <dd data-testid={`${testId}-effect`}>{effect}</dd>
-      </dl>
+      {/* 261206-frontend-redesign U3 (BR3.2): value, destination and effect as label and value pairs of the theme.
+          261213-canvas-fidelity U4 (BR4.4; founder Q4): without an amount and a destination (the change of mode) the
+          effect is a plain paragraph, with no "Efeito" label. */}
+      {amount === undefined && destination === undefined ? (
+        <p className="my-0" data-testid={`${testId}-effect`}>
+          {effect}
+        </p>
+      ) : (
+        <ConfirmPairs amount={amount} destination={destination} effect={effect} testId={testId} />
+      )}
       {notice && (
         <p role="alert" className={noticeClasses('destructive')} data-testid={`${testId}-notice`}>
           {notice}
@@ -118,5 +107,41 @@ export function MoneyConfirmDialog({
         </button>
       </p>
     </ModalDialog>
+  );
+}
+
+/** Value, destination and effect as label and value pairs, for a confirmation that names an amount or a destination. */
+function ConfirmPairs({
+  amount,
+  destination,
+  effect,
+  testId,
+}: {
+  amount?: string;
+  destination?: string;
+  effect: string;
+  testId: string;
+}) {
+  return (
+    <dl className={definitionListClasses}>
+      {amount !== undefined && (
+        <>
+          <dt>{text.confirmDialog.amount}</dt>
+          <dd className="font-semibold tabular-nums" data-testid={`${testId}-amount`}>
+            {amount}
+          </dd>
+        </>
+      )}
+      {destination !== undefined && (
+        <>
+          <dt>{text.confirmDialog.destination}</dt>
+          <dd className="font-mono" data-testid={`${testId}-destination`}>
+            {destination}
+          </dd>
+        </>
+      )}
+      <dt>{text.confirmDialog.effect}</dt>
+      <dd data-testid={`${testId}-effect`}>{effect}</dd>
+    </dl>
   );
 }

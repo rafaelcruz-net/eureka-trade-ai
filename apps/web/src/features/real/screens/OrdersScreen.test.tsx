@@ -89,12 +89,13 @@ describe('R5 orders', () => {
     expect(row).toHaveTextContent('0,200000000 SOL');
     expect(row).toHaveTextContent('16.260,000000');
     expect(row).toHaveTextContent('0,000005000 SOL');
+    // 261213-canvas-fidelity U4 (BR6.2; founder Q1): the state in text only, without the glyph.
     expect(
       within(row).getByTestId(`real-order-row-state-${orderDto().realOrderId}`),
-    ).toHaveTextContent('✔ Confirmada');
+    ).toHaveTextContent(/^Confirmada$/);
   });
 
-  it('an ambiguous order is "Em conferência" with its icon and the reserved amount (S27, BR8.4)', async () => {
+  it('an ambiguous order is "Em conferência" with its text and the reserved amount (S27, BR8.4)', async () => {
     await renderOrders(
       realApi({
         listRealOrders: jest.fn(async () => ({
@@ -105,7 +106,7 @@ describe('R5 orders', () => {
     );
 
     expect(screen.getByTestId(`real-order-row-state-${orderDto().realOrderId}`)).toHaveTextContent(
-      '⟳ Em conferência · Valor reservado: 0,200000000 SOL',
+      /^Em conferência · Valor reservado: 0,200000000 SOL$/,
     );
   });
 
@@ -205,7 +206,7 @@ describe('R5 orders', () => {
     expect(card).toHaveTextContent('Venda');
     expect(
       within(card).getByTestId(`real-order-card-state-${orderDto().realOrderId}`),
-    ).toHaveTextContent('✖ Falhou');
+    ).toHaveTextContent(/^Falhou$/);
   });
 
   it('a missing fee is "sem dado", never zero', async () => {
@@ -221,5 +222,89 @@ describe('R5 orders', () => {
     const row = screen.getByTestId(`real-order-row-${orderDto().realOrderId}`);
     expect(row).toHaveTextContent('sem dado');
     expect(row).not.toHaveTextContent('0,000000000 SOL');
+  });
+});
+
+/**
+ * 261213-canvas-fidelity U4, written after the code (W20 WebRealOrdens; BR5.1 to BR5.4; NFR13.2, NFR15.5; deviation
+ * no. 39): the names of the artboard (h1 "Ordens", the tablist "Ordens", the region "Tabela de ordens REAL", the date
+ * column "Data e hora (seu fuso)"), the eight columns of today in their order, and the reads of today only.
+ */
+describe('W20 orders in the layout of WebRealOrdens (U4)', () => {
+  const oneOrder = () =>
+    realApi({
+      listRealOrders: jest.fn(async () => ({
+        items: [orderDto({ state: 'CONFIRMED', txSignature: SIGNATURE })],
+        total: 1,
+      })),
+      listRealConditionals: jest.fn(async () => ({ items: [], total: 0 })),
+    });
+
+  it('the h1 is "Ordens" with the REAL badge of the shell', async () => {
+    await renderOrders(oneOrder());
+
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveAttribute('id', 'real-orders-title');
+    expect(title).toHaveTextContent(/^Ordens\s*REAL$/);
+    expect(within(title).getByTestId('real-orders-title-badge')).toHaveTextContent(/^REAL$/);
+  });
+
+  it('names the tablist "Ordens" and the scroll region of the table "Tabela de ordens REAL"', async () => {
+    await renderOrders(oneOrder());
+
+    expect(screen.getByRole('tablist', { name: 'Ordens' })).toBe(
+      screen.getByTestId('real-orders-tabs'),
+    );
+    expect(screen.getByRole('region', { name: 'Tabela de ordens REAL' })).toBe(
+      screen.getByTestId('real-orders-scroll'),
+    );
+  });
+
+  it('keeps the eight columns of today in their order, only the date says "Data e hora (seu fuso)"', async () => {
+    await renderOrders(oneOrder());
+
+    const headers = within(screen.getByTestId('real-orders-table')).getAllByRole('columnheader');
+    expect(headers.map((header) => header.textContent)).toEqual([
+      'Data e hora (seu fuso)',
+      'Token',
+      'Lado',
+      'Quantidade',
+      'Saída',
+      'Taxa',
+      'Estado',
+      'Transação',
+    ]);
+  });
+
+  it('opens with one read of the orders (20) and none of the conditionals; the tab reads them once', async () => {
+    const api = oneOrder();
+    await renderOrders(api);
+
+    const pageReads = api.listRealOrders.mock.calls.filter(
+      ([request]) => (request as { limit?: number } | undefined)?.limit === ORDERS_PAGE,
+    );
+    expect(pageReads).toEqual([[{ limit: 20 }]]);
+    expect(api.listRealConditionals).not.toHaveBeenCalled();
+
+    await act(async () => fireEvent.click(screen.getByTestId('real-orders-tab-conditionals')));
+    await act(async () => settle(20));
+    expect(api.listRealConditionals).toHaveBeenCalledTimes(1);
+  });
+
+  it('the arrows still move between the two tabs, the selected one said by aria-selected', async () => {
+    await renderOrders(oneOrder());
+
+    const orders = screen.getByTestId('real-orders-tab-orders');
+    expect(orders).toHaveAttribute('aria-selected', 'true');
+    await act(async () => fireEvent.keyDown(orders, { key: 'ArrowRight' }));
+    await act(async () => settle(20));
+    expect(screen.getByTestId('real-orders-tab-conditionals')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    await act(async () =>
+      fireEvent.keyDown(screen.getByTestId('real-orders-tab-conditionals'), { key: 'ArrowLeft' }),
+    );
+    expect(screen.getByTestId('real-orders-tab-orders')).toHaveAttribute('aria-selected', 'true');
   });
 });

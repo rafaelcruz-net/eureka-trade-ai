@@ -14,7 +14,7 @@ import {
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import { realCall, toRealError } from '@/features/real/api';
-import { realCardClasses, realFieldClasses } from '@/features/real/components/real-classes';
+import { realFieldClasses, realPanelClasses } from '@/features/real/components/real-classes';
 import { realMessages as text } from '@/features/real/messages';
 
 const copy = text.fiscal;
@@ -91,7 +91,7 @@ export function FiscalExportPanel({
     // 261206-frontend-redesign U3 (BR3.1, BR3.8): a Card of the theme with the two native date fields and their labels.
     <CardSection
       aria-labelledby="real-fiscal-title"
-      className={realCardClasses}
+      className={realPanelClasses}
       data-testid="real-fiscal-export"
     >
       <h2 id="real-fiscal-title" className={sectionTitleClasses}>

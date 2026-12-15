@@ -65,6 +65,33 @@ async function click(testId: string) {
   await act(async () => settle(20));
 }
 
+/**
+ * 261213-canvas-fidelity U4 (BR2.2; founder Q2; table "Casos afetados (BR8.1)"): the rail "Etapas da ativação" in
+ * place of "Passo N de 3": the open step with aria-current="step" and "N · nome", the steps before it with their name
+ * and the hidden "concluído", the steps after it with "N · nome".
+ */
+function expectRailAt(current: 1 | 2 | 3) {
+  const rail = screen.getByRole('list', { name: text.activation.stepsLabel });
+  const items = Array.from(rail.querySelectorAll('li'));
+  expect(items).toHaveLength(3);
+  const names = text.activation.stepNames;
+  items.forEach((item, position) => {
+    const index = position + 1;
+    if (index < current) {
+      expect(item).toHaveTextContent(`${names[position]} ${text.activation.stepDone}`);
+      expect(item.querySelector('.sr-only')).toHaveTextContent(text.activation.stepDone);
+      expect(item).not.toHaveAttribute('aria-current');
+    } else if (index === current) {
+      expect(item).toHaveAttribute('aria-current', 'step');
+      expect(item).toHaveTextContent(`${index} · ${names[position]}`);
+    } else {
+      expect(item).not.toHaveAttribute('aria-current');
+      expect(item).toHaveTextContent(`${index} · ${names[position]}`);
+    }
+  });
+  expect(screen.queryByText(/Passo \d de 3/)).toBeNull();
+}
+
 beforeEach(() => {
   replace.mockReset();
   resetSessionReal();
@@ -132,7 +159,7 @@ describe('R1 activation', () => {
       }),
     );
 
-    expect(screen.getByText('Passo 1 de 3')).toBeInTheDocument();
+    expectRailAt(1);
     expect(screen.getByTestId('real-terms-text')).toHaveTextContent(
       LEGAL_CURRENT.terms.sections[0]?.title ?? '',
     );
@@ -185,14 +212,15 @@ describe('R1 activation', () => {
     fireEvent.click(screen.getByLabelText(text.activation.termsBox));
     await click('real-terms-continue');
 
-    expect(screen.getByText('Passo 2 de 3')).toBeInTheDocument();
+    expectRailAt(2);
+    expect(screen.getByTestId('real-activation-consent')).toBeInTheDocument();
   });
 
   it('with the terms accepted it starts at step 2 and says the signature is not the login (S6, BR2.3, BR2.4)', async () => {
     await renderActivation(noWalletApi());
 
     const step = screen.getByTestId('real-activation-consent');
-    expect(step).toHaveTextContent('Passo 2 de 3');
+    expectRailAt(2);
     expect(step).toHaveTextContent(text.activation.consentNotLogin);
     expect(screen.getByLabelText(text.activation.capLabel)).toHaveValue('1');
   });
@@ -219,7 +247,10 @@ describe('R1 activation', () => {
       { challengeId: '0c0c0000-0000-4000-8000-000000000001', signature: expect.any(String) },
       expect.stringMatching(/[0-9a-f-]{36}/),
     );
-    expect(screen.getByText('Passo 3 de 3')).toBeInTheDocument();
+    expectRailAt(3);
+    // 261213-canvas-fidelity U4 (BR2.5; deviation no. 37): the label without the colon.
+    expect(screen.getByText('Endereço da carteira do bot')).toBeInTheDocument();
+    expect(screen.queryByText('Endereço da carteira do bot:')).toBeNull();
     expect(screen.getByTestId('real-activation-address')).toHaveTextContent(BOT_ADDRESS);
     expect(screen.getByTestId('real-activation-deposit-link')).toHaveAttribute(
       'href',
@@ -305,5 +336,161 @@ describe('R1 activation', () => {
       text.activation.noWallet,
     );
     expect(api.requestRealChallenge).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * 261213-canvas-fidelity U4, written after the code (W16 WebRealAtivacao; BR2.1 to BR2.6; founder Q2 and Q9; NFR13.2,
+ * NFR13.3, NFR15.1, NFR15.2, NFR15.4): the rail only on the three steps, "Cancelar" as a plain link to "/", the order of
+ * the Tab, "Copiar" of "Pronto", the browser storage and the reads of each step.
+ */
+describe('W16 activation in the layout of WebRealAtivacao (U4)', () => {
+  const railLabel = text.activation.stepsLabel;
+
+  it('has no rail with the REAL off, while loading, without the release or on an error (BR2.2, BR2.6)', async () => {
+    await renderActivation(
+      realApi({
+        getRealRelease: jest.fn(async () => {
+          throw problem(403, 'REAL_DISABLED');
+        }),
+      }),
+    );
+    expect(screen.getByTestId('real-unavailable')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: railLabel })).toBeNull();
+  });
+
+  it('has no rail while the release is loading', async () => {
+    await renderActivation(noWalletApi({ getRealRelease: jest.fn(() => new Promise(() => {})) }));
+
+    expect(screen.getByTestId('real-loading')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: railLabel })).toBeNull();
+  });
+
+  it('has no rail on a release that is not in force nor on an error of the release', async () => {
+    await renderActivation(
+      noWalletApi({
+        getRealRelease: jest.fn(async () => ({
+          network: 'LOCALNET',
+          release: { state: 'NONE' as const },
+          exitsEnabled: false,
+        })),
+      }),
+    );
+    expect(screen.getByTestId('real-release-status')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: railLabel })).toBeNull();
+  });
+
+  it('has no rail on an error of the reads', async () => {
+    await renderActivation(
+      noWalletApi({
+        getRealRelease: jest.fn(async () => {
+          throw problem(503, 'SERVICE_UNAVAILABLE');
+        }),
+      }),
+    );
+    expect(screen.getByTestId('real-activation-error')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: railLabel })).toBeNull();
+  });
+
+  it('"Cancelar" is a plain link to "/" after "Assinar na carteira", and clicking it calls nothing (Q9, BR2.4)', async () => {
+    const api = noWalletApi();
+    const pickWallet = jest.fn(async () => signingWallet());
+    tokenStore.set('access-token-value');
+    render(
+      <RealProviders api={api}>
+        <ActivationScreen pickWallet={pickWallet} timeZone="America/Sao_Paulo" />
+      </RealProviders>,
+    );
+    await act(async () => settle(20));
+
+    const cancel = screen.getByRole('link', { name: text.cancel });
+    expect(cancel).toHaveAttribute('href', '/');
+    expect(cancel).not.toHaveAttribute('target');
+    const sign = screen.getByRole('button', { name: text.activation.sign });
+    // The order of the HTML is the order of the Tab: the signature first, then "Cancelar".
+    expect(sign.compareDocumentPosition(cancel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // The rail has nothing focusable, so the first Tab stays on the field of the card.
+    expect(
+      screen
+        .getByRole('list', { name: railLabel })
+        .querySelectorAll('a, button, input, [tabindex]'),
+    ).toHaveLength(0);
+
+    await act(async () => {
+      fireEvent.click(cancel);
+    });
+    await act(async () => settle(20));
+    expect(api.requestRealChallenge).not.toHaveBeenCalled();
+    expect(api.activateBotWallet).not.toHaveBeenCalled();
+    expect(pickWallet).not.toHaveBeenCalled();
+  });
+
+  it('with the confirmation open there is no "Cancelar" link behind it', async () => {
+    await renderActivation(noWalletApi());
+    await click('real-activation-sign');
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: text.cancel })).toBeNull();
+  });
+
+  it('"Copiar" of "Pronto" writes only the whole address; nothing of the three steps is kept in the browser', async () => {
+    const writeText = jest.fn(async () => undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    let accepted = false;
+    const api = noWalletApi({
+      getRealRelease: jest.fn(async () => {
+        if (!accepted) {
+          throw problem(403, 'TERMS_REACCEPTANCE_REQUIRED');
+        }
+        return { network: 'LOCALNET', release: { state: 'ACTIVE' as const }, exitsEnabled: false };
+      }),
+      acceptTerms: jest.fn(async () => {
+        accepted = true;
+        return {
+          acceptedVersion: 'v3',
+          currentVersion: 'v3',
+          acceptedAt: '2026-11-16T12:00:00Z',
+          upToDate: true,
+        };
+      }),
+    });
+    await renderActivation(api);
+    fireEvent.click(screen.getByLabelText(text.activation.termsBox));
+    await click('real-terms-continue');
+    await click('real-activation-sign');
+    await click('real-activation-confirm-submit');
+    expectRailAt(3);
+
+    await click('real-activation-copy');
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText).toHaveBeenCalledWith(BOT_ADDRESS);
+    expect(browserStorageText()).not.toContain(BOT_ADDRESS);
+    expect(browserStorageText()).not.toMatch(/Etapas|concluído|ACTIVATE/);
+  });
+
+  it('on the consent it reads the release and the wallet once and never the terms (NFR13.2)', async () => {
+    const api = noWalletApi({ getCurrentLegalDocuments: jest.fn(async () => LEGAL_CURRENT) });
+    await renderActivation(api);
+
+    expect(screen.getByTestId('real-activation-consent')).toBeInTheDocument();
+    // The shell reads the release (the menu item) and the wallet (the signing banner, session-real.ts) once too, as
+    // before this Unit; the screen adds one read of each, and nothing else.
+    expect(api.getRealRelease).toHaveBeenCalledTimes(2);
+    expect(api.getBotWallet).toHaveBeenCalledTimes(2);
+    expect(api.getCurrentLegalDocuments).not.toHaveBeenCalled();
+  });
+
+  it('on step 1 it reads the current terms once', async () => {
+    const api = noWalletApi({
+      getRealRelease: jest.fn(async () => {
+        throw problem(403, 'TERMS_REACCEPTANCE_REQUIRED');
+      }),
+      getCurrentLegalDocuments: jest.fn(async () => LEGAL_CURRENT),
+    });
+    await renderActivation(api);
+
+    expectRailAt(1);
+    expect(api.getCurrentLegalDocuments).toHaveBeenCalledTimes(1);
   });
 });

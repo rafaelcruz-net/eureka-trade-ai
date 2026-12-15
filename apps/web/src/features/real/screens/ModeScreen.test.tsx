@@ -231,3 +231,65 @@ describe('R3 mode', () => {
     expect(isRaise('SIGNED', 'SIGNED')).toBe(false);
   });
 });
+
+/**
+ * 261213-canvas-fidelity U4, written after the code (W19 WebRealModo; BR4.1 to BR4.4; founder Q4; NFR10.4, NFR13.2):
+ * the h1 "Modo do REAL", "Salvar modo", the question as the name of the group, " (atual)" in its own span inside the
+ * label, the effect as a paragraph in the dialog, and the reads of the RealArea only.
+ */
+describe('W19 mode in the layout of WebRealModo (U4)', () => {
+  it('the h1 is "Modo do REAL" and the question stays the name of the group of radios', async () => {
+    await renderMode(realApi());
+
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveAttribute('id', 'real-mode-title');
+    expect(title).toHaveTextContent(/^Modo do REAL\s*REAL$/);
+    expect(screen.getByRole('group', { name: 'Como o bot opera com dinheiro real?' })).toBe(
+      screen.getByTestId('real-mode-selector'),
+    );
+  });
+
+  it('the button says "Salvar modo" and stays disabled with its reason on the current mode', async () => {
+    await renderMode(realApi());
+
+    const save = screen.getByRole('button', { name: 'Salvar modo' });
+    expect(save).toBe(screen.getByTestId('real-mode-save'));
+    expect(save).toBeDisabled();
+    expect(save).toHaveAccessibleDescription(text.mode.unchanged);
+  });
+
+  it('the current radio is named "Assinada (atual)", with " (atual)" in its own muted span', async () => {
+    await renderMode(realApi());
+
+    const radio = screen.getByRole('radio', { name: 'Assinada (atual)' });
+    expect(radio).toBeChecked();
+    const label = document.querySelector(`label[for="${radio.id}"]`);
+    const current = label?.querySelector('span');
+    expect(current).toHaveTextContent(/^\(atual\)$/);
+    expect(current).toHaveClass('font-normal', 'text-muted-foreground');
+    expect(screen.getByRole('radio', { name: 'Automática total' })).not.toBeChecked();
+  });
+
+  it('the confirmation of a change of mode says its effect in a paragraph, without "Efeito" (Q4, BR4.4)', async () => {
+    await renderMode(realApi());
+    fireEvent.click(screen.getByLabelText('Automática total'));
+    await click('real-mode-save');
+
+    const effect = screen.getByTestId('real-mode-confirm-effect');
+    expect(effect.tagName).toBe('P');
+    expect(effect).toHaveTextContent(text.mode.raiseEffect('Automática total'));
+    expect(screen.getByRole('alertdialog').querySelector('dt')).toBeNull();
+  });
+
+  it('opens with the reads of the RealArea only, and asks no challenge before "Confirmar"', async () => {
+    const api = realApi({ requestRealChallenge: jest.fn(), changeRealMode: jest.fn() });
+    await renderMode(api);
+
+    // The shell reads the release and the wallet too (menu and signing banner), as before this Unit.
+    expect(api.getRealRelease).toHaveBeenCalledTimes(2);
+    expect(api.getBotWallet).toHaveBeenCalledTimes(2);
+    expect(api.getRealPnl).not.toHaveBeenCalled();
+    expect(api.requestRealChallenge).not.toHaveBeenCalled();
+    expect(api.changeRealMode).not.toHaveBeenCalled();
+  });
+});

@@ -9,7 +9,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
 import { Table } from '@/components/ui/table';
 import { noticeClasses, plainTableClasses } from '@/components/screen-classes';
-import { realCardClasses } from '@/features/real/components/real-classes';
+import { realPanelClasses } from '@/features/real/components/real-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import { realCall } from '@/features/real/api';
 import { showUsd, toConditional, type Conditional } from '@/features/real/conditionals';
@@ -70,7 +70,7 @@ export function ConditionalsTab({
     // 261210-restyle-v2 U3 (W20; BR2.5): the list in a REAL card of the canvas (the same section, role and test id).
     <CardSection
       aria-label={copy.tab}
-      className={cn(realCardClasses, 'gap-3')}
+      className={cn(realPanelClasses, 'gap-3')}
       data-testid="real-exits-list"
     >
       {items.some((item) => item.needsUserCancellation) && (
