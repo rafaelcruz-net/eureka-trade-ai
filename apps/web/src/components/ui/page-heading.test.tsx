@@ -104,4 +104,24 @@ describe('PageHeading', () => {
     );
     expect(container.querySelectorAll('[style]')).toHaveLength(0);
   });
+
+  // 261213-canvas-fidelity U5 (BR1.4, BR12.10): the note of the admin frame describes the h1.
+  it('points aria-describedby at the element it receives in describedBy', () => {
+    render(
+      <>
+        <PageHeading id="t" describedBy="t-note">
+          Estado do sistema
+        </PageHeading>
+        <p id="t-note">Nenhum dado pessoal nesta área.</p>
+      </>,
+    );
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveAttribute('aria-describedby', 't-note');
+    expect(heading).toHaveAccessibleDescription('Nenhum dado pessoal nesta área.');
+  });
+
+  it('has no aria-describedby without describedBy', () => {
+    render(<PageHeading id="t">Scanner</PageHeading>);
+    expect(screen.getByRole('heading', { level: 1 })).not.toHaveAttribute('aria-describedby');
+  });
 });

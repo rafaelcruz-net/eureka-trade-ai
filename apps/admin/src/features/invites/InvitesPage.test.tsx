@@ -6,7 +6,7 @@ import { messages } from '@/lib/i18n/messages';
 import { tokenStore } from '@/lib/auth/token-store';
 import { InvitesPage } from '@/features/invites/InvitesPage';
 import { AdminShell } from '@/features/layout/AdminShell';
-import { Providers, fakeAdminApi } from '@/test-support';
+import { Providers, fakeAdminApi, screenCalls } from '@/test-support';
 
 const text = messages.invites;
 
@@ -223,5 +223,64 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
 
     expect(screen.queryByTestId('revoke-invite-dialog')).toBeNull();
     expect(api.revokeInvite).not.toHaveBeenCalled();
+  });
+});
+
+// 261213-canvas-fidelity U5 (BR4.1; artboard AdminConvites; NFR12.2, NFR13.2).
+describe('A2 invitations in the layout of the artboard', () => {
+  beforeEach(() => tokenStore.clear());
+
+  it('puts the list in a section named "Lista de convites", with the region "Tabela de convites"', async () => {
+    renderInvites(
+      fakeAdminApi({
+        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+      }),
+    );
+    await screen.findByTestId('invites-table');
+
+    const list = screen.getByRole('region', { name: 'Lista de convites' });
+    const table = within(list).getByRole('region', { name: 'Tabela de convites' });
+    expect(table).toHaveAttribute('data-testid', 'invites-scroll');
+    expect(within(list).getByTestId('invites-issue')).toBeInTheDocument();
+  });
+
+  it('has the five column headers in order', async () => {
+    renderInvites(
+      fakeAdminApi({
+        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'USED')], nextCursor: null })),
+      }),
+    );
+    await screen.findByTestId('invites-table');
+
+    expect(screen.getAllByRole('columnheader').map((header) => header.textContent)).toEqual([
+      'Estado',
+      'Final do código',
+      'Validade',
+      'Emitido em',
+      'Ações',
+    ]);
+    expect(screen.queryByTestId('invite-revoke-i-1')).toBeNull();
+  });
+
+  it('shows the dates with day and time in the time zone of the browser', async () => {
+    renderInvites(
+      fakeAdminApi({
+        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+      }),
+    );
+
+    const row = await screen.findByTestId('invite-row-i-1');
+    expect(row).toHaveTextContent(/08\/11\/2026,? 12:00/);
+    expect(row).toHaveTextContent(/01\/11\/2026,? 12:00/);
+  });
+
+  it('reads only the list on opening, with no style attribute', async () => {
+    const api = renderInvites();
+    await screen.findByTestId('invites-empty');
+    await waitFor(() => expect(api.getKillSwitch).toHaveBeenCalled());
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['listInvites']);
+    expect(api.listInvites).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('invites-page').querySelectorAll('[style]')).toHaveLength(0);
   });
 });

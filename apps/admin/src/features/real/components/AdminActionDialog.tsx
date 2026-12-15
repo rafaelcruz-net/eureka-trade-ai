@@ -9,9 +9,11 @@ import {
   fieldErrorText,
   mutedText,
   noticeClasses,
+  plainTextClasses,
   textareaClasses,
 } from '@/components/screen-classes';
 import { codePoints } from '@/lib/format';
+import { cn } from '@/lib/utils';
 import type { AdminActionState } from '@/features/real/hooks/useAdminAction';
 import { adminRealMessages as text } from '@/features/real/messages';
 
@@ -50,6 +52,7 @@ export function AdminActionDialog<R>({
   returnFocusTo,
   reasonRequired = true,
   ready = true,
+  reasonText,
   children,
 }: {
   title: string;
@@ -63,13 +66,22 @@ export function AdminActionDialog<R>({
   reasonRequired?: boolean;
   /** The fields of the action are valid. */
   ready?: boolean;
+  /**
+   * 261213-canvas-fidelity U5 (Q10 A; BR10.6; NFR15.4): the reason typed on the screen (the kill switch REAL). With it
+   * the dialog has no field: it shows the trimmed reason as text, checks it again (the error shows at once and
+   * "Confirmar" stays disabled) and sends exactly the trimmed reason. Without it, the dialog of today.
+   */
+  reasonText?: string;
   children?: ReactNode;
 }) {
   const cancel = useRef<HTMLButtonElement>(null);
-  const [reason, setReason] = useState('');
+  const [typed, setReason] = useState('');
   const [touched, setTouched] = useState(false);
+  const fromScreen = reasonText !== undefined;
+  const reason = fromScreen ? reasonText : typed;
   const sending = state.kind === 'sending';
   const problem = reasonRequired ? reasonProblem(reason) : null;
+  const showProblem = fromScreen ? problem : touched && problem;
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const sendingRef = useRef(sending);
@@ -110,7 +122,12 @@ export function AdminActionDialog<R>({
           {effect}
         </p>
         {children}
-        {reasonRequired && (
+        {reasonRequired && fromScreen && (
+          <p className={cn(plainTextClasses, 'text-sm')} data-testid={`${testId}-reason-text`}>
+            {reason.trim()}
+          </p>
+        )}
+        {reasonRequired && !fromScreen && (
           <p className={fieldClasses}>
             <label htmlFor={`${testId}-reason`} className="text-sm font-medium">
               {text.reason.label}
@@ -130,9 +147,9 @@ export function AdminActionDialog<R>({
             </span>
           </p>
         )}
-        {touched && problem && (
+        {showProblem && (
           <p role="alert" className={fieldErrorText} data-testid={`${testId}-reason-error`}>
-            {problem}
+            {showProblem}
           </p>
         )}
         {state.kind === 'error' && (
@@ -160,7 +177,7 @@ export function AdminActionDialog<R>({
           </Button>{' '}
           <Button
             type="button"
-            disabled={sending || !ready}
+            disabled={sending || !ready || (fromScreen && problem !== null)}
             onClick={() => {
               setTouched(true);
               if (!problem) {

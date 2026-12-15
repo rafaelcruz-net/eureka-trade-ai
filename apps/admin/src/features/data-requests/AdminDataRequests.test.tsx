@@ -4,7 +4,7 @@ import { ApiError } from '@/lib/api/client';
 import type { AccessSummary, AdminDataRequest, VerificationView } from '@/lib/api/admin-api';
 import { messages } from '@/lib/i18n/messages';
 import { tokenStore } from '@/lib/auth/token-store';
-import { Providers, fakeAdminApi } from '@/test-support';
+import { Providers, fakeAdminApi, screenCalls } from '@/test-support';
 import { AdminDataRequestList } from '@/features/data-requests/AdminDataRequestList';
 import { DeadlineAlert, daysUntil } from '@/features/data-requests/DeadlineAlert';
 import { replyText, ReplyToContact } from '@/features/data-requests/ReplyToContact';
@@ -754,5 +754,109 @@ describe('Access summary of the administrator (BR4.8)', () => {
     expect(screen.getByTestId('p-orders')).toHaveTextContent('5');
     expect(screen.getByText(text.summary.neverLoggedIn)).toBeInTheDocument();
     expect(screen.getByText(text.summary.noVersions)).toBeInTheDocument();
+  });
+});
+
+// 261213-canvas-fidelity U5 (BR9.1 to BR9.4; artboards AdminPedidos, AdminPedidoNovo, AdminPedido; NFR10.5,
+// NFR12.4, NFR13.2, NFR15.7).
+describe('the LGPD requests in the layout of the artboards', () => {
+  beforeEach(() => {
+    tokenStore.clear();
+    push.mockReset();
+  });
+
+  function expectBackLink(testId: string) {
+    const back = screen.getByTestId(testId);
+    expect(back).toHaveAttribute('href', '/pedidos');
+    expect(back).not.toHaveAttribute('target');
+    expect(back).toHaveAccessibleName('Voltar para os pedidos');
+    expect(back.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+  }
+
+  it('shows the visible header "Ações" with the link "Abrir" of today, in the named list and table', async () => {
+    renderIn(
+      fakeAdminApi({ listDataRequests: jest.fn(async () => ({ items: [adminRequest()] })) }),
+      <AdminDataRequestList timeZone="UTC" now={() => NOW} />,
+    );
+    await screen.findByTestId('data-requests-table');
+
+    const list = screen.getByRole('region', { name: text.listLabel });
+    expect(within(list).getByRole('region', { name: text.tableLabel })).toBeInTheDocument();
+    const headers = within(list).getAllByRole('columnheader');
+    expect(headers.at(-1)).toHaveTextContent('Ações');
+    expect(headers.at(-1)?.querySelector('.sr-only')).toBeNull();
+    expect(screen.getByTestId('data-requests-row-open')).toHaveTextContent(text.open);
+  });
+
+  it('puts the select "Situação" before the link to register in the HTML', async () => {
+    renderIn(fakeAdminApi(), <AdminDataRequestList timeZone="UTC" now={() => NOW} />);
+    await screen.findByTestId('data-requests-empty');
+
+    expect(
+      screen
+        .getByTestId('data-requests-filter')
+        .compareDocumentPosition(screen.getByTestId('data-requests-register')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('the form has the link back and the identifier without the help text', () => {
+    renderIn(fakeAdminApi(), <RegisterEmailRequestForm newKey={() => 'key-1'} />);
+
+    expectBackLink('data-request-new-back');
+    const identifier = screen.getByLabelText(text.form.userId);
+    expect(identifier).not.toHaveAttribute('aria-describedby');
+    expect(identifier).not.toHaveAccessibleDescription();
+    expect(
+      screen.queryByText('Preencha só quando a pessoa disser qual é a conta', { exact: false }),
+    ).toBeNull();
+  });
+
+  it('the detail reads only the request, with the link back and the section "Dados do pedido"', async () => {
+    const api = fakeAdminApi({
+      getDataRequest: jest.fn(async () =>
+        adminRequest({
+          type: 'DELETION',
+          status: 'IN_PROGRESS',
+          identityVerified: true,
+          overdue: true,
+          origin: 'EMAIL',
+          contact: 'titular@example.test',
+        }),
+      ),
+    });
+    renderIn(
+      api,
+      <AdminSessionGate>
+        <AdminDataRequestDetail requestId="req-1" timeZone="UTC" now={() => NOW} />
+      </AdminSessionGate>,
+    );
+    await screen.findByTestId('data-request-detail');
+    await waitFor(() => expect(api.getKillSwitch).toHaveBeenCalled());
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['getDataRequest']);
+    expectBackLink('data-request-back');
+    const data = screen.getByRole('region', { name: text.detailLabel });
+    const status = within(data).getByTestId('data-request-status');
+    const verified = within(data).getByTestId('data-request-verified');
+    const account = within(data).getByTestId('data-request-account');
+    const details = within(data).getByTestId('data-request-details');
+    for (const [before, after] of [
+      [status, verified],
+      [verified, account],
+      [account, details],
+    ] as const) {
+      expect(before.compareDocumentPosition(after) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(status).toHaveTextContent(text.overdue);
+    expect(verified.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(within(data).getByRole('heading', { level: 2, name: text.details })).toBeInTheDocument();
+    // Origem and Contato stay, after the elements of the artboard (deviation nº 41).
+    const contact = screen.getByTestId('data-request-contact');
+    expect(data.contains(contact)).toBe(false);
+    expect(
+      details.compareDocumentPosition(contact) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByTestId('data-request-detail').querySelectorAll('[style]')).toHaveLength(0);
   });
 });

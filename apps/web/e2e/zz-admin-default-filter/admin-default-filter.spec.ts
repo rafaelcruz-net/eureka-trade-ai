@@ -38,6 +38,8 @@ async function save(page: Page, viaDialog: boolean): Promise<string> {
     const dialog = page.getByTestId('default-filter-dialog');
     await expect(dialog.getByTestId('default-filter-dialog-paper')).toBeVisible();
     await expect(dialog.getByTestId('default-filter-dialog-real')).toBeVisible();
+    // 261213-canvas-fidelity U5 (Q8 C; BR6.4): the notice of the next cycle stays inside the loosening dialog.
+    await expect(dialog).toContainText('A mudança vale a partir do próximo ciclo');
     await dialog.getByTestId('default-filter-dialog-confirm').click();
   }
   const response = await created;
@@ -80,11 +82,14 @@ test('U5: the default filter of the discovery and the goals of the beta at 360 p
   await admin.getByTestId('admin-sign-in-connect-phantom').click();
   await expect(admin.getByTestId('admin-navigation')).toBeVisible();
 
-  // 2. M9: the version in force, the fixed note and the history, without a sideways scroll of the page.
+  // 2. M9: the version in force and the history, without a sideways scroll of the page.
+  // 261213-canvas-fidelity U5 (Q8 C; BR6.1; NFR1.5): "Versão vigente: N" beside "Nova versão"; the card of the
+  // version in force and the fixed note of the next cycle left the screen (the note is in the dialog, step 5).
   await admin.getByTestId('admin-nav-default-filter').click();
   await expect(admin).toHaveURL(/\/filtro-padrao$/);
   await expect(admin.getByTestId('default-filter-current')).toBeVisible();
-  await expect(admin.getByTestId('default-filter-next-cycle')).toBeVisible();
+  await expect(admin.getByTestId('default-filter-current')).toContainText(/Versão vigente: \d+/);
+  await expect(admin.getByTestId('default-filter-next-cycle')).toHaveCount(0);
   await expect(
     admin.getByRole('region', { name: 'Histórico das versões do filtro padrão' }),
   ).toBeVisible();
@@ -117,7 +122,12 @@ test('U5: the default filter of the discovery and the goals of the beta at 360 p
   await fill(admin, VERSION_ONE);
   const restored = await save(admin, true);
   await expect(admin.getByTestId('default-filter-message')).toContainText('criada');
-  await expect(admin.getByTestId('default-filter-current-LIQUIDITY')).toContainText('50000');
+  // 261213-canvas-fidelity U5 (Q8 C; NFR1.5): the value in force is read in the first row of the history and in the
+  // field, since the card default-filter-current-<campo> left the screen.
+  const restoredRow = admin.locator('[data-testid^="default-filter-history-row-"]').first();
+  await expect(restoredRow).toContainText('vigente');
+  await expect(restoredRow).toContainText('→ 50000');
+  await expect(admin.getByTestId('default-filter-input-LIQUIDITY')).toHaveValue('50000');
   expect(await waitForAuditAction(restored, 'DEFAULT_FILTER_VERSION_CREATED')).toBe(true);
 
   await admin.getByTestId('admin-sign-out').click();

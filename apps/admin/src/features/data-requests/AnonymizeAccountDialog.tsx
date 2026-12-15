@@ -77,14 +77,17 @@ export function AnonymizeAccountDialog({
       testId="anonymize-dialog"
       onClose={onClose}
       returnFocusTo={returnFocusTo}
+      describedBy="anonymize-dialog-irreversible"
     >
-      <p className={bodyText}>{text.intro}</p>
-      <h3 className={subTitleClasses}>{text.removedTitle}</h3>
-      <ul className={bulletListClasses} data-testid="anonymize-dialog-removed">
-        {text.removed.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
+      {/* 261213-canvas-fidelity U5 (Q9 B; BR9.5; NFR15.7): the opening and "O que sai" leave; the short sentence that
+          the anonymization cannot be undone stays right after the title and is the description of the dialog. */}
+      <p
+        id="anonymize-dialog-irreversible"
+        className={bodyText}
+        data-testid="anonymize-dialog-irreversible"
+      >
+        {text.irreversible}
+      </p>
       <h3 className={subTitleClasses}>{text.keptTitle}</h3>
       <ul className={bulletListClasses} data-testid="anonymize-dialog-kept">
         {text.kept.map((item) => (

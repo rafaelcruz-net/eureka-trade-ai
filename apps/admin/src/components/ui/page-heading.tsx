@@ -15,6 +15,9 @@ import { cn } from '@/lib/utils';
  *   (the detail of a data request focuses the title again when the request loads).
  * - `focusable`: only tabIndex=-1, without moving the focus (the P&L screen).
  *
+ * - `describedBy`: optional id of an element that describes the screen, written in `aria-describedby` of the h1
+ *   (261213-canvas-fidelity U5, BR1.4: the note of the admin frame). Without it the h1 is the one of today.
+ *
  * The title class of the canvas: 24 px, bold (700) with -0.02em of tracking (tracking-title of theme.css). No text of
  * its own and no style attribute (BR5.1, BR6.3).
  */
@@ -29,6 +32,7 @@ export type PageHeadingProps = {
   focusKey?: string;
   focusable?: boolean;
   className?: string;
+  describedBy?: string;
 };
 
 export function PageHeading({
@@ -39,6 +43,7 @@ export function PageHeading({
   focusKey,
   focusable = false,
   className,
+  describedBy,
 }: PageHeadingProps) {
   const ref = useRef<HTMLHeadingElement>(null);
   const focusOnKey = focusKey !== undefined;
@@ -54,6 +59,7 @@ export function PageHeading({
       ref={ref}
       id={id}
       data-testid={testId}
+      aria-describedby={describedBy}
       tabIndex={focusOnKey || focusable ? -1 : undefined}
       className={cn(pageHeadingClasses, className)}
     >

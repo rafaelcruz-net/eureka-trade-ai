@@ -16,8 +16,9 @@ import {
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import { TableScroll } from '@/components/TableScroll';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, cardClasses } from '@/components/ui/card';
+import { cardClasses } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Table } from '@/components/ui/table';
@@ -213,24 +214,28 @@ export function DefaultFilterPage({ timeZone = browserTimeZone() }: { timeZone?:
       ) : null}
       {load === 'ready' && history && current && values ? (
         <>
-          <CurrentVersion version={current} />
-          <p className={noticeClasses('warning')} data-testid="default-filter-next-cycle">
-            {text.nextCycle}
-          </p>
-          {/* 261206-frontend-redesign U4 (BR4.11; AC4.2.2): the form of the new version and, from 1280 px, the history
-              beside it (below 1280 px, after the form). */}
-          <div className="grid min-w-0 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+          {/* 261213-canvas-fidelity U5 (Q8 C; BR6.1 to BR6.3; artboard AdminFiltro): the card of the version in force
+              and the fixed notice leave (the notice of the next cycle stays inside the loosening dialog); the form has
+              "Nova versão" with "Versão vigente: N" on its right, each label with its operator, and the history goes
+              below it. */}
+          <div className="grid min-w-0 items-start gap-6">
             <form
               className={cn(cardClasses, 'gap-4')}
               noValidate
               onSubmit={onSubmit}
               data-testid="default-filter-form"
             >
-              <h2 className={sectionTitleClasses}>{text.formTitle}</h2>
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className={sectionTitleClasses}>{text.formTitle}</h2>
+                <p className={mutedText} data-testid="default-filter-current">
+                  {text.currentTitle(current.version)}
+                </p>
+              </div>
               {FIELDS.map((field) => (
                 <FieldInput
                   key={field}
                   field={field}
+                  operator={operatorText(current, field)}
                   value={values[field]}
                   problem={problems[field]}
                   riskMax={history.riskBandLimit.mediumMax}
@@ -321,14 +326,22 @@ export function floorText(field: Field, riskMax: number): string {
   return field === 'RISK_SCORE' ? text.ceiling(String(riskMax)) : text.floor(MINIMUMS[field]);
 }
 
+/** 261213-canvas-fidelity U5 (BR6.2): "pelo menos" or "no máximo", from the operator of the field in force. */
+function operatorText(version: DefaultFilterVersion, field: Field): string {
+  const operator = version.rules.find((rule) => rule.field === field)?.operator;
+  return operator ? text.operators[operator] : '';
+}
+
 function FieldInput({
   field,
+  operator,
   value,
   problem,
   riskMax,
   onChange,
 }: {
   field: Field;
+  operator: string;
   value: string;
   problem: Problem | undefined;
   riskMax: number;
@@ -341,7 +354,11 @@ function FieldInput({
   // and the error, when there is one, comes after it.
   return (
     <div className={fieldClasses}>
-      <Label htmlFor={id}>{text.fields[field]}</Label>
+      {/* 261213-canvas-fidelity U5 (BR6.2; NFR10.4): the operator in brackets, discreet, part of the label. */}
+      <Label htmlFor={id}>
+        {text.fields[field]}
+        {operator ? <span className="font-normal text-muted-foreground"> ({operator})</span> : null}
+      </Label>
       <Input
         id={id}
         name={field}
@@ -361,25 +378,6 @@ function FieldInput({
         </p>
       ) : null}
     </div>
-  );
-}
-
-function CurrentVersion({ version }: { version: DefaultFilterVersion }) {
-  return (
-    <Card className="gap-2" data-testid="default-filter-current">
-      <h2 className={sectionTitleClasses}>{text.currentTitle(version.version)}</h2>
-      <ul className={bulletListClasses}>
-        {version.rules.map((rule) => (
-          <li key={rule.field} data-testid={`default-filter-current-${rule.field}`}>
-            {text.rule(
-              text.fields[rule.field] ?? rule.field,
-              text.operators[rule.operator] ?? '',
-              rule.value,
-            )}
-          </li>
-        ))}
-      </ul>
-    </Card>
   );
 }
 
@@ -414,8 +412,13 @@ function History({ history, timeZone }: { history: DefaultFilterHistory; timeZon
                   data-testid={`default-filter-history-row-${version.version}`}
                 >
                   <td>
-                    {version.version}
-                    {version.version === history.current ? ` (${text.current})` : ''}
+                    {/* 261213-canvas-fidelity U5 (BR6.3): "vigente" in a neutral badge beside the number. */}
+                    <span className="inline-flex flex-wrap items-center gap-2">
+                      {version.version}
+                      {version.version === history.current ? (
+                        <Badge variant="neutral">{text.current}</Badge>
+                      ) : null}
+                    </span>
                   </td>
                   <td className="whitespace-nowrap">{dateTime(version.createdAt, timeZone)}</td>
                   <td>{text.author(version.createdBy)}</td>

@@ -62,8 +62,11 @@ export function RealTokensScreen({ timeZone }: { timeZone?: string }) {
   }
 
   return (
-    <RealSection title={copy.title} testId="admin-real-tokens">
-      <p className="my-0">
+    <RealSection
+      title={copy.title}
+      testId="admin-real-tokens"
+      // 261213-canvas-fidelity U5 (BR10.5; artboard AdminRealTokens): "+ Bloquear token" on the line of the tabs.
+      actions={
         <Button
           type="button"
           onClick={(event) => {
@@ -74,63 +77,67 @@ export function RealTokensScreen({ timeZone }: { timeZone?: string }) {
         >
           {copy.block}
         </Button>
-      </p>
-      {load.kind === 'loading' && (
-        <LoadingState testId="admin-real-tokens-loading">{text.loading}</LoadingState>
-      )}
-      {load.kind === 'error' && (
-        <RealLoadError
-          error={load.error}
-          message={copy.error}
-          onRetry={reload}
-          testId="admin-real-tokens-error"
-        />
-      )}
-      {load.kind === 'ready' && (load.data.items ?? []).length === 0 && (
-        <p className={mutedText} data-testid="admin-real-tokens-empty">
-          {copy.empty}
-        </p>
-      )}
-      {load.kind === 'ready' && (load.data.items ?? []).length > 0 && (
-        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
-        <TableScroll label={copy.title} testId="admin-real-tokens-scroll">
-          <Table className={denseTableClasses} data-testid="admin-real-tokens-list">
-            <thead>
-              <tr>
-                <th scope="col">{copy.columns.token}</th>
-                <th scope="col">{copy.columns.reason}</th>
-                <th scope="col">{copy.columns.blockedAt}</th>
-                <th scope="col">{copy.columns.actions}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(load.data.items ?? []).map((token) => (
-                <tr key={token.mint} data-testid={`admin-real-token-${token.mint}`}>
-                  <td className="font-mono">{abbreviate(token.mint)}</td>
-                  <td className={plainTextClasses}>{token.reason ?? text.noData}</td>
-                  <td className="whitespace-nowrap">
-                    {token.blockedAt ? dateTime(token.blockedAt, zone) : text.noData}
-                  </td>
-                  <td>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={(event) => {
-                        opener.current = event.currentTarget;
-                        setDialog({ kind: 'unblock', mint: token.mint ?? '' });
-                      }}
-                      data-testid={`admin-real-token-unblock-${token.mint}`}
-                    >
-                      {copy.unblock}
-                    </Button>
-                  </td>
+      }
+    >
+      <section aria-label={copy.listLabel} className="grid min-w-0 gap-4">
+        {load.kind === 'loading' && (
+          <LoadingState testId="admin-real-tokens-loading">{text.loading}</LoadingState>
+        )}
+        {load.kind === 'error' && (
+          <RealLoadError
+            error={load.error}
+            message={copy.error}
+            onRetry={reload}
+            testId="admin-real-tokens-error"
+          />
+        )}
+        {load.kind === 'ready' && (load.data.items ?? []).length === 0 && (
+          <p className={mutedText} data-testid="admin-real-tokens-empty">
+            {copy.empty}
+          </p>
+        )}
+        {load.kind === 'ready' && (load.data.items ?? []).length > 0 && (
+          // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
+          <TableScroll label={copy.tableLabel} testId="admin-real-tokens-scroll">
+            <Table className={denseTableClasses} data-testid="admin-real-tokens-list">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.columns.token}</th>
+                  <th scope="col">{copy.columns.reason}</th>
+                  <th scope="col">{copy.columns.blockedAt}</th>
+                  <th scope="col">{copy.columns.actions}</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
-      )}
+              </thead>
+              <tbody>
+                {(load.data.items ?? []).map((token) => (
+                  <tr key={token.mint} data-testid={`admin-real-token-${token.mint}`}>
+                    <td className="font-mono">{abbreviate(token.mint)}</td>
+                    <td className={plainTextClasses}>{token.reason ?? text.noData}</td>
+                    <td className="whitespace-nowrap">
+                      {token.blockedAt ? dateTime(token.blockedAt, zone) : text.noData}
+                    </td>
+                    <td>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={(event) => {
+                          opener.current = event.currentTarget;
+                          setDialog({ kind: 'unblock', mint: token.mint ?? '' });
+                        }}
+                        data-testid={`admin-real-token-unblock-${token.mint}`}
+                      >
+                        {copy.unblock}
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        )}
+        {load.kind === 'ready' && <p className={mutedText}>{copy.effectOnScreen}</p>}
+      </section>
       {dialog?.kind === 'block' && (
         <AdminActionDialog
           title={copy.blockTitle}

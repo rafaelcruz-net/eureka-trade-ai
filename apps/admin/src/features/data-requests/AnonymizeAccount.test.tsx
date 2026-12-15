@@ -96,15 +96,21 @@ describe('AnonymizeAccountButton (T6a, BR5.1)', () => {
     expect(screen.queryByTestId('anonymize-open')).toBeNull();
   });
 
-  it('opens the dialog that says what leaves and what stays', async () => {
+  // 261213-canvas-fidelity U5 (Q9 B; BR9.5; NFR1.5, NFR15.7; BR12.1 table): the opening and "O que sai" leave; the
+  // sentence that it cannot be undone stays and is the accessible description of the dialog.
+  it('opens the dialog that says that it cannot be undone and what stays', async () => {
     renderButton(fakeAdminApi());
 
     const dialog = await openDialog();
 
     expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(dialog).toHaveAccessibleName(t8.title);
-    const removed = within(screen.getByTestId('anonymize-dialog-removed')).getAllByRole('listitem');
-    expect(removed.map((item) => item.textContent)).toEqual([...t8.removed]);
+    expect(screen.getByTestId('anonymize-dialog-irreversible')).toHaveTextContent(t8.irreversible);
+    expect(dialog).toHaveAccessibleDescription(t8.irreversible);
+    expect(screen.queryByTestId('anonymize-dialog-removed')).toBeNull();
+    expect(dialog).not.toHaveTextContent('O que sai');
+    expect(dialog).not.toHaveTextContent('A pessoa não entra mais com esta conta.');
+    expect(dialog).not.toHaveTextContent('atende o pedido de Exclusão');
     const kept = within(screen.getByTestId('anonymize-dialog-kept')).getAllByRole('listitem');
     expect(kept.map((item) => item.textContent)).toEqual([...t8.kept]);
   });

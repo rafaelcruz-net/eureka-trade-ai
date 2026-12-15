@@ -5,7 +5,8 @@ import { tokenStore } from '@/lib/auth/token-store';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { contrastRatio, themePalettes } from '@/lib/theme/contrast';
-import { fakeAdminApi, Providers } from '@/test-support';
+import { fakeAdminApi, Providers, screenCalls } from '@/test-support';
+import { isCurrentPart } from '@/features/real/components/RealSection';
 import {
   AdminActionDialog,
   reasonLength,
@@ -19,7 +20,11 @@ import {
 } from '@/features/real/screens/RealDivergencesScreen';
 import { RealKillSwitchScreen } from '@/features/real/screens/RealKillSwitchScreen';
 import { RealRestoreScreen } from '@/features/real/screens/RealRestoreScreen';
-import { RealUserDetailScreen } from '@/features/real/screens/RealUserDetailScreen';
+import {
+  RealUserDetailScreen,
+  orderStateText,
+  sideText,
+} from '@/features/real/screens/RealUserDetailScreen';
 import { RealUsersScreen, solText } from '@/features/real/screens/RealUsersScreen';
 import RealUsersRoute from '@/app/real/page';
 import RealTokensRoute from '@/app/real/tokens/page';
@@ -176,11 +181,14 @@ describe('A1 users', () => {
     expect(row).toHaveTextContent('Automática');
     expect(row).toHaveTextContent('3,000000000 SOL');
     expect(row).toHaveTextContent('8,400000000 SOL');
+    // 261213-canvas-fidelity U5 (FR22.1; BR10.1, BR1.2; BR12.1 table): "Vigente" in place of "Ativa"; the label says
+    // "REAL" without the hidden "◆".
     expect(within(row).getByTestId(`admin-real-user-release-${USER_ID}`)).toHaveTextContent(
-      'Ativa',
+      'Vigente',
     );
     expect(document.body.innerHTML).not.toContain(MAIN_FULL);
-    expect(screen.getByTestId('admin-real-badge')).toHaveTextContent('◆ REAL');
+    expect(screen.getByTestId('admin-real-badge').textContent).toBe('REAL');
+    expect(screen.getByTestId('admin-real-badge').querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
   it('"Carregar mais" reads the next page by cursor', async () => {
@@ -218,7 +226,8 @@ describe('A1 detail', () => {
     await renderIn(<RealUserRoute />, fakeAdminApi({ getRealUser: jest.fn(async () => USER) }));
 
     expect(await screen.findByTestId('admin-real-detail-main')).toHaveTextContent('Main…1111');
-    expect(screen.getByTestId('admin-real-detail-orders')).toHaveTextContent('CONFIRMED');
+    // 261213-canvas-fidelity U5 (Q7 A; BR10.4; BR12.1 table): the state of the order in Portuguese.
+    expect(screen.getByTestId('admin-real-detail-orders')).toHaveTextContent('Confirmada');
     expect(screen.queryByLabelText(/chave|seed|privada/i)).toBeNull();
   });
 
@@ -299,13 +308,14 @@ describe('A1 kill switch REAL', () => {
   it('switching it on with a reason says "Novas ordens REAL bloqueadas para todos; saques liberados" (S35)', async () => {
     const api = fakeAdminApi();
     await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, api);
+    // 261213-canvas-fidelity U5 (Q10 A; BR10.6; BR12.1 table): the reason is typed on the screen, before the button.
+    reason('admin-real-kill-switch', 'teste');
     await click('admin-real-kill-switch-toggle');
-    reason('admin-real-kill-switch-dialog', 'teste');
     await click('admin-real-kill-switch-dialog-submit');
 
     expect(api.activateRealKillSwitch).toHaveBeenCalledWith({ reason: 'teste' }, 'key-1');
     expect(screen.getByTestId('admin-real-kill-switch-state')).toHaveTextContent(
-      'Novas ordens REAL bloqueadas para todos; saques liberados',
+      'Ligado · Novas ordens REAL bloqueadas para todos; saques liberados',
     );
   });
 
@@ -320,12 +330,15 @@ describe('A1 kill switch REAL', () => {
     });
     await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, api);
     expect(screen.getByTestId('admin-real-kill-switch-state')).toHaveTextContent('Ligado');
+    // 261213-canvas-fidelity U5 (Q10 A; BR10.6; BR12.1 table): the reason is typed on the screen, before the button.
+    reason('admin-real-kill-switch', 'fim');
     await click('admin-real-kill-switch-toggle');
-    reason('admin-real-kill-switch-dialog', 'fim');
     await click('admin-real-kill-switch-dialog-submit');
 
     expect(api.deactivateRealKillSwitch).toHaveBeenCalledWith({ reason: 'fim' }, 'key-1');
-    expect(screen.getByTestId('admin-real-kill-switch-state')).toHaveTextContent('Desligado');
+    expect(screen.getByTestId('admin-real-kill-switch-state')).toHaveTextContent(
+      'Desligado · As carteiras do bot podem operar.',
+    );
   });
 });
 
@@ -500,6 +513,8 @@ describe('A1 safety', () => {
   it('Esc closes the dialog without any call and the focus goes back', async () => {
     const api = fakeAdminApi();
     await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, api);
+    // 261213-canvas-fidelity U5 (Q10 A; BR12.1 table): a valid reason on the screen opens the confirmation.
+    reason('admin-real-kill-switch', 'teste');
     screen.getByTestId('admin-real-kill-switch-toggle').focus();
     await click('admin-real-kill-switch-toggle');
 
@@ -519,7 +534,8 @@ describe('the REAL section in the canvas style', () => {
   it('the tabs are a rail of pills with the names, order, test ids and aria-current of today', async () => {
     await renderIn(<RealUsersRoute />, fakeAdminApi());
 
-    const nav = screen.getByRole('navigation', { name: text.nav });
+    // 261213-canvas-fidelity U5 (BR1.3; BR12.1 table): the rail is named "Áreas do REAL".
+    const nav = screen.getByRole('navigation', { name: 'Áreas do REAL' });
     expect(nav).toHaveAttribute('data-testid', 'admin-real-nav');
     expect(nav).toHaveClass('rounded-full', 'bg-muted');
     const links = within(nav).getAllByRole('link');
@@ -544,16 +560,19 @@ describe('the REAL section in the canvas style', () => {
     expect(screen.getByTestId('admin-real-nav-tokens')).not.toHaveClass('bg-card');
   });
 
-  it('the REAL label is the real badge of the kit, with the hidden "◆"', async () => {
+  // 261213-canvas-fidelity U5 (BR1.2; BR12.1 table): the hidden "◆" leaves; the badge says only "REAL".
+  it('the REAL label is the real badge of the kit, with its text', async () => {
     await renderIn(<RealUsersRoute />, fakeAdminApi());
 
     const label = screen.getByTestId('admin-real-badge');
     expect(label).toHaveClass('bg-badge-real-bg', 'text-badge-real-fg');
-    expect(label.querySelector('[aria-hidden="true"]')).toHaveTextContent('◆');
+    expect(label.textContent).toBe('REAL');
+    expect(label.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
+  // 261213-canvas-fidelity U5 (FR22.1; BR10.1; BR12.1 table): ACTIVE says "Vigente".
   it.each([
-    ['ACTIVE', 'Ativa', 'success'],
+    ['ACTIVE', 'Vigente', 'success'],
     ['QUARANTINE', 'Em quarentena', 'warning'],
     ['NONE', 'Sem liberação', 'neutral'],
     ['BLOCKED', 'Bloqueada', 'error'],
@@ -591,7 +610,9 @@ describe('the REAL section in the canvas style', () => {
     );
 
     const orders = screen.getByTestId('admin-real-detail-orders');
-    expect(orders).toHaveTextContent('CONFIRMED');
+    // 261213-canvas-fidelity U5 (Q7 A; BR10.4; BR12.1 table): the side and the state in Portuguese, in text.
+    expect(orders).toHaveTextContent('Confirmada');
+    expect(orders).toHaveTextContent('Compra');
     expect(orders.querySelector('[data-slot="badge"]')).toBeNull();
   });
 
@@ -641,5 +662,389 @@ describe('the REAL section in the canvas style', () => {
     const badge = screen.getByTestId('admin-real-kill-switch-badge');
     expect(badge.textContent).toBe(text.killSwitch.off);
     expect(badge).toHaveClass('bg-badge-success-bg', 'text-base');
+  });
+});
+
+/** 261213-canvas-fidelity U5: n code points (the reason is counted in characters, not UTF-16 units). */
+function codePointText(count: number): string {
+  return '😀'.repeat(count);
+}
+
+function noStyle() {
+  expect(document.body.querySelectorAll('[style]')).toHaveLength(0);
+}
+
+// 261213-canvas-fidelity U5 (BR1.2, BR1.3, BR10.1 to BR10.4; Q7 A, Q11 A, Q12 A; artboards AdminRealUsuarios and
+// AdminRealDetalhe; NFR9.1, NFR10.5, NFR13.2, NFR15.5, NFR15.8 to NFR15.10).
+describe('U5: REAL users and the detail of a person', () => {
+  it('an open divergence is "Aberta" in the destructive text color; none, or no field, is "—"', async () => {
+    const open = { ...USER, userId: 'u-open', openDivergences: [DIVERGENCE] };
+    const none = { ...USER, userId: 'u-none', openDivergences: [] };
+    const absent = { ...USER, userId: 'u-absent', openDivergences: undefined };
+    await renderIn(
+      <RealUsersScreen />,
+      fakeAdminApi({ listRealUsers: jest.fn(async () => ({ items: [open, none, absent] })) }),
+    );
+
+    const cells = (id: string) =>
+      within(screen.getByTestId(`admin-real-user-${id}`)).getAllByRole('cell');
+    const divergence = (id: string) => cells(id)[5] as HTMLElement;
+    expect(divergence('u-open')).toHaveTextContent('Aberta');
+    expect(within(divergence('u-open')).getByText('Aberta')).toHaveClass('text-destructive');
+    expect(divergence('u-none').textContent).toBe('—');
+    expect(divergence('u-absent').textContent).toBe('—');
+  });
+
+  it('the list reads only the people, never the divergences, in the named list and table', async () => {
+    const api = fakeAdminApi({
+      listRealUsers: jest.fn(async () => ({
+        items: [{ ...USER, openDivergences: [DIVERGENCE] }],
+      })),
+    });
+    await renderIn(<RealUsersRoute />, api);
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['listRealUsers']);
+    expect(api.listRealDivergences).not.toHaveBeenCalled();
+    const list = screen.getByRole('region', { name: text.users.listLabel });
+    expect(within(list).getByRole('region', { name: text.users.tableLabel })).toBeInTheDocument();
+    noStyle();
+  });
+
+  it('the detail reads only the person, with the data before the recent orders', async () => {
+    const api = fakeAdminApi({ getRealUser: jest.fn(async () => USER) });
+    await renderIn(<RealUserDetailScreen userId={USER_ID} timeZone={ZONE} />, api);
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['getRealUser']);
+    const data = screen.getByRole('region', { name: text.detail.dataLabel });
+    const orders = screen
+      .getByRole('heading', { level: 2, name: text.detail.orders })
+      .closest('section') as HTMLElement;
+    expect(orders).toHaveAttribute('aria-labelledby', 'admin-real-detail-orders-title');
+    expect(data.compareDocumentPosition(orders) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(data).getByTestId('admin-real-detail-data')).toBeInTheDocument();
+    noStyle();
+  });
+
+  it('the release in force says "Vigente · <data e hora>" in the time zone of the test', async () => {
+    await renderIn(
+      <RealUserDetailScreen userId={USER_ID} timeZone={ZONE} />,
+      fakeAdminApi({ getRealUser: jest.fn(async () => USER) }),
+    );
+
+    expect(screen.getByTestId('admin-real-detail-release')).toHaveTextContent(
+      /^Vigente · 10\/11\/2026,? 09:00$/,
+    );
+  });
+
+  it('the actions are Liberar, Baixar teto and Desligar REAL, in this order, under "Ações"', async () => {
+    await renderIn(
+      <RealUserDetailScreen userId={USER_ID} timeZone={ZONE} />,
+      fakeAdminApi({ getRealUser: jest.fn(async () => USER) }),
+    );
+
+    const data = screen.getByRole('region', { name: text.detail.dataLabel });
+    expect(within(data).getByRole('heading', { level: 2, name: text.detail.actions })).toBeTruthy();
+    expect(
+      within(data)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('data-testid')),
+    ).toEqual(['admin-real-release', 'admin-real-cap', 'admin-real-revoke']);
+  });
+
+  it('an unknown side or state is shown as it came; without them the cells are empty', async () => {
+    const user: RealAdminUser = {
+      ...USER,
+      recentOrders: [
+        {
+          realOrderId: 'o1',
+          createdAt: '2026-11-16T13:02:00Z',
+          mint: MINT,
+          side: 'XYZ',
+          state: 'NEW_STATE',
+        },
+        { realOrderId: 'o2', createdAt: '2026-11-16T13:03:00Z', mint: MINT },
+      ],
+    };
+    await renderIn(
+      <RealUserDetailScreen userId={USER_ID} timeZone={ZONE} />,
+      fakeAdminApi({ getRealUser: jest.fn(async () => user) }),
+    );
+
+    const rows = within(screen.getByTestId('admin-real-detail-orders')).getAllByRole('row');
+    const first = within(rows[1] as HTMLElement).getAllByRole('cell');
+    expect(first[1]).toHaveTextContent('XYZ');
+    expect(first[3]).toHaveTextContent('NEW_STATE');
+    const second = within(rows[2] as HTMLElement).getAllByRole('cell');
+    expect(second[1]?.textContent).toBe('');
+    expect(second[3]?.textContent).toBe('');
+  });
+
+  it('sideText and orderStateText: empty, known and unknown codes', () => {
+    expect(sideText(undefined)).toBe('');
+    expect(sideText('SELL')).toBe('Venda');
+    expect(sideText('XYZ')).toBe('XYZ');
+    expect(orderStateText(undefined)).toBe('');
+    expect(orderStateText('AMBIGUOUS')).toBe('Em conferência');
+    expect(orderStateText('NEW_STATE')).toBe('NEW_STATE');
+  });
+
+  it('"Usuários" is the current part also on the detail of a person', () => {
+    expect(isCurrentPart('/real', '/real/usuarios/abc')).toBe(true);
+    expect(isCurrentPart('/real', '/real')).toBe(true);
+    expect(isCurrentPart('/real/tokens', '/real/usuarios/abc')).toBe(false);
+    expect(isCurrentPart('/real', '/real/tokens')).toBe(false);
+  });
+});
+
+// 261213-canvas-fidelity U5 (Q10 A; BR10.6; NFR10.4, NFR10.5, NFR13.2, NFR13.3, NFR15.1, NFR15.4): the reason of the
+// kill switch REAL on the screen, checked on the screen and in the confirmation, sent exactly trimmed.
+describe('U5: the reason of the kill switch REAL on the screen (NFR15.4 cases 1 to 10)', () => {
+  function screenReason(value: string) {
+    fireEvent.change(screen.getByTestId('admin-real-kill-switch-reason'), { target: { value } });
+  }
+
+  it.each([
+    ['empty', ''],
+    ['501 characters', codePointText(501)],
+  ])('(1) a reason %s shows the error on the field and opens nothing', async (_name, value) => {
+    const api = fakeAdminApi();
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, api);
+    screenReason(value);
+    await click('admin-real-kill-switch-toggle');
+
+    const field = screen.getByTestId('admin-real-kill-switch-reason');
+    const error = screen.getByTestId('admin-real-kill-switch-reason-error');
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field.getAttribute('aria-describedby')).toContain(error.id);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.activateRealKillSwitch).not.toHaveBeenCalled();
+    expect(api.deactivateRealKillSwitch).not.toHaveBeenCalled();
+  });
+
+  it.each([1, 500])('(2) a reason of %s character(s) opens the confirmation', async (count) => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+    screenReason(codePointText(count));
+    await click('admin-real-kill-switch-toggle');
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-real-kill-switch-dialog-submit')).toBeEnabled();
+  });
+
+  it('(3) and (4) the confirmation shows the trimmed reason as text, has no field, and sends it trimmed', async () => {
+    const api = fakeAdminApi();
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, api);
+    screenReason('  motivo  ');
+    await click('admin-real-kill-switch-toggle');
+
+    const dialog = screen.getByRole('alertdialog');
+    expect(screen.getByTestId('admin-real-kill-switch-dialog-reason-text').textContent).toBe(
+      'motivo',
+    );
+    expect(within(dialog).queryByRole('textbox')).toBeNull();
+    await click('admin-real-kill-switch-dialog-submit');
+    expect(api.activateRealKillSwitch).toHaveBeenCalledWith({ reason: 'motivo' }, 'key-1');
+  });
+
+  it('(5) an error of the server and "Tentar de novo" send the same key', async () => {
+    const activateRealKillSwitch = jest
+      .fn()
+      .mockRejectedValueOnce(problem(503, 'SERVICE_UNAVAILABLE'))
+      .mockResolvedValueOnce({ active: true, version: 1, changed: true });
+    await renderIn(
+      <RealKillSwitchScreen timeZone={ZONE} />,
+      fakeAdminApi({ activateRealKillSwitch }),
+    );
+    screenReason('motivo');
+    await click('admin-real-kill-switch-toggle');
+    await click('admin-real-kill-switch-dialog-submit');
+    expect(screen.getByTestId('admin-real-kill-switch-dialog-error')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-real-kill-switch-dialog-submit')).toHaveTextContent(
+      text.retry,
+    );
+    await click('admin-real-kill-switch-dialog-submit');
+
+    expect(activateRealKillSwitch).toHaveBeenCalledTimes(2);
+    expect(activateRealKillSwitch.mock.calls[0]?.[1]).toBe(
+      activateRealKillSwitch.mock.calls[1]?.[1],
+    );
+  });
+
+  it.each([
+    ['empty', ''],
+    ['501 characters', codePointText(501)],
+  ])(
+    '(6) and (10) the dialog given a reason %s disables "Confirmar" and shows the error at once',
+    (_name, value) => {
+      const onSubmit = jest.fn();
+      render(
+        <AdminActionDialog
+          title="Ação"
+          effect="Efeito"
+          testId="d"
+          state={{ kind: 'idle' }}
+          reasonText={value}
+          onSubmit={onSubmit}
+          onClose={() => undefined}
+        />,
+      );
+
+      expect(screen.getByTestId('d-submit')).toBeDisabled();
+      expect(screen.getByTestId('d-reason-error')).toHaveTextContent(
+        value === '' ? text.reason.empty : text.reason.tooLong,
+      );
+      fireEvent.click(screen.getByTestId('d-submit'));
+      expect(onSubmit).not.toHaveBeenCalled();
+      expect(screen.queryByTestId('d-reason')).toBeNull();
+    },
+  );
+
+  it('(7) the field is empty after a change that worked', async () => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+    screenReason('motivo');
+    await click('admin-real-kill-switch-toggle');
+    await click('admin-real-kill-switch-dialog-submit');
+
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByTestId('admin-real-kill-switch-reason')).toHaveValue('');
+  });
+
+  it('(7) the field keeps the text after Cancelar, after Esc and after an error with the dialog closed', async () => {
+    const activateRealKillSwitch = jest.fn().mockRejectedValue(problem(503, 'SERVICE_UNAVAILABLE'));
+    await renderIn(
+      <RealKillSwitchScreen timeZone={ZONE} />,
+      fakeAdminApi({ activateRealKillSwitch }),
+    );
+    screenReason('motivo');
+
+    await click('admin-real-kill-switch-toggle');
+    await click('admin-real-kill-switch-dialog-cancel');
+    expect(screen.getByTestId('admin-real-kill-switch-reason')).toHaveValue('motivo');
+
+    await click('admin-real-kill-switch-toggle');
+    fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(screen.getByTestId('admin-real-kill-switch-reason')).toHaveValue('motivo');
+
+    await click('admin-real-kill-switch-toggle');
+    await click('admin-real-kill-switch-dialog-submit');
+    expect(screen.getByTestId('admin-real-kill-switch-dialog-error')).toBeInTheDocument();
+    await click('admin-real-kill-switch-dialog-cancel');
+    expect(screen.getByTestId('admin-real-kill-switch-reason')).toHaveValue('motivo');
+  });
+
+  it('(8) a reason with markup is shown as text', async () => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+    screenReason('<b>motivo</b>');
+    await click('admin-real-kill-switch-toggle');
+
+    const shown = screen.getByTestId('admin-real-kill-switch-dialog-reason-text');
+    expect(shown.textContent).toBe('<b>motivo</b>');
+    expect(shown.querySelector('b')).toBeNull();
+  });
+
+  it('(9) typing removes the error of the screen, and a valid click opens the confirmation without it', async () => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+    await click('admin-real-kill-switch-toggle');
+    expect(screen.getByTestId('admin-real-kill-switch-reason-error')).toBeInTheDocument();
+
+    screenReason('m');
+    expect(screen.queryByTestId('admin-real-kill-switch-reason-error')).toBeNull();
+    await click('admin-real-kill-switch-toggle');
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.queryByTestId('admin-real-kill-switch-reason-error')).toBeNull();
+  });
+
+  it('the card "O que muda" has the two effects and the named field before the button', async () => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+
+    const effect = screen.getByRole('region', { name: text.killSwitch.effectLabel });
+    expect(within(effect).getByRole('heading', { level: 2 })).toHaveTextContent(
+      text.killSwitch.whatChanges,
+    );
+    expect(effect).toHaveTextContent(text.killSwitch.onLine);
+    expect(effect).toHaveTextContent(text.killSwitch.offLine);
+    const field = screen.getByLabelText(text.reason.label);
+    expect(field).toBe(screen.getByTestId('admin-real-kill-switch-reason'));
+    expect(field).toHaveAccessibleDescription(text.reason.count(0));
+    expect(
+      field.compareDocumentPosition(screen.getByTestId('admin-real-kill-switch-toggle')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole('region', { name: text.killSwitch.stateLabel })).toBeInTheDocument();
+    noStyle();
+  });
+
+  it('reads only the kill switch REAL on opening and after typing', async () => {
+    const api = fakeAdminApi();
+    await renderIn(<RealKillSwitchRoute />, api);
+    expect(screenCalls(api, { inShell: true })).toEqual(['getRealKillSwitch']);
+
+    screenReason('motivo');
+    expect(screenCalls(api, { inShell: true })).toEqual(['getRealKillSwitch']);
+    expect(api.getRealKillSwitch).toHaveBeenCalledTimes(1);
+  });
+
+  it('nothing of the reason goes to the browser storage', async () => {
+    await renderIn(<RealKillSwitchScreen timeZone={ZONE} />, fakeAdminApi());
+    screenReason('motivo');
+    await click('admin-real-kill-switch-toggle');
+    await click('admin-real-kill-switch-dialog-cancel');
+
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+    expect(document.cookie).toBe('');
+  });
+});
+
+// 261213-canvas-fidelity U5 (BR10.5, BR10.7, BR10.8; artboards AdminRealTokens, AdminRealDivergencias,
+// AdminRealRestaurar; NFR13.2, NFR15.3).
+describe('U5: REAL tokens, divergences and restore', () => {
+  it('the divergences have the five column headers in order, with "Estado", in the named list', async () => {
+    const api = fakeAdminApi({
+      listRealDivergences: jest.fn(async () => ({ items: [DIVERGENCE] })),
+    });
+    await renderIn(<RealDivergencesRoute />, api);
+
+    const list = screen.getByRole('region', { name: text.divergences.listLabel });
+    expect(
+      within(list)
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent),
+    ).toEqual(['Estado', 'Carteira do bot', 'Aberta em', 'Medida (rede menos registro)', 'Ações']);
+    expect(within(list).getByRole('region', { name: text.divergences.tableLabel })).toBeTruthy();
+    expect(screenCalls(api, { inShell: true })).toEqual(['listRealDivergences']);
+  });
+
+  it.each([
+    ['with a list', [{ mint: MINT, reason: 'golpe', blockedAt: '2026-11-16T12:00:00Z' }]],
+    ['empty', []],
+  ])(
+    'the tokens say the effect on the screen, %s, and read only the blocks',
+    async (_name, items) => {
+      const api = fakeAdminApi({ listRealTokenBlocks: jest.fn(async () => ({ items })) });
+      await renderIn(<RealTokensRoute />, api);
+
+      expect(screen.getByText(text.tokens.effectOnScreen)).toBeInTheDocument();
+      expect(screenCalls(api, { inShell: true })).toEqual(['listRealTokenBlocks']);
+      noStyle();
+    },
+  );
+
+  it('"+ Bloquear token" sits on the line of the tabs', async () => {
+    await renderIn(<RealTokensRoute />, fakeAdminApi());
+
+    const row = screen.getByTestId('admin-real-nav').parentElement as HTMLElement;
+    expect(row).toContainElement(screen.getByTestId('admin-real-token-block'));
+  });
+
+  it('the restore says its effect on the screen and reads nothing on opening', async () => {
+    const api = fakeAdminApi();
+    await renderIn(<RealRestoreRoute />, api);
+
+    const section = screen.getByRole('region', { name: text.sections.restore });
+    expect(section).toHaveTextContent(text.restore.intro);
+    expect(section).toHaveTextContent(text.restore.effect);
+    expect(screen.getByTestId('admin-real-restore-confirm')).toBeEnabled();
+    expect(screenCalls(api, { inShell: true })).toEqual([]);
   });
 });

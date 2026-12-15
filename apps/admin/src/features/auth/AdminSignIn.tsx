@@ -1,13 +1,8 @@
 'use client';
 
+import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import {
-  bodyText,
-  fieldErrorText,
-  mutedText,
-  noticeClasses,
-  pageTitleClasses,
-} from '@/components/screen-classes';
+import { bodyText, fieldErrorText, mutedText, pageTitleClasses } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -16,10 +11,13 @@ import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/features/auth/AdminSessionProvider';
 import { outcomeOf, signInAsAdministrator } from '@/features/auth/sign-in';
-import { watchWallets, type WalletPort } from '@/features/auth/wallets';
+import { watchWallets, type WalletPort, type WalletProvider } from '@/features/auth/wallets';
 import { AdminEntryHeader } from '@/features/layout/AdminEntryHeader';
 
 const text = messages.signIn;
+
+/** 261213-canvas-fidelity U5 (BR2.3; artboard AdminEntrar): the two entry buttons, always in this order. */
+export const ENTRY_WALLETS = ['PHANTOM', 'SOLFLARE'] as const satisfies readonly WalletProvider[];
 
 type WalletsSource = (onChange: (wallets: WalletPort[]) => void) => () => void;
 
@@ -34,6 +32,8 @@ export function AdminSignIn({ walletsSource = watchWallets }: { walletsSource?: 
   const [wallets, setWallets] = useState<WalletPort[]>([]);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<string | null>(null);
+  // 261213-canvas-fidelity U5 (BR2.3): the wallet of the button clicked without it in this browser; no call follows.
+  const [missing, setMissing] = useState<WalletProvider | null>(null);
 
   useEffect(() => walletsSource(setWallets), [walletsSource]);
 
@@ -59,6 +59,9 @@ export function AdminSignIn({ walletsSource = watchWallets }: { walletsSource?: 
     // 261210-restyle-v2 U4 (BR4.4, BR5.1; artboard AdminEntrar; Q4): the header with the brand and "Tema escuro" above
     // the central card of 24 px of radius, the "Administração" chip on top of the card and the wallet buttons of 52 px
     // in the graphite brand; the h1, the texts and the test ids stay those of today.
+    // 261213-canvas-fidelity U5 (Q2, Q3 B; BR2.1 to BR2.4): the opening and the warning of the artboard, the warning
+    // with the ShieldCheck icon; always the two buttons, Phantom then Solflare: a wallet of this browser enters as
+    // today, a missing one only shows the notice (no call) and is described by it.
     <div className="flex min-h-screen flex-col">
       <AdminEntryHeader />
       <main
@@ -72,29 +75,43 @@ export function AdminSignIn({ walletsSource = watchWallets }: { walletsSource?: 
           </Badge>
           <h1 className={pageTitleClasses}>{text.title}</h1>
           <p className={cn(bodyText, 'text-text-secondary')}>{text.intro}</p>
-          <p className={noticeClasses('warning')}>{text.neverAskSecret}</p>
-          {wallets.length === 0 ? (
-            <p className={mutedText} data-testid="admin-sign-in-no-wallet">
-              {text.noWallet}
-            </p>
-          ) : (
-            <ul className="m-0 grid list-none gap-3 p-0">
-              {wallets.map((wallet) => (
-                <li key={wallet.name}>
+          <p className={cn(bodyText, 'flex items-start gap-2 text-text-secondary')}>
+            <ShieldCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            <span>{text.neverAskSecret}</span>
+          </p>
+          <ul className="m-0 grid list-none gap-3 p-0">
+            {ENTRY_WALLETS.map((provider) => {
+              const wallet = wallets.find((candidate) => candidate.provider === provider);
+              return (
+                <li key={provider}>
                   <Button
                     type="button"
                     size="lg"
-                    className="w-full"
+                    className="w-full rounded-full"
                     disabled={busy}
-                    data-testid={`admin-sign-in-connect-${wallet.provider.toLowerCase()}`}
-                    onClick={() => void enter(wallet)}
+                    aria-describedby={
+                      !wallet && missing === provider ? 'admin-sign-in-no-wallet' : undefined
+                    }
+                    data-testid={`admin-sign-in-connect-${provider.toLowerCase()}`}
+                    onClick={() => (wallet ? void enter(wallet) : setMissing(provider))}
                   >
-                    {text.connectWith(wallet.name)}
+                    {text.connectWith(wallet?.name ?? text.walletNames[provider])}
                   </Button>
                 </li>
-              ))}
-            </ul>
-          )}
+              );
+            })}
+          </ul>
+          {wallets.length === 0 ||
+          (missing !== null && !wallets.some((wallet) => wallet.provider === missing)) ? (
+            <p
+              role="status"
+              id="admin-sign-in-no-wallet"
+              className={mutedText}
+              data-testid="admin-sign-in-no-wallet"
+            >
+              {text.noWallet}
+            </p>
+          ) : null}
           {busy ? (
             <p role="status" className={mutedText} data-testid="admin-sign-in-signing">
               {text.signing}

@@ -11,7 +11,7 @@ import {
 } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CardSection } from '@/components/ui/card';
 import { KILL_SWITCH_BADGE_SIZE, killSwitchVariant } from '@/lib/status-variants';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -55,18 +55,16 @@ export function KillSwitchPage({ timeZone = browserTimeZone() }: { timeZone?: st
       {/* 261210-restyle-v2 U4 (BR3.3; Q1; artboard AdminKillSwitch): the state in the highlight badge, error while on
           and success while off, with the text of today ("Estado: ACIONADO" / "Estado: DESLIGADO"). The "🛑" and "✅"
           of today leave: no test nor spec reads them and the badge says the state in text (security-design.md). */}
-      <Card className="max-w-2xl">
-        <p
-          className="my-0 flex flex-wrap items-center gap-2 text-lg font-semibold"
-          data-testid="kill-switch-state"
-        >
-          {text.state('')}
+      {/* 261213-canvas-fidelity U5 (BR8.1; artboard AdminKillSwitch): the card is a section named "Estado do kill
+          switch", and the whole text of the state ("Estado: DESLIGADO" / "Estado: ACIONADO") is in the badge. */}
+      <CardSection aria-label={text.stateLabel} className="max-w-2xl">
+        <p className="my-0 flex flex-wrap items-center gap-2" data-testid="kill-switch-state">
           <Badge
             variant={killSwitchVariant(on)}
             size={KILL_SWITCH_BADGE_SIZE}
             data-testid="kill-switch-state-badge"
           >
-            {on ? text.stateOn : text.stateOff}
+            {text.state(on ? text.stateOn : text.stateOff)}
           </Badge>
         </p>
         {killSwitch.changedAt ? (
@@ -104,7 +102,7 @@ export function KillSwitchPage({ timeZone = browserTimeZone() }: { timeZone?: st
         >
           {on ? text.deactivate : text.activate}
         </Button>
-      </Card>
+      </CardSection>
       {dialog ? (
         <KillSwitchDialog
           target={dialog}

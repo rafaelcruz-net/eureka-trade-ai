@@ -44,8 +44,15 @@ const text = messages.app;
  * labelled by it. From 1280 px one sticky row; below it two rows, never sticky: 1 — the menu button and the h1; 2 —
  * "Tema escuro", the wallet and "Sair"; the note about the data of the guests closes the top bar. The menu uses the
  * NavItem of the kit.
+ *
+ * 261213-canvas-fidelity U5 (Q1; BR1.1, BR1.4; artboards Admin*): "Administração" leaves the top bar and stays only in
+ * the sidebar and in the side panel; the note about the data of the guests (13 px, discreet color) sits right below the
+ * line of the h1 and describes it (aria-describedby, deviation nº 17); the content goes up to 1180 px.
  */
 export const ADMIN_TITLE_ID = 'admin-title';
+
+/** The id of the note about the data of the guests, which describes the h1 of every screen (BR1.4). */
+export const NO_PERSONAL_DATA_NOTE_ID = 'admin-no-personal-data-note';
 
 export function AdminLayout({
   title,
@@ -121,17 +128,14 @@ export function AdminLayout({
                   <AdminNav inPanel onNavigate={() => setMenuOpen(false)} />
                 </SheetContent>
               </Sheet>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <PageHeading id={titleId} tag={titleTag ?? undefined} focusKey={focusTitleKey}>
-                  {title}
-                </PageHeading>
-                <span
-                  className="text-sm font-semibold text-text-secondary"
-                  data-testid="admin-area"
-                >
-                  {text.area}
-                </span>
-              </span>
+              <PageHeading
+                id={titleId}
+                tag={titleTag ?? undefined}
+                focusKey={focusTitleKey}
+                describedBy={NO_PERSONAL_DATA_NOTE_ID}
+              >
+                {title}
+              </PageHeading>
             </div>
             <span
               className="flex min-w-0 flex-wrap items-center gap-3 xl:ml-auto"
@@ -158,7 +162,8 @@ export function AdminLayout({
               </Button>
             </span>
             <p
-              className="my-0 basis-full text-xs text-muted-foreground"
+              id={NO_PERSONAL_DATA_NOTE_ID}
+              className="my-0 basis-full text-[0.8125rem] leading-5 text-muted-foreground"
               data-testid="admin-no-personal-data"
             >
               {text.noPersonalData}
@@ -168,7 +173,7 @@ export function AdminLayout({
           <main
             id="conteudo"
             aria-labelledby={titleId}
-            className="mx-auto w-full max-w-[75rem] min-w-0 flex-1 px-4 py-6 md:px-6"
+            className="mx-auto w-full max-w-[73.75rem] min-w-0 flex-1 px-4 py-6 md:px-6"
           >
             {children}
           </main>

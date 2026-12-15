@@ -114,6 +114,49 @@ describe('LegalPageView of the administrator app', () => {
     expect(screen.getByTestId('legal-old-version-banner')).toBeInTheDocument();
     expect(screen.queryByTestId('legal-history')).not.toBeInTheDocument();
   });
+
+  // 261213-canvas-fidelity U5 (BR11.1 to BR11.3; artboards AdminTermos and AdminPrivacidade; NFR12.4).
+  it.each([
+    ['terms', 'Termos de uso'],
+    ['privacy', 'Política de privacidade'],
+  ] as const)(
+    'the %s page has the navigation "Documentos" with the two documents, the current one marked',
+    (kind, current) => {
+      render(
+        <LegalPageView
+          kind={kind}
+          data={{ state: 'ready', document: CURRENT, currentVersion: 'v2', history: HISTORY }}
+          guestAppOrigin={GUEST}
+        />,
+      );
+
+      const nav = screen.getByRole('navigation', { name: 'Documentos' });
+      const links = within(nav).getAllByRole('link');
+      expect(links.map((link) => link.getAttribute('href'))).toEqual(['/termos', '/privacidade']);
+      expect(within(nav).getByRole('link', { current: 'page' })).toHaveTextContent(current);
+      expect(screen.getByTestId('admin-entry-header').compareDocumentPosition(nav)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(screen.getByRole('main')).toHaveClass('max-w-[60rem]');
+    },
+  );
+
+  it('on an older version, the link of the other document leads to the version in force', () => {
+    render(
+      <LegalPageView
+        kind="terms"
+        data={{ state: 'ready', document: LEGACY, currentVersion: 'v2', history: null }}
+        guestAppOrigin={GUEST}
+        requestedVersion="v1"
+      />,
+    );
+
+    const nav = screen.getByRole('navigation', { name: 'Documentos' });
+    expect(within(nav).getByRole('link', { name: 'Política de privacidade' })).toHaveAttribute(
+      'href',
+      '/privacidade',
+    );
+  });
 });
 
 describe('LegalPage of the administrator app', () => {
@@ -138,6 +181,28 @@ describe('LegalPage of the administrator app', () => {
     );
     expect(versionParam(['v1', 'v2'])).toBe('v1');
     expect(versionParam(undefined)).toBeUndefined();
+  });
+
+  // 261213-canvas-fidelity U5 (BR11.2; NFR13.2): the navigation adds no read beyond the document.
+  it('the navigation between the documents adds no read beyond the document', async () => {
+    const fetchImpl = legalFetch({
+      '/current': { status: 200, body: CURRENT },
+      '/versions': { status: 200, body: HISTORY },
+    });
+
+    render(
+      await LegalPage({
+        kind: 'privacy',
+        guestAppOrigin: GUEST,
+        settings: { origin: 'http://api:8080', fetchImpl },
+      }),
+    );
+
+    expect(screen.getByRole('navigation', { name: 'Documentos' })).toBeInTheDocument();
+    const urls = fetchImpl.mock.calls.map(([url]: [string]) => url);
+    expect(urls.every((url: string) => url.includes('/api/v1/legal/'))).toBe(true);
+    expect(screen.getByTestId('admin-entry-header')).toHaveTextContent('MemeTrade Admin');
+    expect(screen.getByTestId('legal-sign-in-link')).toHaveTextContent('Entrar');
   });
 });
 

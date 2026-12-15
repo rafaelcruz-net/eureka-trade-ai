@@ -277,7 +277,8 @@ test.describe.serial('REAL screens on the local validator', () => {
 
     await adminPage.getByTestId('admin-nav-real').click();
     const row = adminPage.getByTestId(`admin-real-user-${user!.userId}`);
-    await expect(row).toContainText('Ativa');
+    // 261213-canvas-fidelity U5 (FR22.1; BR10.1): the release in force says "Vigente".
+    await expect(row).toContainText('Vigente');
     await adminPage.getByTestId(`admin-real-user-detail-${user!.userId}`).click();
     await adminPage.getByTestId('admin-real-release').click();
     await adminPage.getByTestId('admin-real-network').selectOption('LOCALNET');
@@ -293,18 +294,19 @@ test.describe.serial('REAL screens on the local validator', () => {
     await adminPage.getByTestId('admin-real-nav-kill-switch').click();
     await expect(adminPage.getByRole('heading', { level: 1 })).toContainText('Kill switch REAL');
     try {
-      await adminPage.getByTestId('admin-real-kill-switch-toggle').click();
+      // 261213-canvas-fidelity U5 (Q10 A; BR10.6): the reason is typed on the screen, before the button.
       await adminPage
-        .getByTestId('admin-real-kill-switch-dialog-reason')
+        .getByTestId('admin-real-kill-switch-reason')
         .fill('teste de ponta a ponta do kill switch REAL');
+      await adminPage.getByTestId('admin-real-kill-switch-toggle').click();
       await adminPage.getByTestId('admin-real-kill-switch-dialog-submit').click();
       await expect(adminPage.getByTestId('admin-real-kill-switch-state')).toContainText(
         'Novas ordens REAL bloqueadas para todos; saques liberados',
       );
-      await adminPage.getByTestId('admin-real-kill-switch-toggle').click();
       await adminPage
-        .getByTestId('admin-real-kill-switch-dialog-reason')
+        .getByTestId('admin-real-kill-switch-reason')
         .fill('fim do teste de ponta a ponta');
+      await adminPage.getByTestId('admin-real-kill-switch-toggle').click();
       await adminPage.getByTestId('admin-real-kill-switch-dialog-submit').click();
       await expect(adminPage.getByTestId('admin-real-kill-switch-state')).toContainText(
         'Desligado',

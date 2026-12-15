@@ -90,49 +90,59 @@ export function RealUsersScreen() {
       )}
       {state.kind === 'ready' && state.items.length > 0 && (
         // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region, with a fixed header.
-        <TableScroll label={copy.title} testId="admin-real-users-scroll">
-          <Table className={denseTableClasses} data-testid="admin-real-users-table">
-            <thead>
-              <tr>
-                {Object.values(copy.columns).map((column) => (
-                  <th key={column} scope="col">
-                    {column}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {state.items.map((user) => (
-                <tr key={user.userId} data-testid={`admin-real-user-${user.userId}`}>
-                  <td>{abbreviate(user.userId)}</td>
-                  <td>{text.modes[user.mode ?? ''] ?? user.mode ?? text.noData}</td>
-                  <td>{solText(user.capLamports)}</td>
-                  <td>{solText(user.balance?.totalLamports)}</td>
-                  <td data-testid={`admin-real-user-release-${user.userId}`}>
-                    {/* 261210-restyle-v2 U4 (BR3.4): the release in its badge, the text of today ("Ativa"). */}
-                    <Badge variant={releaseVariant(user.release?.state ?? 'NONE')}>
-                      {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
-                    </Badge>
-                  </td>
-                  <td>
-                    {user.openDivergences && user.openDivergences.length > 0
-                      ? copy.divergences(user.openDivergences.length)
-                      : copy.noDivergence}
-                  </td>
-                  <td>
-                    <Link
-                      href={`/real/usuarios/${encodeURIComponent(user.userId ?? '')}`}
-                      className={textLinkClasses}
-                      data-testid={`admin-real-user-detail-${user.userId}`}
-                    >
-                      {copy.detail}
-                    </Link>
-                  </td>
+        // 261213-canvas-fidelity U5 (BR10.1; artboard AdminRealUsuarios): the list in its named section, the region
+        // "Tabela de usuários do REAL", the cap and the balance in JetBrains Mono, an open divergence "Aberta" in text.
+        <section aria-label={copy.listLabel} className="grid min-w-0 gap-4">
+          <TableScroll label={copy.tableLabel} testId="admin-real-users-scroll">
+            <Table className={denseTableClasses} data-testid="admin-real-users-table">
+              <thead>
+                <tr>
+                  {Object.values(copy.columns).map((column) => (
+                    <th key={column} scope="col">
+                      {column}
+                    </th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
+              </thead>
+              <tbody>
+                {state.items.map((user) => (
+                  <tr key={user.userId} data-testid={`admin-real-user-${user.userId}`}>
+                    <td>{abbreviate(user.userId)}</td>
+                    <td>{text.modes[user.mode ?? ''] ?? user.mode ?? text.noData}</td>
+                    <td className="font-mono tabular-nums">{solText(user.capLamports)}</td>
+                    <td className="font-mono tabular-nums">
+                      {solText(user.balance?.totalLamports)}
+                    </td>
+                    <td data-testid={`admin-real-user-release-${user.userId}`}>
+                      {/* 261210-restyle-v2 U4 (BR3.4): the release in its badge ("Vigente" since U5). */}
+                      <Badge variant={releaseVariant(user.release?.state ?? 'NONE')}>
+                        {text.release[user.release?.state ?? 'NONE'] ?? user.release?.state}
+                      </Badge>
+                    </td>
+                    <td>
+                      {user.openDivergences && user.openDivergences.length > 0 ? (
+                        <span className="font-semibold text-destructive">
+                          {copy.divergenceOpen}
+                        </span>
+                      ) : (
+                        copy.noDivergence
+                      )}
+                    </td>
+                    <td>
+                      <Link
+                        href={`/real/usuarios/${encodeURIComponent(user.userId ?? '')}`}
+                        className={textLinkClasses}
+                        data-testid={`admin-real-user-detail-${user.userId}`}
+                      >
+                        {copy.detail}
+                      </Link>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        </section>
       )}
       {state.kind === 'ready' && state.nextCursor && (
         <Button

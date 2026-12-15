@@ -1,5 +1,6 @@
 'use client';
 
+import { Check } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingState } from '@/components/LoadingState';
@@ -35,6 +36,7 @@ import { ReplyToContact } from '@/features/data-requests/ReplyToContact';
 import { VerificationPanel } from '@/features/data-requests/VerificationPanel';
 import { reasonOf } from '@/features/data-requests/errors';
 import { AnonymizeAccountButton } from '@/features/data-requests/AnonymizeAccountButton';
+import { BackLink } from '@/features/data-requests/BackLink';
 import { AccountState } from '@/features/accounts/AccountState';
 import { AdminShell } from '@/features/layout/AdminShell';
 
@@ -194,46 +196,36 @@ export function AdminDataRequestDetail({
         className={pageClasses}
         data-testid="data-request-detail"
       >
-        <p className="my-0">
-          <Link href="/pedidos" className={textLinkClasses} data-testid="data-request-back">
-            {text.back}
-          </Link>
-        </p>
-        <Card>
-          <dl className={definitionListClasses}>
-            <dt>{text.columns.status}</dt>
-            <dd data-testid="data-request-status" className="flex flex-wrap items-center gap-2">
+        <BackLink label={text.back} testId="data-request-back" />
+        {/* 261213-canvas-fidelity U5 (BR9.3; artboard AdminPedido): the section "Dados do pedido" with the badges on
+            top (the situation and the due date in data-request-status, the verified identity with its check icon),
+            the list Conta ligada, Recebido em and Prazo, and "Texto do pedido" as plain text. */}
+        <CardSection aria-label={text.detailLabel}>
+          <div className="flex flex-wrap items-center gap-2">
+            <span data-testid="data-request-status" className="flex flex-wrap items-center gap-2">
               {/* 261210-restyle-v2 U4 (BR3.2): the state and the due date in their badges, the text of today. */}
               <Badge variant={dataRequestVariant(request.status)}>
                 {text.status[request.status] ?? request.status}
               </Badge>{' '}
               <DeadlineAlert request={request} now={now()} />
-            </dd>
-            <dt>{text.columns.origin}</dt>
-            <dd>{text.origins[request.origin] ?? request.origin}</dd>
-            <dt>{text.columns.receivedAt}</dt>
-            <dd>{dateTime(request.receivedAt, timeZone)}</dd>
-            <dt>{text.columns.dueAt}</dt>
-            <dd>{dateTime(request.dueAt, timeZone)}</dd>
+            </span>
+            {request.identityVerified ? (
+              <Badge variant="success" data-testid="data-request-verified">
+                <Check aria-hidden="true" className="size-3.5" />
+                {text.identityVerified}
+              </Badge>
+            ) : null}
+          </div>
+          <dl className={definitionListClasses}>
             <dt>{text.account}</dt>
             <dd data-testid="data-request-account">
               <AccountState userId={request.userId} anonymized={request.accountAnonymized} />
             </dd>
-            {request.contact ? (
-              <>
-                <dt>{text.contact}</dt>
-                <dd data-testid="data-request-contact">{request.contact}</dd>
-              </>
-            ) : null}
-            {request.identityVerified ? (
-              <>
-                <dt className="sr-only">{text.identityVerified}</dt>
-                <dd data-testid="data-request-verified">{text.identityVerified}</dd>
-              </>
-            ) : null}
+            <dt>{text.columns.receivedAt}</dt>
+            <dd>{dateTime(request.receivedAt, timeZone)}</dd>
+            <dt>{text.columns.dueAt}</dt>
+            <dd>{dateTime(request.dueAt, timeZone)}</dd>
           </dl>
-        </Card>
-        <CardSection aria-labelledby="data-request-details-title">
           <h2 id="data-request-details-title" className={sectionTitleClasses}>
             {text.details}
           </h2>
@@ -241,6 +233,20 @@ export function AdminDataRequestDetail({
             {request.details}
           </p>
         </CardSection>
+        {/* 261213-canvas-fidelity U5 (BR9.4; deviation nº 41): the LGPD controls the artboard does not draw stay after
+            its elements, with the data-testid, texts and conditions of today: first Origem and Contato. */}
+        <Card>
+          <dl className={definitionListClasses}>
+            <dt>{text.columns.origin}</dt>
+            <dd>{text.origins[request.origin] ?? request.origin}</dd>
+            {request.contact ? (
+              <>
+                <dt>{text.contact}</dt>
+                <dd data-testid="data-request-contact">{request.contact}</dd>
+              </>
+            ) : null}
+          </dl>
+        </Card>
         {needsVerification(request) ? (
           <VerificationPanel
             request={request}
@@ -265,6 +271,9 @@ export function AdminDataRequestDetail({
             testId="data-request-released"
           />
         ) : null}
+        {/* 261213-canvas-fidelity U5: "Resposta", "Concluir" and "Recusar" stay in the card of the actions, in the order
+            of today (templates, response, reason, release, anonymize, start, done, refuse), because the reading order
+            of the keyboard is a case kept without change; moving them into "Dados do pedido" goes to the founder. */}
         {open ? (
           <Card className="gap-4" data-testid="data-request-actions">
             <h2 className={sectionTitleClasses}>{text.templates}</h2>

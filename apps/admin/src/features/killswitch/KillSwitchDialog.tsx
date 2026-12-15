@@ -16,6 +16,7 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { KillSwitch } from '@/lib/api/admin-api';
 import { codePoints, count } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
+import { cn } from '@/lib/utils';
 
 const text = messages.killSwitch;
 const MAX_REASON = 500;
@@ -81,8 +82,12 @@ export function KillSwitchDialog({
       </p>
       <div className={fieldClasses}>
         <Label htmlFor="kill-switch-dialog-reason">{text.reasonLabel}</Label>
-        <p id="kill-switch-dialog-help" className={mutedText}>
-          {text.reasonHelp}
+        {/* 261213-canvas-fidelity U5 (BR8.2): the help and the counter "· N / 500" on the same line. */}
+        <p className={cn(mutedText, 'flex flex-wrap gap-x-1')}>
+          <span id="kill-switch-dialog-help">{text.reasonHelp}</span>{' '}
+          <span id="kill-switch-dialog-counter" data-testid="kill-switch-dialog-counter">
+            {text.reasonCounter(count(used))}
+          </span>
         </p>
         <textarea
           id="kill-switch-dialog-reason"
@@ -93,13 +98,6 @@ export function KillSwitchDialog({
           data-testid="kill-switch-dialog-reason"
           onChange={(event) => setReason(event.target.value)}
         />
-        <p
-          id="kill-switch-dialog-counter"
-          className={mutedText}
-          data-testid="kill-switch-dialog-counter"
-        >
-          {text.reasonCounter(count(used))}
-        </p>
       </div>
       {error ? (
         <p role="alert" className={fieldErrorText} data-testid="kill-switch-dialog-error">

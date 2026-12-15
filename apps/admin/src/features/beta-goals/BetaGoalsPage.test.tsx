@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BetaGoalsPage, percent } from '@/features/beta-goals/BetaGoalsPage';
 import { AdminShell } from '@/features/layout/AdminShell';
@@ -6,7 +6,7 @@ import type { BetaGoalsReport } from '@/lib/api/admin-api';
 import { tokenStore } from '@/lib/auth/token-store';
 import { ApiError } from '@/lib/api/client';
 import { messages } from '@/lib/i18n/messages';
-import { Providers, fakeAdminApi } from '@/test-support';
+import { Providers, fakeAdminApi, screenCalls } from '@/test-support';
 
 const text = messages.betaGoals;
 
@@ -173,5 +173,42 @@ describe('goals of the beta (BR6.4, BR6.5)', () => {
     await userEvent.click(screen.getByTestId('beta-goals-retry'));
     expect(await screen.findByTestId('beta-goals-note')).toHaveTextContent(text.note);
     expect(screen.getByRole('heading', { level: 1, name: text.title })).toBeInTheDocument();
+  });
+
+  // 261213-canvas-fidelity U5 (BR7.1, BR7.2; artboard AdminMetas; NFR12.2, NFR13.2).
+  it('names the three cards by an h2, in order, and the guests by their own h2', async () => {
+    renderGoals(REPORT);
+    await screen.findByTestId('beta-goals-indicators');
+
+    const cards = within(screen.getByTestId('beta-goals-indicators')).getAllByRole('heading', {
+      level: 2,
+    });
+    expect(cards.map((heading) => heading.textContent)).toEqual([
+      text.indicators.discoveryShare,
+      text.indicators.firstBotWithinFiveMinutes,
+      text.indicators.firstOrderWithin24h,
+    ]);
+    const guests = screen.getByRole('region', { name: text.guestsTitle });
+    expect(within(guests).getByRole('heading', { level: 2 })).toHaveTextContent(text.guestsTitle);
+    expect(within(guests).getByRole('region', { name: text.guestsRegion })).toBeInTheDocument();
+    expect(within(guests).getAllByRole('columnheader')).toHaveLength(6);
+  });
+
+  it('keeps the note as discreet text, without the class of a notice', async () => {
+    renderGoals(REPORT);
+
+    const note = await screen.findByTestId('beta-goals-note');
+    expect(note).toHaveClass('text-muted-foreground');
+    expect(note.className).not.toMatch(/border-l/);
+  });
+
+  it('reads only the goals on opening, with no style attribute', async () => {
+    const api = renderGoals(REPORT);
+    await screen.findByTestId('beta-goals-indicators');
+    await waitFor(() => expect(api.getKillSwitch).toHaveBeenCalled());
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['getBetaGoals']);
+    expect(api.getBetaGoals).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('beta-goals-page').querySelectorAll('[style]')).toHaveLength(0);
   });
 });

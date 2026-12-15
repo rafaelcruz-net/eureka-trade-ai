@@ -1,13 +1,30 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api/client';
 import { messages } from '@/lib/i18n/messages';
 import { tokenStore } from '@/lib/auth/token-store';
 import { AdminShell } from '@/features/layout/AdminShell';
 import { SystemStatusPage } from '@/features/status/SystemStatusPage';
-import { Providers, STATUS, fakeAdminApi } from '@/test-support';
+import { Providers, STATUS, fakeAdminApi, screenCalls } from '@/test-support';
 
 const text = messages.status;
+
+/** The seven parts, in the order of the artboard: four cards, then three groups. */
+const PARTS = [
+  'status-guests',
+  'status-kill-switch',
+  'status-rejected',
+  'status-audit-outbox',
+  'status-invites',
+  'status-bots',
+  'status-sources',
+] as const;
+
+/** The number of the line with this label inside a group. */
+function countLine(group: string, label: string): string | null | undefined {
+  const term = within(screen.getByTestId(group)).getByText(label);
+  return term.nextElementSibling?.textContent;
+}
 
 function renderStatus(api = fakeAdminApi(), timeZone = 'America/Sao_Paulo') {
   render(
@@ -33,9 +50,10 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
     release(STATUS);
 
     expect(await screen.findByTestId('status-guests')).toHaveTextContent('42');
-    expect(screen.getByTestId('status-invites')).toHaveTextContent('Pendentes: 3');
-    expect(screen.getByTestId('status-bots')).toHaveTextContent('Ativo: 12');
-    expect(screen.getByTestId('status-bots')).toHaveTextContent('Encerramento pendente: 0');
+    // 261213-canvas-fidelity U5 (BR3.2; BR12.1 table): one line per count, the label and the number in the same group.
+    expect(countLine('status-invites', 'Pendentes')).toBe('3');
+    expect(countLine('status-bots', 'Ativo')).toBe('12');
+    expect(countLine('status-bots', 'Encerramento pendente')).toBe('0');
     expect(screen.getByTestId('status-kill-switch')).toHaveTextContent(text.switchOff);
     expect(screen.getByTestId('status-rejected')).toHaveTextContent('7');
     expect(screen.getByTestId('status-audit-outbox')).toHaveTextContent('0');
@@ -44,13 +62,14 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
   it('shows each source with its state in text and the time of its last collection', async () => {
     renderStatus();
 
-    expect(await screen.findByTestId('status-source-sim-a')).toHaveTextContent(
-      'Simulada A (simulada): OK',
+    // 261213-canvas-fidelity U5 (BR3.4; BR12.1 table): the name, the line "simulada · última coleta às" and the badge.
+    const simA = await screen.findByTestId('status-source-sim-a');
+    expect(within(simA).getByText('Simulada A')).toBeInTheDocument();
+    expect(within(simA).getByText(`simulada · ${text.sourceUpdated('12:29')}`)).toBeInTheDocument();
+    expect(screen.getByTestId('status-source-sim-a-badge')).toHaveTextContent('OK');
+    expect(screen.getByTestId('status-source-sim-b')).toHaveTextContent(
+      `simulada · ${text.sourceNever}`,
     );
-    expect(screen.getByTestId('status-source-sim-a')).toHaveTextContent(
-      text.sourceUpdated('12:29'),
-    );
-    expect(screen.getByTestId('status-source-sim-b')).toHaveTextContent(text.sourceNever);
   });
 
   // 261210-restyle-v2 U4 (BR3.3, BR3.6; Q1; AC4.2.1): the states of A1 in the six-variant badge, text of today.
@@ -101,7 +120,11 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
     expect(screen.getByTestId('status-source-sim-b-badge')).toHaveClass('bg-badge-warning-bg');
     expect(screen.getByTestId('status-source-sim-c-badge')).toHaveClass('bg-badge-warning-bg');
     expect(screen.getByTestId('status-source-sim-d-badge')).toHaveClass('bg-badge-error-bg');
-    expect(screen.getByTestId('status-source-sim-d')).toHaveTextContent('Simulada D: Falhou');
+    // 261213-canvas-fidelity U5 (BR3.4; BR12.1 table): the name, the line of the collection and the badge "Falhou".
+    const simD = screen.getByTestId('status-source-sim-d');
+    expect(within(simD).getByText('Simulada D')).toBeInTheDocument();
+    expect(within(simD).getByText(text.sourceNever)).toBeInTheDocument();
+    expect(screen.getByTestId('status-source-sim-d-badge')).toHaveTextContent('Falhou');
   });
 
   it('shows the counts in JetBrains Mono and keeps an unknown value as text, never in a badge (BR3.8)', async () => {
@@ -113,12 +136,14 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
     renderStatus(api);
 
     const guests = await screen.findByTestId('status-guests');
-    expect(guests.querySelector('dd > span')).toHaveClass('font-mono');
+    expect(within(guests).getByText('42')).toHaveClass('font-mono');
     const unknown = screen.getByTestId('status-audit-outbox');
     expect(unknown.querySelector('[data-slot="badge"]')).toBeNull();
-    expect(unknown.querySelector('.text-unknown')).toHaveTextContent(
-      `${text.unknown} (${text.unknownReason.TIMEOUT})`,
-    );
+    // 261213-canvas-fidelity U5 (BR3.3; BR12.1 table): "desconhecido" and the reason on two lines, no "?" nor brackets.
+    expect(within(unknown).getByText(text.unknown)).toHaveClass('text-xl', 'text-muted-foreground');
+    expect(within(unknown).getByText(text.unknownReason.TIMEOUT as string)).toBeInTheDocument();
+    expect(unknown).not.toHaveTextContent('?');
+    expect(unknown).not.toHaveTextContent('(');
   });
 
   it('shows the time of the reading in the time zone of the browser', async () => {
@@ -141,9 +166,12 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
     );
 
     const rejected = await screen.findByTestId('status-rejected');
-    expect(rejected).toHaveTextContent(`${text.unknown} (${text.unknownReason.TIMEOUT})`);
-    // The value itself (the label mentions "00:00 UTC") never shows a number in place of the unknown count.
-    expect(rejected.querySelector('dd')?.textContent).not.toMatch(/\d/);
+    // 261213-canvas-fidelity U5 (BR3.3; BR12.1 table): "desconhecido" and its reason on two lines.
+    expect(within(rejected).getByText(text.unknown)).toBeInTheDocument();
+    expect(within(rejected).getByText(text.unknownReason.TIMEOUT as string)).toBeInTheDocument();
+    // The value itself (the h2 mentions "00:00 UTC") never shows a number in place of the unknown count.
+    const heading = within(rejected).getByRole('heading', { level: 2 });
+    expect(rejected.textContent?.replace(heading.textContent ?? '', '')).not.toMatch(/\d/);
     expect(rejected).toHaveAttribute('data-state', 'unknown');
     expect(screen.getByTestId('status-guests')).toHaveTextContent(
       text.unknownReason.UNAVAILABLE as string,
@@ -153,28 +181,103 @@ describe('A1 system status (BR3.1 to BR3.3, AC7.4.1)', () => {
 
   // 261206-frontend-redesign U4 (BR4.13; AC4.3.2): the state cards are plain elements, never Radix components, so the
   // data-state the u8 smoke reads is always the known/unknown of the screen.
-  it('keeps data-state="known|unknown" on a plain <div> card, never a Radix component', async () => {
-    renderStatus(
-      fakeAdminApi({
-        getSystemStatus: jest.fn(async () => ({
-          ...STATUS,
-          guestCount: { status: 'UNKNOWN' as const, reason: 'TIMEOUT' as const },
-        })),
-      }),
-    );
+  // 261213-canvas-fidelity U5 (BR3.5, BR12.9; NFR1.5; BR12.1 table): the seven parts are plain HTML sections now,
+  // known and unknown, with no attribute of Radix.
+  it.each(['known', 'unknown'] as const)(
+    'keeps data-state="known|unknown" on a plain <section> in the seven parts, never a Radix component (%s)',
+    async (state) => {
+      const unknown = { status: 'UNKNOWN' as const, reason: 'TIMEOUT' as const };
+      renderStatus(
+        fakeAdminApi({
+          getSystemStatus: jest.fn(async () =>
+            state === 'known'
+              ? STATUS
+              : {
+                  ...STATUS,
+                  guestCount: unknown,
+                  inviteCounts: unknown,
+                  botCountsByState: unknown,
+                  killSwitch: unknown,
+                  sources: unknown,
+                  auditOutboxPending: unknown,
+                  rejectedOrdersToday: unknown,
+                },
+          ),
+        }),
+      );
 
-    const guests = await screen.findByTestId('status-guests');
-    const bots = screen.getByTestId('status-bots');
-    for (const [card, state] of [
-      [guests, 'unknown'],
-      [bots, 'known'],
-    ] as const) {
-      expect(card.tagName).toBe('DIV');
-      expect(card).toHaveAttribute('data-state', state);
-      expect(card).not.toHaveAttribute('data-slot');
-      expect(card).not.toHaveAttribute('role');
-      expect(card).toHaveClass('bg-card', 'rounded-lg');
+      await screen.findByTestId('status-guests');
+      for (const testId of PARTS) {
+        const part = screen.getByTestId(testId);
+        expect(part.tagName).toBe('SECTION');
+        expect(part).toHaveAttribute('data-state', state);
+        expect(part).not.toHaveAttribute('data-slot');
+        expect(part).not.toHaveAttribute('role');
+        expect(
+          Array.from(part.attributes).filter((attribute) =>
+            attribute.name.startsWith('data-radix'),
+          ),
+        ).toEqual([]);
+        expect(part).toHaveClass('bg-card', 'rounded-lg');
+      }
+    },
+  );
+
+  // 261213-canvas-fidelity U5 (BR3.1, BR3.2; artboard AdminEstado; NFR12.2, NFR13.2).
+  it('draws the four cards in the order of the artboard, each named by its h2, then the three groups', async () => {
+    renderStatus();
+    await screen.findByTestId('status-guests');
+
+    const order = PARTS.map((testId) => screen.getByTestId(testId));
+    for (let index = 1; index < order.length; index += 1) {
+      expect(
+        (order[index - 1] as HTMLElement).compareDocumentPosition(order[index] as HTMLElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     }
+    expect(screen.getByRole('region', { name: text.guests })).toBe(order[0]);
+    expect(screen.getByRole('region', { name: text.killSwitch })).toBe(order[1]);
+    expect(screen.getByRole('region', { name: text.rejectedToday })).toBe(order[2]);
+    expect(screen.getByRole('region', { name: text.auditOutbox })).toBe(order[3]);
+  });
+
+  it('names the three groups by their own h2', async () => {
+    renderStatus();
+    await screen.findByTestId('status-guests');
+
+    for (const [testId, name] of [
+      ['status-invites', text.invites],
+      ['status-bots', text.bots],
+      ['status-sources', text.sources],
+    ] as const) {
+      const group = screen.getByTestId(testId);
+      const heading = within(group).getByRole('heading', { level: 2, name });
+      expect(group).toHaveAttribute('aria-labelledby', heading.id);
+    }
+  });
+
+  it('puts the time of the reading before "Atualizar" on the first line', async () => {
+    renderStatus();
+    const updated = await screen.findByTestId('system-status-updated');
+
+    expect(
+      updated.compareDocumentPosition(screen.getByTestId('system-status-refresh')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('reads only the status on opening, and once more after "Atualizar", with no style attribute', async () => {
+    const api = renderStatus();
+    await screen.findByTestId('status-guests');
+    await waitFor(() => expect(api.getKillSwitch).toHaveBeenCalled());
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['getSystemStatus']);
+    expect(api.getSystemStatus).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByTestId('system-status-refresh'));
+    await waitFor(() => expect(api.getSystemStatus).toHaveBeenCalledTimes(2));
+    expect(screenCalls(api, { inShell: true })).toEqual(['getSystemStatus']);
+    expect(screen.getByTestId('system-status').querySelectorAll('[style]')).toHaveLength(0);
   });
 
   it('shows an error state different from loading and from unknown, and reloads', async () => {

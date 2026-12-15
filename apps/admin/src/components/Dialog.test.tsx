@@ -195,3 +195,25 @@ describe('AdminActionDialog (Radix AlertDialog inside)', () => {
     expect(screen.getByRole('alertdialog')).toBeInTheDocument();
   });
 });
+
+describe('Dialog describedBy (261213-canvas-fidelity U5, NFR15.7)', () => {
+  it('points aria-describedby of the content at the id it receives', () => {
+    render(
+      <Dialog title="Anonimizar conta" testId="d" onClose={jest.fn()} describedBy="d-note">
+        <p id="d-note">A anonimização não pode ser desfeita.</p>
+      </Dialog>,
+    );
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveAttribute('aria-describedby', 'd-note');
+    expect(dialog).toHaveAccessibleDescription('A anonimização não pode ser desfeita.');
+  });
+
+  it('keeps aria-describedby absent without describedBy', () => {
+    render(
+      <Dialog title="Emitir convite" testId="d" onClose={jest.fn()}>
+        <p>Texto</p>
+      </Dialog>,
+    );
+    expect(screen.getByRole('dialog')).not.toHaveAttribute('aria-describedby');
+  });
+});

@@ -1,3 +1,5 @@
+import type { WalletProvider } from '@/features/auth/wallets';
+
 /**
  * Single pt-BR text catalog of the administrator app (NFR14.1). No screen hard-codes user-facing text outside this
  * file. Every state is said in text (never only by color).
@@ -37,11 +39,14 @@ export const messages = {
   },
   signIn: {
     title: 'Entrada do administrador',
-    intro:
-      'Conecte a carteira de administrador e assine a mensagem de entrada. A assinatura serve só para entrar e não autoriza operações.',
-    neverAskSecret:
-      'Nunca pedimos sua frase secreta nem sua chave privada. Desconfie de qualquer tela que peça.',
+    // 261213-canvas-fidelity U5 (Q3, B; BR2.2): the opening and the warning of the artboard AdminEntrar.
+    intro: 'Conecte a carteira de administrador e assine uma mensagem para entrar.',
+    neverAskSecret: 'Nunca pedimos frase secreta nem chave privada.',
     connectWith: (wallet: string) => `Conectar ${wallet}`,
+    // 261213-canvas-fidelity U5 (BR2.3): the name of each entry button when the wallet is not in this browser.
+    walletNames: { PHANTOM: 'Phantom', SOLFLARE: 'Solflare' } as Readonly<
+      Record<WalletProvider, string>
+    >,
     noWallet: 'Nenhuma carteira Phantom ou Solflare foi encontrada neste navegador.',
     signing: 'Confirme a assinatura na sua carteira…',
     rejected: {
@@ -103,6 +108,9 @@ export const messages = {
   },
   invites: {
     title: 'Convites',
+    // 261213-canvas-fidelity U5 (BR4.1): the names of the list and of its table region (artboard AdminConvites).
+    listLabel: 'Lista de convites',
+    tableLabel: 'Tabela de convites',
     issue: '+ Emitir convite',
     loading: 'Carregando os convites…',
     error: 'Não foi possível carregar os convites agora.',
@@ -152,6 +160,8 @@ export const messages = {
   },
   killSwitch: {
     title: 'Kill switch',
+    // 261213-canvas-fidelity U5 (BR8.1): the name of the card of the state.
+    stateLabel: 'Estado do kill switch',
     loading: 'Carregando o estado do kill switch…',
     error: 'Não foi possível carregar o kill switch agora.',
     stateOn: 'ACIONADO',
@@ -172,7 +182,8 @@ export const messages = {
       'Os bots continuam pausados até cada dono retomar. Nenhum bot é retomado automaticamente.',
     reasonLabel: 'Motivo',
     reasonHelp: 'De 1 a 500 caracteres. Fica no histórico e na trilha de auditoria.',
-    reasonCounter: (used: string) => `${used} / 500`,
+    // 261213-canvas-fidelity U5 (BR8.2): the counter follows the help on the same line, "· N / 500".
+    reasonCounter: (used: string) => `· ${used} / 500`,
     reasonEmpty: 'Escreva o motivo.',
     reasonTooLong: 'O motivo tem mais de 500 caracteres.',
     confirmOn: 'Confirmar acionamento',
@@ -190,8 +201,6 @@ export const messages = {
     tenant: (name: string) => `Tenant: ${name}`,
     screen: (screen: string) => `Tela ${screen}`,
     at: (when: string) => `em ${when}`,
-    // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the comments.
-    columns: { origin: 'Origem', comment: 'Comentário' },
   },
   // u4-data-requests (T6, T6a, T6b, T6c): the data subject requests.
   /** 261201-bot-delete-discovery U5 (M9; BR6.1 to BR6.3, BR6.5). */
@@ -213,7 +222,6 @@ export const messages = {
       RISK_SCORE: 'Risco máximo (0 a 100)',
     },
     operators: { GTE: 'pelo menos', LTE: 'no máximo' },
-    rule: (field: string, operator: string, value: string) => `${field}: ${operator} ${value}`,
     invalidNumber: 'Use um número sem sinal, com ponto para as casas decimais.',
     wholeNumber: 'Use um número inteiro.',
     belowMinimum: (minimum: string) => `O mínimo é ${minimum}.`,
@@ -307,6 +315,10 @@ export const messages = {
   },
   dataRequests: {
     title: 'Pedidos de titular (LGPD)',
+    // 261213-canvas-fidelity U5 (BR9.1, BR9.3): the names of the list, of its table region and of the data of a request.
+    listLabel: 'Lista de pedidos',
+    tableLabel: 'Tabela de pedidos',
+    detailLabel: 'Dados do pedido',
     register: 'Registrar pedido recebido por e-mail',
     filterLabel: 'Situação',
     filterAll: 'Todas',
@@ -323,6 +335,7 @@ export const messages = {
       dueAt: 'Prazo',
       status: 'Situação',
       alert: 'Alerta de prazo',
+      actions: 'Ações',
     },
     types: {
       ACCESS: 'Acesso',
@@ -435,8 +448,6 @@ export const messages = {
       contact: 'E-mail do titular',
       receivedAt: 'Recebido em',
       userId: 'Identificador da conta (opcional)',
-      userIdHelp:
-        'Preencha só quando a pessoa disser qual é a conta. Sem conta, o pedido fica sem tenant.',
       submit: 'Registrar',
       submitting: 'Registrando…',
       required: 'Preencha este campo.',
@@ -454,15 +465,8 @@ export const messages = {
     anonymization: {
       open: 'Anonimizar conta',
       title: 'Anonimizar a conta deste pedido',
-      intro:
-        'A anonimização atende o pedido de Exclusão e não pode ser desfeita. A pessoa não entra mais com esta conta.',
-      removedTitle: 'O que sai',
-      removed: [
-        'O endereço da carteira e o provedor',
-        'Todas as sessões abertas',
-        'Os comentários enviados',
-        'Os nomes dos bots (os bots em execução param)',
-      ],
+      // 261213-canvas-fidelity U5 (Q9, B; NFR15.7): the sentence that stays, announced as the description of the dialog.
+      irreversible: 'A anonimização não pode ser desfeita.',
       keptTitle: 'O que fica, sem ligação com a carteira',
       kept: ['O histórico PAPER e o ledger', 'Os aceites dos termos', 'A trilha de auditoria'],
       confirmLabel: 'Digite ANONIMIZAR para confirmar',

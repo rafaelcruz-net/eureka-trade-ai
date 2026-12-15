@@ -50,6 +50,8 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // 261213-canvas-fidelity U4 (NFR9.1): the P&L REAL with its arrow sits on the muted blocks of WebReal.
   ['gain', 'muted'],
   ['loss', 'muted'],
+  // 261213-canvas-fidelity U5 (NFR9.1, authorized by the founder): the secondary text on the muted admin surfaces.
+  ['text-secondary', 'muted'],
 ];
 
 /**

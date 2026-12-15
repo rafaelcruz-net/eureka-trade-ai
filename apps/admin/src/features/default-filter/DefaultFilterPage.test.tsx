@@ -6,7 +6,7 @@ import type { DefaultFilterHistory, DefaultFilterVersion } from '@/lib/api/admin
 import { tokenStore } from '@/lib/auth/token-store';
 import { ApiError } from '@/lib/api/client';
 import { messages } from '@/lib/i18n/messages';
-import { Providers, fakeAdminApi } from '@/test-support';
+import { Providers, fakeAdminApi, screenCalls } from '@/test-support';
 
 const text = messages.defaultFilter;
 
@@ -44,6 +44,15 @@ const HISTORY: DefaultFilterHistory = {
 };
 
 const HISTORY_2: DefaultFilterHistory = { ...HISTORY, current: 2, versions: [V2, V1] };
+
+/** 261213-canvas-fidelity U5 (BR6.2): the accessible name of each field, the label with its operator. */
+const LABELS = {
+  LIQUIDITY: 'Liquidez mínima (US$) (pelo menos)',
+  VOLUME_24H: 'Volume mínimo em 24 h (US$) (pelo menos)',
+  HOLDERS: 'Holders mínimos (pelo menos)',
+  AGE_MINUTES: 'Idade mínima (minutos) (pelo menos)',
+  RISK_SCORE: 'Risco máximo (0 a 100) (no máximo)',
+} as const;
 
 function renderPage(
   api = fakeAdminApi({ listDefaultFilterVersions: jest.fn(async () => HISTORY) }),
@@ -255,7 +264,8 @@ describe('default filter screen M9 (BR6.1 to BR6.3, BR6.5)', () => {
     );
 
     expect(await screen.findByRole('heading', { level: 1, name: text.title })).toBeInTheDocument();
-    for (const label of Object.values(text.fields)) {
+    // 261213-canvas-fidelity U5 (BR6.2; BR12.1 table): the visible label has the operator in brackets.
+    for (const label of Object.values(LABELS)) {
       expect(await screen.findByLabelText(label)).toBeInTheDocument();
     }
     expect(screen.getByRole('region', { name: text.historyRegion })).toHaveAttribute(
@@ -275,12 +285,11 @@ describe('default filter screen M9 (BR6.1 to BR6.3, BR6.5)', () => {
   it('links the floor of each field as its help text, and the error after it', async () => {
     renderPage(fakeAdminApi({ listDefaultFilterVersions: jest.fn(async () => HISTORY) }));
 
-    const liquidity = await screen.findByLabelText(text.fields.LIQUIDITY);
+    // 261213-canvas-fidelity U5 (BR6.2; BR12.1 table): found by the label with the operator.
+    const liquidity = await screen.findByLabelText(LABELS.LIQUIDITY);
     expect(liquidity).toHaveAttribute('aria-describedby', 'default-filter-help-LIQUIDITY');
     expect(liquidity).toHaveAccessibleDescription(text.floor('10000'));
-    expect(screen.getByLabelText(text.fields.HOLDERS)).toHaveAccessibleDescription(
-      text.floor('50'),
-    );
+    expect(screen.getByLabelText(LABELS.HOLDERS)).toHaveAccessibleDescription(text.floor('50'));
     expect(screen.getByTestId('default-filter-help-RISK_SCORE')).toHaveTextContent(
       text.ceiling(String(HISTORY.riskBandLimit.mediumMax)),
     );
@@ -288,11 +297,11 @@ describe('default filter screen M9 (BR6.1 to BR6.3, BR6.5)', () => {
     await type('LIQUIDITY', '9999');
     await userEvent.click(screen.getByTestId('default-filter-save'));
 
-    expect(screen.getByLabelText(text.fields.LIQUIDITY)).toHaveAttribute(
+    expect(screen.getByLabelText(LABELS.LIQUIDITY)).toHaveAttribute(
       'aria-describedby',
       'default-filter-help-LIQUIDITY default-filter-error-LIQUIDITY',
     );
-    expect(screen.getByLabelText(text.fields.LIQUIDITY)).toHaveAccessibleDescription(
+    expect(screen.getByLabelText(LABELS.LIQUIDITY)).toHaveAccessibleDescription(
       `${text.floor('10000')} ${text.belowMinimum('10000')}`,
     );
   });
@@ -313,11 +322,16 @@ describe('default filter screen M9 (BR6.1 to BR6.3, BR6.5)', () => {
       }),
     );
 
-    expect(await screen.findByTestId('default-filter-history-row-2')).toHaveTextContent(
-      `2 (${text.current})`,
-    );
-    expect(screen.getByTestId('default-filter-next-cycle')).toHaveTextContent(text.nextCycle);
-    expect(screen.getByTestId('default-filter-current-LIQUIDITY')).toHaveTextContent('60000');
+    // 261213-canvas-fidelity U5 (Q8 C; BR6.1, BR6.3; NFR1.5; BR12.1 table): the fixed note and the card leave; the
+    // version in force is "Versão vigente: N" beside "Nova versão", its value in the field and "vigente" in a badge.
+    const row = await screen.findByTestId('default-filter-history-row-2');
+    expect(row).toHaveTextContent(`2${text.current}`);
+    expect(within(row).getByText(text.current)).toHaveAttribute('data-slot', 'badge');
+    expect(screen.queryByTestId('default-filter-next-cycle')).toBeNull();
+    expect(screen.queryByTestId('default-filter-current-LIQUIDITY')).toBeNull();
+    expect(screen.getByTestId('default-filter-current')).toHaveTextContent(text.currentTitle(2));
+    expect(screen.getByTestId('default-filter-input-LIQUIDITY')).toHaveValue('60000');
+    expect(row).toHaveTextContent('60000');
     await userEvent.click(screen.getByTestId('default-filter-save'));
     expect(await screen.findByTestId('default-filter-message')).toHaveTextContent(text.unchanged);
     await userEvent.click(screen.getByTestId('default-filter-save'));
@@ -326,5 +340,54 @@ describe('default filter screen M9 (BR6.1 to BR6.3, BR6.5)', () => {
     );
     await userEvent.click(screen.getByTestId('default-filter-save'));
     expect(await screen.findByText(text.unavailable)).toBeInTheDocument();
+  });
+
+  // 261213-canvas-fidelity U5 (Q8 C; BR6.1 to BR6.4; NFR10.4, NFR13.2, NFR15.6, NFR15.8).
+  it('says the next cycle inside the loosening dialog', async () => {
+    renderPage(
+      fakeAdminApi({
+        listDefaultFilterVersions: jest.fn(async () => HISTORY),
+        getAffectedBots: jest.fn(async () => ({ paper: 1, real: 2 })),
+      }),
+    );
+    await type('RISK_SCORE', '60');
+    await type('AGE_MINUTES', '10');
+    await userEvent.click(screen.getByTestId('default-filter-save'));
+
+    expect(await screen.findByTestId('default-filter-dialog')).toHaveTextContent(text.nextCycle);
+  });
+
+  it('reads only the versions on opening, and a tighter version never asks for the affected bots', async () => {
+    const api = renderPage(
+      fakeAdminApi({
+        listDefaultFilterVersions: jest.fn(async () => HISTORY),
+        createDefaultFilterVersion: jest.fn(async () => V2),
+      }),
+    );
+    await screen.findByTestId('default-filter-form');
+    await waitFor(() => expect(api.getKillSwitch).toHaveBeenCalled());
+    expect(screenCalls(api, { inShell: true })).toEqual(['listDefaultFilterVersions']);
+    expect(api.listDefaultFilterVersions).toHaveBeenCalledTimes(1);
+
+    await type('LIQUIDITY', '60000');
+    await userEvent.click(screen.getByTestId('default-filter-save'));
+
+    await waitFor(() => expect(api.createDefaultFilterVersion).toHaveBeenCalledTimes(1));
+    expect(api.getAffectedBots).not.toHaveBeenCalled();
+  });
+
+  it('puts "Versão vigente: N" beside "Nova versão", the history below the form, and no style attribute', async () => {
+    renderPage();
+    const form = await screen.findByTestId('default-filter-form');
+
+    expect(
+      within(form).getByRole('heading', { level: 2, name: text.formTitle }),
+    ).toBeInTheDocument();
+    expect(within(form).getByTestId('default-filter-current')).toHaveTextContent(
+      text.currentTitle(1),
+    );
+    const history = screen.getByRole('region', { name: text.historyRegion });
+    expect(form.compareDocumentPosition(history) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByTestId('default-filter-page').querySelectorAll('[style]')).toHaveLength(0);
   });
 });

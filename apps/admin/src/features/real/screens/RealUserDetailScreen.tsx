@@ -15,7 +15,7 @@ import {
 import { TableScroll } from '@/components/TableScroll';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CardSection } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
@@ -33,6 +33,25 @@ import { abbreviate, RealLoadError, RealSection } from '@/features/real/componen
 import { solText } from '@/features/real/screens/RealUsersScreen';
 
 const copy = text.detail;
+
+/**
+ * 261213-canvas-fidelity U5 (BR10.4; Q7 A): the side of a recent order in Portuguese; an absent side is empty and an
+ * unknown code is shown as it came (never a guess). Pure, for the tests.
+ */
+export function sideText(code: string | undefined): string {
+  if (!code) {
+    return '';
+  }
+  return text.sides[code] ?? code;
+}
+
+/** 261213-canvas-fidelity U5 (BR10.4; Q7 A): the state of a recent order in Portuguese, the same rule as sideText. */
+export function orderStateText(code: string | undefined): string {
+  if (!code) {
+    return '';
+  }
+  return text.orderStates[code] ?? code;
+}
 type Network = RealAdminReleaseRequest['network'];
 const NETWORKS: readonly Network[] = ['LOCALNET', 'DEVNET', 'MAINNET'];
 type Action = 'release' | 'revoke' | 'cap' | null;
@@ -124,7 +143,9 @@ function Detail({
 
   return (
     <>
-      <Card>
+      {/* 261213-canvas-fidelity U5 (BR10.2 to BR10.4; Q12 A; artboard AdminRealDetalhe): the section "Dados do usuário"
+          with the data and "Ações" (Liberar, Baixar teto, Desligar REAL, in this order), then "Ordens recentes". */}
+      <CardSection aria-label={copy.dataLabel}>
         <dl className={definitionListClasses} data-testid="admin-real-detail-data">
           <dt>{copy.mainWallet}</dt>
           <dd data-testid="admin-real-detail-main">{user.mainWalletShort ?? text.noData}</dd>
@@ -151,63 +172,67 @@ function Detail({
               : copy.noPauses}
           </dd>
         </dl>
-      </Card>
-      <h2 className={sectionTitleClasses}>{copy.orders}</h2>
-      {(user.recentOrders ?? []).length === 0 ? (
-        <p className={mutedText}>{copy.noOrders}</p>
-      ) : (
-        // 261206-frontend-redesign U4 (BR4.10): a dense table in its own scroll region, with a fixed header.
-        <TableScroll label={copy.orders} testId="admin-real-detail-orders-scroll">
-          <Table className={denseTableClasses} data-testid="admin-real-detail-orders">
-            <thead>
-              <tr>
-                <th scope="col">{copy.orderColumns.createdAt}</th>
-                <th scope="col">{copy.orderColumns.side}</th>
-                <th scope="col">{copy.orderColumns.token}</th>
-                <th scope="col">{copy.orderColumns.state}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(user.recentOrders ?? []).map((order) => (
-                <tr key={order.realOrderId}>
-                  <td className="whitespace-nowrap">
-                    {order.createdAt ? dateTime(order.createdAt, zone) : text.noData}
-                  </td>
-                  <td>{order.side}</td>
-                  <td className="font-mono">{abbreviate(order.mint)}</td>
-                  <td>{order.state}</td>
+        <h2 className={sectionTitleClasses}>{copy.actions}</h2>
+        <p className={actionsClasses}>
+          <Button
+            type="button"
+            onClick={(event) => open('release', event)}
+            data-testid="admin-real-release"
+          >
+            {copy.releaseAction}
+          </Button>{' '}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={(event) => open('cap', event)}
+            data-testid="admin-real-cap"
+          >
+            {copy.capAction}
+          </Button>{' '}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={(event) => open('revoke', event)}
+            data-testid="admin-real-revoke"
+          >
+            {copy.revokeAction}
+          </Button>
+        </p>
+      </CardSection>
+      <section aria-labelledby="admin-real-detail-orders-title" className="grid min-w-0 gap-3">
+        <h2 id="admin-real-detail-orders-title" className={sectionTitleClasses}>
+          {copy.orders}
+        </h2>
+        {(user.recentOrders ?? []).length === 0 ? (
+          <p className={mutedText}>{copy.noOrders}</p>
+        ) : (
+          // 261206-frontend-redesign U4 (BR4.10): a dense table in its own scroll region, with a fixed header.
+          <TableScroll label={copy.orders} testId="admin-real-detail-orders-scroll">
+            <Table className={denseTableClasses} data-testid="admin-real-detail-orders">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.orderColumns.createdAt}</th>
+                  <th scope="col">{copy.orderColumns.side}</th>
+                  <th scope="col">{copy.orderColumns.token}</th>
+                  <th scope="col">{copy.orderColumns.state}</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
-      )}
-      <h2 className={sectionTitleClasses}>{copy.actions}</h2>
-      <p className={actionsClasses}>
-        <Button
-          type="button"
-          onClick={(event) => open('release', event)}
-          data-testid="admin-real-release"
-        >
-          {copy.releaseAction}
-        </Button>{' '}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={(event) => open('revoke', event)}
-          data-testid="admin-real-revoke"
-        >
-          {copy.revokeAction}
-        </Button>{' '}
-        <Button
-          type="button"
-          variant="outline"
-          onClick={(event) => open('cap', event)}
-          data-testid="admin-real-cap"
-        >
-          {copy.capAction}
-        </Button>
-      </p>
+              </thead>
+              <tbody>
+                {(user.recentOrders ?? []).map((order) => (
+                  <tr key={order.realOrderId}>
+                    <td className="whitespace-nowrap">
+                      {order.createdAt ? dateTime(order.createdAt, zone) : text.noData}
+                    </td>
+                    <td>{sideText(order.side)}</td>
+                    <td className="font-mono">{abbreviate(order.mint)}</td>
+                    <td>{orderStateText(order.state)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        )}
+      </section>
       {notice && (
         <p role="status" className={noticeClasses()} data-testid="admin-real-detail-notice">
           {notice}

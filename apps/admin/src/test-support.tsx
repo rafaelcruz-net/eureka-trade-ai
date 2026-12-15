@@ -145,6 +145,33 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
   } as jest.Mocked<AdminApi>;
 }
 
+/** Methods the session uses on every screen (renewal and the idempotency key); never a screen read. */
+export const SESSION_METHODS = ['refreshSession', 'newKey'] as const;
+
+/** Method the frame reads once (the PAPER kill switch banner); dropped only with `inShell`. */
+export const FRAME_METHODS = ['getKillSwitch'] as const;
+
+/**
+ * Names of the methods of a `fakeAdminApi()` called at least once, in alphabetical order, without the methods
+ * of the session and, with `inShell`, without the read of the frame (U5, NFR13.2). Only for tests.
+ */
+export function screenCalls(
+  api: jest.Mocked<AdminApi>,
+  { inShell = false }: { inShell?: boolean } = {},
+): string[] {
+  const ignored = new Set<string>([...SESSION_METHODS, ...(inShell ? FRAME_METHODS : [])]);
+  return Object.entries(api)
+    .filter(([name, fn]) => {
+      if (ignored.has(name)) return false;
+      const mock = fn as unknown as jest.Mock | undefined;
+      return (
+        typeof mock === 'function' && Array.isArray(mock.mock?.calls) && mock.mock.calls.length > 0
+      );
+    })
+    .map(([name]) => name)
+    .sort();
+}
+
 export function Providers({ api, children }: { api: AdminApi; children: ReactNode }) {
   return (
     <ApiProvider apiOrigin="http://api" api={api}>

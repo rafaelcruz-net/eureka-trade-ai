@@ -3,15 +3,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LoadingState } from '@/components/LoadingState';
 import {
-  denseTableClasses,
   mutedText,
   noticeClasses,
   pageClasses,
   plainTextClasses,
 } from '@/components/screen-classes';
-import { TableScroll } from '@/components/TableScroll';
 import { Button } from '@/components/ui/button';
-import { Table } from '@/components/ui/table';
+import { cardClasses } from '@/components/ui/card';
+import { cn } from '@/lib/utils';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { FeedbackItem } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
@@ -19,6 +18,24 @@ import { messages } from '@/lib/i18n/messages';
 import { useFailure } from '@/features/auth/use-failure';
 
 const text = messages.feedback;
+
+/**
+ * 261213-canvas-fidelity U5 (BR5.1; NFR14.2): one comment as a card: the line "Tela <tela> · Tenant: <nome> · em
+ * <data e hora>" in 13 px and the discreet color, then the comment as plain text, line breaks kept.
+ */
+function FeedbackCard({ item, timeZone }: { item: FeedbackItem; timeZone: string }) {
+  return (
+    <article className={cn(cardClasses, 'gap-2')} data-testid={`feedback-item-${item.feedbackId}`}>
+      <p className="my-0 text-[0.8125rem] text-muted-foreground">
+        {text.screen(item.screen)} · {text.tenant(item.tenantName)} ·{' '}
+        {text.at(dateTime(item.createdAt, timeZone))}
+      </p>
+      <p className={cn(plainTextClasses, 'text-sm')} data-testid="feedback-text">
+        {item.text}
+      </p>
+    </article>
+  );
+}
 
 /**
  * The comments of the guests (F8; BR6.5, BR6.6; AC6.1.4): newest first by cursor, with the tenant name, the screen and
@@ -52,7 +69,11 @@ export function FeedbackListPage({ timeZone = browserTimeZone() }: { timeZone?: 
   }, [load]);
 
   return (
-    <section aria-labelledby="feedback-title" className={pageClasses} data-testid="feedback-page">
+    <section
+      aria-labelledby="feedback-title"
+      className={cn(pageClasses, 'max-w-[60rem]')}
+      data-testid="feedback-page"
+    >
       {failed ? (
         <p role="alert" className={noticeClasses('destructive')} data-testid="feedback-error">
           {text.error}
@@ -67,33 +88,15 @@ export function FeedbackListPage({ timeZone = browserTimeZone() }: { timeZone?: 
         </p>
       ) : null}
       {items !== null && items.length > 0 ? (
-        // 261206-frontend-redesign U4 (BR4.10; AC4.2.1): a dense table in its own scroll region with a fixed header,
-        // newest first; the comment stays plain text with its line breaks (BR6.6).
-        <TableScroll label={text.title} testId="feedback-scroll">
-          <Table className={denseTableClasses} data-testid="feedback-list">
-            <thead>
-              <tr>
-                <th scope="col">{text.columns.origin}</th>
-                <th scope="col">{text.columns.comment}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => (
-                <tr key={item.feedbackId} data-testid={`feedback-item-${item.feedbackId}`}>
-                  <td className="min-w-40 text-muted-foreground">
-                    {text.tenant(item.tenantName)} · {text.screen(item.screen)} ·{' '}
-                    {text.at(dateTime(item.createdAt, timeZone))}
-                  </td>
-                  <td className="min-w-64">
-                    <p className={plainTextClasses} data-testid="feedback-text">
-                      {item.text}
-                    </p>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
+        // 261213-canvas-fidelity U5 (BR5.1; artboard AdminFeedback): a list of cards, newest first, 16 px apart; the
+        // table and its scroll region leave. The comment stays plain text with its line breaks (BR6.6).
+        <ul className="my-0 grid list-none gap-4 p-0" data-testid="feedback-list">
+          {items.map((item) => (
+            <li key={item.feedbackId} className="min-w-0">
+              <FeedbackCard item={item} timeZone={timeZone} />
+            </li>
+          ))}
+        </ul>
       ) : null}
       {next ? (
         <Button

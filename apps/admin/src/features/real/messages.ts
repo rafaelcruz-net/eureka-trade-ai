@@ -5,6 +5,8 @@
 export const adminRealMessages = {
   nav: 'REAL',
   badge: 'REAL',
+  // 261213-canvas-fidelity U5 (BR1.3): the name of the rail of the parts of the REAL section.
+  tabsLabel: 'Áreas do REAL',
   loading: 'Carregando…',
   retry: 'Tentar de novo',
   cancel: 'Cancelar',
@@ -59,12 +61,16 @@ export const adminRealMessages = {
     },
     detail: 'Detalhe',
     noDivergence: '—',
-    divergences: (count: number) => `${count} aberta(s)`,
+    // 261213-canvas-fidelity U5 (BR10.1; Q11 A): the names of the list and of its table, and an open divergence.
+    listLabel: 'Usuários do REAL',
+    tableLabel: 'Tabela de usuários do REAL',
+    divergenceOpen: 'Aberta',
   },
   release: {
     NONE: 'Sem liberação',
     QUARANTINE: 'Em quarentena',
-    ACTIVE: 'Ativa',
+    // 261213-canvas-fidelity U5 (FR22.1; BR10.1): the release in force says "Vigente", as the artboard.
+    ACTIVE: 'Vigente',
     BLOCKED: 'Bloqueada',
     REVOKED: 'Revogada',
   } as Record<string, string>,
@@ -76,6 +82,8 @@ export const adminRealMessages = {
   detail: {
     title: 'REAL · Detalhe do usuário',
     error: 'Não foi possível carregar o usuário.',
+    // 261213-canvas-fidelity U5 (BR10.2): the name of the section of the data of the person.
+    dataLabel: 'Dados do usuário',
     mainWallet: 'Carteira principal',
     botWallet: 'Carteira do bot',
     mode: 'Modo',
@@ -105,6 +113,19 @@ export const adminRealMessages = {
     capInvalid: 'Informe um teto em SOL, menor que o atual, com até 9 casas decimais.',
     done: 'Ação registrada.',
   },
+  // 261213-canvas-fidelity U5 (BR10.4; Q7 A): the side and the state of a recent order in Portuguese, the texts of the
+  // REAL catalog of apps/web; an unknown code is shown as it came.
+  sides: { BUY: 'Compra', SELL: 'Venda' } as Readonly<Record<string, string>>,
+  orderStates: {
+    PROPOSED: 'Proposta',
+    QUOTED: 'Cotada',
+    SIGNED: 'Assinada',
+    SENT: 'Enviada',
+    CONFIRMED: 'Confirmada',
+    FAILED: 'Falhou',
+    AMBIGUOUS: 'Em conferência',
+    CANCELLED: 'Cancelada',
+  } as Readonly<Record<string, string>>,
   tokens: {
     title: 'REAL · Tokens bloqueados',
     empty: 'Nenhum token bloqueado.',
@@ -122,10 +143,21 @@ export const adminRealMessages = {
     blockedAt: 'Bloqueado em',
     // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the blocked tokens.
     columns: { token: 'Token', reason: 'Motivo', blockedAt: 'Bloqueado em', actions: 'Ações' },
+    // 261213-canvas-fidelity U5 (BR10.5): the names of the list and of its table, and the effect on the screen.
+    listLabel: 'Tokens bloqueados',
+    tableLabel: 'Tabela de tokens bloqueados',
+    effectOnScreen: 'Nenhuma carteira do bot compra um token bloqueado a partir do registro.',
   },
   killSwitch: {
     title: 'Kill switch REAL',
-    separate: 'Este é o kill switch das carteiras do bot (REAL). O do PAPER fica em "Kill switch".',
+    // 261213-canvas-fidelity U5 (BR10.6; artboard AdminRealKill): the texts of the artboard, with curly quotes.
+    separate: 'Este é o kill switch das carteiras do bot (REAL). O do PAPER fica em “Kill switch”.',
+    stateLabel: 'Estado do kill switch REAL',
+    effectLabel: 'Efeito',
+    whatChanges: 'O que muda',
+    onLine: 'Ligado: novas ordens REAL bloqueadas para todos; saques liberados.',
+    offLine: 'Desligado: as carteiras do bot voltam a poder operar; nenhum bot é religado sozinho.',
+    offState: 'As carteiras do bot podem operar.',
     on: 'Ligado',
     off: 'Desligado',
     onEffect: 'Novas ordens REAL bloqueadas para todos; saques liberados',
@@ -154,9 +186,13 @@ export const adminRealMessages = {
     compensateTitle: 'Lançamento compensatório',
     compensateEffect:
       'Os valores vêm da medida da última reconciliação; a próxima reconciliação decide se a divergência se resolve.',
+    // 261213-canvas-fidelity U5 (BR10.7): the names of the list and of its table.
+    listLabel: 'Divergências',
+    tableLabel: 'Tabela de divergências',
     // 261206-frontend-redesign U4 (BR4.10): the columns of the dense table of the divergences.
+    // 261213-canvas-fidelity U5 (BR10.7): "Estado" in place of "Situação", as the artboard.
     columns: {
-      state: 'Situação',
+      state: 'Estado',
       wallet: 'Carteira do bot',
       openedAt: 'Aberta em',
       measure: 'Medida (rede menos registro)',

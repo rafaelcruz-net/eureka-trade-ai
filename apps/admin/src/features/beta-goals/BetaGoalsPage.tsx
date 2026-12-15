@@ -100,52 +100,55 @@ function Report({ report, timeZone }: { report: BetaGoalsReport; timeZone: strin
           <Indicator key={name} name={name} indicator={report[name]} />
         ))}
       </ul>
-      <p className={noticeClasses()} data-testid="beta-goals-note">
+      {/* 261213-canvas-fidelity U5 (BR7.1): the note as discreet text, without the border of a notice. */}
+      <p className={mutedText} data-testid="beta-goals-note">
         {text.note}
       </p>
-      <h2 id="beta-goals-guests-title" className={sectionTitleClasses}>
-        {text.guestsTitle}
-      </h2>
-      {report.guests.length === 0 ? (
-        <p className={mutedText} data-testid="beta-goals-guests-empty">
-          {text.guestsEmpty}
-        </p>
-      ) : (
-        <TableScroll label={text.guestsRegion} testId="beta-goals-guests">
-          <Table className={denseTableClasses}>
-            <thead>
-              <tr>
-                <th scope="col">{text.columns.account}</th>
-                <th scope="col">{text.columns.firstLogin}</th>
-                <th scope="col">{text.columns.firstBot}</th>
-                <th scope="col">{text.columns.minutes}</th>
-                <th scope="col">{text.columns.kind}</th>
-                <th scope="col">{text.columns.traded}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {report.guests.map((guest) => (
-                <tr key={guest.accountRef} data-testid={`beta-goals-guest-${guest.accountRef}`}>
-                  <td>{guest.accountRef}</td>
-                  <td>{dateTime(guest.firstLoginAt, timeZone)}</td>
-                  <td>{guest.firstBotAt ? dateTime(guest.firstBotAt, timeZone) : text.none}</td>
-                  <td>
-                    {guest.minutesToFirstBot === undefined
-                      ? text.none
-                      : count(guest.minutesToFirstBot)}
-                  </td>
-                  <td>
-                    {guest.firstBotSelectionKind
-                      ? text.kinds[guest.firstBotSelectionKind]
-                      : text.none}
-                  </td>
-                  <td>{text.traded[guest.firstDiscoveryBotTradedWithin24h]}</td>
+      <section aria-labelledby="beta-goals-guests-title" className={pageClasses}>
+        <h2 id="beta-goals-guests-title" className={sectionTitleClasses}>
+          {text.guestsTitle}
+        </h2>
+        {report.guests.length === 0 ? (
+          <p className={mutedText} data-testid="beta-goals-guests-empty">
+            {text.guestsEmpty}
+          </p>
+        ) : (
+          <TableScroll label={text.guestsRegion} testId="beta-goals-guests">
+            <Table className={denseTableClasses}>
+              <thead>
+                <tr>
+                  <th scope="col">{text.columns.account}</th>
+                  <th scope="col">{text.columns.firstLogin}</th>
+                  <th scope="col">{text.columns.firstBot}</th>
+                  <th scope="col">{text.columns.minutes}</th>
+                  <th scope="col">{text.columns.kind}</th>
+                  <th scope="col">{text.columns.traded}</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
-      )}
+              </thead>
+              <tbody>
+                {report.guests.map((guest) => (
+                  <tr key={guest.accountRef} data-testid={`beta-goals-guest-${guest.accountRef}`}>
+                    <td>{guest.accountRef}</td>
+                    <td>{dateTime(guest.firstLoginAt, timeZone)}</td>
+                    <td>{guest.firstBotAt ? dateTime(guest.firstBotAt, timeZone) : text.none}</td>
+                    <td>
+                      {guest.minutesToFirstBot === undefined
+                        ? text.none
+                        : count(guest.minutesToFirstBot)}
+                    </td>
+                    <td>
+                      {guest.firstBotSelectionKind
+                        ? text.kinds[guest.firstBotSelectionKind]
+                        : text.none}
+                    </td>
+                    <td>{text.traded[guest.firstDiscoveryBotTradedWithin24h]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        )}
+      </section>
     </>
   );
 }
@@ -169,23 +172,23 @@ function Indicator({
 }) {
   return (
     // 261206-frontend-redesign U4: each indicator is a card of the theme, its status in text (never color alone).
+    // 261213-canvas-fidelity U5 (BR7.1; artboard AdminMetas): the name in an h2, the ratio in 30 px and 700, the share
+    // and the target on one line, then the result in its badge (text of today) and the pending bots when they come.
     <li className={cn(cardClasses, 'gap-2')} data-testid={`beta-goals-${name}`}>
-      <h3 className={subTitleClasses}>{text.indicators[name]}</h3>
+      <h2 className={subTitleClasses}>{text.indicators[name]}</h2>
+      <p className="my-0 font-mono text-[1.875rem] leading-9 font-bold tabular-nums">
+        {text.ratio(count(indicator.numerator), count(indicator.denominator))}
+      </p>
+      <p className={cn(bodyText, 'text-text-secondary')}>
+        {indicator.share ? text.share(percent(indicator.share)) : text.noShare}
+        {indicator.threshold ? ` · ${text.threshold(percent(indicator.threshold))}` : ''}
+      </p>
       <p className={bodyText} data-testid={`beta-goals-${name}-status`}>
         {/* 261210-restyle-v2 U4 (BR3.7): the result in its badge, the text of today. */}
         <Badge variant={goalVariant(indicator.status)}>
           {text.status[indicator.status] ?? indicator.status}
         </Badge>
       </p>
-      <p className={cn(bodyText, 'font-mono tabular-nums')}>
-        {text.ratio(count(indicator.numerator), count(indicator.denominator))}
-      </p>
-      <p className={bodyText}>
-        {indicator.share ? text.share(percent(indicator.share)) : text.noShare}
-      </p>
-      {indicator.threshold ? (
-        <p className={mutedText}>{text.threshold(percent(indicator.threshold))}</p>
-      ) : null}
       {indicator.pending !== undefined ? (
         <p className={mutedText} data-testid={`beta-goals-${name}-pending`}>
           {text.pending(count(indicator.pending))}

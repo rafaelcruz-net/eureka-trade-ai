@@ -23,6 +23,7 @@ import { codePoints, count } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
 import { useFailure } from '@/features/auth/use-failure';
 import { reasonOf } from '@/features/data-requests/errors';
+import { BackLink } from '@/features/data-requests/BackLink';
 
 const text = messages.dataRequests;
 const TYPES: DataRequestType[] = ['ACCESS', 'CORRECTION', 'DELETION', 'OTHER'];
@@ -129,7 +130,10 @@ export function RegisterEmailRequestForm({
       className={pageClasses}
       data-testid="register-form"
     >
-      <Card className={cn(formClasses, 'max-w-2xl')}>
+      {/* 261213-canvas-fidelity U5 (BR9.2; artboard AdminPedidoNovo; Q9 B): the link back to the list, the e-mail and
+          the date side by side from 768 px, the identifier without its help text, up to 760 px. */}
+      <BackLink label={text.back} testId="data-request-new-back" />
+      <Card className={cn(formClasses, 'max-w-[47.5rem]')}>
         <div className={fieldClasses}>
           <Label htmlFor="register-type">{text.form.type}</Label>
           <select
@@ -164,40 +168,38 @@ export function RegisterEmailRequestForm({
           </p>
           <FieldMessage field="details" errors={errors} />
         </div>
-        <div className={fieldClasses}>
-          <Label htmlFor="register-contact">{text.form.contact}</Label>
-          <Input
-            id="register-contact"
-            type="email"
-            value={contact}
-            aria-invalid={errors.contact ? true : undefined}
-            data-testid="register-contact"
-            onChange={(event) => setContact(event.target.value)}
-          />
-          <FieldMessage field="contact" errors={errors} />
-        </div>
-        <div className={fieldClasses}>
-          <Label htmlFor="register-received-at">{text.form.receivedAt}</Label>
-          <Input
-            id="register-received-at"
-            type="datetime-local"
-            value={receivedAt}
-            aria-invalid={errors.receivedAt ? true : undefined}
-            data-testid="register-received-at"
-            onChange={(event) => setReceivedAt(event.target.value)}
-          />
-          <FieldMessage field="receivedAt" errors={errors} />
+        <div className="grid min-w-0 gap-4 md:grid-cols-2">
+          <div className={fieldClasses}>
+            <Label htmlFor="register-contact">{text.form.contact}</Label>
+            <Input
+              id="register-contact"
+              type="email"
+              value={contact}
+              aria-invalid={errors.contact ? true : undefined}
+              data-testid="register-contact"
+              onChange={(event) => setContact(event.target.value)}
+            />
+            <FieldMessage field="contact" errors={errors} />
+          </div>
+          <div className={fieldClasses}>
+            <Label htmlFor="register-received-at">{text.form.receivedAt}</Label>
+            <Input
+              id="register-received-at"
+              type="datetime-local"
+              value={receivedAt}
+              aria-invalid={errors.receivedAt ? true : undefined}
+              data-testid="register-received-at"
+              onChange={(event) => setReceivedAt(event.target.value)}
+            />
+            <FieldMessage field="receivedAt" errors={errors} />
+          </div>
         </div>
         <div className={fieldClasses}>
           <Label htmlFor="register-user-id">{text.form.userId}</Label>
-          <p id="register-user-id-help" className={mutedText}>
-            {text.form.userIdHelp}
-          </p>
           <Input
             id="register-user-id"
             type="text"
             value={userId}
-            aria-describedby="register-user-id-help"
             aria-invalid={errors.userId ? true : undefined}
             data-testid="register-user-id"
             onChange={(event) => setUserId(event.target.value)}

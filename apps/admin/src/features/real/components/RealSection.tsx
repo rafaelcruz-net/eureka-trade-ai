@@ -21,16 +21,25 @@ const LINKS: ReadonlyArray<[string, string, string]> = [
 ];
 
 /**
- * The REAL label: text and icon, never the color alone (BR7.1). 261206-frontend-redesign U4: the `real` Badge of the UI
- * kit, with the same text and test id. 261210-restyle-v2 U4 (BR2.1, BR3.9): the `real` variant of the six-variant badge
- * (the pair --badge-real-fg/bg); the "◆" stays hidden, because real-admin.test.tsx reads "◆ REAL".
+ * The REAL label: text, never the color alone (BR7.1). 261206-frontend-redesign U4: the `real` Badge of the UI kit,
+ * with the same text and test id. 261210-restyle-v2 U4 (BR2.1, BR3.9): the `real` variant of the six-variant badge
+ * (the pair --badge-real-fg/bg). 261213-canvas-fidelity U5 (BR1.2; artboards AdminReal*): the hidden "◆" leaves; the
+ * badge says only "REAL", as the badge of the kit says every state in text.
  */
 export function RealLabel() {
   return (
     <Badge variant="real" data-testid="admin-real-badge">
-      <span aria-hidden="true">◆</span> {text.badge}
+      {text.badge}
     </Badge>
   );
+}
+
+/** 261213-canvas-fidelity U5 (BR1.3): "Usuários" is the current part on the list and on the detail of a person. */
+export function isCurrentPart(href: string, pathname: string | null): boolean {
+  if (href === '/real') {
+    return pathname === '/real' || (pathname?.startsWith('/real/usuarios/') ?? false);
+  }
+  return pathname === href;
 }
 
 /**
@@ -47,16 +56,19 @@ export function RealLabel() {
 export function RealSection({
   title,
   testId,
+  actions,
   children,
 }: {
   title: string;
   testId: string;
+  /** 261213-canvas-fidelity U5 (BR1.3, BR10.5): the action of the screen, on the right of the tabs, same line. */
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   const pathname = useCurrentPath();
   return (
     <AdminShell title={title} titleId={`${testId}-title`} titleTag={<RealLabel />}>
-      <RealSectionBody testId={testId} pathname={pathname}>
+      <RealSectionBody testId={testId} pathname={pathname} actions={actions}>
         {children}
       </RealSectionBody>
     </AdminShell>
@@ -66,42 +78,48 @@ export function RealSection({
 function RealSectionBody({
   testId,
   pathname,
+  actions,
   children,
 }: {
   testId: string;
   pathname: string | null;
+  actions?: ReactNode;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={`${testId}-title`} className={pageClasses} data-testid={testId}>
-      {/* 261210-restyle-v2 U4 (BR4.3; artboard AdminRealTabs): a rail of pills on --muted, the current part on the card
-          surface; the aria-label, the labels, the order, the aria-current and the admin-real-nav-* stay those of today. */}
-      <nav
-        aria-label={text.nav}
-        className="w-fit max-w-full rounded-full bg-muted p-1"
-        data-testid="admin-real-nav"
-      >
-        <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
-          {LINKS.map(([href, label, id]) => {
-            const active = pathname === href;
-            return (
-              <li key={href}>
-                <Link
-                  href={href}
-                  aria-current={active ? 'page' : undefined}
-                  className={cn(
-                    'flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-text-secondary no-underline transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
-                    active && 'bg-card text-foreground shadow-sm',
-                  )}
-                  data-testid={id}
-                >
-                  {label}
-                </Link>{' '}
-              </li>
-            );
-          })}
-        </ul>
-      </nav>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* 261210-restyle-v2 U4 (BR4.3; artboard AdminRealTabs): a rail of pills on --muted, the current part on the card
+          surface; the labels, the order, the aria-current and the admin-real-nav-* stay those of today.
+          261213-canvas-fidelity U5 (BR1.3): the rail is named "Áreas do REAL". */}
+        <nav
+          aria-label={text.tabsLabel}
+          className="w-fit max-w-full rounded-full bg-muted p-1"
+          data-testid="admin-real-nav"
+        >
+          <ul className="m-0 flex list-none flex-wrap gap-1 p-0">
+            {LINKS.map(([href, label, id]) => {
+              const active = isCurrentPart(href, pathname);
+              return (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    aria-current={active ? 'page' : undefined}
+                    className={cn(
+                      'flex min-h-10 items-center rounded-full px-4 text-sm font-semibold text-text-secondary no-underline transition-colors duration-150 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring',
+                      active && 'bg-card text-foreground shadow-sm',
+                    )}
+                    data-testid={id}
+                  >
+                    {label}
+                  </Link>{' '}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        {actions ?? null}
+      </div>
       {children}
     </section>
   );

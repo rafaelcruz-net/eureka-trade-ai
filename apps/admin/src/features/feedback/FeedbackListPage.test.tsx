@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api/client';
 import type { FeedbackItem } from '@/lib/api/admin-api';
@@ -6,7 +6,7 @@ import { messages } from '@/lib/i18n/messages';
 import { tokenStore } from '@/lib/auth/token-store';
 import { FeedbackListPage } from '@/features/feedback/FeedbackListPage';
 import { AdminShell } from '@/features/layout/AdminShell';
-import { Providers, fakeAdminApi } from '@/test-support';
+import { Providers, fakeAdminApi, screenCalls } from '@/test-support';
 
 const text = messages.feedback;
 
@@ -47,6 +47,43 @@ describe('feedback of the guests (BR6.5, BR6.6, AC6.1.4)', () => {
     expect(entry).toHaveTextContent(text.screen('S3'));
     expect(entry).toHaveTextContent('05/11/2026, 10:00');
     expect(entry).toHaveTextContent('Lista lenta');
+    // 261213-canvas-fidelity U5 (BR5.1; NFR1.5; BR12.1 table): each comment is an article of a ul, with "Tela",
+    // "Tenant:" and "em" in this order, and the table region feedback-scroll left.
+    expect(entry.tagName).toBe('ARTICLE');
+    expect(screen.getByTestId('feedback-list').tagName).toBe('UL');
+    const line = entry.textContent ?? '';
+    expect(line.indexOf('Tela')).toBeLessThan(line.indexOf('Tenant:'));
+    expect(line.indexOf('Tenant:')).toBeLessThan(line.indexOf('em '));
+    expect(within(entry).getByTestId('feedback-text')).toHaveTextContent('Lista lenta');
+    expect(screen.queryByTestId('feedback-scroll')).toBeNull();
+  });
+
+  // 261213-canvas-fidelity U5 (BR5.1; NFR12.2, NFR13.2, NFR14.2).
+  it('keeps the line breaks of a comment', async () => {
+    renderList(
+      fakeAdminApi({
+        listFeedback: jest.fn(async () => ({ items: [item('f-1', 'linha 1\nlinha 2')] })),
+      }),
+    );
+
+    const body = await screen.findByTestId('feedback-text');
+    expect(body.textContent).toBe('linha 1\nlinha 2');
+    expect(body).toHaveClass('whitespace-pre-wrap');
+  });
+
+  it('reads only the comments on opening, with no style attribute and no table', async () => {
+    const api = renderList(
+      fakeAdminApi({
+        listFeedback: jest.fn(async () => ({ items: [item('f-1', 'Lista lenta')] })),
+      }),
+    );
+    await screen.findByTestId('feedback-item-f-1');
+    await waitFor(() => expect(api.getKillSwitch).toHaveBeenCalled());
+
+    expect(screenCalls(api, { inShell: true })).toEqual(['listFeedback']);
+    expect(api.listFeedback).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('table')).toBeNull();
+    expect(screen.getByTestId('feedback-page').querySelectorAll('[style]')).toHaveLength(0);
   });
 
   it('renders markup as plain text and never as HTML', async () => {

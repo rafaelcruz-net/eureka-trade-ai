@@ -1,9 +1,9 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { bodyText, noticeClasses } from '@/components/screen-classes';
+import { bodyText, mutedText, noticeClasses } from '@/components/screen-classes';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CardSection } from '@/components/ui/card';
 import { useApi } from '@/lib/api/ApiProvider';
 import { useAdminAction } from '@/features/real/hooks/useAdminAction';
 import { adminRealMessages as text } from '@/features/real/messages';
@@ -30,8 +30,11 @@ export function RealRestoreScreen() {
 
   return (
     <RealSection title={copy.title} testId="admin-real-restore">
-      <Card className="max-w-2xl">
+      {/* 261213-canvas-fidelity U5 (BR10.8; artboard AdminRealRestaurar): the section "Restauração" with the explanation
+          and the effect of the confirmation also on the screen; no read on opening. */}
+      <CardSection aria-label={text.sections.restore} className="max-w-2xl">
         <p className={bodyText}>{copy.intro}</p>
+        <p className={mutedText}>{copy.effect}</p>
         <Button
           ref={opener}
           type="button"
@@ -46,7 +49,7 @@ export function RealRestoreScreen() {
             {notice}
           </p>
         )}
-      </Card>
+      </CardSection>
       {open && (
         <AdminActionDialog
           title={copy.confirmTitle}

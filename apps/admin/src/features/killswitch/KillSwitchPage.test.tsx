@@ -5,7 +5,7 @@ import { messages } from '@/lib/i18n/messages';
 import { tokenStore } from '@/lib/auth/token-store';
 import { KillSwitchPage } from '@/features/killswitch/KillSwitchPage';
 import { AdminShell } from '@/features/layout/AdminShell';
-import { KILL_SWITCH_OFF, Providers, fakeAdminApi } from '@/test-support';
+import { KILL_SWITCH_OFF, Providers, fakeAdminApi, screenCalls } from '@/test-support';
 
 const text = messages.killSwitch;
 
@@ -50,7 +50,8 @@ describe('kill switch screen (BR2.7, BR7.2, AC7.2.1, AC7.2.4)', () => {
     expect(state.textContent).toBe(text.state(text.stateOff));
     const badge = screen.getByTestId('kill-switch-state-badge');
     expect(state).toContainElement(badge);
-    expect(badge).toHaveTextContent(text.stateOff);
+    // 261213-canvas-fidelity U5 (BR8.1; BR12.1 table): the whole text of the state is inside the badge.
+    expect(badge.textContent).toBe('Estado: DESLIGADO');
     expect(badge).toHaveClass('bg-badge-success-bg', 'text-base');
   });
 
@@ -59,7 +60,9 @@ describe('kill switch screen (BR2.7, BR7.2, AC7.2.1, AC7.2.4)', () => {
 
     const badge = await screen.findByTestId('kill-switch-state-badge');
     expect(screen.getByTestId('kill-switch-state').textContent).toBe(text.state(text.stateOn));
-    expect(badge).toHaveTextContent(text.stateOn);
+    expect(screen.getByTestId('kill-switch-state')).toContainElement(badge);
+    // 261213-canvas-fidelity U5 (BR8.1; BR12.1 table): the whole text of the state is inside the badge.
+    expect(badge.textContent).toBe('Estado: ACIONADO');
     expect(badge).toHaveClass('bg-badge-error-bg', 'text-base');
   });
 
@@ -193,5 +196,35 @@ describe('kill switch screen (BR2.7, BR7.2, AC7.2.1, AC7.2.4)', () => {
     );
 
     expect(await screen.findByTestId('kill-switch-error')).toHaveTextContent(text.error);
+  });
+
+  // 261213-canvas-fidelity U5 (BR8.1, BR8.2; artboard AdminKillSwitch; NFR10.5, NFR13.2, NFR15.3).
+  it('puts the state in a section named "Estado do kill switch"', async () => {
+    renderPage();
+
+    const section = await screen.findByRole('region', { name: text.stateLabel });
+    expect(section).toContainElement(screen.getByTestId('kill-switch-state'));
+    expect(section).toContainElement(screen.getByTestId('kill-switch-activate'));
+  });
+
+  it('shows the help and the counter "· N / 500" on the same line, both describing the reason', async () => {
+    renderPage();
+    await userEvent.click(await screen.findByTestId('kill-switch-activate'));
+
+    const counter = screen.getByTestId('kill-switch-dialog-counter');
+    expect(counter).toHaveTextContent('· 0 / 500');
+    expect(counter.parentElement).toHaveTextContent(`${text.reasonHelp} · 0 / 500`);
+    expect(screen.getByTestId('kill-switch-dialog-reason')).toHaveAccessibleDescription(
+      `${text.reasonHelp} · 0 / 500`,
+    );
+  });
+
+  it('reads only the kill switch on opening, with no style attribute', async () => {
+    const api = renderPage();
+    await screen.findByTestId('kill-switch-state');
+
+    expect(screenCalls(api, { inShell: true })).toEqual([]);
+    expect(api.getKillSwitch).toHaveBeenCalled();
+    expect(screen.getByTestId('kill-switch-page').querySelectorAll('[style]')).toHaveLength(0);
   });
 });

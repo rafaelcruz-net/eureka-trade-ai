@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api/client';
 import { messages } from '@/lib/i18n/messages';
@@ -8,7 +8,14 @@ import { AdminSignIn } from '@/features/auth/AdminSignIn';
 import { outcomeOf, signInAsAdministrator } from '@/features/auth/sign-in';
 import { providerOf } from '@/features/auth/wallets';
 import { AdminShell } from '@/features/layout/AdminShell';
-import { Providers, SESSION, fakeAdminApi, fakeWallet, walletsOf } from '@/test-support';
+import {
+  Providers,
+  SESSION,
+  fakeAdminApi,
+  fakeWallet,
+  screenCalls,
+  walletsOf,
+} from '@/test-support';
 
 const text = messages.signIn;
 
@@ -133,6 +140,93 @@ describe('administrator entry (F1, BR1.1, BR1.2, BR7.4)', () => {
     );
 
     expect(await screen.findByTestId('admin-sign-in-no-wallet')).toHaveTextContent(text.noWallet);
+  });
+
+  // 261213-canvas-fidelity U5 (Q2, Q3 B; BR2.2, BR2.3; NFR13.3, NFR14.2, NFR15.2): the entry of the artboard.
+  describe('the entry of the artboard AdminEntrar', () => {
+    function renderEntry(wallets: ReturnType<typeof fakeWallet>[]) {
+      const api = fakeAdminApi({
+        refreshSession: jest.fn(async () => Promise.reject(new Error('no'))),
+      });
+      render(
+        <Providers api={api}>
+          <AdminSignIn walletsSource={walletsOf(wallets)} />
+        </Providers>,
+      );
+      return api;
+    }
+
+    it('says the opening and the warning of the artboard, without the old sentences', async () => {
+      renderEntry([]);
+      const entry = await screen.findByTestId('admin-sign-in');
+
+      expect(entry).toHaveTextContent(
+        'Conecte a carteira de administrador e assine uma mensagem para entrar.',
+      );
+      expect(entry).toHaveTextContent('Nunca pedimos frase secreta nem chave privada.');
+      expect(entry).not.toHaveTextContent('não autoriza operações');
+      expect(entry).not.toHaveTextContent('Desconfie');
+      expect(entry.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    });
+
+    it('without any wallet shows the two buttons, Phantom then Solflare, and the notice', async () => {
+      const api = renderEntry([]);
+      await screen.findByTestId('admin-sign-in');
+
+      const buttons = within(screen.getByTestId('admin-sign-in')).getAllByRole('button');
+      expect(buttons.map((button) => button.textContent)).toEqual([
+        'Conectar Phantom',
+        'Conectar Solflare',
+      ]);
+      expect(screen.getByTestId('admin-sign-in-no-wallet')).toHaveAttribute('role', 'status');
+      expect(screen.queryByRole('textbox')).toBeNull();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+      expect(screenCalls(api)).toEqual([]);
+    });
+
+    it('a click on a wallet missing in this browser calls nothing and shows the notice it is described by', async () => {
+      const api = renderEntry([fakeWallet()]);
+      const solflare = await screen.findByTestId('admin-sign-in-connect-solflare');
+      expect(screen.queryByTestId('admin-sign-in-no-wallet')).toBeNull();
+
+      await userEvent.click(solflare);
+
+      expect(screen.getByTestId('admin-sign-in-no-wallet')).toHaveTextContent(text.noWallet);
+      expect(solflare).toHaveAccessibleDescription(text.noWallet);
+      expect(solflare).toBeEnabled();
+      expect(screen.getByTestId('admin-sign-in-connect-phantom')).not.toHaveAttribute(
+        'aria-describedby',
+      );
+      expect(api.requestChallenge).not.toHaveBeenCalled();
+      expect(api.verifyLogin).not.toHaveBeenCalled();
+      expect(screenCalls(api)).toEqual([]);
+    });
+
+    it('a wallet of this browser enters by the flow of today', async () => {
+      const wallet = fakeWallet();
+      const api = renderEntry([wallet]);
+
+      await userEvent.click(await screen.findByTestId('admin-sign-in-connect-phantom'));
+
+      await waitFor(() => expect(api.verifyLogin).toHaveBeenCalledTimes(1));
+      expect(api.requestChallenge).toHaveBeenCalledTimes(1);
+      expect(wallet.signMessage).toHaveBeenCalledTimes(1);
+    });
+
+    it('names the buttons by the wallets of the browser, in the fixed order, whatever order they come in', async () => {
+      renderEntry([
+        fakeWallet({ name: 'Solflare', provider: 'SOLFLARE' }),
+        fakeWallet({ name: 'Phantom', provider: 'PHANTOM' }),
+      ]);
+      await screen.findByTestId('admin-sign-in-connect-solflare');
+
+      const buttons = within(screen.getByTestId('admin-sign-in')).getAllByRole('button');
+      expect(buttons.map((button) => button.getAttribute('data-testid'))).toEqual([
+        'admin-sign-in-connect-phantom',
+        'admin-sign-in-connect-solflare',
+      ]);
+      expect(screen.queryByTestId('admin-sign-in-no-wallet')).toBeNull();
+    });
   });
 
   it('signs exactly the message of the administrator challenge', async () => {

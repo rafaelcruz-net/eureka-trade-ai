@@ -185,6 +185,12 @@ describe('the theme file (C1)', () => {
     expect(TEXT_PAIRS).toContainEqual(['loss', 'muted']);
   });
 
+  // 261213-canvas-fidelity U5 (NFR9.1, authorized by the founder): the secondary text of the admin cards and rows
+  // (counts, dates, the anonymization sentence) sits on the muted surface; it runs in both palettes, limit 4.5:1.
+  it('checks the secondary text on the muted surface of the admin, in both palettes', () => {
+    expect(TEXT_PAIRS).toContainEqual(['text-secondary', 'muted']);
+  });
+
   // 261213-canvas-fidelity U1 (BR1.1, BR1.2): the typography of the canvas.
   it('sets the base text at 15 px with a line height of 1.5 and the -0.02em tracking of the titles', () => {
     expect(CSS).toMatch(/@theme\s*\{[^}]*--text-base:\s*0\.9375rem;/);

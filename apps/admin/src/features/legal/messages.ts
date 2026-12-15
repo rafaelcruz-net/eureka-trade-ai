@@ -5,6 +5,8 @@
 export const legalMessages = {
   brand: 'MemeTrade Admin',
   signIn: 'Entrar',
+  // 261213-canvas-fidelity U5 (BR11.2): the name of the navigation between the two documents.
+  tabsLabel: 'Documentos',
   title: {
     terms: 'Termos de uso',
     privacy: 'Política de privacidade',

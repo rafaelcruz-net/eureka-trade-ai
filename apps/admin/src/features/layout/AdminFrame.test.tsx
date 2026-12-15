@@ -8,7 +8,7 @@ import { AdminDataRequestDetail } from '@/features/data-requests/AdminDataReques
 import { RealLabel, RealSection } from '@/features/real/components/RealSection';
 import { AdminSessionGate, AdminShell } from '@/features/layout/AdminShell';
 import { isCurrent } from '@/features/layout/AdminNav';
-import { KILL_SWITCH_OFF, Providers, fakeAdminApi } from '@/test-support';
+import { KILL_SWITCH_OFF, Providers, fakeAdminApi, screenCalls } from '@/test-support';
 
 /** A data request of an access, for the dynamic title of its detail. */
 const DATA_REQUEST: AdminDataRequest = {
@@ -117,12 +117,17 @@ describe('the frame of the admin', () => {
     expect(screen.queryByTestId('admin-menu-sheet')).toBeNull();
   });
 
-  it('shows the name of the app, "Administração", the wallet, "Sair" and the note in the top bar', async () => {
+  // 261213-canvas-fidelity U5 (Q1; BR1.1; BR12.1 table): "Administração" leaves the top bar and stays in the menu.
+  it('shows the name of the app and "Administração" in the menu, and the wallet, "Sair" and the note in the top bar', async () => {
     await renderShell();
 
     expect(screen.getByTestId('admin-app-name')).toHaveTextContent('MemeTrade Admin');
     const header = screen.getByRole('banner');
-    expect(within(header).getByText('Administração')).toBeInTheDocument();
+    expect(within(header).queryByText('Administração')).toBeNull();
+    expect(screen.queryByTestId('admin-area')).toBeNull();
+    expect(
+      within(screen.getByTestId('admin-sidebar')).getByText('Administração'),
+    ).toBeInTheDocument();
     // The wallet of the session (empty after a renewal by cookie, as today) sits beside "Sair".
     expect(within(header).getByTestId('admin-wallet')).toBeInTheDocument();
     expect(within(header).getByTestId('admin-sign-out')).toHaveTextContent('Sair');
@@ -165,7 +170,8 @@ describe('the frame of the admin', () => {
 
   // 261213-canvas-fidelity U1 (contract C4; BR2.1, BR2.10): the decision Q2 of the restyle-v2 is reversed by the canvas
   // fidelity: the h1 of the screen is in the top bar now, drawn by the frame, and the main has none.
-  it('draws the single h1 in the top bar, with "Administração" below it, and none in the main', async () => {
+  // 261213-canvas-fidelity U5 (Q1; BR1.1; BR12.1 table): "Administração" no longer sits below the h1 of the top bar.
+  it('draws the single h1 in the top bar, without "Administração" in the top bar, and none in the main', async () => {
     await renderShell();
 
     const header = screen.getByRole('banner');
@@ -175,10 +181,36 @@ describe('the frame of the admin', () => {
     expect(within(screen.getByRole('main')).queryByRole('heading', { level: 1 })).toBeNull();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('main')).toHaveAttribute('aria-labelledby', 'content-title');
-    expect(
-      heading.compareDocumentPosition(screen.getByTestId('admin-area')) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expect(screen.queryByTestId('admin-area')).toBeNull();
+    expect(within(header).queryByText(messages.app.area)).toBeNull();
+  });
+
+  // 261213-canvas-fidelity U5 (BR1.4; deviation nº 17): the note about the data of the guests describes the h1.
+  it('links the note about the data of the guests to the h1 as its description, right below its line', async () => {
+    await renderShell();
+
+    const heading = screen.getByRole('heading', { level: 1 });
+    const note = screen.getByTestId('admin-no-personal-data');
+    expect(note).toHaveAttribute('id', 'admin-no-personal-data-note');
+    expect(heading).toHaveAttribute('aria-describedby', 'admin-no-personal-data-note');
+    expect(heading).toHaveAccessibleDescription(messages.app.noPersonalData);
+    expect(heading.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(note).toHaveClass('text-muted-foreground');
+  });
+
+  it('keeps the content up to 1180 px', async () => {
+    await renderShell();
+
+    expect(screen.getByRole('main')).toHaveClass('max-w-[73.75rem]');
+  });
+
+  // 261213-canvas-fidelity U5 (NFR13.2): the frame alone reads only the PAPER kill switch.
+  it('reads only the kill switch of the banner, with no style attribute', async () => {
+    const api = await renderShell();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 0)));
+
+    expect(screenCalls(api)).toEqual(['getKillSwitch']);
+    expect(document.body.querySelectorAll('[style]')).toHaveLength(0);
   });
 
   // 261210-restyle-v2 U4 (BR4.2; artboard AdminNav): the active item in --muted with --foreground in bold, icons hidden.

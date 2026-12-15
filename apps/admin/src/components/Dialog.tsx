@@ -19,12 +19,18 @@ export function Dialog({
   testId,
   onClose,
   returnFocusTo,
+  describedBy,
   children,
 }: {
   title: string;
   testId: string;
   onClose: () => void;
   returnFocusTo?: HTMLElement | null;
+  /**
+   * 261213-canvas-fidelity U5 (NFR15.7): optional id of the element that describes the dialog (the sentence of the
+   * anonymization), written in `aria-describedby` of the content. Without it the attribute stays absent.
+   */
+  describedBy?: string;
   children: ReactNode;
 }) {
   // The screens unmount the dialog when it closes; the focus goes back at once, as before the redesign.
@@ -45,7 +51,7 @@ export function Dialog({
       <DialogContent
         portal={false}
         aria-modal="true"
-        aria-describedby={undefined}
+        aria-describedby={describedBy}
         data-testid={testId}
         onOpenAutoFocus={(event) => {
           // The first control of the dialog, links included (Radix skips links by default).

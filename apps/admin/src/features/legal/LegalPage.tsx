@@ -9,6 +9,7 @@ import {
 } from '@/features/legal/legal-api';
 import { LegalDocument } from '@/features/legal/LegalDocument';
 import { LEGAL_PATH, legalMessages, type LegalKind } from '@/features/legal/messages';
+import { LegalTabs } from '@/features/legal/LegalTabs';
 import { RequestButton } from '@/features/legal/RequestButton';
 import { VersionHistory } from '@/features/legal/VersionHistory';
 import { AdminEntryHeader } from '@/features/layout/AdminEntryHeader';
@@ -70,11 +71,14 @@ export function LegalPageView({
           {legalMessages.signIn}
         </Link>
       </AdminEntryHeader>
+      {/* 261213-canvas-fidelity U5 (BR11.1 to BR11.3; artboards AdminTermos and AdminPrivacidade): the navigation
+          "Documentos" between the header and the document, and the reading column up to 960 px. */}
       <main
         id="conteudo"
         aria-labelledby="legal-title"
-        className="mx-auto w-full max-w-6xl min-w-0 flex-1 px-4 py-7 [overflow-wrap:anywhere] md:px-8"
+        className="mx-auto grid w-full max-w-[60rem] min-w-0 flex-1 content-start gap-6 px-4 py-7 [overflow-wrap:anywhere] md:px-8"
       >
+        <LegalTabs current={kind} label={legalMessages.tabsLabel} titles={legalMessages.title} />
         <LegalContent
           kind={kind}
           data={data}

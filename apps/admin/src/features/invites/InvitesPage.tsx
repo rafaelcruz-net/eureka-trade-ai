@@ -18,6 +18,7 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { Invite } from '@/lib/api/admin-api';
 import { browserTimeZone, dateTime } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
+import { cn } from '@/lib/utils';
 import { useFailure } from '@/features/auth/use-failure';
 import { IssueInviteDialog } from '@/features/invites/IssueInviteDialog';
 import { RevokeInviteDialog } from '@/features/invites/RevokeInviteDialog';
@@ -72,89 +73,93 @@ export function InvitesPage({
 
   return (
     <section aria-labelledby="invites-title" className={pageClasses} data-testid="invites-page">
-      <div className={screenHeaderClasses}>
-        <Button
-          type="button"
-          data-testid="invites-issue"
-          onClick={(event) => {
-            opener.current = event.currentTarget;
-            setIssuing(true);
-          }}
-        >
-          {text.issue}
-        </Button>
-      </div>
-      {failed ? (
-        <p role="alert" className={noticeClasses('destructive')} data-testid="invites-error">
-          {text.error}
-        </p>
-      ) : null}
-      {items === null && !failed ? (
-        <LoadingState testId="invites-loading">{text.loading}</LoadingState>
-      ) : null}
-      {items !== null && items.length === 0 ? (
-        <p className={mutedText} data-testid="invites-empty">
-          {text.empty}
-        </p>
-      ) : null}
-      {items !== null && items.length > 0 ? (
-        // 261206-frontend-redesign U4 (BR4.10): a dense table in its own scroll region, with a fixed header.
-        <TableScroll label={text.title} testId="invites-scroll">
-          <Table className={denseTableClasses} data-testid="invites-table">
-            <thead>
-              <tr>
-                <th scope="col">{text.columns.status}</th>
-                <th scope="col">{text.columns.suffix}</th>
-                <th scope="col">{text.columns.expires}</th>
-                <th scope="col">{text.columns.created}</th>
-                <th scope="col">{text.columns.actions}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((invite) => (
-                <tr key={invite.inviteId} data-testid={`invite-row-${invite.inviteId}`}>
-                  <td data-testid="invite-status">
-                    {/* 261210-restyle-v2 U4 (BR3.1): the state in its badge, the text of today. */}
-                    <Badge variant={inviteVariant(invite.status)}>
-                      {text.status[invite.status] ?? invite.status}
-                    </Badge>
-                  </td>
-                  <td className="font-mono">…{invite.codeSuffix}</td>
-                  <td className="whitespace-nowrap">{dateTime(invite.expiresAt, timeZone)}</td>
-                  <td className="whitespace-nowrap">{dateTime(invite.createdAt, timeZone)}</td>
-                  <td>
-                    {invite.status === 'PENDING' ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        data-testid={`invite-revoke-${invite.inviteId}`}
-                        onClick={(event) => {
-                          opener.current = event.currentTarget;
-                          setRevoking(invite);
-                        }}
-                      >
-                        {text.revoke}
-                      </Button>
-                    ) : null}
-                  </td>
+      {/* 261213-canvas-fidelity U5 (BR4.1; artboard AdminConvites): the list in its own named section, "+ Emitir
+          convite" at the top on the right and the table region named "Tabela de convites". */}
+      <section aria-label={text.listLabel} className={pageClasses}>
+        <div className={cn(screenHeaderClasses, 'justify-end')}>
+          <Button
+            type="button"
+            data-testid="invites-issue"
+            onClick={(event) => {
+              opener.current = event.currentTarget;
+              setIssuing(true);
+            }}
+          >
+            {text.issue}
+          </Button>
+        </div>
+        {failed ? (
+          <p role="alert" className={noticeClasses('destructive')} data-testid="invites-error">
+            {text.error}
+          </p>
+        ) : null}
+        {items === null && !failed ? (
+          <LoadingState testId="invites-loading">{text.loading}</LoadingState>
+        ) : null}
+        {items !== null && items.length === 0 ? (
+          <p className={mutedText} data-testid="invites-empty">
+            {text.empty}
+          </p>
+        ) : null}
+        {items !== null && items.length > 0 ? (
+          // 261206-frontend-redesign U4 (BR4.10): a dense table in its own scroll region, with a fixed header.
+          <TableScroll label={text.tableLabel} testId="invites-scroll">
+            <Table className={denseTableClasses} data-testid="invites-table">
+              <thead>
+                <tr>
+                  <th scope="col">{text.columns.status}</th>
+                  <th scope="col">{text.columns.suffix}</th>
+                  <th scope="col">{text.columns.expires}</th>
+                  <th scope="col">{text.columns.created}</th>
+                  <th scope="col">{text.columns.actions}</th>
                 </tr>
-              ))}
-            </tbody>
-          </Table>
-        </TableScroll>
-      ) : null}
-      {next ? (
-        <Button
-          type="button"
-          variant="outline"
-          className="w-fit"
-          data-testid="invites-more"
-          onClick={() => void load(next)}
-        >
-          {text.more}
-        </Button>
-      ) : null}
+              </thead>
+              <tbody>
+                {items.map((invite) => (
+                  <tr key={invite.inviteId} data-testid={`invite-row-${invite.inviteId}`}>
+                    <td data-testid="invite-status">
+                      {/* 261210-restyle-v2 U4 (BR3.1): the state in its badge, the text of today. */}
+                      <Badge variant={inviteVariant(invite.status)}>
+                        {text.status[invite.status] ?? invite.status}
+                      </Badge>
+                    </td>
+                    <td className="font-mono">…{invite.codeSuffix}</td>
+                    <td className="whitespace-nowrap">{dateTime(invite.expiresAt, timeZone)}</td>
+                    <td className="whitespace-nowrap">{dateTime(invite.createdAt, timeZone)}</td>
+                    <td>
+                      {invite.status === 'PENDING' ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          data-testid={`invite-revoke-${invite.inviteId}`}
+                          onClick={(event) => {
+                            opener.current = event.currentTarget;
+                            setRevoking(invite);
+                          }}
+                        >
+                          {text.revoke}
+                        </Button>
+                      ) : null}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        ) : null}
+        {next ? (
+          <Button
+            type="button"
+            variant="outline"
+            className="w-fit"
+            data-testid="invites-more"
+            onClick={() => void load(next)}
+          >
+            {text.more}
+          </Button>
+        ) : null}
+      </section>
       {issuing ? (
         <IssueInviteDialog
           guestAppOrigin={guestAppOrigin}
