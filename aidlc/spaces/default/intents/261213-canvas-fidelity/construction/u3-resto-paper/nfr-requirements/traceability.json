@@ -1,0 +1,110 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-resto-paper",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.1, NFR1.3, NFR1.4",
+      "note": "performance-requirements.md; NFR1.1 e NFR1.3 reaproveitam os IDs de requirements.md (referência de 111 casos medida no fim da U2); NFR1.2 (causa da diferença 125 x 110) é da parte B1 e foi entregue pela u1-base-comum"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.1",
+      "note": "performance-requirements.md; Jest do apps/web e JaCoCo da API, porque a Q5 do desenho funcional leva a U3 ao BotSummaryView"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.1, NFR3.2",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.3",
+      "note": "performance-requirements.md; NFR4.1 (timeout de 180 min) foi aplicado pelo fundador na U1 e NFR4.2 (tempo do primeiro run) é medido no run único do fim do intent (project.md, 2026-12-14)"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "desempenho da lista do scanner com a busca, entregue pela u2-scanner-painel; a U3 não muda a rota do scanner"
+    },
+    {
+      "id": "NFR6",
+      "status": "N/A",
+      "target": "limite de leituras da busca do scanner, entregue pela u2-scanner-painel; a U3 não muda o ScannerRateLimitFilter"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.1, NFR7.2, NFR7.3",
+      "note": "performance-requirements.md; NFR7.2 registra a justificativa da Q19 do desenho funcional (decisão do fundador): o selectionKind não aciona o portão de carga"
+    },
+    {
+      "id": "NFR8",
+      "status": "N/A",
+      "target": "testes obrigatórios da busca de token, entregues pela u2-scanner-painel; a U3 não muda a busca"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.1",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.4, NFR10.5, NFR10.6",
+      "note": "performance-requirements.md; NFR10.1 a NFR10.3 (paradas do Tab da moldura) são da parte B1 e foram entregues pela u1-base-comum"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.1",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.1, NFR12.2, NFR12.3, NFR12.4",
+      "note": "security-requirements.md"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.1, NFR13.2, NFR13.3, NFR13.4",
+      "note": "NFR13.1 a NFR13.3 em performance-requirements.md; NFR13.4 em security-requirements.md. NFR13.2 (leituras por tela) e NFR13.3 (gravações do assistente) são sub-IDs da U3 com assunto próprio sob o prefixo NFR13 ('Sem pacote novo' em requirements.md), agrupados pela carga da página; não aparecem na concepção"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.1, NFR14.2, NFR14.3",
+      "note": "security-requirements.md. NFR14.2 (textos legais sem mudança de sentido) e NFR14.3 (pedidos LGPD) são sub-IDs da U3 com assunto próprio sob o prefixo NFR14 (varredura de termos proibidos e catálogo em requirements.md); não aparecem na concepção"
+    },
+    {
+      "id": "NFR15",
+      "status": "OK",
+      "target": "NFR15.1, NFR15.2, NFR15.3, NFR15.4, NFR15.5, NFR15.6, NFR15.7, NFR15.8",
+      "note": "security-requirements.md. NFR15.2 a NFR15.8 são sub-IDs da U3 com assunto próprio sob o prefixo NFR15 (testes de guarda que leem o código em requirements.md): selectionKind e contrato (15.2), tenant e corpo idempotente (15.3), dado não confiável no app (15.4), segredos e security (15.5), PAPER e REAL sem soma (15.6), REAL só por money.ts (15.7) e unknown nunca zero (15.8); não aparecem na concepção"
+    }
+  ]
+}

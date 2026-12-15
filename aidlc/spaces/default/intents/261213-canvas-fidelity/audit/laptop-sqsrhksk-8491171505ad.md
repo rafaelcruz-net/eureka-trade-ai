@@ -21066,3 +21066,638 @@
 **Run floor**: WORKFLOW_STARTED:2026-12-13T23:51:24Z#1
 
 ---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:32:00Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ac4fac7a72426686f
+**Message**: Reading U3 functional-design rules.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:32:31Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3bd5ad1dc1a70967
+**Message**: Checking selection loading in BotController
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:33:03Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ae008f9cc6f49162a
+**Message**: Checking stack versions and BotSummaryModeTest
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:33:34Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3704b415cc001fb4
+**Message**: Reading W04–W14 captures in captures.spec.ts
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:34:06Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aaa678900f11c37db
+**Message**: Writing U3 performance-requirements.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-15T01:34:51Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/performance-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > performance-requirements.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:35:07Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a95ac60833b7f6816
+**Message**: Checking bots route in route-registry.yml
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-15T01:35:55Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/security-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > security-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:36:04Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/security-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > security-requirements.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:36:09Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a966415e69d61f1f3
+**Message**: Fixing NFR12.4 in security-requirements.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-15T01:36:28Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/tech-stack-decisions.md
+**Context**: construction > u3-resto-paper > nfr-requirements > tech-stack-decisions.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:36:40Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a99bc24ed190e6a92
+**Message**: Writing tech-stack-decisions.md for U3
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-15T01:36:42Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Context**: construction > u3-resto-paper > nfr-requirements > traceability.json
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-15T01:36:42Z
+**Event**: SENSOR_FIRED
+**Fire id**: c0604a38
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-15T01:36:43Z
+**Event**: SENSOR_PASSED
+**Fire id**: c0604a38
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Duration ms**: 114
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:36:47Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a8dbbc2dd32b912f8
+**Message**: como está a U3?
+
+---
+
+## Review Requested
+**Timestamp**: 2026-12-15T01:36:58Z
+**Event**: REVIEW_REQUESTED
+**Stage**: nfr-requirements
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u3-resto-paper
+**Iteration**: 1
+**Artifact Fingerprint**: sha256:5f8b1cb57cfc28688a103c99c3f1ad1fd589947b885826d83e77664b38d21582
+**Request Id**: review:6ad70d2262cb3608759810137f586352
+**Review File**: .aidlc-engine/reviews/nfr-requirements/units/u3-resto-paper/b46cc09fc7c33dad/1.6ad70d2262cb3608759810137f586352.review.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:36:59Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/nfr-requirements/memory.md
+**Context**: construction > nfr-requirements > memory.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:37:03Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/nfr-requirements/memory.md
+**Context**: construction > nfr-requirements > memory.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:37:11Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a8e3f5ca4a0808417
+**Message**: Appending diary bullets to memory.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:37:22Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architect-agent
+**Agent ID**: a67e93fa5155f67a9
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:37:40Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ab5caa5cc784b10a3
+**Message**: Checking BotSummaryView selection usage
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:38:11Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a443cf934fa88b0d5
+**Message**: Grepping GuestOpenApiContractTest for BotSummary
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:38:43Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: acb952f11df1c5ce5
+**Message**: Globbing web messages.ts catalogs
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:39:14Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a1132fa8422e2635c
+**Message**: Grepping font ceiling in U1 NFR files
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-15T01:39:45Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/.aidlc-engine/reviews/nfr-requirements/units/u3-resto-paper/b46cc09fc7c33dad/1.6ad70d2262cb3608759810137f586352.review.md
+**Context**: .aidlc-engine > reviews > nfr-requirements > units > u3-resto-paper > b46cc09fc7c33dad > 1.6ad70d2262cb3608759810137f586352.review.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:39:46Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a7430933749fe81a1
+**Message**: Checking SelectionKind enum values
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-15T01:39:47Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: c6ec5c0f
+
+---
+
+## Review Completed
+**Timestamp**: 2026-12-15T01:39:56Z
+**Event**: REVIEW_COMPLETED
+**Stage**: nfr-requirements
+**Reviewer**: aidlc-architecture-reviewer-agent
+**Unit**: u3-resto-paper
+**Iteration**: 1
+**Verdict**: READY
+**Review Verdict Dictated**: no
+**Request Fingerprint**: sha256:5f8b1cb57cfc28688a103c99c3f1ad1fd589947b885826d83e77664b38d21582
+**Artifact Fingerprint**: sha256:5f8b1cb57cfc28688a103c99c3f1ad1fd589947b885826d83e77664b38d21582
+**Request Id**: review:6ad70d2262cb3608759810137f586352
+**Review Record**: .aidlc-engine/reviews/nfr-requirements/units/u3-resto-paper/b46cc09fc7c33dad/1.json
+**Review Record Digest**: sha256:abb70d6d98552890bc0ef9113a1ef7d464d0c409998f8544f2f9b59e4f267814
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:39:57Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architecture-reviewer-agent
+**Agent ID**: ad3fcbd178373faa4
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-15T01:40:01Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: 87b9bbe2
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:40:05Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ae1e8aec3f740ce2a
+**Message**: siga
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:26Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\tech-stack-decisions.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:27Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/tech-stack-decisions.md
+**Context**: construction > u3-resto-paper > nfr-requirements > tech-stack-decisions.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:29Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\security-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:30Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/security-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > security-requirements.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:40:32Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a1afb269cea389b24
+**Message**: Fixing catalog list in security-requirements.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:32Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\security-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:33Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/security-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > security-requirements.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:35Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\performance-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:36Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/performance-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > performance-requirements.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:38Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\performance-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:39Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/performance-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > performance-requirements.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:43Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\performance-requirements.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:43Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/performance-requirements.md
+**Context**: construction > u3-resto-paper > nfr-requirements > performance-requirements.md
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:45Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\traceability.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:46Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Context**: construction > u3-resto-paper > nfr-requirements > traceability.json
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-15T01:40:46Z
+**Event**: SENSOR_FIRED
+**Fire id**: ac9853de
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-15T01:40:46Z
+**Event**: SENSOR_PASSED
+**Fire id**: ac9853de
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Duration ms**: 186
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:48Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\traceability.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:48Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Context**: construction > u3-resto-paper > nfr-requirements > traceability.json
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-15T01:40:49Z
+**Event**: SENSOR_FIRED
+**Fire id**: ffc78d44
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-15T01:40:49Z
+**Event**: SENSOR_PASSED
+**Fire id**: ffc78d44
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Duration ms**: 169
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T01:40:50Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: review-freeze
+**Authority**: instruction
+**Grant**: none
+**Actor**: subagent
+**Stage**: nfr-requirements
+**Tool**: Edit
+**Details**: <project-dir>\aidlc\spaces\default\intents\261213-canvas-fidelity\construction\u3-resto-paper\nfr-requirements\traceability.json
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:51Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Context**: construction > u3-resto-paper > nfr-requirements > traceability.json
+
+---
+
+## Sensor Fired
+**Timestamp**: 2026-12-15T01:40:51Z
+**Event**: SENSOR_FIRED
+**Fire id**: eb444e8f
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+
+---
+
+## Sensor Passed
+**Timestamp**: 2026-12-15T01:40:52Z
+**Event**: SENSOR_PASSED
+**Fire id**: eb444e8f
+**Sensor ID**: traceability
+**Stage slug**: nfr-requirements
+**Unit**: u3-resto-paper
+**Output path**: aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u3-resto-paper/nfr-requirements/traceability.json
+**Duration ms**: 165
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-15T01:40:54Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261213-canvas-fidelity/construction/nfr-requirements/memory.md
+**Context**: construction > nfr-requirements > memory.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:41:03Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a9470d0d865e43076
+**Message**: Validating traceability.json and catalog entries
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-15T01:41:11Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: aidlc-architect-agent
+**Agent ID**: a67e93fa5155f67a9
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-15T01:42:22Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: typed
+**Message Id**: aa600849
+
+---
+
+## Unit Started
+**Timestamp**: 2026-12-15T01:42:31Z
+**Event**: UNIT_STARTED
+**Stage**: nfr-requirements
+**Unit**: u3-resto-paper
+**Run floor**: WORKFLOW_STARTED:2026-12-13T23:51:24Z#1
+
+---
+
+## Unit Completed
+**Timestamp**: 2026-12-15T01:42:32Z
+**Event**: UNIT_COMPLETED
+**Stage**: nfr-requirements
+**Unit**: u3-resto-paper
+**Run floor**: WORKFLOW_STARTED:2026-12-13T23:51:24Z#1
+
+---
