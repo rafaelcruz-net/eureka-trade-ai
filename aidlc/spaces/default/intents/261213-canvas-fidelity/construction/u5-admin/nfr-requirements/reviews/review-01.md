@@ -1,0 +1,31 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-15
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u5-admin/nfr-requirements/performance-requirements.md > NFR1.5 e NFR1.4 | NFR1.5 diz que todos os `data-testid` continuam iguais, salvo `feedback-scroll`. O desenho funcional já decidido remove outros: pela Q8 (C), `default-filter-next-cycle` e `default-filter-current-<campo>` (o cartão) saem, e o `default-filter-current` passa a outro elemento (o texto "Versão vigente: N"); pela Q9 (B), `anonymize-dialog-removed` sai. Quem implementar pela regra "só `feedback-scroll` sai" vai manter o aviso fixo e o cartão do filtro, contra a Q8, ou vai ver a conferência de `data-testid` reprovar. O `security-requirements.md` (NFR15.6, NFR15.7) já descreve essas saídas, então os dois arquivos se contradizem. | Em NFR1.4 e NFR1.5, trocar a exceção única por uma lista fechada das saídas decididas: `feedback-scroll`, `default-filter-next-cycle`, `default-filter-current-<campo>`, `anonymize-dialog-removed`. Dizer também que `default-filter-current` muda de elemento, mas continua com o mesmo `data-testid`. Cada saída deve ter o teste ou spec que a confere como ausente (por exemplo, `toHaveCount(0)` no `zz-admin-default-filter`). | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u5-admin/nfr-requirements/security-requirements.md > "Ameaças consideradas", linha "Anonimização sem a pessoa entender o que some" | O controle citado, "o pedido de Exclusão já diz o efeito", não tem apoio no código. No catálogo do admin (`lib/i18n/messages.ts`), a única frase que diz que a anonimização não volta é `anonymization.intro` ("…e não pode ser desfeita…"), que a Q9 (B) remove. Com a abertura fora, a ação irreversível fica com a confirmação digitada ANONIMIZAR e com "O que fica". Nada exige que o diálogo ainda diga que a ação é irreversível. A decisão é do fundador, mas o risco que sobra está descrito de forma mais branda do que é. | Reescrever o controle e o risco que sobra de forma verificável. Ou apontar o texto do pedido de Exclusão que diz que a anonimização não volta, com o teste que o lê. Ou registrar que o diálogo passa a não dizer que a ação é irreversível e que esse risco é aceito pelo fundador (Q9, B). Se o fundador quiser manter algum sinal, pedir uma frase curta ligada ao nome acessível do diálogo. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261213-canvas-fidelity/construction/u5-admin/nfr-requirements/security-requirements.md > NFR14.2 e "Ameaças consideradas" | A Q3 (B) tira da entrada do admin "A assinatura só serve para entrar e não autoriza operações." e "Desconfie de qualquer tela que peça.". NFR14.2 cita a saída, mas a tabela de ameaças não tem linha para ela (entrada sem a advertência de que a assinatura de login não autoriza operar, nem o alerta contra tela falsa). O texto restante ("Nunca pedimos frase secreta nem chave privada.") confere com a prancheta `AdminEntrar`. | Acrescentar à tabela de ameaças uma linha para a entrada sem as duas advertências, com o controle que fica (o servidor não aceita assinatura de login como autorização, e o `auth.test.tsx` confere o texto exato da prancheta) e o risco que sobra, aceito na Q3 (B). | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Conferência dos testes citados contra `apps/admin/src/**` (nomes de casos de `auth`, `SystemStatusPage`, `KillSwitchPage`, `InvitesPage`, `real-admin`, `DefaultFilterPage`, `AdminDataRequests`, `AnonymizeAccount`, `BetaGoalsPage`, `money`, `FeedbackListPage`, `real-lint`, `middleware`) | PASS | Todos os nomes de caso existem. A exceção é a citação "refuses a style on an element…", que existe como `it.each` com o título "refuses %s (%s)"; basta citar assim. |
+| Conferência dos testes de servidor citados (`AdminAuthorizationTest`, `ReleaseAndGatesIT`, `RealAdminRoutesIT`, `DefaultFilterCreationIT`, `WithdrawalLimitIT`, `NeverSumModesArchitectureTest`) e do `route-registry.yml` (classe ADMIN) | PASS | Todos os métodos citados existem, e a classe ADMIN do registro é só `Role.ADMIN`. |
+| CSP do admin (`apps/admin/src/middleware.ts`, `middleware.test.ts`) | PASS | A política de NFR12.1, os cabeçalhos e o `'unsafe-inline'` do `style-src` conferem com o código de hoje. O `middleware.test.ts` compara a política inteira. |
+| ESLint `REAL_FILES` e `money.ts` do admin | PASS | O bloco proíbe `Number(`, `+` unário, `toFixed`, `parseFloat`, `parseInt`, `Math.round`, `Math.floor`, `Math.ceil`, armazenamento e `console`. O `money.ts` é exceção só para `Number(`. NFR15.10 está correto, inclusive ao dizer que não há regra fora das pastas do REAL. |
+| Catálogos (`CATALOGS` do `prohibited-terms.test.ts`) | PASS | Os três caminhos de NFR14.1 conferem. O teste que reprova catálogo fora da lista existe. As chaves citadas como sem uso (`feedback.columns`, `users.divergences`, `dataRequests.form.userIdHelp`, `anonymization.intro`, `.removedTitle`, `.removed`) existem hoje. |
+| `AdminSessionGate`, `useAdminAction`, `AdminActionDialog`, `reasonProblem` e `data-testid` citados | PASS | O gate trata carregando, 401 e 403. A chave de idempotência pertence a um corpo exato e é descartada no reset. `reasonText` ainda não existe, como se espera de um requisito. Os `data-testid` citados existem. |
+| Pacotes e fontes (`package.json`, `font-guard.test.ts`, `lucide-react`) | PASS | `lucide-react` 1.84.0 nos dois apps, com `ShieldCheck`, `ArrowLeft` e `Check` disponíveis. O teto de 107 520 bytes existe, e as fontes somam 106 411 bytes. |
+
+### Summary
+
+Os requisitos da U5 se apoiam no código e nos testes de hoje: acesso só ADMIN, kill switch REAL com motivo na tela e envio exato, quarentena, filtro padrão auditado, LGPD alcançável, PAPER e REAL sem soma, CSP do admin igual à atual e nenhuma dependência nova. O defeito principal é de consistência: NFR1.5 promete `data-testid` intactos, mas o desenho funcional já remove vários. Os dois achados menores são riscos aceitos pelo fundador que a tabela de ameaças descreve de forma branda ou deixa de registrar. Nada disso impede implementar.

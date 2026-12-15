@@ -120,7 +120,7 @@ B. Manter os controles e tirar só os textos que a prancheta não tem (a abertur
 C. Seguir a prancheta: os elementos saem; os specs `data-requests` e `anonymization` mudam
 X. Other (please specify)
 
-[Answer]: B (decisão do fundador em 2026-12-15). Desvio nº 41. Os specs `data-requests` e `anonymization` não perdem caso.
+[Answer]: B (decisão do fundador em 2026-12-15). Desvio nº 41. Os specs `data-requests` e `anonymization` não perdem caso. Complemento do fundador em 2026-12-15, depois da revisão dos requisitos não funcionais: no diálogo da anonimização, a frase de irreversibilidade fica, como texto curto, "A anonimização não pode ser desfeita." (`anonymize-dialog-irreversible`), antes de "O que fica"; o resto da abertura e "O que sai" continuam saindo. O complemento amplia o desvio nº 41.
 
 ## Q10. [Kill switch REAL] Onde fica o motivo e o que diz a linha de estado? (para o fundador: kill switch e auditoria)
 

@@ -68,7 +68,7 @@ Unit `ui`, sem entidade nova: esta especificação é a fonte dos fluxos de tela
 1. Lista: "Situação" (filtro nativo) e "Registrar pedido recebido por e-mail"; a tabela com a coluna "Ações" visível (Q5) e "Abrir" em cada linha.
 2. Registro: "← Voltar para os pedidos", o formulário e "Registrar"; o identificador da conta continua opcional, sem a ajuda de hoje (Q9, B).
 3. Detalhe: "← Voltar para os pedidos"; os selos da situação, do prazo e da identidade confirmada; Conta ligada, Recebido em, Prazo; "Texto do pedido"; "Resposta"; "Concluir" e "Recusar". Os demais controles de LGPD de hoje vêm depois, com os textos e o comportamento de hoje (Q9, B; desvio nº 41). As transições, a verificação, o resumo de Acesso e a anonimização continuam as de hoje.
-4. "Anonimizar conta" abre o diálogo modal da prancheta, com "O que fica, sem ligação com a carteira" e sem a abertura e "O que sai" (Q9, B); "Anonimizar" só habilita com ANONIMIZAR digitado exatamente.
+4. "Anonimizar conta" abre o diálogo modal da prancheta, com a frase curta "A anonimização não pode ser desfeita." (complemento da Q9, desvio nº 41) e "O que fica, sem ligação com a carteira", sem o resto da abertura e sem "O que sai" (Q9, B); "Anonimizar" só habilita com ANONIMIZAR digitado exatamente.
 
 ### F9 — REAL: Usuários e Detalhe (`/real`, `/real/usuarios/[id]`; A10, A11) (US5.3; BR10.1 a BR10.4, BR10.9)
 
@@ -152,7 +152,7 @@ Cada tela mantém os estados de hoje: carregando (status em texto), erro (aviso 
 |---|---|---|---|
 | Q3 | Entrada | B: os textos da prancheta; saem as duas advertências | — |
 | Q8 | Filtro padrão | C: seguir a prancheta; saem o cartão da versão vigente e o aviso fixo | — |
-| Q9 | Pedido e registro | B: ficam os controles de LGPD; saem a abertura e "O que sai" do diálogo e a ajuda do identificador | nº 41 |
+| Q9 | Pedido e registro | B: ficam os controles de LGPD; saem a abertura e "O que sai" do diálogo e a ajuda do identificador; complemento: fica a frase curta "A anonimização não pode ser desfeita." | nº 41 (ampliado) |
 | Q10 | Kill switch REAL | A: o motivo na tela, com a confirmação de hoje | — |
 | Q11 | REAL · Usuários | A: "Aberta" ou "—" na coluna Divergência | — |
 | Q12 | REAL · Detalhe do usuário | A: a data de efeito da liberação fica | nº 42 |

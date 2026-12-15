@@ -131,7 +131,7 @@ A primeira linha passa a ter o `select` "Situação" antes do link "Registrar pe
 |---|---|
 | detalhe | `BackLink`; `section` "Dados do pedido" com a linha de selos (situação, `DeadlineAlert` em selo, identidade com o ícone `Check` `aria-hidden`), a lista Conta ligada, Recebido em e Prazo, "Texto do pedido", "Resposta", "Concluir" e "Recusar"; os controles de LGPD de hoje depois, em cartões de `Estilo` (Q9, B; desvio nº 41) |
 | registro | `BackLink`; E-mail do titular e Recebido em lado a lado a partir de 768 px; sai o `p` da ajuda do identificador e o `aria-describedby` dele (Q9, B); o conteúdo limitado a 760 px |
-| diálogo da anonimização | h2, h3 "O que fica…" (`anonymize-dialog-kept`), a confirmação e as ações, como a prancheta; saem a abertura, o h3 "O que sai" e a lista `anonymize-dialog-removed` (Q9, B) |
+| diálogo da anonimização | h2, a frase curta "A anonimização não pode ser desfeita." (`p` com `anonymize-dialog-irreversible`; complemento da Q9, amplia o desvio nº 41), h3 "O que fica…" (`anonymize-dialog-kept`), a confirmação e as ações; saem o resto da abertura, o h3 "O que sai" e a lista `anonymize-dialog-removed` (Q9, B) |
 
 ### RealSection, RealLabel — BR1.2, BR1.3
 
@@ -197,9 +197,10 @@ Nenhuma chamada nova, retirada ou alterada. As telas continuam usando o cliente 
 | `adminRealMessages.divergences.listLabel`, `.tableLabel` | "Divergências", "Tabela de divergências" | `AdminRealDivergencias` |
 | `legalMessages.tabsLabel` | "Documentos" | `AdminTermos` (Q6) |
 | `messages.signIn.intro` | "Conecte a carteira de administrador e assine uma mensagem para entrar." (no lugar do texto de hoje) | `AdminEntrar` (Q3, B) |
+| `messages.dataRequests.anonymization.irreversible` | "A anonimização não pode ser desfeita." (no lugar da abertura de hoje) | complemento da Q9 (fundador, 2026-12-15; desvio nº 41) |
 | `messages.signIn.neverAskSecret` | "Nunca pedimos frase secreta nem chave privada." (no lugar do texto de hoje) | `AdminEntrar` (Q3, B) |
 
-Saem do catálogo, sem uso: `messages.feedback.columns` (a tabela do feedback sai), `adminRealMessages.users.divergences` (Q11, A), `messages.dataRequests.form.userIdHelp` e `messages.dataRequests.anonymization.intro`, `.removedTitle` e `.removed` (Q9, B). O `messages.defaultFilter.nextCycle` fica, usado só no diálogo de afrouxamento (Q8, C).
+Saem do catálogo, sem uso: `messages.feedback.columns` (a tabela do feedback sai), `adminRealMessages.users.divergences` (Q11, A), `messages.dataRequests.form.userIdHelp` e `messages.dataRequests.anonymization.intro`, `.removedTitle` e `.removed` (Q9, B; a frase de irreversibilidade passa à chave nova `anonymization.irreversible`, pelo complemento da Q9). O `messages.defaultFilter.nextCycle` fica, usado só no diálogo de afrouxamento (Q8, C).
 
 ## Assumptions & Open Questions
 

@@ -1,0 +1,110 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u5-admin",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11",
+    "NFR12",
+    "NFR13",
+    "NFR14",
+    "NFR15"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.1, NFR1.3, NFR1.4, NFR1.5",
+      "note": "performance-requirements.md; NFR1.1 e NFR1.3 reaproveitam os IDs de requirements.md (referência de 111 casos medida no fim da U2 e mantida nas U3 e U4); NFR1.2 (causa da diferença 125 x 110) é da parte B1 e foi entregue pela u1-base-comum; NFR1.4 (lista dos ajustes de teste, com a saída de feedback-scroll) e NFR1.5 (data-testid, data-state fora do Radix, estrutura e controles nativos) são sub-IDs da U5"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.1",
+      "note": "performance-requirements.md; Jest do apps/admin e do apps/web (o PageHeading muda nos dois apps); a API e o TxSigner não mudam"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.1, NFR3.2",
+      "note": "performance-requirements.md"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.3",
+      "note": "performance-requirements.md; NFR4.3 da U5 é o álbum u4-admin sem mudança e o run único do fim do intent (project.md, 2026-12-14); NFR4.1 foi aplicado pelo fundador na U1, e o NFR4.2 (tempo do run) é medido nesse run único"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "desempenho da lista do scanner com a busca, entregue pela u2-scanner-painel; a U5 não muda a rota do scanner nem o apps/web além do PageHeading"
+    },
+    {
+      "id": "NFR6",
+      "status": "N/A",
+      "target": "limite de leituras da busca do scanner, entregue pela u2-scanner-painel; a U5 não muda o ScannerRateLimitFilter"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.1, NFR7.2, NFR7.3",
+      "note": "performance-requirements.md; NFR7.1 (nada fora do apps/admin além das quatro mudanças autorizadas pela BR12.8) e NFR7.2 (sem portão de carga por ser só visual, team.md 'Desempenho') são sub-IDs da U5 sob o prefixo NFR7 ('Portão da publicação' em requirements.md)"
+    },
+    {
+      "id": "NFR8",
+      "status": "N/A",
+      "target": "testes obrigatórios da busca de token, entregues pela u2-scanner-painel; a U5 não muda a busca"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.1",
+      "note": "performance-requirements.md; inclui a cor de marca grafite do admin e os selos e textos de estado das telas do admin"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.4, NFR10.5",
+      "note": "performance-requirements.md; NFR10.1 a NFR10.3 (paradas do Tab da moldura) são da parte B1 e foram entregues pela u1-base-comum; NFR10.4 e NFR10.5 são sub-IDs da U5 (teclado, cor com texto, aria-describedby e primeiro foco das telas do admin), no mesmo sentido dos da U4"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.1",
+      "note": "performance-requirements.md; conferido pelo spec u4-admin-width, sem mudança"
+    },
+    {
+      "id": "NFR12",
+      "status": "OK",
+      "target": "NFR12.1, NFR12.2, NFR12.3, NFR12.4",
+      "note": "security-requirements.md. O NFR12 de requirements.md fala da CSP estrita do apps/web; no admin, NFR12.1 é sub-ID da U5 que mantém a CSP de hoje do apps/admin, inteira, com o style-src 'unsafe-inline' (limitação aceita, conferida pelo middleware.test.ts), e NFR12.2 a NFR12.4 aplicam ao admin o 'sem style', o 'sem dangerouslySetInnerHTML novo' e os links só para páginas do app"
+    },
+    {
+      "id": "NFR13",
+      "status": "OK",
+      "target": "NFR13.1, NFR13.2, NFR13.3, NFR13.4",
+      "note": "NFR13.1 a NFR13.3 em performance-requirements.md; NFR13.4 em security-requirements.md. NFR13.2 (leituras por tela) e NFR13.3 (chamadas por ação: botão sem carteira e motivo inválido do kill switch REAL sem chamada) são sub-IDs da U5 com assunto próprio sob o prefixo NFR13 ('Sem pacote novo' em requirements.md), agrupados pela carga da página"
+    },
+    {
+      "id": "NFR14",
+      "status": "OK",
+      "target": "NFR14.1, NFR14.2",
+      "note": "security-requirements.md. NFR14.1 é a varredura de termos proibidos do admin sobre os três catálogos da lista fechada; NFR14.2 (textos legais, de risco e de pessoas sem mudança de sentido além das Q3, Q8 e Q9 do fundador) é sub-ID da U5 com assunto próprio sob o prefixo NFR14"
+    },
+    {
+      "id": "NFR15",
+      "status": "OK",
+      "target": "NFR15.1, NFR15.2, NFR15.3, NFR15.4, NFR15.5, NFR15.6, NFR15.7, NFR15.8, NFR15.9, NFR15.10, NFR15.11",
+      "note": "security-requirements.md. NFR15.2 a NFR15.11 são sub-IDs da U5 com assunto próprio sob o prefixo NFR15 (testes de guarda que leem o código em requirements.md): acesso só por sessão ADMIN (15.2), ações do admin sem mudança (15.3), kill switch REAL com o motivo na tela e reasonText (15.4), liberação com quarentena de 24 h, teto e desligamento (15.5), filtro padrão auditado e só ADMIN (15.6), controles de LGPD alcançáveis (15.7), PAPER e REAL sem soma (15.8), unknown nunca zero (15.9), valores pelo money.ts do admin (15.10), segredos e security (15.11). Os mesmos números das U3 e U4 têm outro assunto lá: o ID vale dentro da Unit"
+    }
+  ]
+}
