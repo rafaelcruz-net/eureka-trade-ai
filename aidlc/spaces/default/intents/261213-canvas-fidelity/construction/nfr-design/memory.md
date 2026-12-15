@@ -5,6 +5,7 @@
 <!-- example: 2026-05-29T10:14:32Z — chose REST over GraphQL; the consuming team only needs CRUD, revisit if subscriptions land -->
 
 - 2026-12-14T19:45:57Z — u2-scanner-painel: a releitura silenciosa de 15 s da ScannerScreen leva a busca do estado; é a leitura que o cenário charts modela (Q2 de nfr-design-questions.md, A recomendada)
+- 2026-12-15T12:00:00Z — u4-real-web: o desenho foi conferido no commit d26a904 (o pedido citava 710a851 como base dos requisitos); nada nas telas do REAL mudou entre os dois commits além dos registros do AI-DLC
 
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
@@ -16,6 +17,9 @@
 - 2026-12-14T21:00:00Z — u3-resto-paper: o desenho funcional cita a leitura de ordens no TradesPanel; conferido no código (BotDetail.tsx, linha 651) que ela engole a falha com setAny(true); o desenho sobe a leitura ao BotDetail e mantém esse comportamento no TradesPanel, enquanto o cartão Ordens PAPER mostra o erro
 - 2026-12-14T21:00:00Z — u3-resto-paper: o allowableValues do selectionKind copia o enum decision.api.SelectionKind (não bots.domain); o BotSummaryModeTest ganha um caso por reflexão que compara os dois, para um valor novo no enum não deixar o contrato desatualizado
 - 2026-12-14T21:30:00Z — u3-resto-paper (revisão 1, 4 Minor): conferido no código que o TradesPanel remonta por key trades-${revision} a cada comando, então o BotDetail lê listBotTrades limit 1 por [botId, revision] e o teste conta uma por abertura ou por comando; BotSummaryView.of tem cinco chamadores (BotController, DashboardMarkPoller, BotCommandService, BotDeletionService, BotDtos.BotDetailDto.of) e o BotDetailDto não leva selectionKind porque o detalhe já traz tokenSelection.kind; parseSelectionKind reaproveita o SelectionKind de guest-api.ts e serve à lista, ao kind do endereço e ao kindOf; entryQuery guarda o botId e é refeito se ele mudar; o texto diz "a etapa seguinte à de seleção" (Limites REAL da conta no REAL)
+- 2026-12-15T12:00:00Z — u4-real-web: o desenho funcional sugere manter withdrawTo como frase única; para pôr o endereço abreviado num span na Mono sem mudar as palavras, o catálogo passa a ter withdrawToBefore e withdrawToAfter, e um teste confere que o texto do real-withdraw-destination fica igual ao de hoje
+- 2026-12-15T12:00:00Z — u4-real-web: o desenho funcional diz só que "quem as usa passa às classes de cartão da prancheta"; conferido no código que realCardClasses e realTileClasses têm oito arquivos usuários (RealPnlCard, ConditionalsTab, FiscalExportPanel, ActivationScreen, DepositWithdrawScreen, ModeScreen, OrdersScreen, OverviewScreen), todos trocados no mesmo commit pela realPanelClasses nova
+- 2026-12-15T13:00:00Z — u4-real-web (revisão 1, R-01 Major e R-02 Minor): o TEXT_PAIRS do contrast.ts não tinha gain/loss sobre muted, onde ficam os valores e as setas do P&L REAL; entram os dois pares nos dois apps (a cópia do admin por paridade, só teste; medidos claro 4,82/5,92 e escuro 8,69/6,40, todos passam). Sem o REAL ligado no captures, W15 a W20 caíam em real-unavailable; as seis capturas passam a usar page.route com quatro GET fixos, não-GET abortado e unroute no finally, e as esperas deixam de aceitar o estado indisponível. O ⛔ do aviso do kill switch fica (BR3.5)
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
@@ -29,8 +33,12 @@
 - 2026-12-14T21:00:00Z — u3-resto-paper: leitura única do rascunho no BotWizard por useRef dos três parâmetros de entrada e fetchDraft sem scanQuery nas dependências, em vez de comparar o endereço a cada render; o router.replace depois do passo 1 deixa de disparar nova leitura por construção
 - 2026-12-14T21:00:00Z — u3-resto-paper: selectionKindLabel numa função pura em features/bots/selection-kind.ts, tipada contra o schema gerado com verificação de exaustividade, em vez de ler o campo direto na célula; a mesma lista fechada serve à coluna Seleção e ao kind do endereço do assistente
 - 2026-12-14T21:00:00Z — u3-resto-paper: foco das trocas de etapa no primeiro campo da etapa nova (firstField por etapa) no lugar do stepTitle de hoje, que foca o h2; o h2 vira sr-only
+- 2026-12-15T12:00:00Z — u4-real-web: as setas ▲ e ▼ ficam no catálogo (pnl.arrow, Record por LamportsSign sem zero) e saem de uma função pura realPnlArrow no RealPnlCard que só chama signOfLamports, em vez de uma função nova no money.ts; a regra do sinal continua uma só e o money.ts não muda
+- 2026-12-15T12:00:00Z — u4-real-web: a captura da W16 usa um handler único em /api/v1/real/** que responde GET release ACTIVE e GET bot-wallet 404, aborta todo método que grava e deixa os demais GET seguirem, com unroute no finally; a captura W16 de hoje fica e a do consentimento entra ao lado
+- 2026-12-15T12:00:00Z — u4-real-web: o trilho ActivationSteps usa os pares do selo do kit (badge-real, badge-success) e bg-muted, que o teste de contraste já confere nas duas paletas, em vez de variáveis novas
 
 ## Open questions
 <!-- example: 2026-05-29T10:14:32Z — confirm the retention window with compliance before the next stage hardens the schema -->
 - 2026-12-14T19:45:57Z — u2-scanner-painel: Q1 e Q2 de nfr-design-questions.md com A recomendada preenchida; nenhuma pergunta de dinheiro, segurança de fundos ou jurídica ficou em aberto
 - 2026-12-14T21:00:00Z — u3-resto-paper: sem arquivo de perguntas (o pedido fixou os quatro artefatos); nenhuma escolha de dinheiro, segurança ou jurídica ficou em aberto; o portão de carga segue a Q19 com o gatilho de volta ao fundador se a assinatura de BotSummaryView.of mudar
+- 2026-12-15T12:00:00Z — u4-real-web: sem arquivo de perguntas (o pedido fixou os quatro artefatos e o fundador respondeu Q1 a Q14); nenhuma escolha de dinheiro, segurança ou jurídica ficou em aberto; o aviso do kill switch na W18 mantém o glifo ⛔ (é aviso, não marca do REAL, BR3.5), ponto a citar ao fundador
