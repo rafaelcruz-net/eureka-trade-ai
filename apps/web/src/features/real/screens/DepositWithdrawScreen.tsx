@@ -7,11 +7,7 @@ import { abbreviateMint } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
-import {
-  actionsClasses,
-  noticeClasses,
-  sectionTitleClasses,
-} from '@/components/screen-classes';
+import { actionsClasses, noticeClasses, sectionTitleClasses } from '@/components/screen-classes';
 import {
   realInsetClasses,
   realPanelClasses,
