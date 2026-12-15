@@ -78,6 +78,16 @@ export const pillRadioClasses =
 
 export const pillRailClasses = 'flex flex-wrap gap-2';
 
+/**
+ * 261213-canvas-fidelity U3 (BR5.3, W8; WebPnl): the segmented control of the periods of the canvas, one native radio
+ * per segment; the checked segment takes the surface `--segment-active` (the radio still says which one is checked).
+ * The rail wraps at 360 px.
+ */
+export const segmentRailClasses = 'flex flex-wrap gap-1 rounded-lg bg-muted p-1';
+
+export const segmentRadioClasses =
+  'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground has-[:checked]:bg-segment-active has-[:checked]:text-foreground';
+
 /** A row of actions that wraps at 360 px. */
 export const actionsClasses = 'flex flex-wrap items-center gap-2';
 

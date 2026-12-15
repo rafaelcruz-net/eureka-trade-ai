@@ -5,8 +5,9 @@
  */
 export const reacceptanceMessages = {
   title: 'Novo aceite dos termos',
+  // 261213-canvas-fidelity U3 (BR7.5; WebNovoAceite): the opening of the canvas.
   intro:
-    'Os termos de uso ou a política de privacidade mudaram. Leia o resumo da versão nova e aceite para continuar usando o MemeTrade.',
+    'Os documentos mudaram. Leia o resumo da versão vigente e aceite para continuar usando o app.',
   botsKeepRunning:
     'Enquanto você não aceita, seus bots PAPER ativos continuam rodando, mas as outras telas ficam bloqueadas.',
   version: (version: string) => `Versão ${version}`,
@@ -28,8 +29,11 @@ export const reacceptanceMessages = {
     unavailable: 'Esta versão não tem resumo. Leia o documento completo.',
     privacyMissing: 'A política de privacidade desta versão ainda não foi publicada.',
     linksLabel: 'Documentos completos',
-    readTerms: 'Ler os termos de uso completos (abre em outra aba)',
-    readPrivacy: 'Ler a política de privacidade completa (abre em outra aba)',
+    // 261213-canvas-fidelity U3 (BR7.5; deviation 30): the visible text of the canvas; "(abre em outra aba)" only for
+    // screen readers.
+    readTerms: 'Ler os termos de uso completos',
+    readPrivacy: 'Ler a política de privacidade completa',
+    newTab: '(abre em outra aba)',
   },
   consent: {
     legend: 'Seu aceite',

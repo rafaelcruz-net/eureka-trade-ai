@@ -8,8 +8,6 @@ export const botMessages = {
   menu: 'Bots PAPER',
   // U9 (BR6.2): the h1 of the list equals the menu item "Bots PAPER".
   listTitle: 'Bots PAPER',
-  listIntro:
-    'Seus bots PAPER operam só com saldo virtual. Nenhuma operação usa dinheiro real nem assina transações.',
   activeCounter: (active: number, limit: number) => `${active} de ${limit} bots ativos`,
   loading: 'Carregando os bots…',
   error: 'Não foi possível carregar os bots agora.',
@@ -51,9 +49,12 @@ export const botMessages = {
   },
   wizard: {
     title: 'Assistente do bot',
-    // 261121-paper-real-unico U1: "Modo e nome" is step 1 of 5 (the creation); the wizard holds steps 2 to 5.
-    stepIndicator: (step: number, name: string) => `Etapa ${step + 1} de 5: ${name}`,
-    steps: ['Estratégia e tokens', 'Limites e saldo', 'Revisão', 'Início'],
+    // 261213-canvas-fidelity U3 (BR2.1, BR2.2, BR3.1; WebBotNovo): the list "Etapas" counts the creation as step 1;
+    // the h2 of the progress names the step by its number on the screen.
+    stepIndicator: (step: number, name: string) => `Etapa ${step} de 5: ${name}`,
+    stepListLabel: 'Etapas',
+    paperSteps: ['Estratégia', 'Seleção de tokens', 'Saldo virtual', 'Limites', 'Revisão'],
+    realSteps: ['Estratégia', 'Seleção de tokens', 'Limites REAL da conta', 'Revisão', 'Início'],
     back: 'Voltar',
     next: 'Continuar',
     saving: 'Salvando a etapa…',
@@ -107,15 +108,15 @@ export const botMessages = {
    */
   discovery: {
     kindLegend: 'Como o bot escolhe os tokens',
+    // 261213-canvas-fidelity U3 (BR2.4, BR2.7, WebBotNovo): the names and the descriptions of the canvas.
     kinds: {
       DISCOVERY: 'Descoberta automática',
-      CUSTOM_RULES: 'Usar meus filtros',
+      CUSTOM_RULES: 'Meus filtros',
       TOKENS: 'Escolher tokens',
     } as Record<string, string>,
     kindHelp: {
-      DISCOVERY:
-        'A cada ciclo, o bot escolhe até 10 tokens que passam em todas as regras do filtro padrão.',
-      CUSTOM_RULES: 'A cada ciclo, o bot escolhe até 10 tokens que passam nas suas regras.',
+      DISCOVERY: 'O bot procura os tokens sozinho, com o filtro padrão.',
+      CUSTOM_RULES: 'O bot procura tokens com as regras que você definir.',
       TOKENS: 'O bot avalia só os tokens que você escolher.',
     } as Record<string, string>,
     fieldOrder: [
@@ -163,7 +164,9 @@ export const botMessages = {
     lastCycleError: 'Não foi possível carregar os tokens do último ciclo.',
     searching: 'Ainda procurando tokens.',
     emptyCycle: 'Nenhum token passou no filtro no último ciclo.',
-    cycleAt: (when: string) => `Último ciclo: ${when}`,
+    // 261213-canvas-fidelity U3 (BR4.6, WebBot): "Ciclo de <data e hora>"; the date stays, so an old cycle is never
+    // read as one of today.
+    cycleAt: (when: string) => `Ciclo de ${when}`,
     onlyExits: {
       FILTER_UNAVAILABLE: 'O filtro padrão não pôde ser lido neste ciclo; o bot só avaliou saídas.',
       LISTING_UNAVAILABLE:
@@ -328,19 +331,42 @@ export const botMessages = {
     cancel: 'Cancelar',
   },
   // 261206-frontend-redesign U2 (W4; BR2.1): the headers of the table of the bot list and the name of its region.
+  // 261213-canvas-fidelity U3 (BR1.2 to BR1.4, WebBots): the card "Lista de bots", its region "Tabela de bots" and the
+  // column "Seleção".
   listTable: {
-    region: 'Lista de bots',
+    card: 'Lista de bots',
+    region: 'Tabela de bots',
     name: 'Nome',
     state: 'Estado',
+    selection: 'Seleção',
     actions: 'Ações',
   },
-  // 261206-frontend-redesign U2 (W7; BR2.3, BR2.4): the parts of the bot screen and the bar of shortcuts to them.
+  // 261206-frontend-redesign U2 (W7; BR2.3, BR2.4): the parts of the bot screen. 261213-canvas-fidelity U3 (BR4.8):
+  // the bar of shortcuts and the parts "Resumo" and "Filtros e último ciclo" are gone.
   detailParts: {
-    nav: 'Partes do bot',
-    summary: 'Resumo',
-    filters: 'Filtros e último ciclo',
     result: 'Resultado',
     limits: 'Limites e uso',
     activity: 'Atividade',
+  },
+  // 261213-canvas-fidelity U3 (BR4.2 to BR4.6, WebBot): the section of the state, the line of the selection and of the
+  // cycle, the summary cards and the two sections of the canvas.
+  detailCanvas: {
+    stateSection: 'Estado do bot',
+    cycleEvery: 'ciclo a cada 5 min',
+    selectionLine: (kind: string, cycle: string) => `${kind} · ${cycle}`,
+    filtersInUse: 'Filtros em uso',
+    cyclePromise: 'no máximo 10 por ciclo, nunca com dado desconhecido',
+    cycleLine: (at: string, promise: string) => `${at} · ${promise}`,
+  },
+  summaryCards: {
+    region: 'Resumo do bot',
+    virtualBalance: 'Saldo virtual',
+    pnl: 'P&L',
+    positions: 'Posições abertas',
+    orders: 'Ordens PAPER',
+    noValue: '—',
+    loading: 'Carregando…',
+    error: 'Indisponível agora.',
+    retry: (label: string) => `Tentar de novo: ${label}`,
   },
 } as const;

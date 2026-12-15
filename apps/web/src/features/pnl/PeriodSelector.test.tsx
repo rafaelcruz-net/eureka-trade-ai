@@ -27,14 +27,23 @@ function typeDay(testId: string, value: string) {
 
 /** 261121-paper-real-unico U3, Step 18 (BR2.1 to BR2.3, BR2.7; AC7.1.1 to AC7.1.4). */
 describe('PeriodSelector', () => {
-  it('offers the five options as native radios of the fieldset "Período", "Desde o início" by default', () => {
+  // 261213-canvas-fidelity U3 (BR5.3; WebPnl): the labels and the order of the canvas ("Tudo" is ALL, still checked by
+  // default); the values and the line "desde o início" stay.
+  it('offers the five options as native radios of the fieldset "Período", "Tudo" by default', () => {
     renderSelector();
 
     expect(screen.getByRole('group', { name: 'Período' })).toBeInTheDocument();
     expect(
       screen.getAllByRole('radio').map((radio) => radio.parentElement?.textContent?.trim()),
-    ).toEqual(['Desde o início', 'Hoje', 'Últimos 7 dias', 'Últimos 30 dias', 'Intervalo']);
-    expect(screen.getByRole('radio', { name: 'Desde o início' })).toBeChecked();
+    ).toEqual(['Hoje', '7 dias', '30 dias', 'Tudo', 'Intervalo']);
+    expect(screen.getAllByRole('radio').map((radio) => radio.getAttribute('value'))).toEqual([
+      'TODAY',
+      'LAST_7',
+      'LAST_30',
+      'ALL',
+      'RANGE',
+    ]);
+    expect(screen.getByRole('radio', { name: 'Tudo' })).toBeChecked();
     expect(screen.getByTestId('pnl-period-showing')).toHaveTextContent(
       `Mostrando: desde o início · datas no seu fuso (${ZONE})`,
     );
@@ -49,17 +58,17 @@ describe('PeriodSelector', () => {
       expect.objectContaining({ kind: 'TODAY', fromDay: '2026-11-22', toDay: '2026-11-22' }),
       { from: '2026-11-22T03:00:00Z', to: '2026-11-23T03:00:00Z' },
     );
-    await userEvent.click(screen.getByRole('radio', { name: 'Últimos 7 dias' }));
+    await userEvent.click(screen.getByRole('radio', { name: '7 dias' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'LAST_7' }), {
       from: '2026-11-16T03:00:00Z',
       to: '2026-11-23T03:00:00Z',
     });
-    await userEvent.click(screen.getByRole('radio', { name: 'Últimos 30 dias' }));
+    await userEvent.click(screen.getByRole('radio', { name: '30 dias' }));
     expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ kind: 'LAST_30' }), {
       from: '2026-10-24T03:00:00Z',
       to: '2026-11-23T03:00:00Z',
     });
-    await userEvent.click(screen.getByRole('radio', { name: 'Desde o início' }));
+    await userEvent.click(screen.getByRole('radio', { name: 'Tudo' }));
     expect(onChange).toHaveBeenLastCalledWith(SINCE_START, null);
   });
 

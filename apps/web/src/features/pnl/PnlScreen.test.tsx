@@ -55,7 +55,8 @@ describe('S6 P&L screen /pnl', () => {
 
     // 261121-paper-real-unico U1 (BR9.2): the h1 is "Resultado". U3 (BR2.9): the table by token is "Ver por token"
     // inside the block Simulado, read with the applied pair and without the automatic repetition.
-    expect(screen.getByTestId('pnl-title')).toHaveTextContent('Resultado');
+    // 261213-canvas-fidelity U3 (BR5.1): the h1 of the canvas is "P&L PAPER".
+    expect(screen.getByTestId('pnl-title')).toHaveTextContent('P&L PAPER');
     // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 is in the top bar and keeps tabIndex=-1, without the focus.
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('pnl-title'));
     expect(screen.getByTestId('pnl-title')).toHaveAttribute('tabindex', '-1');
@@ -70,6 +71,25 @@ describe('S6 P&L screen /pnl', () => {
     expect(screen.getByTestId('pnl-period-showing')).toHaveTextContent(
       'Mostrando: 22/10/2026 a 28/10/2026',
     );
+  });
+
+  // 261213-canvas-fidelity U3 (BR5.4, BR5.8; deviation 27; WebPnl): the PAPER block ends with "Ver por token" and
+  // "Ledger e conciliação"; no box "Comparar com o período anterior" and no read of the period before.
+  it('puts the cards, "P&L por bot", "Ver por token" and "Ledger e conciliação" in this order inside the PAPER block', async () => {
+    const api = renderPnl();
+
+    const block = screen.getByTestId('pnl-block-PAPER');
+    await waitFor(() => expect(within(block).getByTestId('ledger')).toBeInTheDocument());
+    expect(within(block).getByTestId('reconciliation')).toBeInTheDocument();
+    const order = Array.from(
+      block.querySelectorAll(
+        '[data-testid="pnl-paper-section"], [data-testid="pnl-ledger-section"], [data-testid="pnl-block-PAPER-cards"], [data-testid="pnl-block-PAPER-by-bot"]',
+      ),
+    ).map((node) => node.getAttribute('data-testid'));
+    expect(order.indexOf('pnl-paper-section')).toBeLessThan(order.indexOf('pnl-ledger-section'));
+    expect(screen.queryByText('Comparar com o período anterior')).toBeNull();
+    expect(screen.getByTestId('pnl-modes')).not.toHaveTextContent(/total geral/i);
+    expect(api.getPnlByMode).toHaveBeenCalledTimes(1);
   });
 
   it('shows loading, then the empty state with its sentence and no number', async () => {
@@ -274,7 +294,7 @@ describe('S6 P&L screen /pnl', () => {
       </Providers>,
     );
 
-    expect(await screen.findByTestId('pnl-title')).toHaveTextContent('Resultado');
+    expect(await screen.findByTestId('pnl-title')).toHaveTextContent('P&L PAPER');
     expect(screen.getByTestId('pnl-paper-section')).toHaveTextContent('Ver por token');
   });
 
@@ -293,7 +313,7 @@ describe('S6 P&L screen /pnl', () => {
     // 261121-paper-real-unico U2 (BR10.4): the fixed note of the U1 left the REAL block.
     expect(screen.queryByTestId('pnl-block-REAL-note')).toBeNull();
     expect(screen.getByTestId('pnl-modes')).not.toHaveTextContent(/total geral/i);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Resultado');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('P&L PAPER');
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
       expect.arrayContaining([
         expect.stringContaining('Simulado, em dólares'),

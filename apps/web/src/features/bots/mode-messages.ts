@@ -4,7 +4,8 @@
  * (BR6.2, C-16).
  */
 export const modeStepMessages = {
-  stepIndicator: 'Etapa 1 de 5: Modo e nome',
+  // 261213-canvas-fidelity U3 (BR2.2, BR2.4): step 1 is "Estratégia"; the PAPER button says "Criar rascunho".
+  stepIndicator: 'Etapa 1 de 5: Estratégia',
   legend: 'Modo do bot',
   paper: 'Simulado',
   paperHelp: 'Opera com saldo virtual. Nenhum dinheiro real é usado.',
@@ -24,7 +25,7 @@ export const modeStepMessages = {
   quarantineFrom: (when: string) => `Vale a partir de ${when}.`,
   activateWallet: 'Ativar a carteira do bot',
   supportCode: (code: string) => `Código para o suporte: ${code}`,
-  createPaper: 'Criar rascunho simulado',
+  createPaper: 'Criar rascunho',
   continueReal: 'Continuar para a confirmação',
   refused: 'O bot real não foi criado.',
   modeLine: (mode: string) => `Modo: ${mode} · não pode ser trocado depois da criação`,
@@ -67,7 +68,8 @@ export const realLimitsMessages = {
 };
 
 export const botListModeMessages = {
-  title: 'Meus bots',
+  // 261213-canvas-fidelity U3 (BR1.1, WebBots): the h1 of the canvas.
+  title: 'Bots PAPER',
   modeColumn: 'Modo',
   pnlColumn: 'P&L',
   draftPnl: '—',

@@ -3,7 +3,8 @@
  * Brazilian Portuguese. No text promises a profit (BR6.2, C-16).
  */
 export const modeMessages = {
-  title: 'Resultado',
+  // 261213-canvas-fidelity U3 (BR5.1; WebPnl): the h1 of the canvas.
+  title: 'P&L PAPER',
   intro:
     'O resultado simulado e o resultado real aparecem em blocos separados e nunca são somados.',
   sinceStart: 'desde o início',
@@ -40,7 +41,19 @@ export const modeMessages = {
   } as Record<string, string>,
   bots: 'Bots do modo',
   botStatus: { ACTIVE: 'Ativo', PAUSED: 'Pausado', REMOVED: 'Removido' } as Record<string, string>,
-  columns: { bot: 'Bot', status: 'Estado', total: 'Total' },
+  columns: {
+    bot: 'Bot',
+    status: 'Estado',
+    total: 'Total',
+    realized: 'Realizado',
+    unrealized: 'Não realizado',
+  },
+  // 261213-canvas-fidelity U3 (BR5.4, BR5.6, BR5.7; WebPnl): the cards, "P&L por bot" and "Ledger e conciliação".
+  periodTotal: 'Total do período',
+  unknownWord: 'desconhecido',
+  byBot: 'P&L por bot',
+  byBotNote: 'Simulado: não é dinheiro real.',
+  ledgerSection: 'Ledger e conciliação',
   gain: 'ganho',
   loss: 'perda',
   zero: 'zero',
@@ -114,11 +127,12 @@ export const modeMessages = {
   // 261121-paper-real-unico U3 (BR2.1 to BR2.3, BR2.7, BR2.9): the period of /pnl.
   period: {
     legend: 'Período',
+    // 261213-canvas-fidelity U3 (BR5.3; WebPnl): the labels of the canvas; the values and the addresses stay.
     options: {
-      ALL: 'Desde o início',
+      ALL: 'Tudo',
       TODAY: 'Hoje',
-      LAST_7: 'Últimos 7 dias',
-      LAST_30: 'Últimos 30 dias',
+      LAST_7: '7 dias',
+      LAST_30: '30 dias',
       RANGE: 'Intervalo',
     },
     from: 'De',

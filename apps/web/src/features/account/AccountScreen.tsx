@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
@@ -15,7 +16,7 @@ import {
   subTitleClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CardSection } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
@@ -104,8 +105,14 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
           </button>
         </div>
       )}
+      {/* 261213-canvas-fidelity U3 (BR6.1 to BR6.3; deviation 28; WebConta): the card "Seus dados" with the wallet, the
+          terms accepted (version, date and the text accepted), the two legal links, the situation of the terms, the
+          provider and the session; no line nor action of the REAL. */}
       {load.kind === 'ready' && (
-        <Card className="max-w-3xl">
+        <CardSection aria-labelledby="account-data-title" className="max-w-3xl">
+          <h2 id="account-data-title" className={sectionTitleClasses}>
+            {text.yourData}
+          </h2>
           <dl data-testid="account-details" className={definitionListClasses}>
             <dt>{text.wallet}</dt>
             <dd>
@@ -114,20 +121,17 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
               </span>
               <p className={mutedText}>{text.walletHelp}</p>
             </dd>
-            <dt>{text.provider}</dt>
-            <dd data-testid="account-provider">
-              {text.providers[load.account.provider] ?? load.account.provider}
-            </dd>
-            <dt>{text.session}</dt>
-            <dd data-testid="account-session">
-              {text.sessionEnds(formatClock(new Date(load.account.sessionExpiresAt), timeZone))}
-            </dd>
             <dt>{text.terms}</dt>
             <dd>
               {load.account.acceptedTerms ? (
                 <>
                   <span data-testid="account-terms-version">
                     {text.termsVersion(load.account.acceptedTerms.version)}
+                  </span>{' '}
+                  <span data-testid="account-terms-accepted-at" className={mutedText}>
+                    {text.acceptedAt(
+                      formatInstant(load.account.acceptedTerms.acceptedAt, timeZone),
+                    )}
                   </span>{' '}
                   <button
                     type="button"
@@ -145,11 +149,6 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
                       data-testid="account-terms-detail"
                       className="mt-3 grid max-w-[70ch] gap-2 text-sm [&_p]:my-0"
                     >
-                      <p data-testid="account-terms-accepted-at">
-                        {text.acceptedAt(
-                          formatInstant(load.account.acceptedTerms.acceptedAt, timeZone),
-                        )}
-                      </p>
                       <h2 className={subTitleClasses}>{text.termsTextHeading}</h2>
                       {load.account.acceptedTerms.termsText ? (
                         <Paragraphs
@@ -175,13 +174,36 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
                 <span data-testid="account-no-terms">{text.noTerms}</span>
               )}
             </dd>
-            <dt className="sr-only">{text.realMode}</dt>
-            <dd data-testid="account-real-mode">{text.realMode}</dd>
+            <dt>{text.documents}</dt>
+            <dd>
+              <ul className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
+                <li>
+                  <Link href="/termos" data-testid="account-terms-link">
+                    {text.termsLink}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/privacidade" data-testid="account-privacy-link">
+                    {text.privacyLink}
+                  </Link>
+                </li>
+              </ul>
+            </dd>
           </dl>
-        </Card>
+          {/* u3-reacceptance (BR3.10): the situation before the current version and the way to the new acceptance. */}
+          <TermsStatusPanel terms={load.account.terms} timeZone={timeZone} />
+          <dl className={definitionListClasses}>
+            <dt>{text.provider}</dt>
+            <dd data-testid="account-provider">
+              {text.providers[load.account.provider] ?? load.account.provider}
+            </dd>
+            <dt>{text.session}</dt>
+            <dd data-testid="account-session">
+              {text.sessionEnds(formatClock(new Date(load.account.sessionExpiresAt), timeZone))}
+            </dd>
+          </dl>
+        </CardSection>
       )}
-      {/* u3-reacceptance (BR3.10): the situation before the current version and the way to the new acceptance. */}
-      {load.kind === 'ready' && <TermsStatusPanel terms={load.account.terms} timeZone={timeZone} />}
       {/* u4-data-requests (T5): the requests of the person as a data subject (LGPD). */}
       {load.kind === 'ready' && <DataRequestsSection timeZone={timeZone} onSessionEnded={expire} />}
     </AppShell>

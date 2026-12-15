@@ -26,7 +26,9 @@ import { cn } from '@/lib/utils';
  * have no gap of their own (the empty rows of the span stay 0 tall); each child keeps its space with a bottom margin.
  */
 const ARTICLE_CLASSES =
-  'grid min-w-0 max-w-[70ch] gap-x-12 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:mb-5 [&_p]:my-0 [&_section]:grid [&_section]:gap-3 xl:max-w-none xl:grid-cols-[minmax(0,70ch)_16rem] xl:[&>:not(nav)]:col-start-1';
+  // 261213-canvas-fidelity U3 (BR8.2; WebTermos): from 1280 px the contents are the LEFT column and the text the right
+  // one, as in the canvas, by the grid only (the HTML order stays: the h1 first).
+  'grid min-w-0 max-w-[70ch] gap-x-12 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:mb-5 [&_p]:my-0 [&_section]:grid [&_section]:gap-3 xl:max-w-none xl:grid-cols-[16rem_minmax(0,70ch)] xl:[&>:not(nav)]:col-start-2';
 const SECTION_TITLE = cn(sectionTitleClasses, 'mt-4');
 
 /**
@@ -178,7 +180,7 @@ function TableOfContents({ text }: { text: LegalText }) {
     // is the side column, sticky while the text scrolls.
     <nav
       aria-label={legalMessages.tocLabel}
-      className="group grid gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm xl:sticky xl:top-6 xl:col-start-2 xl:row-span-[99] xl:row-start-1 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"
+      className="group grid gap-2 rounded-lg border border-border bg-card px-4 py-3 text-sm xl:sticky xl:top-6 xl:col-start-1 xl:row-span-[99] xl:row-start-1 xl:max-h-[calc(100dvh-3rem)] xl:self-start xl:overflow-y-auto"
       data-open={open ? 'true' : 'false'}
       data-testid="legal-toc"
     >

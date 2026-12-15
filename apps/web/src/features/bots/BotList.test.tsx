@@ -90,7 +90,67 @@ describe('BotList with the mode', () => {
 
     expect(await screen.findByTestId(`bots-mode-badge-${REAL_BOT_ID}`)).toHaveTextContent('REAL');
     expect(screen.getByTestId(`bots-mode-badge-${PAPER_BOT_ID}`)).toHaveTextContent('SIMULADO');
-    expect(screen.getByTestId('bots-title')).toHaveTextContent('Meus bots');
+    // 261213-canvas-fidelity U3 (BR1.1): the h1 of the canvas.
+    expect(screen.getByTestId('bots-title')).toHaveTextContent('Bots PAPER');
+  });
+
+  // 261213-canvas-fidelity U3 (BR1.4, BR1.9, NFR13.2): the column "Seleção" comes from the list item; no read per bot.
+  it('reads the list once and never a bot on its own, even with three bots', async () => {
+    const listBots = jest.fn(async () => page());
+    const getBot = jest.fn();
+    renderList({ listBots, getBot });
+
+    await screen.findByTestId(`bots-row-${DRAFT_ID}`);
+    expect(listBots).toHaveBeenCalledTimes(1);
+    expect(getBot).not.toHaveBeenCalled();
+  });
+
+  // 261213-canvas-fidelity U3 (BR1.5): the intro of before is gone; the disclaimer of the simulated mode stays.
+  it('has no intro paragraph and keeps the disclaimer of the simulated mode', async () => {
+    renderList();
+
+    await screen.findByTestId('bots-list');
+    expect(screen.queryByText(/operam só com saldo virtual/)).toBeNull();
+    expect(screen.getByTestId('bots-disclaimer')).toBeInTheDocument();
+  });
+
+  // 261213-canvas-fidelity U3 (BR1.2): the controls in one row, "Criar bot" last.
+  it('puts the filters, the counter and "Criar bot" in one row of controls, in that order', async () => {
+    renderList();
+
+    await screen.findByTestId('bots-list');
+    const controls = screen.getByTestId('bots-controls');
+    const order = Array.from(
+      controls.querySelectorAll(
+        '[data-testid="bots-mode-filter"], [data-testid="bots-filter"], [data-testid="bots-counter"], [data-testid="bots-create"]',
+      ),
+    ).map((element) => element.getAttribute('data-testid'));
+    expect(order).toEqual(['bots-mode-filter', 'bots-filter', 'bots-counter', 'bots-create']);
+  });
+
+  // 261213-canvas-fidelity U3 (BR1.6): a draft shows "—" and a P&L without price "desconhecido", never 0; no line
+  // sums the modes.
+  it('a draft shows "—", an unknown P&L "desconhecido", and no line sums the modes', async () => {
+    const unknownPaper: PnlByMode = {
+      ...BY_MODE,
+      paper: {
+        ...(BY_MODE.paper as Extract<PnlByMode['paper'], { status: 'AVAILABLE' }>),
+        bots: (BY_MODE.paper as Extract<PnlByMode['paper'], { status: 'AVAILABLE' }>).bots.map(
+          (line) =>
+            line.botId === PAPER_BOT_ID
+              ? { ...line, total: { status: 'UNKNOWN', reason: 'NO_PRICE' } as never }
+              : line,
+        ),
+      },
+    };
+    renderList({ getPnlByMode: jest.fn(async () => unknownPaper) });
+
+    expect(await screen.findByTestId(`bots-pnl-${DRAFT_ID}`)).toHaveTextContent('—');
+    const unknown = await screen.findByTestId(`bots-pnl-${PAPER_BOT_ID}`);
+    expect(unknown).toHaveTextContent('desconhecido');
+    expect(unknown).not.toHaveTextContent(/US\$ 0,00|^0$/);
+    expect(screen.getByTestId(`bots-pnl-${REAL_BOT_ID}`)).not.toHaveTextContent('US$');
+    expect(screen.getByTestId('bots-list')).not.toHaveTextContent(/total geral/i);
   });
 
   it('the P&L of each bot is in the currency of its mode: US$ for PAPER, SOL for REAL', async () => {

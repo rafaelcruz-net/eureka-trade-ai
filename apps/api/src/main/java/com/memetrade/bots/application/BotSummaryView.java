@@ -53,7 +53,12 @@ public record BotSummaryView(
                 allowableValues = {"HARD_DELETE", "MARK", "REFUSED"},
                 description = "261201-bot-delete-discovery U2 (BR7.1): o que a exclusão faria agora; calculado na"
                         + " leitura, a exclusão confere tudo de novo")
-        String deletionKind) {
+        String deletionKind,
+
+        @io.swagger.v3.oas.annotations.media.Schema(
+                allowableValues = {"DISCOVERY", "CUSTOM_RULES", "TOKENS"},
+                description = "261213-canvas-fidelity U3 (BR1.8): tipo da seleção, calculado na leitura")
+        String selectionKind) {
 
     public static BotSummaryView of(Bot bot, Instant now) {
         return new BotSummaryView(
@@ -73,6 +78,9 @@ public record BotSummaryView(
                                 bot.market(),
                                 bot.status().state(),
                                 bot.currentLimitsVersion().isPresent())
-                        .name());
+                        .name(),
+                // 261213-canvas-fidelity U3 (BR1.8, BR1.9): read from the bot already loaded, no new query; a new
+                // draft starts with TokenSelection.empty(), so DISCOVERY.
+                bot.selection().kind().name());
     }
 }

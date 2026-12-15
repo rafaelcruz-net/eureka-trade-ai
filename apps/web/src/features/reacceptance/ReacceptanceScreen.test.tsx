@@ -345,6 +345,51 @@ describe('new acceptance of the terms /novo-aceite', () => {
   });
 });
 
+/** 261213-canvas-fidelity U3 (BR7.4, BR7.5; deviation 30; WebNovoAceite): the new acceptance of the canvas. */
+describe('new acceptance in the layout of the canvas', () => {
+  beforeEach(() => {
+    replace.mockReset();
+    tokenStore.clear();
+    clearLegalCache();
+  });
+
+  it('opens with the sentence of the canvas and keeps the note of the bots and the version', () => {
+    renderScreen();
+
+    expect(
+      screen.getByText(
+        'Os documentos mudaram. Leia o resumo da versão vigente e aceite para continuar usando o app.',
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('reacceptance-bots-note')).toHaveTextContent(text.botsKeepRunning);
+    expect(screen.getByTestId('reacceptance-version')).toHaveTextContent('Versão v2');
+    expect(screen.getAllByText('MemeTrade Analytics').length).toBeGreaterThan(0);
+  });
+
+  it('names each link with the text of the canvas and "(abre em outra aba)", inside the article of its summary', () => {
+    renderScreen();
+
+    const terms = screen.getByTestId('reacceptance-terms-link');
+    expect(terms).toHaveAccessibleName('Ler os termos de uso completos (abre em outra aba)');
+    expect(terms.closest('article')).toContainElement(
+      screen.getByTestId('reacceptance-terms-summary'),
+    );
+    expect(screen.getByTestId('reacceptance-privacy-link')).toHaveAccessibleName(
+      'Ler a política de privacidade completa (abre em outra aba)',
+    );
+  });
+
+  it('a summary that is missing shows "Esta versão não tem resumo…"', () => {
+    renderScreen(fakeApi(), {
+      initial: { ...LEGAL_CURRENT, terms: { ...LEGAL_CURRENT.terms, summary: null } },
+    });
+
+    expect(screen.getByTestId('reacceptance-terms-summary')).toHaveTextContent(
+      text.summary.unavailable,
+    );
+  });
+});
+
 const originalFetch = globalThis.fetch;
 
 afterEach(() => {

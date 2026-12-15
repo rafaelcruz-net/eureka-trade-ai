@@ -79,7 +79,8 @@ describe('the bot list as a table (W4)', () => {
     expect(region).toHaveAttribute('tabindex', '0');
   });
 
-  it('has one column header per cell: name, mode, state, P&L and actions', async () => {
+  // 261213-canvas-fidelity U3 (BR1.3, BR1.4): "Seleção" enters between Estado and P&L.
+  it('has one column header per cell: name, mode, state, selection, P&L and actions', async () => {
     renderList();
 
     const list = await screen.findByTestId('bots-list');
@@ -87,17 +88,17 @@ describe('the bot list as a table (W4)', () => {
       within(list)
         .getAllByRole('columnheader')
         .map((cell) => cell.textContent),
-    ).toEqual([table.name, 'Modo', table.state, 'P&L', table.actions]);
+    ).toEqual([table.name, 'Modo', table.state, 'Seleção', 'P&L', table.actions]);
   });
 
-  it('each bot is a row of the tbody with bots-row-<id> and its five cells', async () => {
+  it('each bot is a row of the tbody with bots-row-<id> and its six cells', async () => {
     renderList();
 
     const row = await screen.findByTestId(`bots-row-${REAL_BOT_ID}`);
     expect(row.tagName).toBe('TR');
     expect(row.parentElement?.tagName).toBe('TBODY');
     const cells = within(row).getAllByRole('cell');
-    expect(cells).toHaveLength(5);
+    expect(cells).toHaveLength(6);
     expect(cells[0]).toHaveTextContent('Real B');
     expect(
       within(cells[1] as HTMLElement).getByTestId(`bots-mode-badge-${REAL_BOT_ID}`),
@@ -109,11 +110,80 @@ describe('the bot list as a table (W4)', () => {
       within(cells[2] as HTMLElement).getByTestId(`bots-reasons-${REAL_BOT_ID}`),
     ).toBeInTheDocument();
     expect(
-      within(cells[4] as HTMLElement).getByTestId(`bots-open-${REAL_BOT_ID}`),
+      within(cells[5] as HTMLElement).getByTestId(`bots-open-${REAL_BOT_ID}`),
     ).toBeInTheDocument();
     expect(
-      within(cells[4] as HTMLElement).getByTestId(`bots-delete-${REAL_BOT_ID}`),
+      within(cells[5] as HTMLElement).getByTestId(`bots-delete-${REAL_BOT_ID}`),
     ).toBeInTheDocument();
+  });
+
+  // 261213-canvas-fidelity U3 (BR1.4, BR1.8): the cell "Seleção" reads the optional selectionKind of the item.
+  it.each([
+    ['DISCOVERY', 'Descoberta automática'],
+    ['TOKENS', 'Escolher tokens'],
+    ['CUSTOM_RULES', 'Meus filtros'],
+  ] as const)('shows the label of the catalogue for the kind %s', async (kind, label) => {
+    renderList({
+      listBots: jest.fn(async () => ({
+        ...bots(),
+        items: bots().items.map((bot) => ({ ...bot, selectionKind: kind })),
+      })),
+    });
+
+    const cell = await screen.findByTestId(`bots-selection-${PAPER_BOT_ID}`);
+    expect(cell).toHaveTextContent(label);
+    expect(cell.closest('td')).not.toBeNull();
+  });
+
+  it('shows "desconhecido" in the neutral badge without the field and with a value out of the list', async () => {
+    renderList({
+      listBots: jest.fn(async () => ({
+        ...bots(),
+        items: bots().items.map((bot) =>
+          bot.botId === PAPER_BOT_ID ? { ...bot, selectionKind: 'OTHER' as never } : bot,
+        ),
+      })),
+    });
+
+    for (const id of [REAL_BOT_ID, PAPER_BOT_ID]) {
+      const cell = await screen.findByTestId(`bots-selection-${id}`);
+      expect(cell).toHaveTextContent('desconhecido');
+      expect(cell).toHaveAttribute('data-status', 'UNKNOWN');
+      expect(cell).not.toHaveTextContent('0');
+    }
+  });
+
+  it('"Retomar" takes a draft to the wizard, "Abrir" any other bot to its screen, with the quick buttons', async () => {
+    renderList({
+      listBots: jest.fn(async () => ({
+        ...bots(),
+        items: [
+          ...bots().items,
+          summary({ botId: 'draft-9', name: 'Rascunho', state: 'DRAFT' }),
+          summary({ botId: 'valid-9', name: 'Pronto', state: 'VALIDATED' }),
+        ],
+      })),
+    });
+
+    expect(await screen.findByTestId('bots-open-draft-9')).toHaveAttribute(
+      'href',
+      '/bots/new/draft-9',
+    );
+    expect(screen.getByTestId('bots-open-draft-9')).toHaveTextContent(botMessages.resumeDraft);
+    expect(screen.getByTestId('bots-open-valid-9')).toHaveAttribute('href', '/bots/valid-9');
+    expect(screen.getByTestId('bots-open-valid-9')).toHaveTextContent(botMessages.open);
+    expect(screen.getByTestId(`bots-resume-${REAL_BOT_ID}`)).toBeInTheDocument();
+    expect(screen.getByTestId(`bots-pause-${PAPER_BOT_ID}`)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Excluir o bot Real B' })).toBeInTheDocument();
+  });
+
+  it('the card "Lista de bots" holds the region, and no element of the list carries a style attribute', async () => {
+    renderList();
+
+    const list = await screen.findByTestId('bots-list');
+    const card = screen.getByRole('region', { name: table.card });
+    expect(card).toContainElement(list);
+    expect(document.querySelector('[style]')).toBeNull();
   });
 
   it('the P&L cell keeps data-sign with the sign and the word in text', async () => {

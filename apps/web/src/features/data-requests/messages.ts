@@ -3,21 +3,23 @@
  * the guest app (imported by `@/lib/i18n/messages`).
  */
 export const dataRequestMessages = {
-  title: 'Meus dados (LGPD)',
+  // 261213-canvas-fidelity U3 (BR6.1, BR6.5; deviation 28; WebConta): the title, the types, the field and the button of
+  // the canvas; the values sent, the deadline of 15 days and the warning about secrets stay.
+  title: 'Pedidos sobre os seus dados (LGPD)',
   intro:
     'Você pode pedir acesso, correção ou exclusão dos seus dados, ou fazer outro pedido sobre eles. Respondemos em até 15 dias corridos.',
   formTitle: 'Novo pedido',
   typeLabel: 'Tipo de pedido',
   types: {
-    ACCESS: 'Acesso aos meus dados',
-    CORRECTION: 'Correção de dados',
-    DELETION: 'Exclusão de dados',
-    OTHER: 'Outro pedido',
+    ACCESS: 'Acesso',
+    CORRECTION: 'Correção',
+    DELETION: 'Exclusão',
+    OTHER: 'Outro',
   } as Record<string, string>,
-  detailsLabel: 'Descreva o pedido',
+  detailsLabel: 'Texto do pedido',
   detailsHelp: 'Escreva com suas palavras. Não inclua frase secreta, chave privada nem senha.',
   counter: (used: string) => `${used} de 1.000 caracteres`,
-  submit: 'Enviar pedido',
+  submit: 'Fazer um pedido',
   submitting: 'Enviando…',
   empty: 'Escreva o pedido antes de enviar.',
   tooLong: 'O pedido tem no máximo 1.000 caracteres.',

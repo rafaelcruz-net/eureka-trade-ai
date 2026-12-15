@@ -13,6 +13,7 @@ import {
   definitionListClasses,
   mutedText,
   noticeClasses,
+  sectionTitleClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
@@ -242,6 +243,19 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
             timeZone={zone}
             onRetry={() => void readTokens()}
           />
+          {/* 261213-canvas-fidelity U3 (BR5.4; WebPnl): the reconciliation and the ledger of the PAPER close its block,
+              under "Ledger e conciliação". */}
+          <section
+            aria-labelledby="pnl-ledger-section-title"
+            className="grid min-w-0 gap-4"
+            data-testid="pnl-ledger-section"
+          >
+            <h2 id="pnl-ledger-section-title" className={sectionTitleClasses}>
+              {modeMessages.ledgerSection}
+            </h2>
+            <ReconciliationPanel timeZone={zone} />
+            <LedgerList timeZone={zone} />
+          </section>
         </PnlModeBlock>
         <PnlModeBlock
           market="REAL"
@@ -252,9 +266,8 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
           onRetry={() => void retryBlock('REAL')}
         />
       </div>
+      {/* BR5.8 (deviation 27): the comparison of two bots at the end; no "Comparar com o período anterior". */}
       <ComparisonView selection={selection} onSelect={select} period={period} timeZone={zone} />
-      <ReconciliationPanel timeZone={zone} />
-      <LedgerList timeZone={zone} />
     </AppShell>
   );
 }

@@ -159,4 +159,33 @@ describe('LastCycleTokens (261201-bot-delete-discovery U1, US1.2)', () => {
     expect(await screen.findByTestId('bot-last-cycle-table')).toBeInTheDocument();
     expect(getBotLastCycle).toHaveBeenCalledTimes(2);
   });
+
+  // 261213-canvas-fidelity U3 (BR4.6): the limit of the cycle is said only for a bot in the automatic discovery; the
+  // title is the h2 of the section and the six columns stay.
+  it('says "no máximo 10 por ciclo, nunca com dado desconhecido" only in the discovery', async () => {
+    tokenStore.set('access-token-value');
+    const api = fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) });
+    const { unmount } = render(
+      <Providers api={api}>
+        <LastCycleTokens botId={BOT_ID} timeZone={ZONE} discovery />
+      </Providers>,
+    );
+
+    const at = await screen.findByTestId('bot-last-cycle-at');
+    expect(at).toHaveTextContent(
+      /^Ciclo de .+ · no máximo 10 por ciclo, nunca com dado desconhecido$/,
+    );
+    expect(
+      screen.getByRole('heading', { level: 2, name: text.lastCycleTitle }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('bot-last-cycle-table')).getAllByRole('columnheader'),
+    ).toHaveLength(6);
+    unmount();
+
+    renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
+    const plain = await screen.findByTestId('bot-last-cycle-at');
+    expect(plain).toHaveTextContent(/^Ciclo de /);
+    expect(plain).not.toHaveTextContent('no máximo 10');
+  });
 });

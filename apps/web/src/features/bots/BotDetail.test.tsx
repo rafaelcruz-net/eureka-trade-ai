@@ -767,3 +767,323 @@ describe('S5 bot screen with the deletion', () => {
     expect(screen.queryByTestId('bot-delete')).toBeNull();
   });
 });
+
+const PAUSED_WITH_TRADES = detail({
+  state: 'PAUSED',
+  pauseReasons: ['PERSON'],
+  limits: LIMITS,
+  limitsVersion: 1,
+  virtualBalance: '1000.000000',
+  activatedAt: '2026-10-28T10:00:00Z',
+  tokenSelection: { kind: 'DISCOVERY', tokens: [], rules: [] },
+});
+
+/**
+ * 261213-canvas-fidelity U3 (BR4.2 to BR4.4, BR4.8; NFR13.2, NFR13.3; deviation 32; WebBot): the section "Estado do
+ * bot" with the line of the selection and of the cycle, the summary cards and their reads.
+ */
+describe('S5 bot screen in the layout of the canvas', () => {
+  it('writes the kind of the selection and the cycle of 5 minutes under the state', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
+
+    expect(await screen.findByTestId('bot-selection-line')).toHaveTextContent(
+      'Descoberta automática · ciclo a cada 5 min',
+    );
+    const header = screen.getByRole('region', { name: 'Estado do bot' });
+    expect(header).toContainElement(screen.getByTestId('bot-selection-line'));
+  });
+
+  it('a draft without a stored selection writes only the kind', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    expect(await screen.findByTestId('bot-selection-line')).toHaveTextContent(
+      /^Descoberta automática$/,
+    );
+  });
+
+  it('keeps bot-mode-line, bot-notice and bot-paused-positions inside the section "Estado do bot"', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => PAUSED_WITH_TRADES),
+        getPnl: jest.fn(async () => WITH_POSITION),
+        runBotCommand: jest.fn(async () => {
+          throw new ApiError(503, 'SERVICE_UNAVAILABLE');
+        }),
+      }),
+    );
+
+    const header = await screen.findByTestId('bot-header');
+    expect(await within(header).findByTestId('bot-paused-positions')).toHaveTextContent(
+      text.pausedPositions,
+    );
+    expect(within(header).getByTestId('bot-mode-line')).toHaveTextContent(
+      'Modo: Simulado · não pode ser trocado',
+    );
+    await userEvent.click(within(header).getByTestId('bot-resume'));
+    expect(await within(header).findByTestId('bot-notice')).toBeInTheDocument();
+  });
+
+  it('a PAPER bot has the four cards, with "Ordens PAPER" from the total of the orders', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => PAUSED_WITH_TRADES),
+        getPnl: jest.fn(async () => WITH_POSITION),
+        listBotTrades: jest.fn(async () => ({
+          items: [{} as never],
+          nextCursor: 'next',
+          total: 120,
+        })),
+      }),
+    );
+
+    expect(await screen.findByTestId('bot-card-orders')).toHaveTextContent('Ordens PAPER120');
+    expect(screen.getByTestId('bot-card-balance')).toHaveTextContent('US$ 1.000,00');
+    expect(await screen.findByTestId('bot-card-positions')).toHaveTextContent('Posições abertas1');
+    expect(screen.getByTestId('bot-card-pnl')).toBeInTheDocument();
+  });
+
+  it('a failure of getPnl is the error of the card, never 0, and hides bot-paused-positions', async () => {
+    const getPnl = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+      .mockResolvedValue(WITH_POSITION);
+    const api = renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES), getPnl }));
+
+    const card = await screen.findByTestId('bot-card-positions');
+    expect(await within(card).findByTestId('bot-card-positions-error')).toBeInTheDocument();
+    expect(card).not.toHaveTextContent(/Posições abertas0/);
+    expect(screen.queryByTestId('bot-paused-positions')).toBeNull();
+    await userEvent.click(
+      within(card).getByRole('button', { name: 'Tentar de novo: Posições abertas' }),
+    );
+    expect(await screen.findByTestId('bot-paused-positions')).toBeInTheDocument();
+    expect(getPnl).toHaveBeenCalledTimes(2);
+    expect(api.getBot).toHaveBeenCalledTimes(1);
+    expect(api.listBotTrades).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads the orders once on opening and once per command, always with limit 1', async () => {
+    const api = renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => PAUSED_WITH_TRADES),
+        runBotCommand: jest.fn(async () => summary({ state: 'ACTIVE' })),
+      }),
+    );
+
+    await screen.findByTestId('bot-card-orders');
+    await waitFor(() => expect(api.listBotTrades).toHaveBeenCalledTimes(1));
+    await userEvent.click(screen.getByTestId('bot-resume'));
+    await waitFor(() => expect(api.listBotTrades).toHaveBeenCalledTimes(2));
+    expect(api.listBotTrades.mock.calls.every((call) => call[1]?.limit === 1)).toBe(true);
+  });
+
+  it('the "Tentar de novo" of the orders repeats only the read of the orders', async () => {
+    const listBotTrades = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
+      .mockResolvedValue({ items: [], nextCursor: null, total: 0 });
+    const api = renderBot(
+      fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES), listBotTrades }),
+    );
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Tentar de novo: Ordens PAPER' }),
+    );
+
+    expect(await screen.findByTestId('bot-card-orders')).toHaveTextContent('Ordens PAPER0');
+    // The reads with limit 1 are the card's; the table of the orders (shown on a failure, as before) reads its own page.
+    expect(listBotTrades.mock.calls.filter((call) => call[1]?.limit === 1)).toHaveLength(2);
+    expect(api.getPnl).toHaveBeenCalledTimes(1);
+    expect(api.getPnlByMode).toHaveBeenCalledTimes(1);
+  });
+
+  it('a REAL bot has only the card "P&L" and never reads getPnl nor listBotTrades', async () => {
+    const api = renderBot(
+      fakeApi({
+        getBot: jest.fn(async () =>
+          detail({
+            market: 'REAL',
+            mode: 'REAL',
+            state: 'ACTIVE',
+            activatedAt: '2026-10-28T10:00:00Z',
+          }),
+        ),
+      }),
+    );
+
+    expect(await screen.findByTestId('bot-card-pnl')).toBeInTheDocument();
+    expect(screen.queryByText('Posições abertas')).toBeNull();
+    expect(screen.queryByTestId('bot-card-orders')).toBeNull();
+    expect(api.getPnl).not.toHaveBeenCalled();
+    expect(api.listBotTrades).not.toHaveBeenCalled();
+  });
+});
+
+const parts = botMessages.detailParts;
+
+/**
+ * 261213-canvas-fidelity U3 (BR4.8; Q7): the cases of DetailShortcuts.test.tsx, which left with the bar of shortcuts.
+ * Each one now checks, on the bot screen, what the bar guaranteed: every part has its h2 with the id bot-part-*, in
+ * the order of the screen, reachable by the keyboard, and no nav of shortcuts exists.
+ */
+describe('BotDetail parts, after the shortcuts', () => {
+  it('has no nav of shortcuts; each part is a region named by its h2 with the id bot-part-<part>', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    await screen.findByTestId('bot-header');
+    expect(screen.queryByRole('navigation', { name: 'Partes do bot' })).toBeNull();
+    expect(screen.queryByTestId('bot-shortcuts')).toBeNull();
+    const activity = screen.getByRole('region', { name: parts.activity });
+    expect(within(activity).getByRole('heading', { level: 2 })).toHaveAttribute(
+      'id',
+      'bot-part-activity',
+    );
+  });
+
+  it('each h2 of a part keeps tabIndex -1, so a link to #bot-part-<part> still puts the focus on it', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    const heading = await screen.findByRole('heading', { level: 2, name: parts.activity });
+    expect(heading).toHaveAttribute('tabindex', '-1');
+    heading.focus();
+    expect(heading).toHaveFocus();
+  });
+
+  it('nothing scrolls the page when the screen opens', async () => {
+    const scrollIntoView = jest.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    await screen.findByTestId('bot-header');
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('the ids of the parts are unique on the page', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
+
+    await screen.findByTestId('bot-part-card-limits');
+    const ids = Array.from(document.querySelectorAll('[id^="bot-part-"]')).map((node) => node.id);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('a draft without limits has no empty part card', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    await screen.findByTestId('bot-part-card-activity');
+    expect(screen.queryByTestId('bot-part-card-limits')).toBeNull();
+    expect(screen.queryByTestId('bot-part-card-summary')).toBeNull();
+    expect(screen.queryByTestId('bot-part-card-filters')).toBeNull();
+  });
+
+  it('opens without matchMedia', async () => {
+    const original = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: undefined });
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    expect(await screen.findByTestId('bot-header')).toBeInTheDocument();
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: original });
+  });
+
+  it('no h2 of a part removes the global focus outline', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    await screen.findByTestId('bot-part-card-activity');
+    for (const heading of screen.getAllByRole('heading', { level: 2 })) {
+      expect(heading.className).not.toMatch(/outline-none/);
+    }
+  });
+
+  it('a DRAFT without limits: the parts result and activity visible without a click, no limits', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+
+    for (const name of [parts.result, parts.activity]) {
+      expect(await screen.findByRole('heading', { level: 2, name })).toBeVisible();
+    }
+    expect(screen.queryByRole('heading', { level: 2, name: parts.limits })).toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'Filtros em uso' })).toBeVisible();
+    expect(screen.queryByRole('tablist')).toBeNull();
+  });
+
+  it('a VALIDATED bot with limits has the parts result, limits and activity', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () =>
+          detail({ state: 'VALIDATED', limits: LIMITS, limitsVersion: 1 }),
+        ),
+      }),
+    );
+
+    expect(await screen.findByTestId('bot-limits')).toBeInTheDocument();
+    for (const name of [parts.result, parts.limits, parts.activity]) {
+      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
+    }
+    expect(screen.queryByTestId('bot-day-usage')).toBeNull();
+  });
+
+  it('an active PAPER bot puts the use of the day in "Limites e uso" and the trades in "Atividade"', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () =>
+          detail({
+            state: 'ACTIVE',
+            limits: LIMITS,
+            limitsVersion: 2,
+            activatedAt: '2026-10-28T10:00:00Z',
+          }),
+        ),
+      }),
+    );
+
+    const limits = await screen.findByTestId('bot-part-card-limits');
+    expect(within(limits).getByTestId('bot-day-usage')).toBeInTheDocument();
+    const activity = screen.getByTestId('bot-part-card-activity');
+    expect(within(activity).getByTestId('bot-rejections')).toBeInTheDocument();
+    expect(within(activity).getByTestId('bot-decisions')).toBeInTheDocument();
+  });
+
+  it('a REAL bot without limits: no "Limites e uso" and no PAPER-only block in "Atividade"', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () =>
+          detail({
+            botId: BOT_ID,
+            market: 'REAL',
+            mode: 'REAL',
+            state: 'ACTIVE',
+            activatedAt: '2026-10-28T10:00:00Z',
+          }),
+        ),
+      }),
+    );
+
+    const activity = await screen.findByTestId('bot-part-card-activity');
+    expect(screen.queryByTestId('bot-part-card-limits')).toBeNull();
+    expect(within(activity).queryByTestId('bot-rejections')).toBeNull();
+    expect(within(activity).getByTestId('bot-decisions')).toBeInTheDocument();
+  });
+
+  it('the state section, the cards, the filters and the parts follow the order of the screen for the keyboard', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
+
+    await screen.findByTestId('bot-part-card-activity');
+    const order = Array.from(
+      document.querySelectorAll(
+        '[data-testid="bot-header"], [data-testid="bot-summary-cards"], [data-testid="bot-filters-card"], [data-testid="bot-last-cycle"], [data-testid^="bot-part-card-"]',
+      ),
+    ).map((node) => node.getAttribute('data-testid'));
+    expect(order).toEqual([
+      'bot-header',
+      'bot-summary-cards',
+      'bot-filters-card',
+      'bot-last-cycle',
+      'bot-part-card-result',
+      'bot-part-card-limits',
+      'bot-part-card-activity',
+    ]);
+    // In the content of the screen, the first control the Tab reaches is inside the state section.
+    const first = screen
+      .getByRole('main')
+      .querySelector<HTMLElement>('a[href], button:not([disabled]), input, select, [tabindex="0"]');
+    expect(screen.getByTestId('bot-header')).toContainElement(first);
+  });
+});

@@ -52,7 +52,12 @@ describe('PnlModeBlock', () => {
     expect(screen.getByTestId('pnl-block-PAPER-disclaimer')).toHaveTextContent(
       'O resultado simulado não garante o resultado real.',
     );
-    expect(screen.getByLabelText('Total simulado, em dólares')).toBeInTheDocument();
+    // 261213-canvas-fidelity U3 (BR5.4): the total is the card "Total do período" (before the line labelled "Total
+    // simulado, em dólares"), still announced politely.
+    const total = screen.getByTestId('pnl-block-PAPER-total');
+    expect(total.closest('[aria-live="polite"]')?.parentElement).toHaveTextContent(
+      'Total do período',
+    );
     expect(screen.getByTestId('pnl-block-PAPER')).not.toHaveTextContent('SOL');
   });
 
@@ -84,7 +89,12 @@ describe('PnlModeBlock', () => {
       expect(region).not.toBeNull();
       expect(region).toHaveAttribute('role', 'region');
       expect(region).toHaveAttribute('tabindex', '0');
-      expect(screen.getByRole('region', { name: /^Bots do modo: / })).toBe(region);
+      // 261213-canvas-fidelity U3 (BR5.4): the PAPER table is "P&L por bot", as in the canvas; the REAL one keeps its name.
+      expect(
+        screen.getByRole('region', {
+          name: market === 'PAPER' ? 'P&L por bot' : /^Bots do modo: /,
+        }),
+      ).toBe(region);
       unmount();
     }
   });
@@ -299,7 +309,8 @@ describe('PnlModeBlock', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { level: 2 })).toHaveFocus();
+    // 261213-canvas-fidelity U3 (BR5.4): the block now has the h2 "P&L por bot" too; the heading of the block is focused.
+    expect(screen.getByRole('heading', { level: 2, name: /Simulado, em dólares/ })).toHaveFocus();
   });
 
   it('no text promises a profit (BR6.2)', () => {
@@ -319,5 +330,125 @@ describe('PnlModeBlock', () => {
     );
 
     expect(document.body).not.toHaveTextContent(/lucro garantido|ganho garantido|garantimos/i);
+  });
+});
+
+function cardLabels(market: 'PAPER' | 'REAL'): string[] {
+  return Array.from(
+    screen
+      .getByTestId(`pnl-block-${market}-cards`)
+      .querySelectorAll(':scope > div > span:first-child'),
+  ).map((label) => label.textContent ?? '');
+}
+
+/**
+ * 261213-canvas-fidelity U3 (BR5.4 to BR5.7; Q8, Q17, Q20; deviations 26, 31 and 33; WebPnl): the cards of each
+ * block and the table "P&L por bot" of the PAPER, never a sum of the modes.
+ */
+describe('PnlModeBlock in the layout of the canvas', () => {
+  it('the PAPER block has the four cards, with "Taxas" in US$', () => {
+    render(
+      <PnlModeBlock
+        market="PAPER"
+        load={{ kind: 'ready', block: PAPER_BLOCK }}
+        onRetry={jest.fn()}
+        timeZone={ZONE}
+      />,
+    );
+
+    expect(cardLabels('PAPER')).toEqual([
+      'Realizado',
+      'Não realizado',
+      'Total do período',
+      'Taxas',
+    ]);
+    const fees = screen.getByTestId('pnl-block-PAPER-fees');
+    expect(
+      within(screen.getByTestId('pnl-block-PAPER-cards')).getByText('Taxas'),
+    ).toBeInTheDocument();
+    expect(fees).toHaveTextContent('US$ 0,40');
+    expect(fees).not.toHaveTextContent('SOL');
+  });
+
+  it.each([
+    ['missing', undefined],
+    ['invalid', '1,5'],
+  ])('a %s fee is "desconhecido" in the card "Taxas", never zero', (_case, fees) => {
+    render(
+      <PnlModeBlock
+        market="PAPER"
+        load={{ kind: 'ready', block: { ...PAPER_BLOCK, fees: fees as never } }}
+        onRetry={jest.fn()}
+        timeZone={ZONE}
+      />,
+    );
+
+    const card = screen.getByTestId('pnl-block-PAPER-fees');
+    expect(card).toHaveTextContent('desconhecido');
+    expect(card).toHaveAttribute('data-status', 'UNKNOWN');
+    expect(card).not.toHaveTextContent('US$ 0');
+  });
+
+  it('the REAL block has three cards and keeps its line of fees, negative, in SOL; no "Taxas" card', () => {
+    render(
+      <PnlModeBlock
+        market="REAL"
+        load={{ kind: 'ready', block: REAL_BLOCK }}
+        onRetry={jest.fn()}
+        timeZone={ZONE}
+      />,
+    );
+
+    expect(cardLabels('REAL')).toEqual(['Realizado', 'Não realizado', 'Total do período']);
+    const fees = screen.getByTestId('pnl-block-REAL-fees');
+    expect(screen.getByTestId('pnl-block-REAL-cards')).not.toContainElement(fees);
+    expect(fees).toHaveTextContent('SOL');
+    expect(screen.getByTestId('pnl-block-REAL')).not.toHaveTextContent('US$');
+  });
+
+  it('the table "P&L por bot" has Bot, Realizado, Não realizado and Total, the state in text in the cell Bot', () => {
+    render(
+      <PnlModeBlock
+        market="PAPER"
+        load={{ kind: 'ready', block: PAPER_BLOCK }}
+        onRetry={jest.fn()}
+        timeZone={ZONE}
+      />,
+    );
+
+    const table = screen.getByTestId('pnl-block-PAPER-bots');
+    expect(
+      within(table)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Bot', 'Realizado', 'Não realizado', 'Total']);
+    const row = screen.getByTestId(`pnl-block-PAPER-bot-${PAPER_BOT_ID}`);
+    expect(within(row).getByRole('rowheader')).toHaveTextContent('Simulado AAtivo');
+    expect(screen.getByRole('heading', { level: 2, name: 'P&L por bot' })).toBeInTheDocument();
+    expect(screen.getByText('Simulado: não é dinheiro real.')).toBeInTheDocument();
+  });
+
+  it('no block sums the modes and none carries a style attribute', () => {
+    const { container } = render(
+      <>
+        <PnlModeBlock
+          market="PAPER"
+          load={{ kind: 'ready', block: PAPER_BLOCK }}
+          onRetry={jest.fn()}
+          timeZone={ZONE}
+        />
+        <PnlModeBlock
+          market="REAL"
+          load={{ kind: 'ready', block: REAL_BLOCK }}
+          onRetry={jest.fn()}
+          timeZone={ZONE}
+        />
+      </>,
+    );
+
+    expect(screen.getByTestId('pnl-block-PAPER')).not.toHaveTextContent('SOL');
+    expect(screen.getByTestId('pnl-block-REAL')).not.toHaveTextContent('US$');
+    expect(container).not.toHaveTextContent(/total geral/i);
+    expect(container.querySelector('[style]')).toBeNull();
   });
 });

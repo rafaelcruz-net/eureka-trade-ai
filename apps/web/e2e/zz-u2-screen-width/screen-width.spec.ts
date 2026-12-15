@@ -149,9 +149,13 @@ test.describe.serial('the PAPER screens of U2 at 360 px, under the strict CSP', 
     await measure(`/bots/new/${draftId}`, 'wizard-step');
   });
 
-  test('W7 /bots/[botId] does not scroll sideways at 360 px and shows its bar of shortcuts', async () => {
+  // 261213-canvas-fidelity U3 (BR4.4, BR4.8; Q7): the bar of shortcuts left the bot screen; the same measure at 360 px
+  // now checks the section "Estado do bot" and the summary cards that took its place.
+  test('W7 /bots/[botId] does not scroll sideways at 360 px and shows the state section and the summary cards', async () => {
     await measure(`/bots/${draftId}`, 'bot-state');
-    await expect(page.getByTestId('bot-shortcuts')).toBeVisible();
+    await expect(page.getByTestId('bot-shortcuts')).toHaveCount(0);
+    await expect(page.getByTestId('bot-header')).toBeVisible();
+    await expect(page.getByTestId('bot-summary-cards')).toBeVisible();
   });
 
   test('the deletion dialog of the draft locks the scroll with a <style> that carries the nonce, and deletes it', async () => {

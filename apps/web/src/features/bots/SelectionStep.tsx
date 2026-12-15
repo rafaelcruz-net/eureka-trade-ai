@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import type { DefaultFilterRule } from '@/lib/api/guest-api';
+import type { DefaultFilterRule, SelectionKind } from '@/lib/api/guest-api';
 import { formatDecimal } from '@/lib/format/format';
 import {
   dividedListClasses,
@@ -10,7 +10,6 @@ import {
   legendClasses,
   mutedText,
   noticeClasses,
-  optionCardClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
@@ -18,12 +17,13 @@ import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { cn } from '@/lib/utils';
 import { botMessages } from '@/features/bots/messages';
+import { SelectionKindField } from '@/features/bots/SelectionKindField';
+import { parseSelectionKind } from '@/features/bots/selection-kind';
 import type { FilterLoad } from '@/features/bots/useDefaultFilter';
 import type { FieldErrors, SelectionDraft } from '@/features/bots/validation';
 
 const text = botMessages.discovery;
-const KINDS = ['DISCOVERY', 'CUSTOM_RULES', 'TOKENS'] as const;
-export type Kind = (typeof KINDS)[number];
+export type Kind = SelectionKind;
 
 /** The selection of the screens: always with its kind (a bot of before the U1 has it derived by the API). */
 export type KindedSelection = SelectionDraft & { kind: Kind };
@@ -33,12 +33,9 @@ export const NEW_SELECTION: KindedSelection = { kind: 'DISCOVERY', tokens: [], r
 
 /** BR4.4: the kind of a stored selection, derived when the answer has none (an api before the U1). */
 export function kindOf(selection: { kind?: string; tokens?: unknown[]; rules?: unknown[] }): Kind {
-  if (
-    selection.kind === 'DISCOVERY' ||
-    selection.kind === 'CUSTOM_RULES' ||
-    selection.kind === 'TOKENS'
-  ) {
-    return selection.kind;
+  const stated = parseSelectionKind(selection.kind);
+  if (stated !== null) {
+    return stated;
   }
   if ((selection.tokens ?? []).length > 0) {
     return 'TOKENS';
@@ -160,7 +157,7 @@ export function DefaultFilterView({
 
 /**
  * The selection of a bot (261201-bot-delete-discovery U1; US1.1, US1.4; BR1.1, BR1.2, BR4.1, BR4.2, BR5.1, BR5.3,
- * BR5.4): "Descoberta automática" with the five rules of the default filter, "Usar meus filtros" with 1 to 5 rules
+ * BR5.4): "Descoberta automática" with the five rules of the default filter, "Meus filtros" with 1 to 5 rules
  * (one per field), or "Escolher tokens" with up to 10 mints. Used by the wizard and by the edit dialog of the bot
  * screen; every control has a visible label and a test id, and works with the keyboard.
  */
@@ -184,34 +181,13 @@ export function SelectionStep({
 }) {
   return (
     <div className="grid gap-3" data-testid={`${idPrefix}-selection`}>
-      <fieldset className={fieldsetClasses}>
-        <legend className={legendClasses}>{text.kindLegend}</legend>
-        {KINDS.map((kind) => {
-          const id = `${idPrefix}-kind-${kind}`;
-          const unavailable = kind === 'DISCOVERY' && !discoveryAvailable;
-          return (
-            // 261210-restyle-v2 U2 (W5, W6; BR2.1): each kind in an option card of WebBotNovo, the radio still native.
-            <div key={kind} className={optionCardClasses}>
-              <input
-                className={nativeControlClasses.radio}
-                type="radio"
-                id={id}
-                name={`${idPrefix}-kind`}
-                value={kind}
-                checked={selection.kind === kind}
-                disabled={unavailable}
-                aria-describedby={`${id}-help`}
-                data-testid={id}
-                onChange={() => onChange(withKind(selection, kind))}
-              />{' '}
-              <label htmlFor={id}>{text.kinds[kind]}</label>
-              <p id={`${id}-help`} className={mutedText}>
-                {unavailable ? text.realUnavailable : text.kindHelp[kind]}
-              </p>
-            </div>
-          );
-        })}
-      </fieldset>
+      {/* 261213-canvas-fidelity U3 (BR2.4, BR2.7): the group of the kind lives in SelectionKindField. */}
+      <SelectionKindField
+        value={selection.kind}
+        onChange={(kind) => onChange(withKind(selection, kind))}
+        idPrefix={idPrefix}
+        discoveryAvailable={discoveryAvailable}
+      />
       {errors['tokenSelection.kind'] && (
         <p className={fieldErrorText} data-testid={`${idPrefix}-kind-error`}>
           {errors['tokenSelection.kind']}

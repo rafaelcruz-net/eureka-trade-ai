@@ -131,6 +131,14 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 .contains("reason", "state", "openPositions", "code", "correlationId");
         assertThat(keys(schema("BotSummary").get("properties"))).contains("deletionKind");
         assertThat(keys(schema("BotDetail").get("properties"))).contains("deletionKind");
+        // 261213-canvas-fidelity U3 (BR1.8, NFR15.2): the optional selectionKind of the list, closed enum, only in
+        // the summary (the detail already carries tokenSelection.kind).
+        assertThat(keys(schema("BotSummary").get("properties"))).contains("selectionKind");
+        assertThat(strings(schema("BotSummary").get("required"))).doesNotContain("selectionKind");
+        assertThat(strings(map(map(schema("BotSummary").get("properties")).get("selectionKind"))
+                        .get("enum")))
+                .containsExactlyInAnyOrder("DISCOVERY", "CUSTOM_RULES", "TOKENS");
+        assertThat(keys(schema("BotDetail").get("properties"))).doesNotContain("selectionKind");
         assertThat(keys(schema("PaperBotPnlLine").get("properties"))).contains("deletedAt", "linkable");
         assertThat(strings(schema("PaperBotPnlLine").get("required")))
                 .contains("linkable")

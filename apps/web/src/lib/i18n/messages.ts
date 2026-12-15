@@ -23,10 +23,17 @@ export const messages = {
   invite: {
     title: 'Entrar com convite',
     loading: 'Carregando o convite…',
-    intro:
-      'Leia os termos de uso e o aviso de risco. Depois de marcar os dois aceites, conecte sua carteira e assine uma mensagem para criar sua conta.',
-    neverAskSecret:
-      'Nunca pedimos sua frase secreta nem sua chave privada. Desconfie de qualquer tela que peça.',
+    // 261213-canvas-fidelity U3 (BR7.1, BR7.3; deviations 7 and 29; WebConvite): the brand, the sentences, the h2 and
+    // the links with their versions of the canvas; the texts of the terms and of the risk stay in full, from the API.
+    brand: 'MemeTrade',
+    noCode: 'O beta é só por convite. Cole o código que você recebeu.',
+    invited: 'Você foi convidado',
+    documentsLabel: 'Documentos',
+    termsLink: (version: string) => `Termos de uso (versão ${version})`,
+    privacyLink: (version: string) => `Política de privacidade (versão ${version})`,
+    privacyLinkNoVersion: 'Política de privacidade',
+    newTab: '(abre em outra aba)',
+    neverAskSecret: 'Nunca pedimos sua frase secreta nem sua chave privada.',
     termsHeading: (version: string) => `Termos de uso (versão ${version})`,
     riskHeading: 'Aviso de risco',
     acceptTerms: 'Li e aceito os termos de uso',
@@ -43,7 +50,8 @@ export const messages = {
     codeHelp: 'O código está no link do convite que você recebeu do administrador do beta.',
     codeSubmit: 'Continuar',
     signing: 'Confirme a assinatura na sua carteira…',
-    validUntil: (time: string) => `Convite válido até ${time}`,
+    validUntil: (time: string) =>
+      `Convite válido até ${time}. Leia os documentos e conecte a sua carteira para criar a conta.`,
     askAnother: 'Peça um novo convite ao administrador do beta.',
     status: {
       EXPIRED: 'Este convite expirou.',
@@ -98,7 +106,12 @@ export const messages = {
     termsTextHeading: 'Termos de uso',
     riskTextHeading: 'Aviso de risco',
     textUnavailable: 'O texto desta versão não está disponível.',
-    realMode: 'Modo REAL: indisponível no beta',
+    // 261213-canvas-fidelity U3 (BR6.1 to BR6.3; deviation 28; WebConta): the card "Seus dados" and its links; the
+    // line "Modo REAL: indisponível no beta" is gone.
+    yourData: 'Seus dados',
+    documents: 'Documentos',
+    termsLink: 'Termos de uso',
+    privacyLink: 'Política de privacidade',
   },
   login: {
     title: 'Entrar',

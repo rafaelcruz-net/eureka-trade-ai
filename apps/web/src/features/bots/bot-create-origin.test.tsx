@@ -1,4 +1,4 @@
-import { render, waitFor } from '@testing-library/react';
+import { fireEvent, render, waitFor } from '@testing-library/react';
 import { ApiError } from '@/lib/api/client';
 import { tokenStore } from '@/lib/auth/token-store';
 import { fakeApi, Providers } from '@/features/auth/test-support';
@@ -61,6 +61,66 @@ describe('the origin of /bots/new', () => {
         `/entrar?${new URLSearchParams({ origem: `/bots/new?chain=solana&mint=${MINT}` }).toString()}`,
       ),
     );
+  });
+
+  // 261213-canvas-fidelity U3 (BR2.5, BR2.6, BR2.13): with a mint, step 1 starts in "Escolher tokens" and the wizard
+  // receives chain, mint and kind=TOKENS; the kind never enters the origin kept without a session.
+  it('with a mint, starts in "Escolher tokens" and opens the wizard with chain, mint and kind', async () => {
+    search = new URLSearchParams({ chain: 'solana', mint: MINT });
+    tokenStore.set('access-token-value');
+    const { getByTestId, findByTestId } = render(
+      <Providers
+        api={fakeApi({
+          listStrategyTemplates: jest.fn(async () => []),
+          getRealEligibility: jest.fn(async () => ({ available: true })),
+          createBot: jest.fn(async () => ({ botId: 'new-bot' }) as never),
+        })}
+      >
+        <BotCreate timeZone="UTC" />
+      </Providers>,
+    );
+
+    expect(await findByTestId('bot-create-kind-TOKENS')).toBeChecked();
+    expect(getByTestId('mode-PAPER')).toBeChecked();
+    fireEvent.change(getByTestId('bot-create-name'), { target: { value: 'Do scanner' } });
+    fireEvent.click(getByTestId('bot-create-submit'));
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(
+        `/bots/new/new-bot?chain=solana&mint=${MINT}&kind=TOKENS`,
+      ),
+    );
+    expect(botCreateOrigin(new URLSearchParams({ mint: MINT, kind: 'TOKENS' }))).toBe(
+      `/bots/new?mint=${MINT}`,
+    );
+  });
+
+  it('a new mount without "Criar rascunho" goes back to the default and creates nothing', async () => {
+    tokenStore.set('access-token-value');
+    const createBot = jest.fn();
+    const api = fakeApi({
+      listStrategyTemplates: jest.fn(async () => []),
+      getRealEligibility: jest.fn(async () => ({ available: true })),
+      createBot,
+    });
+    const first = render(
+      <Providers api={api}>
+        <BotCreate timeZone="UTC" />
+      </Providers>,
+    );
+    fireEvent.click(await first.findByTestId('bot-create-kind-CUSTOM_RULES'));
+    first.unmount();
+
+    const second = render(
+      <Providers api={api}>
+        <BotCreate timeZone="UTC" />
+      </Providers>,
+    );
+
+    expect(await second.findByTestId('bot-create-kind-DISCOVERY')).toBeChecked();
+    expect(createBot).not.toHaveBeenCalled();
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
   });
 
   it('with an expired session the entry receives the origin with the query and the notice', async () => {

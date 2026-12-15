@@ -1391,6 +1391,11 @@ export interface components {
       )[];
       /** Format: date-time */
       resumesAt?: string;
+      /**
+       * @description 261213-canvas-fidelity U3 (BR1.8): tipo da seleção, calculado na leitura
+       * @enum {string}
+       */
+      selectionKind?: 'DISCOVERY' | 'CUSTOM_RULES' | 'TOKENS';
       /** @enum {string} */
       state: 'DRAFT' | 'VALIDATED' | 'ACTIVE' | 'PAUSED' | 'CLOSING_PENDING' | 'STOPPED';
       templateId?: string;

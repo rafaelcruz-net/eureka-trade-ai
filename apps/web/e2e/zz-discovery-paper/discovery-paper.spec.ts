@@ -56,14 +56,15 @@ test.describe
     await page.waitForURL((url) => /^\/bots\/new\/[0-9a-f-]{36}$/.test(url.pathname));
 
     // US1.1 (BR1.1, BR1.5, BR5.1): "Descoberta automática" comes checked with the five rules of the filter in force.
-    await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Estratégia e tokens');
+    // 261213-canvas-fidelity U3 (BR2.2, BR2.7): the pages of the canvas; the same clicks in the same order.
+    await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Seleção de tokens');
     await expect(page.getByTestId('wizard-kind-DISCOVERY')).toBeChecked();
     await expect(page.getByTestId('wizard-filter-version')).toContainText('Filtro padrão (versão');
     await expect(page.getByTestId('wizard-filter-rules').getByRole('listitem')).toHaveCount(5);
     await expect(page.getByTestId('wizard-mint')).toHaveCount(0);
     await expect(page.getByTestId('wizard-next-1')).toBeEnabled();
     await page.getByTestId('wizard-next-1').click();
-    await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 3 de 5: Limites e saldo');
+    await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 3 de 5: Saldo virtual');
     await page.getByTestId('wizard-next-2').click();
     await page.getByTestId('wizard-next-3').click();
     await page.getByTestId('wizard-start').click();

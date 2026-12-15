@@ -8,11 +8,12 @@ import { TableScroll } from '@/components/TableScroll';
 import {
   mutedText,
   noticeClasses,
-  subTitleClasses,
+  sectionTitleClasses,
   unknownBadgeClasses,
 } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
+import { CardSection } from '@/components/ui/card';
 import {
   Table,
   TableBody,
@@ -36,7 +37,16 @@ type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; cycle: La
  * with its source and the time of the data in the person's time zone. UNKNOWN is the written word, never 0. Loading,
  * error with "Tentar de novo" and the data are distinct states; the wide table scrolls inside its own region.
  */
-export function LastCycleTokens({ botId, timeZone }: { botId: string; timeZone: string }) {
+export function LastCycleTokens({
+  botId,
+  timeZone,
+  discovery = false,
+}: {
+  botId: string;
+  timeZone: string;
+  /** 261213-canvas-fidelity U3 (BR4.6): the bot is in the automatic discovery. */
+  discovery?: boolean;
+}) {
   const api = useApi();
   const { expire } = useSession();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -59,16 +69,16 @@ export function LastCycleTokens({ botId, timeZone }: { botId: string; timeZone: 
   }, [fetchCycle]);
 
   return (
-    // 261206-frontend-redesign U2 (W7; BR2.3): a block of the part "Filtros e último ciclo", so its title is an h3.
-    // 261210-restyle-v2 U2 (W7; BR2.1): an inner card of WebBot, apart from the filters in use above it.
-    <section
+    // 261213-canvas-fidelity U3 (BR4.6, BR4.8; WebBot): a section of the bot screen in its own card, next to "Filtros em
+    // uso" from 1280 px, so its title is an h2.
+    <CardSection
       aria-labelledby="bot-last-cycle-title"
       data-testid="bot-last-cycle"
-      className="grid min-w-0 gap-3 rounded-md border border-border p-4"
+      className="min-w-0 gap-3"
     >
-      <h3 id="bot-last-cycle-title" className={subTitleClasses}>
+      <h2 id="bot-last-cycle-title" className={sectionTitleClasses}>
         {text.lastCycleTitle}
-      </h3>
+      </h2>
       {load.kind === 'loading' && (
         <p role="status" className="my-0 text-sm" data-testid="bot-last-cycle-loading">
           {text.lastCycleLoading}
@@ -91,12 +101,22 @@ export function LastCycleTokens({ botId, timeZone }: { botId: string; timeZone: 
           </button>
         </div>
       )}
-      {load.kind === 'ready' && <Cycle cycle={load.cycle} timeZone={timeZone} />}
-    </section>
+      {load.kind === 'ready' && (
+        <Cycle cycle={load.cycle} timeZone={timeZone} discovery={discovery} />
+      )}
+    </CardSection>
   );
 }
 
-function Cycle({ cycle, timeZone }: { cycle: LastCycleSelection; timeZone: string }) {
+function Cycle({
+  cycle,
+  timeZone,
+  discovery,
+}: {
+  cycle: LastCycleSelection;
+  timeZone: string;
+  discovery: boolean;
+}) {
   if (!cycle.cycleAt) {
     return <p data-testid="bot-last-cycle-searching">{text.searching}</p>;
   }
@@ -104,8 +124,14 @@ function Cycle({ cycle, timeZone }: { cycle: LastCycleSelection; timeZone: strin
     cycle.outcome && cycle.outcome !== 'SELECTED' ? text.onlyExits[cycle.outcome] : null;
   return (
     <>
+      {/* BR4.6: the limit of the cycle is a tested rule only of the automatic discovery, so only it says it. */}
       <p className={mutedText} data-testid="bot-last-cycle-at">
-        {text.cycleAt(formatInstant(cycle.cycleAt, timeZone))}
+        {discovery
+          ? botMessages.detailCanvas.cycleLine(
+              text.cycleAt(formatInstant(cycle.cycleAt, timeZone)),
+              botMessages.detailCanvas.cyclePromise,
+            )
+          : text.cycleAt(formatInstant(cycle.cycleAt, timeZone))}
       </p>
       {onlyExits && (
         <p className={noticeClasses()} data-testid="bot-last-cycle-only-exits">

@@ -17,7 +17,6 @@ import { rejectionKey, signInWithInvite } from '@/features/auth/login-flow';
 import { HOME } from '@/features/auth/origin';
 import { useSession } from '@/features/auth/SessionProvider';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
-import { LegalSummary } from '@/features/reacceptance/LegalSummary';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { TermsConsentBoxes } from '@/features/reacceptance/TermsConsentBoxes';
 import { Logo } from '@/components/shell/Logo';
@@ -230,7 +229,8 @@ export function InviteScreen({
       {/* 261210-restyle-v2 U1 (BR2.4): the header of the screens without a session, with the "Tema escuro" button
           before the h1 (the Tab order from the title is unchanged). */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        <Logo />
+        {/* 261213-canvas-fidelity U3 (BR7.1; deviation 7): the brand of the canvas, "MemeTrade". */}
+        <Logo name={text.brand} />
         <ThemeToggle />
       </div>
       {/* 261210-restyle-v2 U2 (W10, W11; BR2.1, BR2.2): the central card of WebConvite (radius of 24 px, as the one of
@@ -244,7 +244,11 @@ export function InviteScreen({
         >
           {text.title}
         </h1>
-        <p className={mutedText}>{text.neverAskSecret}</p>
+        {load.kind === 'missing' && (
+          <p className={mutedText} data-testid="invite-no-code">
+            {text.noCode}
+          </p>
+        )}
         {load.kind === 'loading' && (
           <p role="status" className="text-sm" data-testid="invite-loading">
             {text.loading}
@@ -319,6 +323,10 @@ export function InviteScreen({
             onRetry={() => setFlow({ kind: 'idle' })}
           />
         )}
+        {/* BR7.3: the sentence about secrets closes the card. */}
+        <p className={mutedText} data-testid="invite-never-ask-secret">
+          {text.neverAskSecret}
+        </p>
       </Card>
     </main>
   );
@@ -338,9 +346,46 @@ function loadFailure(failure: unknown): Load {
  * u3-reacceptance (BR3.8, US2.3): the summary of the current version from L1 and its links in another tab; while it
  * loads or after a failure, the state in text and the boxes disabled.
  */
-function InviteLegal({ legal, onRetry }: { legal: Legal; onRetry: () => void }) {
+function InviteLegal({
+  legal,
+  termsVersion,
+  onRetry,
+}: {
+  legal: Legal;
+  termsVersion: string;
+  onRetry: () => void;
+}) {
   if (legal.kind === 'ready') {
-    return <LegalSummary documents={legal.documents} idPrefix="invite" />;
+    // 261213-canvas-fidelity U3 (BR7.3; deviation 29; WebConvite): the two links with the version of each (the one of
+    // the policy only when the API has it), in another tab, before the texts in full and the boxes.
+    const privacy = legal.documents.privacy;
+    return (
+      <nav aria-label={text.documentsLabel} data-testid="invite-summary">
+        <ul className="my-0 grid list-none gap-1 p-0 text-sm">
+          <li>
+            <a
+              href="/termos"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="invite-terms-link"
+            >
+              {text.termsLink(termsVersion)} <span className="sr-only">{text.newTab}</span>
+            </a>
+          </li>
+          <li>
+            <a
+              href="/privacidade"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-testid="invite-privacy-link"
+            >
+              {privacy ? text.privacyLink(legal.documents.version) : text.privacyLinkNoVersion}{' '}
+              <span className="sr-only">{text.newTab}</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+    );
   }
   return (
     <div aria-live="polite" data-testid="invite-legal-state">
@@ -396,7 +441,10 @@ function ReadyInvite({
   const busy = flow.kind === 'signing';
   return (
     <>
-      <p className="text-sm">{text.intro}</p>
+      {/* 261213-canvas-fidelity U3 (BR7.1, BR7.3): the h2 of the canvas opens the part of the documents. */}
+      <h2 className={sectionTitleClasses} data-testid="invite-invited">
+        {text.invited}
+      </h2>
       <p className={mutedText} data-testid="invite-valid-until">
         {text.validUntil(formatInstant(invite.expiresAt, timeZone))}
       </p>
@@ -405,7 +453,7 @@ function ReadyInvite({
           {text.termsChanged}
         </p>
       )}
-      <InviteLegal legal={legal} onRetry={onRetryLegal} />
+      <InviteLegal legal={legal} termsVersion={invite.termsVersion} onRetry={onRetryLegal} />
       <section aria-labelledby="invite-terms-heading" className={READING_CLASSES}>
         <h2 id="invite-terms-heading" className={subTitleClasses}>
           {text.termsHeading(invite.termsVersion)}

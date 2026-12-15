@@ -6,8 +6,8 @@ import {
   fieldsetClasses,
   legendClasses,
   mutedText,
-  pillRadioClasses,
-  pillRailClasses,
+  segmentRadioClasses,
+  segmentRailClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
@@ -22,6 +22,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export type PeriodKind = 'ALL' | 'TODAY' | 'LAST_7' | 'LAST_30' | 'RANGE';
 export const PERIOD_KINDS: readonly PeriodKind[] = ['ALL', 'TODAY', 'LAST_7', 'LAST_30', 'RANGE'];
+
+/** 261213-canvas-fidelity U3 (BR5.3): the order of the options on the screen, the one of the canvas. */
+export const PERIOD_ORDER: readonly PeriodKind[] = ['TODAY', 'LAST_7', 'LAST_30', 'ALL', 'RANGE'];
 
 /**
  * 261121-paper-real-unico U3 (BR2.1, BR2.2): a period as it was APPLIED: the option, the local calendar days it covers
@@ -232,11 +235,11 @@ export function PeriodSelector({
     <form className="grid gap-1" data-testid="pnl-period" onSubmit={apply} noValidate>
       <fieldset className={fieldsetClasses}>
         <legend className={legendClasses}>{text.legend}</legend>
-        {/* 261210-restyle-v2 U2 (W8; BR2.4): the same native radios with the labels of today ("Desde o início", not the
-            "Tudo" of the artboard), drawn as the rail of pills of WebPnl. */}
-        <div className={pillRailClasses}>
-          {PERIOD_KINDS.map((kind) => (
-            <label key={kind} className={pillRadioClasses}>
+        {/* 261213-canvas-fidelity U3 (BR5.3; WebPnl): the same native radios with the labels of the canvas, in its
+            order (Hoje, 7 dias, 30 dias, Tudo, Intervalo), drawn as its segmented control. */}
+        <div className={segmentRailClasses}>
+          {PERIOD_ORDER.map((kind) => (
+            <label key={kind} className={segmentRadioClasses}>
               <input
                 className={nativeControlClasses.radio}
                 type="radio"

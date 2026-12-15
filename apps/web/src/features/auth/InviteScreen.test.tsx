@@ -75,7 +75,10 @@ describe('invitation entry /convite/[codigo]', () => {
     expect(screen.getByTestId('invite-risk')).toHaveTextContent(
       'O modo REAL está indisponível no beta.',
     );
-    expect(screen.getByText(text.termsHeading('v1'))).toBeInTheDocument();
+    // 261213-canvas-fidelity U3 (BR7.3): the link of the terms carries the same words, so the heading is read by role.
+    expect(
+      screen.getByRole('heading', { level: 2, name: text.termsHeading('v1') }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('invite-valid-until')).toHaveTextContent('29/10/2026');
   });
 
@@ -278,7 +281,9 @@ describe('invitation entry /convite/[codigo]', () => {
     await userEvent.click(screen.getByTestId('invite-connect-phantom'));
 
     expect(await screen.findByTestId('invite-terms-changed')).toHaveTextContent(text.termsChanged);
-    expect(await screen.findByText(text.termsHeading('v2'))).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: text.termsHeading('v2') }),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('invite-accept-terms')).not.toBeChecked();
   });
 
@@ -353,11 +358,17 @@ describe('invitation with the summary of the current version', () => {
     window.sessionStorage.clear();
   });
 
-  it('shows the summary of the terms and of the privacy policy with the links in another tab', async () => {
+  // 261213-canvas-fidelity U3 (BR7.3; deviation 29): the invitation lists the two links with their versions (the texts
+  // of the terms and of the risk follow in full), instead of the summary.
+  it('shows the links of the terms and of the privacy policy with their versions, in another tab', async () => {
     renderInvite();
 
     const summary = await screen.findByTestId('invite-summary');
-    expect(within(summary).getAllByRole('heading', { level: 2 })).toHaveLength(2);
+    expect(within(summary).getAllByRole('link')).toHaveLength(2);
+    expect(screen.getByTestId('invite-terms-link')).toHaveAccessibleName(
+      'Termos de uso (versão v1) (abre em outra aba)',
+    );
+    expect(screen.getByTestId('invite-privacy-link')).toHaveTextContent(/^Política de privacidade/);
     expect(screen.getByTestId('invite-terms-link')).toHaveAttribute('target', '_blank');
     expect(screen.getByTestId('invite-privacy-link')).toHaveAttribute('rel', 'noopener noreferrer');
   });
@@ -424,5 +435,64 @@ describe('invitation with the summary of the current version', () => {
 
     expect(screen.getByTestId('invite-accept-terms')).toBeChecked();
     expect(screen.getByTestId('invite-connect-phantom')).toBeEnabled();
+  });
+});
+
+/** 261213-canvas-fidelity U3 (BR7.1 to BR7.3; deviations 7 and 29; WebConvite): the invitation of the canvas. */
+describe('invitation in the layout of the canvas', () => {
+  beforeEach(() => {
+    replace.mockReset();
+    push.mockReset();
+    tokenStore.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('has the brand "MemeTrade" and, without a code, the sentence of the canvas below the h1', async () => {
+    render(
+      <Providers api={fakeApi()}>
+        <InviteWithoutCodePage />
+      </Providers>,
+    );
+
+    expect(screen.getByText('MemeTrade')).toBeInTheDocument();
+    expect(screen.getByTestId('invite-no-code')).toHaveTextContent(
+      'O beta é só por convite. Cole o código que você recebeu.',
+    );
+  });
+
+  it('with a code: the h2 "Você foi convidado", the validity sentence with the date, then the links, texts and boxes', async () => {
+    renderInvite();
+
+    const invited = await screen.findByRole('heading', { level: 2, name: 'Você foi convidado' });
+    expect(screen.getByTestId('invite-valid-until')).toHaveTextContent(
+      /^Convite válido até .*29\/10\/2026.*\. Leia os documentos e conecte a sua carteira para criar a conta\.$/,
+    );
+    await screen.findByTestId('invite-summary');
+    const order = [
+      invited,
+      screen.getByTestId('invite-valid-until'),
+      screen.getByTestId('invite-summary'),
+      screen.getByTestId('invite-terms'),
+      screen.getByTestId('invite-risk'),
+      screen.getByTestId('invite-accept-terms'),
+    ];
+    for (let index = 1; index < order.length; index += 1) {
+      expect(
+        (order[index - 1] as HTMLElement).compareDocumentPosition(order[index] as HTMLElement) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
+  it('keeps the connect button disabled until both boxes, and closes the card with the sentence about secrets', async () => {
+    renderInvite();
+
+    expect(await screen.findByTestId('invite-connect-disabled')).toBeDisabled();
+    const secret = screen.getByTestId('invite-never-ask-secret');
+    expect(secret).toHaveTextContent('Nunca pedimos sua frase secreta nem sua chave privada.');
+    expect(
+      screen.getByTestId('invite-connect-disabled').compareDocumentPosition(secret) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

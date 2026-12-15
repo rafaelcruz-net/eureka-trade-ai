@@ -27,6 +27,7 @@ import type {
   Decision,
   OrderRejection,
   PaperBotPnlLine,
+  PaperTradePage,
   PauseReason,
   PnlTokenLine,
   RealBotPnlLine,
@@ -61,7 +62,7 @@ import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
 import { RealCloseDialog } from '@/features/bots/RealCloseDialog';
 import { deletionMessages } from '@/features/bots/deletion-messages';
 import { handOverUndo } from '@/features/bots/deletion-state';
-import { DetailShortcuts } from '@/features/bots/DetailShortcuts';
+import { BotSummaryCards, type BotPnlValue, type CardLoad } from '@/features/bots/BotSummaryCards';
 
 const text = botMessages.detail;
 /** 261206-frontend-redesign U2 (W7): a block inside a part of the bot screen, under its h3. */
@@ -97,7 +98,11 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   const api = useApi();
   const { expire } = useSession();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [positions, setPositions] = useState<PnlTokenLine[]>([]);
+  // 261213-canvas-fidelity U3 (BR4.4, NFR13.2): the open positions of a PAPER bot as a load of their own; a failure of
+  // getPnl is an error of the card, never zero positions.
+  const [positions, setPositions] = useState<CardLoad<PnlTokenLine[]>>({ kind: 'loading' });
+  // The single read of the orders of the bot (limit 1), lifted from TradesPanel: one per load of the bot.
+  const [trades, setTrades] = useState<CardLoad<PaperTradePage>>({ kind: 'loading' });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [dialog, setDialog] = useState<'stop' | 'limits' | 'selection' | 'delete' | 'close' | null>(
@@ -170,26 +175,41 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
     [api, botId, expire],
   );
 
-  const fetchBot = useCallback(async () => {
-    try {
-      const bot = await api.getBot(botId);
-      setLoad({ kind: 'ready', bot });
-      void fetchBotPnl(bot.market);
-      if (bot.market === 'REAL') {
-        // The REAL bot has no simulated positions; its lines come from C5.
-        setPositions([]);
-        return;
-      }
+  /** The open positions of a PAPER bot (the report of today, read by getPnl); a failure is the error of the card. */
+  const fetchPositions = useCallback(
+    async (bot: Pick<BotDetailData, 'activatedAt' | 'updatedAt'>) => {
+      setPositions({ kind: 'loading' });
       try {
         const report = await api.getPnl({
           from: bot.activatedAt ?? bot.updatedAt,
           to: new Date(clock().getTime() + 60_000).toISOString(),
           botId,
         });
-        setPositions(report.byToken.filter(isOpen));
-      } catch {
-        setPositions([]);
+        setPositions({ kind: 'ready', value: report.byToken.filter(isOpen) });
+      } catch (failure) {
+        if (isUnauthenticated(failure)) {
+          expire();
+          return;
+        }
+        setPositions({ kind: 'error' });
       }
+    },
+    // The clock is a test seam; the read depends on the bot and the session only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [api, botId, expire],
+  );
+
+  const fetchBot = useCallback(async () => {
+    try {
+      const bot = await api.getBot(botId);
+      setLoad({ kind: 'ready', bot });
+      void fetchBotPnl(bot.market);
+      if (bot.market === 'REAL') {
+        // The REAL bot has no simulated positions; its lines come from C5 (no getPnl, BR4.4, deviation 32).
+        setPositions({ kind: 'ready', value: [] });
+        return;
+      }
+      await fetchPositions(bot);
     } catch (failure) {
       if (isUnauthenticated(failure)) {
         expire();
@@ -201,15 +221,35 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
           : { kind: 'error' },
       );
     }
-    // The clock is a test seam; the screen reloads on the bot and the session only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, botId, expire, fetchBotPnl]);
+  }, [api, botId, expire, fetchBotPnl, fetchPositions]);
 
   useEffect(() => {
     if (status === 'authenticated') {
       void fetchBot();
     }
   }, [status, fetchBot]);
+
+  /** BR4.4: the orders of a PAPER bot, `limit: 1`; the card uses the `total` of the page, never its size. */
+  const fetchTrades = useCallback(async () => {
+    setTrades({ kind: 'loading' });
+    try {
+      setTrades({ kind: 'ready', value: await api.listBotTrades(botId, { limit: 1 }) });
+    } catch (failure) {
+      if (isUnauthenticated(failure)) {
+        expire();
+        return;
+      }
+      setTrades({ kind: 'error' });
+    }
+  }, [api, botId, expire]);
+
+  // NFR13.3: one read when the bot opens and one after each command that raises the revision; never in the REAL.
+  const market = load.kind === 'ready' ? load.bot.market : null;
+  useEffect(() => {
+    if (market === 'PAPER') {
+      void fetchTrades();
+    }
+  }, [market, revision, fetchTrades]);
 
   async function run(command: BotCommand) {
     setBusy(true);
@@ -274,26 +314,33 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
   ) : (
     <SimulatedBadge testId="bot-mode-badge" />
   );
-  // 261206-frontend-redesign U2 (W7; BR2.3, BR2.4; decision Q1): one page, no tabs. The header keeps the state and the
-  // controls of today; below it the bar of shortcuts; then the parts, each in a Card with an h2 the shortcut focuses,
-  // in today's order and with today's conditions. A part shows when at least one of its items shows.
+  // 261206-frontend-redesign U2 (W7; BR2.3, BR2.4; decision Q1): one page, no tabs. 261213-canvas-fidelity U3 (BR4.1 to
+  // BR4.8; WebBot): the section "Estado do bot", the summary cards, "Filtros em uso" next to "Tokens do último ciclo"
+  // from 1280 px, then the parts result, limits and activity of today; the bar of shortcuts is gone. A part shows when
+  // at least one of its items shows.
   const usageVisible = !real && state !== 'DRAFT' && state !== 'VALIDATED';
   const parts = {
-    summary: true,
-    filters: true,
     result: botPnl !== null || real,
     limits: Boolean(bot.limits) || usageVisible,
-    activity: true,
   };
-  const shortcuts = (Object.keys(parts) as (keyof typeof parts)[])
-    .filter((part) => parts[part])
-    .map((part) => ({ id: partId(part), label: botMessages.detailParts[part] }));
+  const kind = kindOf(bot.tokenSelection);
+  const kindLabel = botMessages.discovery.kinds[kind] ?? kind;
+  const emptyDraft =
+    state === 'DRAFT' &&
+    (bot.tokenSelection.tokens ?? []).length === 0 &&
+    (bot.tokenSelection.rules ?? []).length === 0;
+  const pnlCard = pnlCardOf(botPnl);
   return (
     <BotsShell title={bot.name} testId="bot" tag={badge}>
       {/* 261210-restyle-v2 U2 (W7; BR1.1, BR1.2, BR2.1): the header of WebBot in its own card; "Estado:", the reasons
           and the restart stay in text where they were, and only the state itself is the badge of its variant, with the
-          test id and the exact text of today. */}
-      <CardSection aria-label={text.state} data-testid="bot-header" className="gap-3">
+          test id and the exact text of today. 261213-canvas-fidelity U3 (BR4.2, BR4.3, BR4.8): the section "Estado do
+          bot" also holds the line of the selection and of the cycle, the mode line, the notice and the paused warning. */}
+      <CardSection
+        aria-label={botMessages.detailCanvas.stateSection}
+        data-testid="bot-header"
+        className="gap-3"
+      >
         <p className="my-0 leading-8 [overflow-wrap:anywhere]">
           {text.state}:{' '}
           <BotStateBadge
@@ -311,6 +358,17 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
               ({restart})
             </span>
           )}
+        </p>
+        <p className={mutedText} data-testid="bot-selection-line">
+          {emptyDraft
+            ? kindLabel
+            : botMessages.detailCanvas.selectionLine(
+                kindLabel,
+                botMessages.detailCanvas.cycleEvery,
+              )}
+        </p>
+        <p data-testid="bot-mode-line" className="my-0 text-sm">
+          {modeText.modeLine(modeText.modes[bot.market] ?? bot.market)}
         </p>
         {state === 'VALIDATED' && (
           <p className="my-0">
@@ -366,29 +424,52 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
             {deletionMessages.action}
           </button>
         </div>
-      </CardSection>
-      <DetailShortcuts items={shortcuts} />
-      <DetailPartCard part="summary">
-        <p data-testid="bot-mode-line" className="my-0 text-sm">
-          {modeText.modeLine(modeText.modes[bot.market] ?? bot.market)}
-        </p>
         {notice && (
           <p role="alert" className={noticeClasses('destructive')} data-testid="bot-notice">
             {notice}
           </p>
         )}
-        {state === 'PAUSED' && positions.length > 0 && (
+        {state === 'PAUSED' && positions.kind === 'ready' && positions.value.length > 0 && (
           <p className={noticeClasses('warning')} data-testid="bot-paused-positions">
             {text.pausedPositions}
           </p>
         )}
-      </DetailPartCard>
-      <DetailPartCard part="filters">
-        <BotFilterPanel bot={bot} filter={filter.load} onRetry={filter.retry} />
+      </CardSection>
+      {real ? (
+        <BotSummaryCards market="REAL" pnl={pnlCard} onRetryPnl={() => void fetchBotPnl('REAL')} />
+      ) : (
+        <BotSummaryCards
+          market="PAPER"
+          virtualBalance={bot.virtualBalance}
+          pnl={pnlCard}
+          positions={
+            positions.kind === 'ready'
+              ? { kind: 'ready', value: positions.value.length }
+              : positions
+          }
+          orders={trades.kind === 'ready' ? { kind: 'ready', value: trades.value.total } : trades}
+          onRetryPnl={() => void fetchBotPnl('PAPER')}
+          onRetryPositions={() => void fetchPositions(bot)}
+          onRetryOrders={() => void fetchTrades()}
+        />
+      )}
+      {/* BR4.5, BR4.6: "Filtros em uso" next to "Tokens do último ciclo" from 1280 px, each with its own h2. */}
+      <div className="grid min-w-0 gap-4 xl:grid-cols-2">
+        <CardSection aria-labelledby="bot-filters-title" data-testid="bot-filters-card">
+          <h2 id="bot-filters-title" className={sectionTitleClasses}>
+            {botMessages.detailCanvas.filtersInUse}
+          </h2>
+          <BotFilterPanel bot={bot} filter={filter.load} onRetry={filter.retry} />
+        </CardSection>
         {state !== 'DRAFT' && (
-          <LastCycleTokens key={`cycle-${revision}`} botId={botId} timeZone={zone} />
+          <LastCycleTokens
+            key={`cycle-${revision}`}
+            botId={botId}
+            timeZone={zone}
+            discovery={kind === 'DISCOVERY'}
+          />
         )}
-      </DetailPartCard>
+      </div>
       {parts.result && (
         <DetailPartCard part="result">
           {botPnl && botPnl.market === 'PAPER' && (
@@ -436,13 +517,15 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
       )}
       <DetailPartCard part="activity">
         {!real && <StaleDataNotice key={`stale-${revision}`} botId={botId} timeZone={zone} />}
-        {!real && <TradesPanel key={`trades-${revision}`} bot={bot} timeZone={zone} />}
+        {!real && (
+          <TradesPanel key={`trades-${revision}`} bot={bot} trades={trades} timeZone={zone} />
+        )}
         {!real && <RejectionsPanel botId={botId} timeZone={zone} />}
         <DecisionsList key={`decisions-${revision}`} botId={botId} timeZone={zone} />
       </DetailPartCard>
       {dialog === 'stop' && (
         <StopConfirmDialog
-          positions={positions}
+          positions={positions.kind === 'ready' ? positions.value : []}
           returnFocusTo={stopButton.current}
           onCancel={() => setDialog(null)}
           onConfirm={() => void run('stop')}
@@ -505,16 +588,45 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
 }
 
 type DetailPartKey = keyof typeof botMessages.detailParts & DetailPartName;
-type DetailPartName = 'summary' | 'filters' | 'result' | 'limits' | 'activity';
+type DetailPartName = 'result' | 'limits' | 'activity';
 
-/** The id of the h2 of a part, the target of its shortcut. */
+/** The id of the h2 of a part (`bot-part-<part>`), kept from the time of the shortcuts. */
 function partId(part: DetailPartName): string {
   return `bot-part-${part}`;
 }
 
 /**
- * 261206-frontend-redesign U2 (W7; BR2.3, BR2.4): one part of the bot screen, a Card named by its h2. The h2 takes the
- * focus from its shortcut (tabIndex -1) and keeps the global focus outline; scroll-mt leaves room above it.
+ * 261213-canvas-fidelity U3 (BR4.4): the card "P&L" from the line of the bot in the block of its mode (fetchBotPnl):
+ * no line yet is "—", an error stays an error, never zero.
+ */
+function pnlCardOf(botPnl: BotPnl | null): CardLoad<BotPnlValue> {
+  if (botPnl === null || botPnl.load.kind === 'loading') {
+    return { kind: 'loading' };
+  }
+  if (botPnl.load.kind === 'error') {
+    return { kind: 'error' };
+  }
+  if (botPnl.market === 'PAPER') {
+    return {
+      kind: 'ready',
+      value: {
+        market: 'PAPER',
+        amount: botPnl.load.kind === 'ready' ? botPnl.load.block.total : null,
+      },
+    };
+  }
+  return {
+    kind: 'ready',
+    value: {
+      market: 'REAL',
+      amount: botPnl.load.kind === 'ready' ? botPnl.load.block.totalLamports : null,
+    },
+  };
+}
+
+/**
+ * 261206-frontend-redesign U2 (W7; BR2.3, BR2.4): one part of the bot screen, a Card named by its h2 (tabIndex -1 keeps
+ * it a target of a link #bot-part-<part>), with the global focus outline; scroll-mt leaves room above it.
  */
 function DetailPartCard({ part, children }: { part: DetailPartKey; children: ReactNode }) {
   const id = partId(part);
@@ -642,21 +754,24 @@ function StaleDataNotice({ botId, timeZone }: { botId: string; timeZone: string 
 }
 
 /** The operations of the bot, or the empty sentence with the rules in use (AC4.10.4). */
-function TradesPanel({ bot, timeZone }: { bot: BotDetailData; timeZone: string }) {
-  const api = useApi();
-  const [any, setAny] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    api
-      .listBotTrades(bot.botId, { limit: 1 })
-      .then((page) => setAny(page.items.length > 0))
-      .catch(() => setAny(true));
-  }, [api, bot.botId]);
-
-  if (any === null) {
+/**
+ * The orders of the bot or, without any, the rules in use. 261213-canvas-fidelity U3 (BR4.4, NFR13.3): the read of the
+ * orders (limit 1) lives in BotDetail and comes here ready; a failure keeps the rule of before (the table, with its own
+ * error), and the table shows when `total` is above zero.
+ */
+function TradesPanel({
+  bot,
+  trades,
+  timeZone,
+}: {
+  bot: BotDetailData;
+  trades: CardLoad<PaperTradePage>;
+  timeZone: string;
+}) {
+  if (trades.kind === 'loading') {
     return null;
   }
-  if (any) {
+  if (trades.kind === 'error' || trades.value.total > 0) {
     return <BotTradesTable botId={bot.botId} timeZone={timeZone} />;
   }
   const tokens = bot.tokenSelection.tokens ?? [];

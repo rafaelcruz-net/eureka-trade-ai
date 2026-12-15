@@ -91,14 +91,14 @@ describe('PnlScreen with the period, the retry by block and the comparison', () 
     expect(screen.getByTestId('pnl-by-token-note')).toHaveTextContent(
       'Escolha um período para ver o resultado por token',
     );
-    expect(screen.getByRole('radio', { name: 'Desde o início' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tudo' })).toBeChecked();
   });
 
   it('a change of period makes one C4 without market with RANGE and one GET /pnl with the same pair', async () => {
     const { api } = renderScreen();
     await screen.findByTestId('pnl-block-PAPER-total');
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Últimos 7 dias' }));
+    await userEvent.click(screen.getByRole('radio', { name: '7 dias' }));
 
     const pair = { from: '2026-11-16T03:00:00Z', to: '2026-11-23T03:00:00Z' };
     await waitFor(() => expect(api.getPnlByMode).toHaveBeenCalledTimes(2));
@@ -169,7 +169,7 @@ describe('PnlScreen with the period, the retry by block and the comparison', () 
     const { api } = renderScreen();
 
     await screen.findByTestId('pnl-block-PAPER-total');
-    expect(screen.getByRole('radio', { name: 'Desde o início' })).toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Tudo' })).toBeChecked();
     expect(api.getPnlByMode).toHaveBeenCalledWith({ period: { kind: 'ALL' } }, expect.anything());
     expect(api.getPnl).not.toHaveBeenCalled();
   });
@@ -209,7 +209,7 @@ describe('PnlScreen with the period, the retry by block and the comparison', () 
       });
     renderScreen({ getPnlByMode });
 
-    await userEvent.click(screen.getByRole('radio', { name: 'Últimos 30 dias' }));
+    await userEvent.click(screen.getByRole('radio', { name: '30 dias' }));
     releaseFirst(BY_MODE);
 
     expect(await screen.findByTestId('pnl-block-REAL-total')).toHaveTextContent('+1,00 SOL');

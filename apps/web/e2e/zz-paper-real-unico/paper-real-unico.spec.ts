@@ -146,7 +146,9 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
   /** The wizard of a draft, steps 2 to 5: the recorded mint as the only token, the limits step of its mode, start. */
   async function finishWizard(real: boolean) {
     await page.waitForURL((url) => /^\/bots\/new\/[0-9a-f-]{36}$/.test(url.pathname));
-    await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Estratégia e tokens');
+    // 261213-canvas-fidelity U3 (BR2.2, BR2.8, BR2.9, BR3.1): the selection is step 2 in both modes; the PAPER goes
+    // through the balance and then the limits (wizard-next-3 saves both), the REAL keeps its pages of before.
+    await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Seleção de tokens');
     await expect(page.getByTestId('wizard-mode')).toContainText(real ? 'REAL' : 'SIMULADO');
     // 261201-bot-delete-discovery U1 (BR1.1, BR1.3): a PAPER draft starts in the discovery, a REAL one in "Escolher
     // tokens"; both bots of this spec use the recorded mint as their only token.
@@ -161,8 +163,9 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
       await expect(page.getByTestId('wizard-balance')).toHaveCount(0);
       await page.getByTestId('real-limits-continue').click();
     } else {
-      await expect(page.getByTestId('wizard-limits-maxOrderSize')).toBeVisible();
+      await expect(page.getByTestId('wizard-balance')).toBeVisible();
       await page.getByTestId('wizard-next-2').click();
+      await expect(page.getByTestId('wizard-limits-maxOrderSize')).toBeVisible();
     }
     await page.getByTestId('wizard-next-3').click();
     await expect(page.getByTestId('wizard-start')).toHaveText(
@@ -217,11 +220,12 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
 
   test('creates a PAPER bot of the recorded mint through the screens, with Simulado chosen by default', async () => {
     await page.goto('/bots/new');
-    await expect(page.getByTestId('bot-create-step')).toHaveText('Etapa 1 de 5: Modo e nome');
+    // 261213-canvas-fidelity U3 (BR2.2, BR2.4): step 1 is "Estratégia" and the PAPER button "Criar rascunho".
+    await expect(page.getByTestId('bot-create-step')).toHaveText('Etapa 1 de 5: Estratégia');
     await expect(page.getByTestId('mode-PAPER')).toBeChecked();
     await page.getByTestId('bot-create-MOMENTUM_VOLUME').check();
     await page.getByTestId('bot-create-name').fill(PAPER_NAME);
-    await expect(page.getByTestId('bot-create-submit')).toHaveText('Criar rascunho simulado');
+    await expect(page.getByTestId('bot-create-submit')).toHaveText('Criar rascunho');
     await page.getByTestId('bot-create-submit').click();
 
     paperBotId = await finishWizard(false);
@@ -306,8 +310,9 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
 
   test('/pnl shows each bot and its result only in the block of its mode and currency, and no general total', async () => {
     await page.goto('/pnl');
-    // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after "Resultado".
-    await expect(page.getByTestId('pnl-title')).toHaveText(/^Resultado/);
+    // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after the title.
+    // 261213-canvas-fidelity U3 (BR5.1): the title of the canvas, "P&L PAPER".
+    await expect(page.getByTestId('pnl-title')).toHaveText(/^P&L PAPER/);
     const paper = page.getByTestId('pnl-block-PAPER');
     const real = page.getByTestId('pnl-block-REAL');
     const paperRow = paper.getByTestId(`pnl-block-PAPER-bot-${paperBotId}`);
@@ -334,7 +339,8 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
 
   test('/bots lists both bots together, each with its mode in text', async () => {
     await page.goto('/bots');
-    await expect(page.getByTestId('bots-title')).toContainText('Meus bots');
+    // 261213-canvas-fidelity U3 (BR1.1): the h1 of the canvas, "Bots PAPER".
+    await expect(page.getByTestId('bots-title')).toContainText('Bots PAPER');
     await expect(page.getByTestId(`bots-mode-badge-${paperBotId}`)).toHaveText(/SIMULADO/, {
       timeout: 30_000,
     });

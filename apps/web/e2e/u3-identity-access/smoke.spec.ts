@@ -72,7 +72,8 @@ test('U3: convite → conta criada → tela Conta → Sair', async ({ page }) =>
     `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`,
   );
   await expect(page.getByTestId('account-terms-version')).toContainText(termsVersion ?? '');
-  await expect(page.getByTestId('account-real-mode')).toHaveText('Modo REAL: indisponível no beta');
+  // 261213-canvas-fidelity U3 (BR6.2; deviation 11): the line of the REAL left the account.
+  await expect(page.getByTestId('account-real-mode')).toHaveCount(0);
   await expect(page.getByRole('button', { name: /real/i })).toHaveCount(0);
   await expect(page.getByRole('checkbox')).toHaveCount(0);
 

@@ -19,8 +19,9 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
   await connectAndReachScanner(page);
   await page.getByTestId('app-nav-bots-link').click();
   await page.waitForURL((url) => url.pathname === '/bots');
-  // 261121-paper-real-unico U1 (BR4.2): one list for both modes, "Meus bots", each bot with its mode in text.
-  await expect(page.getByTestId('bots-title')).toContainText('Meus bots');
+  // 261121-paper-real-unico U1 (BR4.2): one list for both modes, each bot with its mode in text.
+  // 261213-canvas-fidelity U3 (BR1.1): the h1 of the canvas, "Bots PAPER".
+  await expect(page.getByTestId('bots-title')).toContainText('Bots PAPER');
   await expect(page.getByTestId('bots-counter')).toContainText('de 3 bots ativos');
 
   // Step 0: template and name.
@@ -38,7 +39,9 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
 
   // Step 1: the default parameters and one scanner rule (liquidity >= 10.000 USDC). 261201-bot-delete-discovery U1
   // (BR1.1): a new bot starts in "Descoberta automática"; this smoke keeps its own filter.
-  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Estratégia e tokens');
+  // 261213-canvas-fidelity U3 (BR2.2, BR2.7 to BR2.10): the pages of the canvas: Seleção de tokens, Saldo virtual,
+  // Limites (saves server steps 2 and 3) and Revisão with the start.
+  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 2 de 5: Seleção de tokens');
   await expect(page.getByTestId('wizard-kind-DISCOVERY')).toBeChecked();
   await page.getByTestId('wizard-kind-CUSTOM_RULES').check();
   await expect(page.getByTestId('wizard-next-1')).toBeDisabled();
@@ -46,20 +49,21 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
   await page.getByTestId('wizard-rule-0-value').fill('10000');
   await page.getByTestId('wizard-next-1').click();
 
-  // Step 2: the default balance and the proportional limits.
-  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 3 de 5: Limites e saldo');
-  await expect(page.getByTestId('wizard-limits-maxOrderSize')).toHaveValue('100.000000');
+  // Step 2: the default balance, then the proportional limits on their own page.
+  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 3 de 5: Saldo virtual');
   await page.getByTestId('wizard-next-2').click();
+  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 4 de 5: Limites');
+  await expect(page.getByTestId('wizard-limits-maxOrderSize')).toHaveValue('100.000000');
+  await page.getByTestId('wizard-next-3').click();
 
-  // Step 3: review with the hypotheses of the simulation.
-  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 4 de 5: Revisão');
+  // Step 3: review with the hypotheses of the simulation, holding the start.
+  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 5 de 5: Revisão');
   await expect(page.getByTestId('wizard-hypotheses')).toContainText(
     'não garantem resultados reais',
   );
-  await page.getByTestId('wizard-next-3').click();
 
-  // Step 4: start; the bot screen opens with the confirmed state, in under 2 s.
-  await expect(page.getByTestId('wizard-step')).toHaveText('Etapa 5 de 5: Início');
+  // Step 4: start from the review; the bot screen opens with the confirmed state, in under 2 s.
+  await expect(page.getByTestId('wizard-start')).toBeVisible();
   const started = Date.now();
   await page.getByTestId('wizard-start').click();
   await page.waitForURL((url) => /^\/bots\/[0-9a-f-]{36}$/.test(url.pathname));

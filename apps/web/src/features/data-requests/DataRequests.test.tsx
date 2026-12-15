@@ -187,6 +187,46 @@ describe('form of a new request (T5, BR4.1, BR4.2)', () => {
     expect(codePoints('😀a')).toBe(2);
   });
 
+  // 261213-canvas-fidelity U3 (BR6.4, BR6.5; deviation 28; WebConta): the labels of the canvas; the values sent, the
+  // limit, the deadline and the warning about secrets stay.
+  it('uses the labels of the canvas and sends the same values as before', async () => {
+    const { api } = renderForm();
+
+    expect(screen.getByLabelText('Tipo de pedido')).toBeInTheDocument();
+    expect(screen.getByLabelText('Texto do pedido')).toHaveAttribute(
+      'data-testid',
+      'data-request-details',
+    );
+    expect(
+      within(screen.getByLabelText('Tipo de pedido'))
+        .getAllByRole('option')
+        .map((option) => [option.textContent, option.getAttribute('value')]),
+    ).toEqual([
+      ['Acesso', 'ACCESS'],
+      ['Correção', 'CORRECTION'],
+      ['Exclusão', 'DELETION'],
+      ['Outro', 'OTHER'],
+    ]);
+    expect(screen.getByTestId('data-request-submit')).toHaveTextContent('Fazer um pedido');
+    await userEvent.selectOptions(screen.getByTestId('data-request-type'), 'OTHER');
+    await userEvent.type(screen.getByTestId('data-request-details'), 'Um pedido');
+    await userEvent.click(screen.getByTestId('data-request-submit'));
+    await waitFor(() => expect(api.createDataRequest).toHaveBeenCalled());
+    expect(JSON.stringify(api.createDataRequest.mock.calls[0])).toContain('"OTHER"');
+  });
+
+  it('keeps the deadline of 15 days and the warning about secrets', () => {
+    renderSection();
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Pedidos sobre os seus dados (LGPD)' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Respondemos em até 15 dias corridos\./)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Não inclua frase secreta, chave privada nem senha\./),
+    ).toBeInTheDocument();
+  });
+
   it('refuses an empty text', async () => {
     const { api } = renderForm();
 

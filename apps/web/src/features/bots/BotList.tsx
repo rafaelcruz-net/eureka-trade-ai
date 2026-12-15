@@ -20,7 +20,6 @@ import { TableScroll } from '@/components/TableScroll';
 import {
   actionsClasses,
   fieldClasses,
-  mutedText,
   noticeClasses,
   signColorClasses,
   unknownBadgeClasses,
@@ -28,7 +27,8 @@ import {
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CardSection } from '@/components/ui/card';
+import { parseSelectionKind } from '@/features/bots/selection-kind';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -274,38 +274,46 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
   // next to the loading status of today.
   return (
     <BotsShell title={listText.title} testId="bots" tag={null}>
-      <p className={mutedText}>{text.listIntro}</p>
-      <p className="my-0">
-        <Link href="/bots/new" data-testid="bots-create" className={buttonVariants()}>
-          {text.create}
-        </Link>
-      </p>
-      {hasBots && (
-        <BotModeFilter
-          key={`filter-${focusAll}`}
-          value={mode}
-          onChange={changeMode}
-          matchingCount={page?.matchingCount}
-          totalCount={page?.totalCount}
-          autoFocus
-        />
-      )}
-      <div className={cn(fieldClasses, 'max-w-xs')}>
-        <Label htmlFor="bots-filter">{text.stateFilter}</Label>
-        <select
-          id="bots-filter"
-          value={filter}
-          data-testid="bots-filter"
-          className={nativeControlClasses.select}
-          onChange={(event) => setFilter(event.target.value as BotState | '')}
-        >
-          <option value="">{text.allStates}</option>
-          {STATES.map((state) => (
-            <option key={state} value={state}>
-              {stateText(state)}
-            </option>
-          ))}
-        </select>
+      {/* 261213-canvas-fidelity U3 (BR1.2, WebBots): one row of controls (the filter by mode, the filter by state, the
+          counter and "Criar bot" on the right) that wraps below 1280 px; the intro of before is gone (BR1.5). */}
+      <div className="flex flex-wrap items-end gap-3" data-testid="bots-controls">
+        {hasBots && (
+          <BotModeFilter
+            key={`filter-${focusAll}`}
+            value={mode}
+            onChange={changeMode}
+            matchingCount={page?.matchingCount}
+            totalCount={page?.totalCount}
+            autoFocus
+          />
+        )}
+        <div className={cn(fieldClasses, 'max-w-xs')}>
+          <Label htmlFor="bots-filter">{text.stateFilter}</Label>
+          <select
+            id="bots-filter"
+            value={filter}
+            data-testid="bots-filter"
+            className={nativeControlClasses.select}
+            onChange={(event) => setFilter(event.target.value as BotState | '')}
+          >
+            <option value="">{text.allStates}</option>
+            {STATES.map((state) => (
+              <option key={state} value={state}>
+                {stateText(state)}
+              </option>
+            ))}
+          </select>
+        </div>
+        {page && (
+          <p className="my-0 self-center text-sm tabular-nums" data-testid="bots-counter">
+            {text.activeCounter(page.activeCount, page.activeLimit)}
+          </p>
+        )}
+        <p className="my-0 xl:ml-auto">
+          <Link href="/bots/new" data-testid="bots-create" className={buttonVariants()}>
+            {text.create}
+          </Link>
+        </p>
       </div>
       {notice && (
         <p role="alert" className={noticeClasses('destructive')} data-testid="bots-notice">
@@ -364,9 +372,6 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
       )}
       {page && (
         <>
-          <p className="my-0 text-sm tabular-nums" data-testid="bots-counter">
-            {text.activeCounter(page.activeCount, page.activeLimit)}
-          </p>
           {simulatedVisible && (
             <Alert role="note" data-testid="bots-disclaimer">
               <AlertDescription className="text-card-foreground">
@@ -410,19 +415,25 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
             />
           ) : (
             // 261210-restyle-v2 U2 (W4; BR2.1, BR6.2): the table in the card of WebBots, still inside the TableScroll of
-            // today, which drops its own border so the card draws the only one.
-            <Card className={TABLE_CARD_CLASSES}>
+            // today, which drops its own border so the card draws the only one. 261213-canvas-fidelity U3 (BR1.2): the
+            // card is the section "Lista de bots" and the region is "Tabela de bots", as in the canvas.
+            <CardSection
+              aria-label={text.listTable.card}
+              className={TABLE_CARD_CLASSES}
+              data-testid="bots-list-card"
+            >
               <TableScroll
                 label={text.listTable.region}
                 testId="bots-list-scroll"
                 className="rounded-lg border-0"
               >
-                <Table data-testid="bots-list" className="min-w-[48rem]">
+                <Table data-testid="bots-list" className="min-w-[56rem]">
                   <TableHeader>
                     <TableRow>
                       <TableHead scope="col">{text.listTable.name}</TableHead>
                       <TableHead scope="col">{listText.modeColumn}</TableHead>
                       <TableHead scope="col">{text.listTable.state}</TableHead>
+                      <TableHead scope="col">{text.listTable.selection}</TableHead>
                       <TableHead scope="col">{listText.pnlColumn}</TableHead>
                       <TableHead scope="col">{text.listTable.actions}</TableHead>
                     </TableRow>
@@ -441,7 +452,7 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
                   </TableBody>
                 </Table>
               </TableScroll>
-            </Card>
+            </CardSection>
           )}
         </>
       )}
@@ -571,6 +582,27 @@ function LinePnlView({ pnl, botId }: { pnl: LinePnl; botId: string }) {
   );
 }
 
+/**
+ * 261213-canvas-fidelity U3 (BR1.4, BR1.8): the kind of the selection of the bot, read from the optional `selectionKind`
+ * of the list item (no other read per bot); absent or out of the closed list, "desconhecido" in the neutral badge.
+ */
+function SelectionCell({ bot }: { bot: BotSummary }) {
+  const kind = parseSelectionKind(bot.selectionKind);
+  const testId = `bots-selection-${bot.botId}`;
+  if (kind === null) {
+    return (
+      <Badge variant="neutral" data-testid={testId} data-status="UNKNOWN">
+        {botMessages.discovery.unknown}
+      </Badge>
+    );
+  }
+  return (
+    <span data-testid={testId} data-kind={kind}>
+      {botMessages.discovery.kinds[kind]}
+    </span>
+  );
+}
+
 function BotRow({
   bot,
   zone,
@@ -585,7 +617,7 @@ function BotRow({
   onDelete: (opener: HTMLElement | null) => void;
 }) {
   const restart = resumesAtText(bot.resumesAt, zone);
-  const wizard = isWizardState(bot.state);
+  const draft = bot.state === 'DRAFT';
   // 261206-frontend-redesign U2 (BR2.1): one row of the Table per bot, with the cells of today's line: the column
   // headers carry "Modo" and "P&L", so the cells keep only their values; every data-testid and data-* stays.
   return (
@@ -617,16 +649,21 @@ function BotRow({
         )}
       </TableCell>
       <TableCell>
+        <SelectionCell bot={bot} />
+      </TableCell>
+      <TableCell>
         <LinePnlView pnl={pnl} botId={bot.botId} />
       </TableCell>
       <TableCell>
         <div className={actionsClasses}>
+          {/* 261213-canvas-fidelity U3 (BR1.5, BR2.9): "Retomar" takes a draft to the wizard; any other bot, a
+              VALIDATED one included, is "Abrir" to its screen, which keeps "Retomar" for the wizard. */}
           <Link
-            href={wizard ? `/bots/new/${bot.botId}` : `/bots/${bot.botId}`}
+            href={draft ? `/bots/new/${bot.botId}` : `/bots/${bot.botId}`}
             data-testid={`bots-open-${bot.botId}`}
             className={buttonVariants({ variant: 'outline', size: 'sm' })}
           >
-            {wizard ? text.resumeDraft : text.open}
+            {draft ? text.resumeDraft : text.open}
           </Link>
           {validCommands(bot.state)
             .filter((command) => QUICK.includes(command))

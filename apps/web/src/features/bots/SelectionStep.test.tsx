@@ -114,6 +114,9 @@ describe('SelectionStep (261201-bot-delete-discovery U1)', () => {
 
     await user.tab();
     expect(screen.getByRole('radio', { name: text.kinds.DISCOVERY })).toHaveFocus();
+    // 261213-canvas-fidelity U3 (BR2.4): the canvas order is Descoberta, Escolher tokens, Meus filtros.
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('radio', { name: text.kinds.TOKENS })).toBeChecked();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('radio', { name: text.kinds.CUSTOM_RULES })).toBeChecked();
     expect(changes.at(-1)).toEqual({ kind: 'CUSTOM_RULES', tokens: [], rules: [] });
@@ -211,6 +214,16 @@ describe('the rules of the selection', () => {
     expect(kindOf({ tokens: [{}], rules: [{}] })).toBe('TOKENS');
     expect(kindOf({ tokens: [], rules: [{}] })).toBe('CUSTOM_RULES');
     expect(kindOf({})).toBe('DISCOVERY');
+  });
+
+  // 261213-canvas-fidelity U3 (BR1.8, NFR15.4): kindOf reads the stated kind through parseSelectionKind and keeps the
+  // inference of before for a stated kind out of the closed list.
+  it('reads the stated kind through the closed list and derives the rest as before', () => {
+    expect(kindOf({ kind: 'DISCOVERY', tokens: [{}] })).toBe('DISCOVERY');
+    expect(kindOf({ kind: 'TOKENS' })).toBe('TOKENS');
+    expect(kindOf({ kind: 'OTHER', tokens: [{}] })).toBe('TOKENS');
+    expect(kindOf({ kind: 'tokens', rules: [{}] })).toBe('CUSTOM_RULES');
+    expect(kindOf({ kind: '' })).toBe('DISCOVERY');
   });
 
   it('keeps only what the new kind uses (BR4.2)', () => {

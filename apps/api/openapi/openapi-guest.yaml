@@ -3221,6 +3221,14 @@ components:
         resumesAt:
           type: string
           format: date-time
+        selectionKind:
+          type: string
+          description: "261213-canvas-fidelity U3 (BR1.8): tipo da seleção, calculado\
+            \ na leitura"
+          enum:
+          - DISCOVERY
+          - CUSTOM_RULES
+          - TOKENS
         state:
           type: string
           enum:

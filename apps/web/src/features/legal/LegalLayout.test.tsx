@@ -14,14 +14,20 @@ describe('the reading page of the legal documents', () => {
     render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
 
     const article = screen.getByTestId('legal-document');
-    expect(article).toHaveClass('max-w-[70ch]', 'xl:grid-cols-[minmax(0,70ch)_16rem]');
+    // 261213-canvas-fidelity U3 (BR8.2): from 1280 px the contents are the first column and the text the second.
+    expect(article).toHaveClass(
+      'max-w-[70ch]',
+      'xl:grid-cols-[16rem_minmax(0,70ch)]',
+      'xl:[&>:not(nav)]:col-start-2',
+    );
   });
 
   it('from 1280 px the contents are the side column that stays in view while the text scrolls', () => {
     render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
 
     const toc = screen.getByRole('navigation', { name: 'Nesta página' });
-    expect(toc).toHaveClass('xl:sticky', 'xl:col-start-2', 'xl:self-start');
+    // 261213-canvas-fidelity U3 (BR8.2): the side column is the left one, as in the canvas.
+    expect(toc).toHaveClass('xl:sticky', 'xl:col-start-1', 'xl:self-start');
   });
 
   it('keeps the contents before the sections in the DOM (the order of the keyboard does not change)', () => {
@@ -68,5 +74,17 @@ describe('the reading page of the legal documents', () => {
 
     expect(screen.getByTestId('legal-retention-empty')).toBeInTheDocument();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  // 261213-canvas-fidelity U3 (BR8.1, BR8.2; WebTermos): the h1 is still the first content of the article and every
+  // other child takes the text column, so moving the contents to the left never changes the order of the keyboard.
+  it('keeps the h1 as the first heading of the article and every child but the contents in the text column', () => {
+    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+
+    const article = screen.getByTestId('legal-document');
+    const headings = within(article).getAllByRole('heading');
+    expect(headings[0]?.tagName).toBe('H1');
+    expect(article.className).toContain('xl:[&>:not(nav)]:col-start-2');
+    expect(article.querySelector('[style]')).toBeNull();
   });
 });

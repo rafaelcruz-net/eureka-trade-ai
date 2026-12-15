@@ -15,11 +15,14 @@ export function PnlBotNameCell({
   deletedAt,
   timeZone,
   testId,
+  status,
 }: {
   name: string;
   deletedAt?: string | null;
   timeZone?: string;
   testId: string;
+  /** 261213-canvas-fidelity U3 (BR5.4): the state of the bot in text, below the name (the table has no column Estado). */
+  status?: string;
 }) {
   // 261206-frontend-redesign U2 (W8; BR2.7): the row header with the look of the Table cells; "Excluído" with its date
   // is a Badge of the theme, in text.
@@ -27,6 +30,9 @@ export function PnlBotNameCell({
     return (
       <th scope="row" data-testid={testId} className={NAME_CELL}>
         {name}
+        {status && (
+          <span className="block text-xs font-normal text-muted-foreground">{status}</span>
+        )}
       </th>
     );
   }

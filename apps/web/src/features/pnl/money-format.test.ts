@@ -1,4 +1,10 @@
-import { formatSol, formatUsd, solSign, usdSign } from '@/features/pnl/money-format';
+import {
+  formatSol,
+  formatUsd,
+  formatUsdAmount,
+  solSign,
+  usdSign,
+} from '@/features/pnl/money-format';
 import { formatSolCompact } from '@/features/real/money';
 
 /**
@@ -54,5 +60,21 @@ describe('US$ of the blocks (BR7.2)', () => {
     expect(usdSign('0.001')).toBe('zero');
     expect(() => formatUsd('1,5')).toThrow('Not a decimal string');
     expect(() => usdSign('abc')).toThrow('Not a decimal string');
+  });
+});
+
+// 261213-canvas-fidelity U3 (BR4.4): the virtual balance of a bot, an amount without the sign of a result.
+describe('US$ amount of the virtual balance', () => {
+  it.each([
+    ['1000.000000', 'US$ 1.000,00'],
+    ['100', 'US$ 100,00'],
+    ['0', 'US$ 0,00'],
+    ['10000.009', 'US$ 10.000,00'],
+  ])('%s is %s', (value, expected) => {
+    expect(formatUsdAmount(value)).toBe(expected);
+  });
+
+  it('refuses a text that is not a decimal', () => {
+    expect(() => formatUsdAmount('1,5')).toThrow('Not a decimal string');
   });
 });

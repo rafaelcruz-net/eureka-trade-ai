@@ -44,6 +44,24 @@ describe('parseEnvelope', () => {
     ).toBeNull();
   });
 
+  // 261213-canvas-fidelity U3 (BR1.8, NFR15.4): the server now sends selectionKind in the summary of a bot; the
+  // dashboard does not show the selection, so the field is dropped like any extra one, valid or not, never refused.
+  it.each(['TOKENS', 'XYZ'])(
+    'accepts a bot summary with selectionKind %s and drops the field',
+    (selectionKind) => {
+      const parsed = parseEnvelope(
+        'bot.state',
+        JSON.stringify({ items: [{ ...botSummary(), selectionKind }], activeCount: 1 }),
+      );
+
+      expect(parsed).toEqual({
+        kind: 'bot.state',
+        data: { items: [botSummary()], activeCount: 1 },
+      });
+      expect(JSON.stringify(parsed)).not.toContain('selectionKind');
+    },
+  );
+
   it('drops the fields the contract does not declare and turns a null time into an absent one', () => {
     const parsed = parseEnvelope(
       'data.status',

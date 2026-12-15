@@ -49,6 +49,14 @@ export function formatUsd(value: string): string {
   return `${prefix}US$ ${whole},${cents}`;
 }
 
+/**
+ * 261213-canvas-fidelity U3 (BR4.4): an amount in US$ that is not a result (the virtual balance of a bot), the same
+ * writing as formatUsd without the "+" of a gain: 1000 → "US$ 1.000,00".
+ */
+export function formatUsdAmount(value: string): string {
+  return formatUsd(value).replace(/^\+/, '');
+}
+
 /** BR7.1: a P&L in lamports (integer text) as signed SOL, by the money module of the REAL. */
 export function formatSol(lamports: string): string {
   return formatSignedSolCompact(lamports);

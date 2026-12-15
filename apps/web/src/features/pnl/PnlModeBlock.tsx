@@ -380,6 +380,9 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
     );
   }
   const unknown = block.total.status === 'UNKNOWN';
+  // 261213-canvas-fidelity U3 (BR5.4, BR5.6; deviations 26 and 31; WebPnl): the cards Realizado, Não realizado, "Total
+  // do período" and "Taxas" (the fees the block already has; the separate line of the fees is gone), then "P&L por
+  // bot" with the table Bot, Realizado, Não realizado and Total, the state of the bot in text in the cell Bot.
   return (
     <>
       <p role="note" className={noticeClasses()} data-testid={`${id}-disclaimer`}>
@@ -390,61 +393,106 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
           {text.partial}
         </p>
       )}
-      <dl className={definitionListClasses}>
-        <dt>{text.PAPER.total}</dt>
-        <dd aria-live="polite" aria-atomic="true" aria-label={text.PAPER.total}>
+      <div className={MODE_CARDS} data-testid={`${id}-cards`}>
+        <ModeCard label={text.realized}>
+          <Usd value={block.realized} testId={`${id}-realized`} />
+        </ModeCard>
+        <ModeCard label={text.unrealized}>
+          <UsdAmount amount={block.unrealized} testId={`${id}-unrealized`} />
+          <p className={mutedText}>
+            {text.unrealizedNow(formatClock(new Date(block.unrealizedAsOf), zone))}
+          </p>
+        </ModeCard>
+        <ModeCard label={text.periodTotal} live>
           {unknown ? (
             <UnknownBadge testId={`${id}-total`}>{text.totalUnknown}</UnknownBadge>
           ) : (
             <UsdAmount amount={block.total} testId={`${id}-total`} />
           )}
-        </dd>
-        <dt>{text.realized}</dt>
-        <dd>
-          <Usd value={block.realized} testId={`${id}-realized`} />
-        </dd>
-        <dt>{text.unrealized}</dt>
-        <dd>
-          <UsdAmount amount={block.unrealized} testId={`${id}-unrealized`} />
-          <p className={mutedText}>
-            {text.unrealizedNow(formatClock(new Date(block.unrealizedAsOf), zone))}
-          </p>
-        </dd>
-        <dt>{text.PAPER.fees}</dt>
-        <dd>
-          <Usd value={block.fees} testId={`${id}-fees`} />
-        </dd>
-      </dl>
-      <TableScroll label={`${text.bots}: ${text.PAPER.heading}`} testId={`${id}-bots-scroll`}>
-        <Table data-testid={`${id}-bots`}>
-          <TableCaption className="mt-0 mb-2 caption-top text-left">{text.bots}</TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">{text.columns.bot}</TableHead>
-              <TableHead scope="col">{text.columns.status}</TableHead>
-              <TableHead scope="col">{text.columns.total}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {block.bots.map((bot) => (
-              <TableRow key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
-                <PnlBotNameCell
-                  name={bot.name}
-                  deletedAt={bot.deletedAt}
-                  timeZone={zone}
-                  testId={`${id}-bot-name-${bot.botId}`}
-                />
-                <TableCell>{text.botStatus[bot.botStatus] ?? bot.botStatus}</TableCell>
-                <TableCell>
-                  <UsdAmount amount={bot.total} testId={`${id}-bot-total-${bot.botId}`} />
-                </TableCell>
+        </ModeCard>
+        <ModeCard label={text.PAPER.fees}>
+          {isDecimalText(block.fees) ? (
+            <Usd value={block.fees} testId={`${id}-fees`} />
+          ) : (
+            <UnknownBadge testId={`${id}-fees`}>{text.unknownWord}</UnknownBadge>
+          )}
+        </ModeCard>
+      </div>
+      <div className="grid min-w-0 gap-2" data-testid={`${id}-by-bot`}>
+        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+          <h2 id={`${id}-by-bot-title`} className={sectionTitleClasses}>
+            {text.byBot}
+          </h2>
+          <span className={mutedText}>{text.byBotNote}</span>
+        </div>
+        <TableScroll label={text.byBot} testId={`${id}-bots-scroll`}>
+          <Table data-testid={`${id}-bots`}>
+            <TableHeader>
+              <TableRow>
+                <TableHead scope="col">{text.columns.bot}</TableHead>
+                <TableHead scope="col">{text.columns.realized}</TableHead>
+                <TableHead scope="col">{text.columns.unrealized}</TableHead>
+                <TableHead scope="col">{text.columns.total}</TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      </TableScroll>
+            </TableHeader>
+            <TableBody>
+              {block.bots.map((bot) => (
+                <TableRow key={bot.botId} data-testid={`${id}-bot-${bot.botId}`}>
+                  <PnlBotNameCell
+                    name={bot.name}
+                    deletedAt={bot.deletedAt}
+                    timeZone={zone}
+                    testId={`${id}-bot-name-${bot.botId}`}
+                    status={text.botStatus[bot.botStatus] ?? bot.botStatus}
+                  />
+                  <TableCell>
+                    <Usd value={bot.realized} testId={`${id}-bot-realized-${bot.botId}`} />
+                  </TableCell>
+                  <TableCell>
+                    <UsdAmount
+                      amount={bot.unrealized}
+                      testId={`${id}-bot-unrealized-${bot.botId}`}
+                    />
+                  </TableCell>
+                  <TableCell>
+                    <UsdAmount amount={bot.total} testId={`${id}-bot-total-${bot.botId}`} />
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableScroll>
+      </div>
     </>
   );
+}
+
+/** 261213-canvas-fidelity U3 (BR5.4, BR5.7): the grid of the cards of a block, one per value, never a sum. */
+const MODE_CARDS = 'grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4';
+
+/** One card of a block: its label and its value in Mono 500 (the value keeps its own test id). */
+function ModeCard({
+  label,
+  live = false,
+  children,
+}: {
+  label: string;
+  live?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="grid content-start gap-1 rounded-lg border border-border bg-card p-4 [&_[data-sign]]:font-medium">
+      <span className="text-sm text-muted-foreground">{label}</span>
+      <div aria-live={live ? 'polite' : undefined} aria-atomic={live ? true : undefined}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Whether a money text of the API is an exact decimal (the fees of a block): anything else is "desconhecido". */
+function isDecimalText(value: string | undefined | null): value is string {
+  return typeof value === 'string' && /^-?\d+(?:\.\d+)?$/.test(value);
 }
 
 /** BR7.4: the empty REAL with the link of its reason; without C2 (the U1 /pnl) the activation link, as before. */
@@ -519,26 +567,27 @@ function RealContent({
           {text.partial}
         </p>
       )}
-      <dl className={definitionListClasses}>
-        <dt>{text.REAL.total}</dt>
-        <dd aria-live="polite" aria-atomic="true" aria-label={text.REAL.total}>
+      {/* 261213-canvas-fidelity U3 (BR5.7; Q20, deviation 33): the cards Realizado, Não realizado and "Total do
+          período", in SOL through money.ts, and the line of the fees of today in its place, so the total closes. */}
+      <div className={MODE_CARDS} data-testid={`${id}-cards`}>
+        <ModeCard label={text.realized}>
+          <Sol value={block.realizedLamports} testId={`${id}-realized`} />
+        </ModeCard>
+        <ModeCard label={text.unrealized}>
+          <SolAmount amount={block.unrealizedLamports} testId={`${id}-unrealized`} />
+          <p className={mutedText}>
+            {text.unrealizedNow(formatClock(new Date(block.unrealizedAsOf), zone))}
+          </p>
+        </ModeCard>
+        <ModeCard label={text.periodTotal} live>
           {unknown ? (
             <UnknownBadge testId={`${id}-total`}>{text.totalUnknown}</UnknownBadge>
           ) : (
             <SolAmount amount={block.totalLamports} testId={`${id}-total`} />
           )}
-        </dd>
-        <dt>{text.realized}</dt>
-        <dd>
-          <Sol value={block.realizedLamports} testId={`${id}-realized`} />
-        </dd>
-        <dt>{text.unrealized}</dt>
-        <dd>
-          <SolAmount amount={block.unrealizedLamports} testId={`${id}-unrealized`} />
-          <p className={mutedText}>
-            {text.unrealizedNow(formatClock(new Date(block.unrealizedAsOf), zone))}
-          </p>
-        </dd>
+        </ModeCard>
+      </div>
+      <dl className={definitionListClasses}>
         <dt>{text.REAL.fees}</dt>
         <dd>
           <Sol value={block.feesLamports} testId={`${id}-fees`} />

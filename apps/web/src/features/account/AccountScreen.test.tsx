@@ -72,12 +72,13 @@ describe('Account screen /conta', () => {
     expect(await screen.findByTestId('account-terms-version')).toHaveTextContent(
       text.termsVersion('v1'),
     );
+    // 261213-canvas-fidelity U3 (BR6.3): the date of the acceptance sits next to the version, before "ver".
+    expect(screen.getByTestId('account-terms-accepted-at')).toHaveTextContent(
+      text.acceptedAt('28/10/2026, 09:00:00'),
+    );
     await userEvent.click(screen.getByTestId('account-terms-toggle'));
 
     const detail = screen.getByTestId('account-terms-detail');
-    expect(within(detail).getByTestId('account-terms-accepted-at')).toHaveTextContent(
-      text.acceptedAt('28/10/2026, 09:00:00'),
-    );
     expect(within(detail).getByTestId('account-terms-text').querySelectorAll('p')).toHaveLength(2);
     expect(within(detail).getByTestId('account-risk-text')).toHaveTextContent(
       'Texto do aviso de risco v1.',
@@ -87,10 +88,13 @@ describe('Account screen /conta', () => {
     expect(screen.queryByTestId('account-terms-detail')).toBeNull();
   });
 
-  it('shows "Modo REAL: indisponível no beta" as text and no control for REAL at all', async () => {
+  // 261213-canvas-fidelity U3 (BR6.2; deviation 11): the line of the REAL left the account; still no control for REAL.
+  it('has no line "Modo REAL" and no control for REAL at all', async () => {
     renderAccount();
 
-    expect(await screen.findByTestId('account-real-mode')).toHaveTextContent(text.realMode);
+    await screen.findByTestId('account-wallet');
+    expect(screen.queryByTestId('account-real-mode')).toBeNull();
+    expect(screen.queryByText(/Modo REAL/)).toBeNull();
     const controls = [
       ...screen.queryAllByRole('button'),
       ...screen.queryAllByRole('link'),
@@ -244,5 +248,49 @@ describe('Account screen /conta', () => {
     expect(heading).toHaveAttribute('id', 'account-title');
     expect(heading).toHaveFocus();
     expect(await screen.findByTestId('account-details')).toBeInTheDocument();
+  });
+});
+
+/** 261213-canvas-fidelity U3 (BR6.1 to BR6.3; deviation 28; WebConta): the card "Seus dados" of the canvas. */
+describe('Account screen in the layout of the canvas', () => {
+  it('has the h2 "Seus dados" before the h2 of the requests (LGPD)', async () => {
+    renderAccount();
+
+    await screen.findByTestId('account-details');
+    const headings = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent);
+    expect(headings.indexOf('Seus dados')).toBeGreaterThanOrEqual(0);
+    expect(headings.indexOf('Seus dados')).toBeLessThan(
+      headings.indexOf('Pedidos sobre os seus dados (LGPD)'),
+    );
+  });
+
+  it('lists the wallet, the terms, the links, the situation, the provider and the session, in this order', async () => {
+    renderAccount();
+
+    const card = (await screen.findByRole('region', { name: 'Seus dados' })) as HTMLElement;
+    const order = Array.from(
+      card.querySelectorAll(
+        '[data-testid="account-wallet"], [data-testid="account-terms-version"], [data-testid="account-terms-link"], [data-testid^="terms-status"], [data-testid="account-provider"], [data-testid="account-session"]',
+      ),
+    ).map((node) => node.getAttribute('data-testid') ?? '');
+    const first = (id: string) => order.findIndex((value) => value.startsWith(id));
+    expect(first('account-wallet')).toBeLessThan(first('account-terms-version'));
+    expect(first('account-terms-version')).toBeLessThan(first('account-terms-link'));
+    expect(first('account-terms-link')).toBeLessThan(first('terms-status'));
+    expect(first('terms-status')).toBeLessThan(first('account-provider'));
+    expect(first('account-provider')).toBeLessThan(first('account-session'));
+    expect(within(card).getByTestId('account-terms-link')).toHaveAttribute('href', '/termos');
+    expect(within(card).getByTestId('account-privacy-link')).toHaveAttribute(
+      'href',
+      '/privacidade',
+    );
+  });
+
+  it('never says "Conta criada em" and has no button with "real" in its name', async () => {
+    renderAccount();
+
+    await screen.findByTestId('account-details');
+    expect(screen.queryByText(/Conta criada em/)).toBeNull();
+    expect(screen.queryByRole('button', { name: /real/i })).toBeNull();
   });
 });

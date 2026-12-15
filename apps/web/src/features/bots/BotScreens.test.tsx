@@ -59,8 +59,9 @@ describe('bot list /bots', () => {
   it('shows loading, then the empty state with the way to create the first bot', async () => {
     renderWith(<BotsPage />, fakeApi());
 
-    // 261121-paper-real-unico U1 (BR4.2): one list for both modes, titled "Meus bots" without a mode label.
-    expect(screen.getByTestId('bots-title')).toHaveTextContent('Meus bots');
+    // 261121-paper-real-unico U1 (BR4.2): one list for both modes, without a mode label; 261213-canvas-fidelity U3
+    // (BR1.1): titled "Bots PAPER", as the canvas.
+    expect(screen.getByTestId('bots-title')).toHaveTextContent('Bots PAPER');
     expect(screen.getByTestId('bots-title')).not.toHaveTextContent(text.paperLabel);
     // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is in the top bar and the list passes null, so no badge at all.
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bots-title'));
@@ -179,7 +180,8 @@ describe('new bot /bots/new', () => {
       name: 'Meu bot',
       market: 'PAPER',
     });
-    expect(push).toHaveBeenCalledWith(`/bots/new/${BOT_ID}?chain=solana&mint=${MINT}`);
+    // 261213-canvas-fidelity U3 (BR2.6): the kind chosen in step 1 travels with the scanner token (TOKENS with a mint).
+    expect(push).toHaveBeenCalledWith(`/bots/new/${BOT_ID}?chain=solana&mint=${MINT}&kind=TOKENS`);
   });
 
   it('refuses an empty name and says when the draft could not be created', async () => {
@@ -211,8 +213,9 @@ describe('S4 wizard /bots/new/{botId}', () => {
   it('step 1 starts in the automatic discovery and says why another kind cannot continue yet', async () => {
     renderWith(<BotWizardPage />, wizardApi());
 
+    // 261213-canvas-fidelity U3 (BR2.2): the selection is "Etapa 2 de 5: Seleção de tokens".
     expect(await screen.findByTestId('wizard-step')).toHaveTextContent(
-      'Etapa 2 de 5: Estratégia e tokens',
+      'Etapa 2 de 5: Seleção de tokens',
     );
     expect(screen.getByTestId('wizard-kind-DISCOVERY')).toBeChecked();
     expect(await screen.findByTestId('wizard-filter-version')).toHaveTextContent(
@@ -240,6 +243,8 @@ describe('S4 wizard /bots/new/{botId}', () => {
     });
   });
 
+  // 261213-canvas-fidelity U3 (BR2.7 to BR2.10): the same flow on the pages of the canvas: the balance on its own page
+  // (checked, not saved), the limits on the next one (saving server steps 2 and 3) and the review with the start.
   it(
     'goes through the 4 steps, saving each accepted step, and starts the PAPER bot',
     async () => {
@@ -268,22 +273,30 @@ describe('S4 wizard /bots/new/{botId}', () => {
       // The limits follow the balance until edited (BR1.6).
       await user.clear(screen.getByTestId('wizard-balance'));
       await user.type(screen.getByTestId('wizard-balance'), '2000');
-      expect(screen.getByTestId('wizard-limits-maxOrderSize')).toHaveValue('200.000000');
+      await user.click(screen.getByTestId('wizard-next-2'));
+      expect(api.saveBotDraft).toHaveBeenCalledTimes(1);
+      expect(await screen.findByTestId('wizard-limits-maxOrderSize')).toHaveValue('200.000000');
       await user.clear(screen.getByTestId('wizard-limits-maxDailyLoss'));
       await user.type(screen.getByTestId('wizard-limits-maxDailyLoss'), '30');
+      await user.click(screen.getByTestId('wizard-back-limits'));
       await user.clear(screen.getByTestId('wizard-balance'));
       await user.type(screen.getByTestId('wizard-balance'), '4000');
-      expect(screen.getByTestId('wizard-limits-maxOrderSize')).toHaveValue('400.000000');
-      expect(screen.getByTestId('wizard-limits-maxDailyLoss')).toHaveValue('30');
       await user.click(screen.getByTestId('wizard-next-2'));
+      expect(await screen.findByTestId('wizard-limits-maxOrderSize')).toHaveValue('400.000000');
+      expect(screen.getByTestId('wizard-limits-maxDailyLoss')).toHaveValue('30');
+      await user.click(screen.getByTestId('wizard-next-3'));
 
-      expect(api.saveBotDraft).toHaveBeenLastCalledWith(
-        BOT_ID,
-        expect.objectContaining({ step: 2, virtualBalance: '4000' }),
+      await waitFor(() =>
+        expect(api.saveBotDraft).toHaveBeenCalledWith(
+          BOT_ID,
+          expect.objectContaining({ step: 2, virtualBalance: '4000' }),
+        ),
       );
+      expect(api.saveBotDraft).toHaveBeenLastCalledWith(BOT_ID, { step: 3 });
       expect(await screen.findByTestId('wizard-step-3')).toHaveTextContent(text.wizard.hypotheses);
       await user.click(screen.getByTestId('wizard-back-3'));
-      expect(screen.getByTestId('wizard-balance')).toHaveValue('4000');
+      await user.click(await screen.findByTestId('wizard-back-limits'));
+      expect(await screen.findByTestId('wizard-balance')).toHaveValue('4000');
       await user.click(screen.getByTestId('wizard-next-2'));
       await user.click(await screen.findByTestId('wizard-next-3'));
       expect(api.saveBotDraft).toHaveBeenLastCalledWith(BOT_ID, { step: 3 });
@@ -323,9 +336,11 @@ describe('S4 wizard /bots/new/{botId}', () => {
     );
     expect(api.saveBotDraft).not.toHaveBeenCalled();
 
+    // 261213-canvas-fidelity U3 (BR2.8, BR2.9): the balance is checked on its page; the limits are saved on the next.
     await user.clear(screen.getByTestId('wizard-balance'));
     await user.type(screen.getByTestId('wizard-balance'), '1000');
     await user.click(screen.getByTestId('wizard-next-2'));
+    await user.click(await screen.findByTestId('wizard-next-3'));
     expect(await screen.findByTestId('wizard-limits-maxOrderSize-error')).toHaveTextContent(
       'Recusado pelo servidor.',
     );

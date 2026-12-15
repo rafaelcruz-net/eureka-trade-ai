@@ -123,16 +123,26 @@ describe('LegalSummary', () => {
   it('opens the full documents in another tab without access to this page', () => {
     render(<LegalSummary documents={CURRENT} idPrefix="s" />);
 
-    const terms = screen.getByRole('link', { name: reacceptanceMessages.summary.readTerms });
-    const privacy = screen.getByRole('link', { name: reacceptanceMessages.summary.readPrivacy });
+    // 261213-canvas-fidelity U3 (BR7.4, BR7.5; deviation 30): the visible text of the canvas and "(abre em outra aba)"
+    // in the accessible name; each link inside the article of its summary (the nav of the links is gone).
+    const terms = screen.getByRole('link', {
+      name: 'Ler os termos de uso completos (abre em outra aba)',
+    });
+    const privacy = screen.getByRole('link', {
+      name: 'Ler a política de privacidade completa (abre em outra aba)',
+    });
     expect(terms).toHaveAttribute('href', '/termos');
     expect(privacy).toHaveAttribute('href', '/privacidade');
     for (const link of [terms, privacy]) {
       expect(link).toHaveAttribute('target', '_blank');
       expect(link.getAttribute('rel')).toContain('noopener');
+      expect(link.closest('article')).not.toBeNull();
     }
-    expect(screen.getByRole('navigation')).toHaveAccessibleName(
-      reacceptanceMessages.summary.linksLabel,
+    expect(terms.closest('article')).toHaveAccessibleName(
+      reacceptanceMessages.summary.termsHeading,
+    );
+    expect(privacy.closest('article')).toHaveAccessibleName(
+      reacceptanceMessages.summary.privacyHeading,
     );
   });
 

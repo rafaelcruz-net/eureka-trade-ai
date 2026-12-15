@@ -42,47 +42,47 @@ export function LegalSummary({
       data-testid={`${idPrefix}-summary`}
       className="grid max-w-[70ch] gap-2 rounded-lg border border-border bg-muted/40 p-4"
     >
-      <h2 id={`${idPrefix}-terms-summary-heading`} className={subTitleClasses}>
-        {text.termsHeading}
-      </h2>
-      <SummaryList items={documents.terms.summary ?? null} testId={`${idPrefix}-terms-summary`} />
-      <h2 id={`${idPrefix}-privacy-summary-heading`} className={cn(subTitleClasses, 'mt-2')}>
-        {text.privacyHeading}
-      </h2>
-      {documents.privacy ? (
-        <SummaryList
-          items={documents.privacy.summary ?? null}
-          testId={`${idPrefix}-privacy-summary`}
-        />
-      ) : (
-        <p className={mutedText} data-testid={`${idPrefix}-privacy-summary`}>
-          {text.privacyMissing}
-        </p>
-      )}
-      <nav aria-label={text.linksLabel}>
-        <ul className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0 text-sm">
-          <li>
-            <a
-              href="/termos"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid={`${idPrefix}-terms-link`}
-            >
-              {text.readTerms}
-            </a>
-          </li>
-          <li>
-            <a
-              href="/privacidade"
-              target="_blank"
-              rel="noopener noreferrer"
-              data-testid={`${idPrefix}-privacy-link`}
-            >
-              {text.readPrivacy}
-            </a>
-          </li>
-        </ul>
-      </nav>
+      {/* 261213-canvas-fidelity U3 (BR7.4, BR7.5; deviation 30; WebNovoAceite): each summary in its own article with
+          its h2 and the link to the full document, in another tab. The texts come from the API, as text. */}
+      <article aria-labelledby={`${idPrefix}-terms-summary-heading`} className="grid gap-2">
+        <h2 id={`${idPrefix}-terms-summary-heading`} className={subTitleClasses}>
+          {text.termsHeading}
+        </h2>
+        <SummaryList items={documents.terms.summary ?? null} testId={`${idPrefix}-terms-summary`} />
+        <a
+          href="/termos"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm"
+          data-testid={`${idPrefix}-terms-link`}
+        >
+          {text.readTerms} <span className="sr-only">{text.newTab}</span>
+        </a>
+      </article>
+      <article aria-labelledby={`${idPrefix}-privacy-summary-heading`} className="mt-2 grid gap-2">
+        <h2 id={`${idPrefix}-privacy-summary-heading`} className={cn(subTitleClasses)}>
+          {text.privacyHeading}
+        </h2>
+        {documents.privacy ? (
+          <SummaryList
+            items={documents.privacy.summary ?? null}
+            testId={`${idPrefix}-privacy-summary`}
+          />
+        ) : (
+          <p className={mutedText} data-testid={`${idPrefix}-privacy-summary`}>
+            {text.privacyMissing}
+          </p>
+        )}
+        <a
+          href="/privacidade"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-sm"
+          data-testid={`${idPrefix}-privacy-link`}
+        >
+          {text.readPrivacy} <span className="sr-only">{text.newTab}</span>
+        </a>
+      </article>
     </section>
   );
 }

@@ -57,10 +57,11 @@ describe('BotCreate, step 1 of 5', () => {
       eligibleApi({ createBot: jest.fn(async () => summary({ state: 'DRAFT' })) }),
     );
 
-    expect(screen.getByTestId('bot-create-step')).toHaveTextContent('Etapa 1 de 5: Modo e nome');
+    // 261213-canvas-fidelity U3 (BR2.2, BR2.4): step 1 is "Estratégia" and the PAPER button "Criar rascunho".
+    expect(screen.getByTestId('bot-create-step')).toHaveTextContent('Etapa 1 de 5: Estratégia');
     expect(await screen.findByTestId('mode-PAPER')).toBeChecked();
     await userEvent.type(screen.getByTestId('bot-create-name'), 'Meu bot');
-    expect(screen.getByTestId('bot-create-submit')).toHaveTextContent('Criar rascunho simulado');
+    expect(screen.getByTestId('bot-create-submit')).toHaveTextContent(/^Criar rascunho$/);
     await userEvent.click(screen.getByTestId('bot-create-submit'));
 
     expect(api.createBot).toHaveBeenCalledWith({
@@ -160,6 +161,56 @@ describe('BotCreate, step 1 of 5', () => {
       'Sua conta ainda não foi liberada para o modo real.',
     );
     expect(screen.getByTestId('mode-PAPER')).toBeChecked();
+  });
+
+  // 261213-canvas-fidelity U3 (BR2.3, BR2.4): the first focus is the radio "Simulado"; the groups in the order of the
+  // canvas, each a fieldset with its legend, and "Voltar" back to the list.
+  it('focuses "Simulado" and shows the groups in the order of the canvas, with "Voltar" to the list', async () => {
+    renderCreate(eligibleApi());
+
+    await screen.findByTestId('bot-create-MOMENTUM_VOLUME');
+    expect(screen.getByTestId('mode-PAPER')).toHaveFocus();
+    expect(screen.getByTestId('bot-create-title')).not.toHaveFocus();
+    const legends = Array.from(document.querySelectorAll('form legend')).map((legend) =>
+      legend.textContent?.trim(),
+    );
+    expect(legends).toEqual(['Modo do bot', 'Estratégia modelo', 'Como o bot escolhe os tokens']);
+    expect(screen.getByTestId('bot-create-back')).toHaveAttribute('href', '/bots');
+    expect(screen.getByRole('list', { name: 'Etapas' })).toBeInTheDocument();
+    expect(screen.getByTestId('bot-create-name')).toHaveAccessibleDescription(
+      'De 1 a 60 caracteres.',
+    );
+  });
+
+  // 261213-canvas-fidelity U3 (BR2.5, BR2.6): without a mint the kind starts in the discovery and goes to the address.
+  it('starts the kind in "Descoberta automática" and opens the wizard with it in the address', async () => {
+    renderCreate(eligibleApi({ createBot: jest.fn(async () => summary({ state: 'DRAFT' })) }));
+
+    expect(await screen.findByTestId('bot-create-kind-DISCOVERY')).toBeChecked();
+    await userEvent.click(screen.getByTestId('bot-create-kind-CUSTOM_RULES'));
+    await userEvent.type(screen.getByTestId('bot-create-name'), 'Meu bot');
+    await userEvent.click(screen.getByTestId('bot-create-submit'));
+
+    await waitFor(() => expect(push).toHaveBeenCalled());
+    const address = new URL(push.mock.calls[0]?.[0] as string, 'https://app.test');
+    expect(address.searchParams.get('kind')).toBe('CUSTOM_RULES');
+    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('refuses a name of 61 characters after trimming and creates nothing', async () => {
+    const api = renderCreate(eligibleApi());
+
+    // The field has maxLength 60; without it (an old browser, a paste by script) the screen still refuses 61.
+    const name = await screen.findByTestId('bot-create-name');
+    name.removeAttribute('maxlength');
+    await userEvent.type(name, 'b'.repeat(61));
+    await userEvent.click(screen.getByTestId('bot-create-submit'));
+
+    expect(screen.getByTestId('bot-create-error')).toHaveTextContent(
+      'Informe um nome de 1 a 60 caracteres.',
+    );
+    expect(api.createBot).not.toHaveBeenCalled();
   });
 
   it('refuses an empty name before anything is sent, in either mode', async () => {
