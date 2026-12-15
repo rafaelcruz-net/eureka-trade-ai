@@ -1,0 +1,212 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-real-web",
+  "upstream_ids": [
+    "NFR13.1",
+    "NFR13.2",
+    "NFR13.3",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR1.1",
+    "NFR1.4",
+    "NFR1.3",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR4.3",
+    "NFR2.1",
+    "NFR9.1",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR11.1",
+    "NFR15.2",
+    "NFR15.3",
+    "NFR15.4",
+    "NFR15.5",
+    "NFR15.6",
+    "NFR15.7",
+    "NFR15.8",
+    "NFR15.9",
+    "NFR15.1",
+    "NFR15.10",
+    "NFR14.1",
+    "NFR14.2",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3",
+    "NFR12.4",
+    "NFR13.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "infrastructure-specification: imagens sem dependência nem arquivo de fonte novo"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "OK",
+      "target": "monitoring-design: nenhuma chamada nova às rotas /api/v1/real; contagem de chamadas nos testes Jest do job frontend"
+    },
+    {
+      "id": "NFR13.3",
+      "status": "OK",
+      "target": "infrastructure-specification: nenhuma gravação nova; Cancelar só navega, sem TxSigner nem KMS"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "infrastructure-specification: diff só em apps/web e na cópia de teste apps/admin/src/lib/theme/contrast.ts"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "cicd-pipeline: sem cenário de carga novo nem mudança em scripts/load"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "cicd-pipeline: portão da publicação igual ao da U2, run verde do charts no SHA final"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "cicd-pipeline: verify.sh e apps/web/e2e sem diff; contagem com playwright test --list no resumo da Unit"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "cicd-pipeline: jobs frontend e admin com os testes ajustados listados no resumo da Unit"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "cicd-pipeline: guardas, listas fechadas, parity.test.ts e check:bundle antes do push"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "cicd-pipeline: verify.sh sem linha nova, 30 pastas de hoje com os specs real-*"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "cicd-pipeline: prova do ponto de controle pelo run verde do ci via verify-checkpoint.sh"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "cicd-pipeline: captures W15 a W20 com page.route só de leitura em captures.spec.ts; run só no fim do intent"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "cicd-pipeline: jobs frontend e admin com o piso de 80%"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "cicd-pipeline: theme.test.ts dos dois apps e parity.test.ts do admin no job admin"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.2",
+      "status": "OK",
+      "target": "infrastructure-specification: flags memetrade.real.enabled e txsigner.real.enabled sem mudança, REAL desligado por padrão"
+    },
+    {
+      "id": "NFR15.3",
+      "status": "OK",
+      "target": "cicd-pipeline: spec real-bot-wallet e testes do DepositWithdrawScreen nos jobs smoke e frontend"
+    },
+    {
+      "id": "NFR15.4",
+      "status": "OK",
+      "target": "infrastructure-specification: TxSigner, KMS e desafios sem mudança"
+    },
+    {
+      "id": "NFR15.5",
+      "status": "OK",
+      "target": "infrastructure-specification: limitadores e exportação sem mudança"
+    },
+    {
+      "id": "NFR15.6",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.7",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.8",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.9",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.1",
+      "status": "OK",
+      "target": "monitoring-design: sem console nem armazenamento do navegador nas pastas do REAL; guardas sem mudança"
+    },
+    {
+      "id": "NFR15.10",
+      "status": "OK",
+      "target": "infrastructure-specification: nenhuma variável, NEXT_PUBLIC_ nem segredo novo; workflow security no SHA"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR14.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "infrastructure-specification: CSP do middleware sem mudança"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "OK",
+      "target": "cicd-pipeline: u3-real-csp e specs do REAL nos jobs smoke e e2e"
+    },
+    {
+      "id": "NFR12.4",
+      "status": "OK",
+      "target": "infrastructure-specification: links só para páginas do próprio app, sem rota nova"
+    },
+    {
+      "id": "NFR13.4",
+      "status": "OK",
+      "target": "infrastructure-specification: imagens sem dependência nova"
+    }
+  ]
+}
