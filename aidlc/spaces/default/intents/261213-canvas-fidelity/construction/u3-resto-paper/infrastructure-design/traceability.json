@@ -1,0 +1,212 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u3-resto-paper",
+  "upstream_ids": [
+    "NFR13.1",
+    "NFR13.2",
+    "NFR13.3",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR1.1",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR4.3",
+    "NFR2.1",
+    "NFR9.1",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6",
+    "NFR11.1",
+    "NFR15.1",
+    "NFR15.2",
+    "NFR15.3",
+    "NFR15.4",
+    "NFR15.5",
+    "NFR15.6",
+    "NFR15.7",
+    "NFR15.8",
+    "NFR14.1",
+    "NFR14.2",
+    "NFR14.3",
+    "NFR12.1",
+    "NFR12.2",
+    "NFR12.3",
+    "NFR12.4",
+    "NFR13.4"
+  ],
+  "coverage": [
+    {
+      "id": "NFR13.1",
+      "status": "OK",
+      "target": "infrastructure-specification: imagens sem dependência nem arquivo de fonte novo"
+    },
+    {
+      "id": "NFR13.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR13.3",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "infrastructure-specification: nenhuma consulta, tabela, índice nem migração; tarefas sem mudança"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "cicd-pipeline: sem cenário de carga novo nem mudança em scripts/load (Q19)"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "cicd-pipeline: portão da publicação igual ao da U2, run verde do charts no SHA final"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "cicd-pipeline: contagem com playwright test --list no resumo da Unit"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "cicd-pipeline: listas fechadas, openapi.write, gen:api e check:api antes do push"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "cicd-pipeline: job smoke com os specs ajustados"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "cicd-pipeline: verify.sh sem linha nova, 30 pastas de hoje"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "cicd-pipeline: prova do ponto de controle pelo run verde do ci via verify-checkpoint.sh"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "cicd-pipeline: pontos de espera W05 e W06 conferidos; run do captures só no fim do intent"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "cicd-pipeline: jobs backend e frontend com o piso de 80%"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.1",
+      "status": "OK",
+      "target": "cicd-pipeline: workflow security e guardas de segurança sem mudança"
+    },
+    {
+      "id": "NFR15.2",
+      "status": "OK",
+      "target": "cicd-pipeline: job contract com openapi-guest.yaml e schema.d.ts gerados"
+    },
+    {
+      "id": "NFR15.3",
+      "status": "OK",
+      "target": "monitoring-design: nenhum log, métrica nem trilha nova com a seleção"
+    },
+    {
+      "id": "NFR15.4",
+      "status": "OK",
+      "target": "infrastructure-specification: compatibilidade e rollback com o campo opcional"
+    },
+    {
+      "id": "NFR15.5",
+      "status": "OK",
+      "target": "infrastructure-specification: nenhuma variável, NEXT_PUBLIC_ nem segredo novo"
+    },
+    {
+      "id": "NFR15.6",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.7",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR15.8",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR14.1",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR14.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR14.3",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR12.1",
+      "status": "OK",
+      "target": "infrastructure-specification: CSP dos middlewares sem mudança"
+    },
+    {
+      "id": "NFR12.2",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR12.3",
+      "status": "OK",
+      "target": "cicd-pipeline: csp-radix e specs das telas nos jobs smoke e e2e"
+    },
+    {
+      "id": "NFR12.4",
+      "status": "N/A",
+      "target": "sem recurso de infraestrutura: resolvido no código da aplicação e nos testes (nfr-design), conferido pelos jobs de hoje do ci"
+    },
+    {
+      "id": "NFR13.4",
+      "status": "OK",
+      "target": "infrastructure-specification: imagens sem dependência nova"
+    }
+  ]
+}
