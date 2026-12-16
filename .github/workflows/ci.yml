@@ -85,6 +85,14 @@ jobs:
       - run: pnpm --dir apps/web typecheck
       - name: Jest with the 80% line floor
         run: pnpm --dir apps/web exec jest --coverage
+      - name: Load scenario tests (node:test)
+        run: node --test 'scripts/load/*.test.mjs'
+      - name: Guest build without administrative code
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          pnpm --dir apps/web build
+          pnpm --dir apps/web check:bundle
 
   contract:
     runs-on: ubuntu-24.04

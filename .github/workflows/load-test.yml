@@ -23,13 +23,14 @@
 # page of C5 and C6 with ALL, RANGE of 30 days and RANGE of 366 days, and fails when the p95 of any of these 7 reads,
 # timed by the client, exceeds 1 s. The report keeps the gates of the U2 and of the U3 in two groups, each with its
 # own result (docs/perf/u2-real-bot-pnl-<date>.md and docs/perf/u3-pnl-views-<date>.md).
+
 name: load-test
 
 on:
   workflow_dispatch:
     inputs:
       scenario:
-        description: Load scenario (u1, u4, u3, growth, u7, u7-jobs, u6, u5, legal, reacceptance, data-requests, real or pnl-by-mode)
+        description: Load scenario (u1, u4, u3, growth, u7, u7-jobs, u6, u5, legal, reacceptance, data-requests, real, pnl-by-mode or charts)
         type: choice
         options:
           - u1
@@ -45,6 +46,7 @@ on:
           - data-requests
           - real
           - pnl-by-mode
+          - charts
         default: u1
 
 permissions:
@@ -57,7 +59,7 @@ jobs:
     # (45 to 55 minutes expected). pnl-by-mode: the seed of 20 people with 2 years of orders plus 11 minutes of load
     # with the 9 reads of the U2 and the U3 (45 to 70 minutes expected). The other scenarios keep the GitHub default
     # of 360 minutes, as before.
-    timeout-minutes: ${{ inputs.scenario == 'real' && 75 || inputs.scenario == 'pnl-by-mode' && 90 || 360 }}
+    timeout-minutes: ${{ inputs.scenario == 'real' && 75 || inputs.scenario == 'pnl-by-mode' && 90 || inputs.scenario == 'charts' && 180 || 360 }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
