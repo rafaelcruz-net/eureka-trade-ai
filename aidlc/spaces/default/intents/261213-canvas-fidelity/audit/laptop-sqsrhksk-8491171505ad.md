@@ -32454,3 +32454,132 @@
 **Reply**: Pôr no ci.yml (Recommended)
 
 ---
+
+## Decision Recorded
+**Timestamp**: 2026-12-16T00:06:31Z
+**Event**: DECISION_RECORDED
+**Stage**: ci-pipeline
+**Decision**: Anything to add for next time?
+**Options**: Nothing to add,Add a note
+**Question Kind**: learnings-note
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T00:18:50Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["Nothing to add"]
+**Message Id**: 5ea266b8
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T00:18:51Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Anything to add for next time?
+**Reply**: Nothing to add
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-16T00:18:56Z
+**Event**: QUESTION_ANSWERED
+**Stage**: ci-pipeline
+**Details**: Nothing to add
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T00:19:32Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: ci-pipeline
+**Next Stage**: none
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/construction/ci-pipeline/ci-config.md=not-run; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/construction/ci-pipeline/quality-gates.md=not-run; required-sections@aidlc/spaces/default/intents/261213-canvas-fidelity/construction/ci-pipeline/ci-pipeline-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261213-canvas-fidelity/construction/ci-pipeline/ci-config.md=not-run
+**Open Decisions**: 0
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T00:24:20Z
+**Event**: HUMAN_TURN
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 439c0cdf
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T00:24:21Z
+**Event**: QUESTION_REPLIED
+**Session**: 77cedc30-e064-4f8a-8118-bd9a52b91a18
+**Question**: Aprovar a etapa CI Pipeline, a última do intent 261213-canvas-fidelity?
+**Reply**: Approve
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T00:24:56Z
+**Event**: GATE_APPROVED
+**Stage**: ci-pipeline
+**User Input**: Approve
+**Brief Digest**: none
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T00:24:56Z
+**Event**: STAGE_COMPLETED
+**Stage**: ci-pipeline
+**Validation Basis**: {"graphContract":"sha256:cf50c8b2fb3ea7495a9efd09328d978da763aab327fc8fe6b39fae75cdadfcd5","inputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:a473b1977d4741997821186221ceca84e8d302687b235b5ce2acb44031d40dc2","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:333d9801a8780be06537e7dc3448995209d479007c4590547839c6aa20a0cb27"},{"artifact":"build-test-results","contentHash":"sha256:3553202a8138eb8df346096655cd0dc29338a340882a02e13d648e3d9c0b300e","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:bab9bdad177288ea6952130d2e8cac4e5e7dc2e3cd8bc71e92b925f2061e52b1"},{"artifact":"code-summary","contentHash":"sha256:b1408fb96136dfcd946f676dd83acc568d32ee19c3f3473f3ba761fb5f8e728d","instanceCount":5,"presentCount":5,"producer":"code-generation","required":true,"structureHash":"sha256:5e95522c286c24be0900e19e261cf27a81f294072e249411680b0e432a6e5708"}],"outputs":[{"artifact":"ci-config","contentHash":"sha256:20608660b3c431e7afe66a8717c739cccf9395d2535f92646ea476dc837ba0be","instanceCount":1,"presentCount":1,"producer":"ci-pipeline","required":true,"structureHash":"sha256:69b0eb8217b46f3f5c579cc4735c1e87722907e8ab78c89d4623ca84813aabba"},{"artifact":"ci-pipeline-questions","contentHash":"sha256:9ca3539e203245c74dbbf0617466b44c9c2d807146a38f62e49e50b010dfffc7","instanceCount":1,"presentCount":1,"producer":"ci-pipeline","required":true,"structureHash":"sha256:abb88ca169cd854a8ddfc5e4960a222fcc61f31c0ecb85e48bb0a31b00bdb6e6"},{"artifact":"quality-gates","contentHash":"sha256:90cb089b62a829d6be367a94e5cfbc5e41384af0178da59118fdb787cbda7e3d","instanceCount":1,"presentCount":1,"producer":"ci-pipeline","required":true,"structureHash":"sha256:b46c4c9c4600a22ddff1e353b0ad192daa0dc60c6f3a33c00f70f5d776179ed4"}],"projectType":"brownfield","schema":3}
+**Details**: Stage CI Pipeline approved by gate
+**Tokens In**: 104
+**Tokens Out**: 38781
+**Cache Read**: 23139341
+**Cache Write**: 392103
+**Cost USD**: 7.40
+**By Model**: opus-5-5=7.40
+**By Agent**: main=3.76; aidlc-pipeline-deploy-agent=3.65
+**Tokens By Model**: opus-5-5=104/38.8k/23.1M/392.1k
+**Tokens By Agent**: main=46/5.6k/17.7M/12.1k; aidlc-pipeline-deploy-agent=58/33.2k/5.4M/380k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-16T00:24:56Z
+**Event**: PHASE_COMPLETED
+**From phase**: construction
+**To phase**: (end)
+**Stages completed**: 23
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-16T00:24:56Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: construction → end
+
+---
+
+## Workflow Completion
+**Timestamp**: 2026-12-16T00:24:56Z
+**Event**: WORKFLOW_COMPLETED
+**Scope**: mvp
+**Details**: Scope: mvp, 23 stages completed
+**Tokens In**: 9302
+**Tokens Out**: 3643259
+**Cache Read**: 1476989141
+**Cache Write**: 28653298
+**Cost USD**: 497.48
+**By Model**: opus-5-5=459.73; sonnet-5-5=37.76
+**By Agent**: main=127.97; aidlc-product-agent=11.04; aidlc-product-lead-agent=3.01; aidlc-architect-agent=130.17; aidlc-design-agent=10.26; aidlc-developer-agent=134.94; aidlc-pipeline-deploy-agent=7.02; aidlc-architecture-reviewer-agent=34.74; fork=16.74; aidlc-aws-platform-agent=13.76; aidlc-quality-agent=7.84
+**Tokens By Model**: opus-5-5=8.2k/3.5M/1390.1M/21.3M; sonnet-5-5=1.1k/192.7k/86.9M/7.4M
+**Tokens By Agent**: main=2.6k/436.5k/512.3M/2.1M; aidlc-product-agent=154/136.4k/11.7M/1.2M; aidlc-product-lead-agent=62/22.8k/3.8M/809.1k; aidlc-architect-agent=2.2k/1.3M/281.4M/9.6M; aidlc-design-agent=196/104.8k/16.2M/983.7k; aidlc-developer-agent=2.2k/990.9k/456.4M/4.8M; aidlc-pipeline-deploy-agent=128/76.4k/11.9M/623.1k; aidlc-architecture-reviewer-agent=998/169.9k/83M/6.6M; fork=338/214.8k/50.6M/462.5k; aidlc-aws-platform-agent=278/129.3k/30M/1M; aidlc-quality-agent=152/73.1k/19.7M/488.3k
+
+---
