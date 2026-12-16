@@ -2,13 +2,15 @@
 # Multi-stage image of the API: the runtime stage has only the Java 21 JRE and the JAR, runs as a non-root user,
 # and every base image is pinned by digest (infrastructure-specification.md, Q1). Dependabot updates the digests.
 
-FROM eclipse-temurin:21-jdk-alpine@sha256:fd52084c35bbac78890d95d57707d31ffc9d7a3324199e89c06be2a9dc71bfa0 AS build
+# The build stage uses the official Maven image (same Maven 3.9.11 as .mvn/wrapper, Java 21), so the build never
+# downloads the Maven distribution: Maven Central refused that download to the CI runners with 429. Only the
+# dependencies still come from Maven Central.
+FROM maven:3.9.11-eclipse-temurin-21-alpine@sha256:922927df2c662cdd47ddb116443d6bec4696cfae3de1a0ddac8fcc7b87ce61ae AS build
 WORKDIR /src
-COPY .mvn .mvn
-COPY mvnw pom.xml ./
-RUN sh ./mvnw -B -ntp dependency:go-offline
+COPY pom.xml ./
+RUN mvn -B -ntp dependency:go-offline
 COPY src src
-RUN sh ./mvnw -B -ntp -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package
+RUN mvn -B -ntp -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package
 
 FROM eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
 # 261113-trading-real-bot U5 (BR1.4, security-design.md "CI"): the commit of the image; the gates of the REAL read the
