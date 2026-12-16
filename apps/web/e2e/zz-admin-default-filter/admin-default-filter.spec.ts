@@ -80,7 +80,8 @@ test('U5: the default filter of the discovery and the goals of the beta at 360 p
   await installTestWallet(admin, loadSmokeWallet(adminWalletFile));
   await admin.goto('/');
   await admin.getByTestId('admin-sign-in-connect-phantom').click();
-  await expect(admin.getByTestId('admin-navigation')).toBeVisible();
+  // The signed entry takes longer than the default 5 s on the CI runner; the same wait as the other admin entries.
+  await expect(admin.getByTestId('admin-navigation')).toBeVisible({ timeout: 30_000 });
 
   // 2. M9: the version in force and the history, without a sideways scroll of the page.
   // 261213-canvas-fidelity U5 (Q8 C; BR6.1; NFR1.5): "Versão vigente: N" beside "Nova versão"; the card of the
