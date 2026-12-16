@@ -12,7 +12,7 @@ RUN mvn -B -ntp dependency:go-offline
 COPY src src
 RUN mvn -B -ntp -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package
 
-FROM eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 # 261113-trading-real-bot U5 (BR1.4, security-design.md "CI"): the commit of the image; the gates of the REAL read the
 # CI of exactly this commit. Without the argument it stays empty (local build): the gates block CI_UNREACHABLE.
 ARG BUILD_SHA=
