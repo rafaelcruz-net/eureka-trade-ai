@@ -45,6 +45,12 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Cache the Maven wrapper distribution
+        if: matrix.language == 'java-kotlin'
+        uses: actions/cache@5a3ec84eff668545956fd18022155c47e93e2684 # v4.2.3
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('apps/api/.mvn/wrapper/maven-wrapper.properties', 'apps/txsigner/.mvn/wrapper/maven-wrapper.properties') }}
       # javascript-typescript analyses the whole repository without a build: apps/web and, since U8, apps/admin.
       - uses: github/codeql-action/init@51f77329afa6477de8c49fc9c7046c15b9a4e79d # v3.29.5
         with:

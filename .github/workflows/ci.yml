@@ -48,6 +48,14 @@ jobs:
         run: |
           docker compose -f docker-compose.yml config --quiet
           docker compose -f docker-compose.yml -f infra/docker-compose.test.yml config --quiet
+      - name: Download the Maven dependencies, retrying a refused Maven Central download
+        run: |
+          for attempt in 1 2 3; do
+            sh apps/api/mvnw -B -ntp -f apps/api/pom.xml dependency:go-offline && exit 0
+            echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
+            sleep 60
+          done
+          exit 1
       # Spotless, unit + integration tests (Testcontainers, PostgreSQL 17), JaCoCo check >= 80% lines,
       # enforcer ban of the Solana SDK outside test scope, ArchUnit, default limit = 10, docker-compose.yml checks.
       - name: Verify backend
@@ -150,6 +158,19 @@ jobs:
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - run: pnpm --dir apps/web install --frozen-lockfile
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      # Maven Central refuses downloads to the runners now and then (429 or 404). The build stage of the two Java
+      # images is the only part of verify.sh that downloads from it; built here with up to 3 attempts, its layers stay in
+      # the local Docker cache and verify.sh reuses them without downloading again.
+      - name: Build the Java build stages, retrying a refused Maven Central download
+        run: |
+          for app in api txsigner; do
+            for attempt in 1 2 3; do
+              docker build --target build "apps/$app" && break
+              [ "$attempt" = 3 ] && exit 1
+              echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
+              sleep 60
+            done
+          done
       # Images tagged with the commit SHA; .env is absent, so verify.sh generates ephemeral secrets per run.
       - name: Walking-skeleton verification
         env:
@@ -201,6 +222,14 @@ jobs:
         with:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('apps/api/.mvn/wrapper/maven-wrapper.properties', 'apps/txsigner/.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Download the Maven dependencies, retrying a refused Maven Central download
+        run: |
+          for attempt in 1 2 3; do
+            sh apps/txsigner/mvnw -B -ntp -f apps/txsigner/pom.xml dependency:go-offline && exit 0
+            echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
+            sleep 60
+          done
+          exit 1
       - name: TxSigner verify (testes, JaCoCo 80%, Spotless)
         run: sh apps/txsigner/mvnw -B -ntp -f apps/txsigner/pom.xml verify
 
@@ -232,6 +261,16 @@ jobs:
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - run: pnpm --dir apps/web install --frozen-lockfile
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - name: Build the Java build stages, retrying a refused Maven Central download
+        run: |
+          for app in api txsigner; do
+            for attempt in 1 2 3; do
+              docker build --target build "apps/$app" && break
+              [ "$attempt" = 3 ] && exit 1
+              echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
+              sleep 60
+            done
+          done
       - name: Full Playwright run on the smoke environment
         env:
           IMAGE_TAG: ${{ github.sha }}
