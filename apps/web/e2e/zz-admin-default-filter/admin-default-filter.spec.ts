@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { waitForAuditAction } from '../support/audit-trail';
+import { adminSignInWithinLoginLimit, LOGIN_WINDOW_MS } from '../support/login-limit';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /** How far the page scrolls sideways; 0 or less means it does not (project.md "Code Style"). */
@@ -67,7 +68,8 @@ test('U5: the default filter of the discovery and the goals of the beta at 360 p
       'The U5 spec needs SMOKE_ADMIN_WALLET_FILE and ADMIN_BASE_URL (set by scripts/verify.sh).',
     );
   }
-  test.info().setTimeout(180_000);
+  // Two waits of the login window at most (adminSignInWithinLoginLimit) on top of the 180 s of the spec.
+  test.info().setTimeout(180_000 + 2 * LOGIN_WINDOW_MS);
 
   // 1. The administrator enters at 360 px.
   const context = await browser.newContext({
@@ -78,10 +80,8 @@ test('U5: the default filter of the discovery and the goals of the beta at 360 p
   });
   const admin = await context.newPage();
   await installTestWallet(admin, loadSmokeWallet(adminWalletFile));
-  await admin.goto('/');
-  await admin.getByTestId('admin-sign-in-connect-phantom').click();
-  // The signed entry takes longer than the default 5 s on the CI runner; the same wait as the other admin entries.
-  await expect(admin.getByTestId('admin-navigation')).toBeVisible({ timeout: 30_000 });
+  await adminSignInWithinLoginLimit(admin);
+  await expect(admin.getByTestId('admin-navigation')).toBeVisible();
 
   // 2. M9: the version in force and the history, without a sideways scroll of the page.
   // 261213-canvas-fidelity U5 (Q8 C; BR6.1; NFR1.5): "Versão vigente: N" beside "Nova versão"; the card of the

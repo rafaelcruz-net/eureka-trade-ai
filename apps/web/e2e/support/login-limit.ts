@@ -54,3 +54,33 @@ export async function signInWithinLoginLimit(page: Page): Promise<void> {
     await page.waitForTimeout(LOGIN_WINDOW_MS);
   }
 }
+
+/**
+ * The same waits for the entry of the admin app, on a page whose baseURL is the admin and whose admin wallet is already
+ * installed: the admin login shares the limit per IP, and the admin specs before this one spend it (red ci
+ * 49697328386, zz-admin-default-filter "Muitas tentativas").
+ */
+export async function adminSignInWithinLoginLimit(page: Page): Promise<void> {
+  for (let attempt = 1; ; attempt++) {
+    await page.goto('/');
+    await page.getByTestId('admin-sign-in-connect-phantom').click();
+    const outcome = await Promise.race([
+      page
+        .getByTestId('admin-navigation')
+        .waitFor({ timeout: 30_000 })
+        .then(() => 'signed-in' as const)
+        .catch(() => 'timeout' as const),
+      page
+        .getByText('Muitas tentativas')
+        .waitFor({ timeout: 30_000 })
+        .then(() => 'rate-limited' as const)
+        .catch(() => 'timeout' as const),
+    ]);
+    expect(outcome, 'the admin login neither finished nor was rate limited').not.toBe('timeout');
+    if (outcome === 'signed-in') {
+      return;
+    }
+    expect(attempt, 'admin login still rate limited after three windows').toBeLessThan(3);
+    await page.waitForTimeout(LOGIN_WINDOW_MS);
+  }
+}
