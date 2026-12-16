@@ -110,7 +110,8 @@ class ComposeFilesTest {
             while (images.find()) {
                 String image = images.group(1);
                 boolean earlierStage = read(file).contains(" AS " + image + "\n");
-                if (image.startsWith("memetrade-") || earlierStage) {
+                // scratch is Docker's reserved empty image (the Maven seed stage of apps/api): it has no digest.
+                if (image.startsWith("memetrade-") || earlierStage || image.equals("scratch")) {
                     continue;
                 }
                 assertThat(image).as(file).matches(".+@sha256:[0-9a-f]{64}");

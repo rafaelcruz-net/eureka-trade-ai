@@ -2,15 +2,22 @@
 # Image of the TxSigner (ADR-010): only the Java 21 JRE and the JAR, non-root user, base images pinned by digest (same
 # digests as apps/api). The kms-sim is NOT in this image: it is a separate test-only container (NFR1.6).
 
-# The build stage uses the official Maven image (same Maven 3.9.11 as .mvn/wrapper, Java 21), so the build never
-# downloads the Maven distribution: Maven Central refused that download to the CI runners with 429. Only the
-# dependencies still come from Maven Central.
+# Maven Central refuses downloads to the CI runners now and then (429), so the build downloads as little as it can:
+# - the official Maven image (same Maven 3.9.11 as .mvn/wrapper, Java 21) brings Maven itself;
+# - the local Maven repository is a BuildKit cache mount, kept by the Docker daemon between builds;
+# - the CI seeds it from the runner's ~/.m2/repository with --build-context maven-repository=<dir>. Without that
+#   argument (a local build) the seed is this empty stage and the dependencies come from Maven Central.
+FROM scratch AS maven-repository
+
 FROM maven:3.9.11-eclipse-temurin-21-alpine@sha256:922927df2c662cdd47ddb116443d6bec4696cfae3de1a0ddac8fcc7b87ce61ae AS build
 WORKDIR /src
 COPY pom.xml ./
-RUN mvn -B -ntp dependency:go-offline
+RUN --mount=type=bind,from=maven-repository,target=/seed \
+    --mount=type=cache,id=maven-repository,target=/root/.m2/repository \
+    cp -a /seed/. /root/.m2/repository/ && mvn -B -ntp dependency:go-offline
 COPY src src
-RUN mvn -B -ntp -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package
+RUN --mount=type=cache,id=maven-repository,target=/root/.m2/repository \
+    mvn -B -ntp -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package
 
 FROM eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
 # 261113-trading-real-bot U5 (security-design.md "CI"): the commit of the image, the same marking as the api.

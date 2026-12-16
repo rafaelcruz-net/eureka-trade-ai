@@ -159,13 +159,24 @@ jobs:
       - run: pnpm --dir apps/web install --frozen-lockfile
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       # Maven Central refuses downloads to the runners now and then (429 or 404). The build stage of the two Java
-      # images is the only part of verify.sh that downloads from it; built here with up to 3 attempts, its layers stay in
-      # the local Docker cache and verify.sh reuses them without downloading again.
+      # images is the only part of verify.sh that downloads from it. The dependencies come to the runner's
+      # ~/.m2/repository first (the setup-java maven cache, then up to 3 attempts); the build stage gets that folder as
+      # the seed of its Maven cache mount, which the Docker daemon keeps, so verify.sh builds without Maven Central.
+      - name: Download the Maven dependencies of both images, retrying a refused Maven Central download
+        run: |
+          for app in api txsigner; do
+            for attempt in 1 2 3; do
+              sh "apps/$app/mvnw" -B -ntp -f "apps/$app/pom.xml" dependency:go-offline && break
+              [ "$attempt" = 3 ] && exit 1
+              echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
+              sleep 60
+            done
+          done
       - name: Build the Java build stages, retrying a refused Maven Central download
         run: |
           for app in api txsigner; do
             for attempt in 1 2 3; do
-              docker build --target build "apps/$app" && break
+              docker build --target build --build-context maven-repository="$HOME/.m2/repository" "apps/$app" && break
               [ "$attempt" = 3 ] && exit 1
               echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
               sleep 60
@@ -261,11 +272,22 @@ jobs:
           cache-dependency-path: apps/web/pnpm-lock.yaml
       - run: pnpm --dir apps/web install --frozen-lockfile
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      # The same Maven seed of the build stages as the smoke job.
+      - name: Download the Maven dependencies of both images, retrying a refused Maven Central download
+        run: |
+          for app in api txsigner; do
+            for attempt in 1 2 3; do
+              sh "apps/$app/mvnw" -B -ntp -f "apps/$app/pom.xml" dependency:go-offline && break
+              [ "$attempt" = 3 ] && exit 1
+              echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
+              sleep 60
+            done
+          done
       - name: Build the Java build stages, retrying a refused Maven Central download
         run: |
           for app in api txsigner; do
             for attempt in 1 2 3; do
-              docker build --target build "apps/$app" && break
+              docker build --target build --build-context maven-repository="$HOME/.m2/repository" "apps/$app" && break
               [ "$attempt" = 3 ] && exit 1
               echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
               sleep 60
