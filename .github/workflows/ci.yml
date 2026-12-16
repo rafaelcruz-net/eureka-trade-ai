@@ -50,10 +50,12 @@ jobs:
           docker compose -f docker-compose.yml -f infra/docker-compose.test.yml config --quiet
       - name: Download the Maven dependencies, retrying a refused Maven Central download
         run: |
+          retry=
           for attempt in 1 2 3; do
-            sh apps/api/mvnw -B -ntp -f apps/api/pom.xml dependency:go-offline && exit 0
+            sh apps/api/mvnw -B -ntp $retry -f apps/api/pom.xml dependency:go-offline && exit 0
             echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
             sleep 60
+            retry=-U
           done
           exit 1
       # Spotless, unit + integration tests (Testcontainers, PostgreSQL 17), JaCoCo check >= 80% lines,
@@ -159,17 +161,21 @@ jobs:
       - run: pnpm --dir apps/web install --frozen-lockfile
       - run: pnpm --dir apps/web exec playwright install --with-deps chromium
       # Maven Central refuses downloads to the runners now and then (429 or 404). The build stage of the two Java
-      # images is the only part of verify.sh that downloads from it. The dependencies come to the runner's
-      # ~/.m2/repository first (the setup-java maven cache, then up to 3 attempts); the build stage gets that folder as
-      # the seed of its Maven cache mount, which the Docker daemon keeps, so verify.sh builds without Maven Central.
+      # images is the only part of verify.sh that downloads from it. The runner first runs the same package as the
+      # image, so ~/.m2/repository gets only what the build uses (the setup-java maven cache, then up to 3 attempts;
+      # Maven caches a 429, so a retry passes -U). The build stage gets that folder as the seed of its Maven cache
+      # mount, which the Docker daemon keeps, so verify.sh builds without Maven Central.
       - name: Download the Maven dependencies of both images, retrying a refused Maven Central download
         run: |
           for app in api txsigner; do
+            retry=
             for attempt in 1 2 3; do
-              sh "apps/$app/mvnw" -B -ntp -f "apps/$app/pom.xml" dependency:go-offline && break
+              sh "apps/$app/mvnw" -B -ntp $retry -f "apps/$app/pom.xml" \
+                -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package && break
               [ "$attempt" = 3 ] && exit 1
               echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
               sleep 60
+              retry=-U
             done
           done
       - name: Build the Java build stages, retrying a refused Maven Central download
@@ -235,10 +241,12 @@ jobs:
           key: maven-wrapper-${{ hashFiles('apps/api/.mvn/wrapper/maven-wrapper.properties', 'apps/txsigner/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Download the Maven dependencies, retrying a refused Maven Central download
         run: |
+          retry=
           for attempt in 1 2 3; do
-            sh apps/txsigner/mvnw -B -ntp -f apps/txsigner/pom.xml dependency:go-offline && exit 0
+            sh apps/txsigner/mvnw -B -ntp $retry -f apps/txsigner/pom.xml dependency:go-offline && exit 0
             echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
             sleep 60
+            retry=-U
           done
           exit 1
       - name: TxSigner verify (testes, JaCoCo 80%, Spotless)
@@ -276,11 +284,14 @@ jobs:
       - name: Download the Maven dependencies of both images, retrying a refused Maven Central download
         run: |
           for app in api txsigner; do
+            retry=
             for attempt in 1 2 3; do
-              sh "apps/$app/mvnw" -B -ntp -f "apps/$app/pom.xml" dependency:go-offline && break
+              sh "apps/$app/mvnw" -B -ntp $retry -f "apps/$app/pom.xml" \
+                -DskipTests -Djacoco.skip=true -Dspotless.check.skip=true package && break
               [ "$attempt" = 3 ] && exit 1
               echo "Maven Central refused the download; waiting 60 s (attempt $attempt of 3)"
               sleep 60
+              retry=-U
             done
           done
       - name: Build the Java build stages, retrying a refused Maven Central download
