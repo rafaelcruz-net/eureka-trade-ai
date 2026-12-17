@@ -37,6 +37,12 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing value is "desconhecido"; data-status stays UNKNOWN.
   // 261213-canvas-fidelity U2 (BR3.1, BR4.2; Q2; table BR6.1): Holders left the table for the token detail, so the
   // rows are chosen until the detail shows a holders field UNKNOWN.
+  // 261216-web-canvas-fidelity U2 (BR2.10, BR2.11): the scanner opens on Volume 24h with one page only, so the rows are
+  // narrowed by the search first: the simulated token #0 (no holders) is a "BONK" and token #1 (liquidity 0) a "MOON".
+  const search = page.getByTestId('scanner-filter-search');
+  await search.fill('BONK');
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
   const detailHolders = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
   const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
   let holdersUnknownSeen = false;
@@ -47,10 +53,18 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   }
   expect(holdersUnknownSeen, 'a token with holders unknown in the detail').toBe(true);
   await expect(detailHolders).toContainText('desconhecido');
+  await page.keyboard.press('Escape');
+  await search.fill('MOON');
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
+  // The board writes amounts in US$ ("US$ 0,00"): a liquidity informed as 0 stays a known zero, never unknown.
   const zeroLiquidity = page
     .locator('[data-testid^="scanner-liquidity-"][data-status="KNOWN"]')
-    .filter({ hasText: /^0(?!,)/ });
+    .filter({ hasText: /^US\$ 0,00/ });
   await expect(zeroLiquidity.first()).toBeVisible();
+  await search.fill('');
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
 
   // 261211-canvas-charts U2 (BR5.1; NFR12.4): the columns "24h" (right after "Price") and "Tendência". The database of
   // the smoke is born empty, so no sample of 24 h ago exists: the change is unknown in the neutral badge, never 0,00%.

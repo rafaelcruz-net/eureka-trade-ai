@@ -100,6 +100,12 @@ async function checkFrameAndScanner(page: Page): Promise<void> {
   await expect(page.getByTestId('scanner-table')).toBeVisible();
   // 261213-canvas-fidelity U2 (BR3.1, BR4.2; table BR6.1): Holders is in the token detail now; the rows are chosen
   // until it shows a holders field UNKNOWN.
+  // 261216-web-canvas-fidelity U2 (BR2.10, BR2.11): the scanner opens on Volume 24h with one page only, so the rows are
+  // narrowed by the search first: the simulated token #0, without holders, is a "BONK".
+  const search = page.getByTestId('scanner-filter-search');
+  await search.fill('BONK');
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
   const missing = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
   const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
   let seen = false;
@@ -112,6 +118,9 @@ async function checkFrameAndScanner(page: Page): Promise<void> {
   await expect(missing).toContainText('desconhecido');
   await expect(missing).not.toContainText('unknown');
   await page.keyboard.press('Escape');
+  await search.fill('');
+  await page.getByTestId('scanner-filters-apply').click();
+  await expect(page.getByTestId('scanner-table')).toBeVisible();
 }
 
 /**
