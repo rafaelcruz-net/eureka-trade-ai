@@ -26,10 +26,11 @@ test('U7: P&L, ledger and reconciliation of an account without operations', asyn
   await expect(page.getByTestId('pnl-title')).toHaveText(/^P&L PAPER/);
   await page.getByTestId('pnl-period-LAST_7').check();
   await expect(page).toHaveURL(/periodo=7d/);
-  await expect(page.getByTestId('pnl-block-PAPER-empty')).toContainText(
-    'Nenhuma operação simulada neste período.',
-  );
-  await expect(page.getByTestId('pnl-block-PAPER-by-bot')).toHaveCount(0);
+  // The smoke of U5 runs earlier with the same account and leaves a PAPER bot without operations, so the block is not
+  // "empty" (that state means no PAPER bot at all): no operation in the period shows as zero PAPER orders and a total
+  // of zero, never as unknown.
+  await expect(page.getByTestId('pnl-block-PAPER-orders')).toHaveText('0');
+  await expect(page.getByTestId('pnl-block-PAPER-total')).toContainText('US$ 0,00');
   await expect(page.getByTestId('pnl-block-PAPER-disclaimer')).toBeVisible();
   // The smoke of U5 runs earlier with the same account: creating its PAPER bot records the initial virtual balance and
   // the scheduled reconciliation may not have run yet. So the ledger is either empty or holds only that balance, and
