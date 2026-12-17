@@ -378,20 +378,31 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
   test('U3 1. the dashboard shows "Resultado simulado" in US$ with the disclaimer and "Resultado real" in SOL without it', async () => {
     await wide();
     await page.goto('/');
-    const cards = page.getByTestId('dashboard-mode-cards');
-    await expect(cards).toContainText('Resultados por modo · desde o início', { timeout: 30_000 });
-    await expect(page.getByTestId('pnl-compact-PAPER-total')).toContainText(/US\$|desconhecido/, {
-      timeout: 30_000,
-    });
-    await expect(page.getByTestId('pnl-compact-PAPER-disclaimer')).toHaveText(
-      'O resultado simulado não garante o resultado real.',
+    // 261216-web-canvas-fidelity U2 (board Main; adjusted): the two cards by mode became the two balance cards, each
+    // in its own unit and never added; the P&L of each bot, in its own unit, is in the table "Seus bots".
+    const cards = page.getByTestId('dashboard-balance-cards');
+    const paper = page.getByTestId('dashboard-balance-paper');
+    const real = page.getByTestId('dashboard-balance-real');
+    await expect(paper).toContainText('Simulado · PAPER', { timeout: 30_000 });
+    await expect(page.getByTestId('dashboard-balance-paper-value')).toContainText(
+      /US\$|desconhecido/,
+      { timeout: 30_000 },
     );
-    await expect(page.getByTestId('pnl-compact-REAL-total')).toContainText(/SOL|desconhecido/);
-    await expect(page.getByTestId('pnl-compact-REAL-disclaimer')).toHaveCount(0);
-    await expect(page.getByTestId('pnl-compact-REAL')).not.toContainText('US$');
+    await expect(paper).toContainText('Simulado: não é dinheiro real.');
+    await expect(page.getByTestId('dashboard-balance-real-value')).toContainText(
+      /SOL|desconhecido/,
+    );
+    await expect(real).not.toContainText('Simulado: não é dinheiro real.');
+    await expect(real).not.toContainText('US$');
     await expect(cards).not.toContainText(/total geral/i);
-    await page.getByTestId('pnl-compact-REAL-open').click();
-    await page.waitForURL((url) => url.pathname === '/pnl');
+    await expect(page.getByTestId(`dashboard-bot-pnl-${paperBotId}`)).toContainText(
+      /US\$|desconhecido/,
+    );
+    await expect(page.getByTestId(`dashboard-bot-pnl-${realBotId}`)).toContainText(
+      /SOL|desconhecido/,
+    );
+    await page.getByTestId(`dashboard-bot-row-${realBotId}`).getByRole('link').click();
+    await page.waitForURL((url) => url.pathname === `/bots/${realBotId}`);
   });
 
   test('U3 2. /bots starts with the focus on the filter; Simulado and Real show only their bots, in the address', async () => {
@@ -489,7 +500,7 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
   test('U3 8. at 360 px no new screen scrolls sideways', async () => {
     await page.setViewportSize({ width: 360, height: 800 });
     const screens: [string, string][] = [
-      ['/', 'dashboard-mode-cards'],
+      ['/', 'dashboard-balance-cards'],
       ['/bots?mode=REAL', 'bots-mode-filter'],
       [`/bots/${realBotId}`, 'bot-lines'],
       [`/bots/${paperBotId}`, 'bot-pnl'],

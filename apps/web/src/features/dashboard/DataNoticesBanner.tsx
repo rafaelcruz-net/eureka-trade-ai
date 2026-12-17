@@ -1,11 +1,12 @@
 'use client';
 
+import { TriangleAlert } from 'lucide-react';
 import { formatClock } from '@/lib/format/format';
 import { useDashboard } from '@/features/dashboard/DashboardProvider';
 import { sourceNotices, type SourceNotice } from '@/features/dashboard/dashboard-reducer';
 import { dashboardMessages } from '@/features/dashboard/messages';
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { CanvasButton } from '@/components/ui/canvas/button';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 
 const text = dashboardMessages.notices;
 
@@ -14,6 +15,10 @@ const text = dashboardMessages.notices;
  * the time of its last update, "Dados: OK HH:MM" when every source is up to date, and "Os valores podem estar
  * desatualizados" with "Tentar de novo" while the live channel is stale, waiting or reconnecting after a drop. Text
  * and a symbol, never color alone.
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.12, BR2.13; board Main): the notice of the board - the warning notice of the
+ * canvas with the icon of attention and its first sentence in bold ("Fonte simulada ativa."); the notices of a late,
+ * failed or unknown source and of the stale channel use the same notice. The test ids of today stay.
  */
 export function DataNoticesBanner() {
   const { state, timeZone, retryChannel } = useDashboard();
@@ -22,40 +27,43 @@ export function DataNoticesBanner() {
   const lastSuccess = state.channel.lastSuccessAt;
 
   return (
-    // 261206-frontend-redesign U1 (W2; BR1.18): the same notices, texts, symbols and test ids, framed as warning Alerts.
     <section
       aria-label={text.region}
       className="dashboard-notices grid gap-2 text-sm"
       data-testid="dashboard-data-notices"
     >
       {state.channel.outdated && (
-        <Alert
+        <CanvasNotice
           variant="warning"
-          className="flex flex-wrap items-center gap-2"
+          icon={TriangleAlert}
+          role="status"
+          className="flex-wrap"
           data-testid="dashboard-stale-notice"
         >
-          <p className="m-0">
-            ⚠ {lastSuccess ? text.outdated(clock(lastSuccess)) : text.outdatedNoTime}
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            data-testid="dashboard-stale-retry-button"
-            onClick={retryChannel}
-          >
-            {dashboardMessages.retry}
-          </Button>
-        </Alert>
+          <span className="inline-flex flex-wrap items-center gap-3">
+            <span>{lastSuccess ? text.outdated(clock(lastSuccess)) : text.outdatedNoTime}</span>
+            <CanvasButton
+              type="button"
+              variant="secondary"
+              size="sm"
+              data-testid="dashboard-stale-retry-button"
+              onClick={retryChannel}
+            >
+              {dashboardMessages.retry}
+            </CanvasButton>
+          </span>
+        </CanvasNotice>
       )}
-      {/* 261213-canvas-fidelity U2 (BR5.1): the notice of the simulated source, as the board "Main". */}
       {state.sources.items.some((item) => item.source.simulated) && (
-        <p
-          className="m-0 rounded-lg border border-l-4 border-border border-l-warning bg-card px-4 py-3"
+        <CanvasNotice
+          variant="warning"
+          icon={TriangleAlert}
+          role="status"
           data-testid="dashboard-simulated-notice"
         >
-          ⚠ {text.simulatedSource}
-        </p>
+          <strong className="font-semibold">{text.simulatedSourceLead}</strong>{' '}
+          {text.simulatedSourceRest}
+        </CanvasNotice>
       )}
       {state.sources.status === 'LOADING' && (
         <p
@@ -67,25 +75,21 @@ export function DataNoticesBanner() {
         </p>
       )}
       {state.sources.status === 'ERROR' && (
-        <p
-          className="m-0 rounded-lg border border-l-4 border-border border-l-warning bg-card px-4 py-3"
-          data-testid="dashboard-sources-error"
-        >
-          ⚠ {text.sourcesError}
-        </p>
+        <CanvasNotice variant="warning" icon={TriangleAlert} data-testid="dashboard-sources-error">
+          {text.sourcesError}
+        </CanvasNotice>
       )}
       {state.sources.status === 'READY' && notices.length > 0 && (
-        <ul
-          className="m-0 grid list-none gap-1 rounded-lg border border-l-4 border-border border-l-warning bg-card px-4 py-3"
-          data-testid="dashboard-source-notices"
-        >
-          {notices.map((notice) => (
-            <li key={notice.name}>⚠ {noticeText(notice, clock)}</li>
-          ))}
-        </ul>
+        <CanvasNotice variant="warning" icon={TriangleAlert}>
+          <ul className="m-0 grid list-none gap-1 p-0" data-testid="dashboard-source-notices">
+            {notices.map((notice) => (
+              <li key={notice.name}>{noticeText(notice, clock)}</li>
+            ))}
+          </ul>
+        </CanvasNotice>
       )}
       {state.sources.status === 'READY' && notices.length === 0 && (
-        <p className="m-0 text-muted-foreground" data-testid="dashboard-sources-ok">
+        <p className="m-0 text-support text-muted-foreground" data-testid="dashboard-sources-ok">
           ✓ {text.sourcesOk(newestUpdate(state.sources.items, clock))}
         </p>
       )}

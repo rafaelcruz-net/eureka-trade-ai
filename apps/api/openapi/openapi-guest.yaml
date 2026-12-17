@@ -195,7 +195,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BotPage"
-          description: Página dos bots
+          description: "Página dos bots; cada item traz lastOrder (campo novo, opcional\
+            \ para o consumidor)"
         "400":
           content:
             application/problem+json:
@@ -1473,6 +1474,29 @@ paths:
         \ sem nenhuma diferença calculada (FR8.1)"
       tags:
       - pnl-controller
+  /api/v1/pnl/paper/equity:
+    get:
+      operationId: getPaperEquity
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaperEquity"
+          description: "O patrimônio com a marcação mais antiga, ou desconhecido com\
+            \ o motivo"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TERMS_REACCEPTANCE_REQUIRED: versão nova dos termos sem aceite"
+      security:
+      - accessToken: []
+      summary: "Patrimônio simulado (PAPER) da conta autenticada, em US$; só PAPER,\
+        \ nunca somado a outro modo"
+      tags:
+      - paper-equity-controller
   /api/v1/pnl/paper/history:
     get:
       operationId: getPaperPnlHistory
@@ -3093,6 +3117,54 @@ components:
       - templateVersion
       - tokenSelection
       - updatedAt
+    BotLastOrder:
+      description: Última ordem do bot no próprio modo (PAPER - última execução; REAL
+        - última ordem confirmada)
+      discriminator:
+        mapping:
+          AT: "#/components/schemas/BotLastOrderAt"
+          NONE: "#/components/schemas/BotLastOrderNone"
+          UNKNOWN: "#/components/schemas/BotLastOrderUnknown"
+        propertyName: kind
+      oneOf:
+      - $ref: "#/components/schemas/BotLastOrderNone"
+      - $ref: "#/components/schemas/BotLastOrderAt"
+      - $ref: "#/components/schemas/BotLastOrderUnknown"
+    BotLastOrderAt:
+      type: object
+      additionalProperties: false
+      properties:
+        at:
+          type: string
+          format: date-time
+          description: Instante em UTC
+        kind:
+          type: string
+          enum:
+          - AT
+      required:
+      - at
+      - kind
+    BotLastOrderNone:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - NONE
+      required:
+      - kind
+    BotLastOrderUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - UNKNOWN
+      required:
+      - kind
     BotLimits:
       type: object
       additionalProperties: false
@@ -3188,6 +3260,10 @@ components:
         draftStep:
           type: integer
           format: int32
+        lastOrder:
+          $ref: "#/components/schemas/BotLastOrder"
+          description: "261216-web-canvas-fidelity U2 (C1, BR2.4): só a lista de bots\
+            \ preenche; as demais respostas o omitem"
         limitsVersion:
           type: integer
           format: int32
@@ -4874,6 +4950,68 @@ components:
       oneOf:
       - $ref: "#/components/schemas/PaperComparisonSide"
       - $ref: "#/components/schemas/ModeBlockUnavailable"
+    PaperEquity:
+      discriminator:
+        mapping:
+          AT: "#/components/schemas/PaperEquityAt"
+          UNKNOWN: "#/components/schemas/PaperEquityUnknown"
+        propertyName: kind
+      oneOf:
+      - $ref: "#/components/schemas/PaperEquityAt"
+      - $ref: "#/components/schemas/PaperEquityUnknown"
+    PaperEquityAt:
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          type: string
+          description: "Soma exata do último patrimônio marcado das contas simuladas\
+            \ abertas ou em fechamento, em US$ com seis casas; 0.000000 sem conta\
+            \ aberta"
+          pattern: "^-?[0-9]+\\.[0-9]{6}$"
+        asOf:
+          type: string
+          format: date-time
+          description: "A marcação mais antiga da soma, em UTC. Ausente, nunca null,\
+            \ sem conta aberta."
+        currency:
+          type: string
+          enum:
+          - USD
+        kind:
+          type: string
+          enum:
+          - AT
+      required:
+      - amount
+      - currency
+      - kind
+    PaperEquityUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        currency:
+          type: string
+          enum:
+          - USD
+        kind:
+          type: string
+          enum:
+          - UNKNOWN
+        reason:
+          type: string
+          description: "NOT_MARKED: conta aberta ainda sem marcação; PRICE_UNKNOWN:\
+            \ marcação sem preço confiável; STALE: marcação com mais de 5 minutos;\
+            \ READ_FAILED: a leitura falhou"
+          enum:
+          - NOT_MARKED
+          - PRICE_UNKNOWN
+          - STALE
+          - READ_FAILED
+      required:
+      - currency
+      - kind
+      - reason
     PaperModeBlock:
       type: object
       additionalProperties: false

@@ -1,14 +1,9 @@
-import type {
-  PaperModeBlock,
-  PaperTrade,
-  RealModeBlock,
-  ReconciliationResult,
-} from '@/lib/api/guest-api';
-import type {
-  BotStateEnvelope,
-  BotSummary,
-  SourceStatus,
-  TradeNotice,
+import type { PaperModeBlock, RealModeBlock } from '@/lib/api/guest-api';
+import {
+  keepLastOrder,
+  type BotStateEnvelope,
+  type BotSummary,
+  type SourceStatus,
 } from '@/features/dashboard/envelopes';
 import type { ChannelState } from '@/features/dashboard/stream-client';
 import type { BlockLoad, RealEmptyReason } from '@/features/pnl/PnlModeBlock';
@@ -20,14 +15,13 @@ import type { BlockLoad, RealEmptyReason } from '@/features/pnl/PnlModeBlock';
  *
  * - `bots`: list and counts ONLY from the full load by state (BR1.5); `bot.state` updates the bots already shown and
  *   never the counts; a `bot.state` that arrives while the card is loading waits and is applied after the answer.
- * - `lastTrade`: the order with the greatest `createdAt` among every bot, from `trades?limit=1` or `trade.recorded`,
- *   never replaced by an older one (BR2.3).
- * - `reconciliation`: a failed new read keeps the values already shown (BR1.2). 261121-paper-real-unico U3 (BR7.1):
- *   the P&L of the UTC day (PnlCard) left the dashboard; the two cards by mode have their own slice, `modeCards`,
- *   below.
+ *   261216-web-canvas-fidelity U2 (BR2.4, BR2.8): each bot of the list carries its `lastOrder`; an event keeps it.
  * - `sources`: the state of each market source and the clock tick used to age them (BR4.1).
  * - `channel`: what the live channel client reports, plus the time of the last success (BR4.2, BR5.2).
- * - `pendingPauses`: the Idempotency-Key of each "Pausar" in flight or failed, reused by "Tentar de novo" (BR2.2).
+ *
+ * 261216-web-canvas-fidelity U2 (Q2 of the functional design, decision of the founder): the last order of every bot
+ * (read by `trades?limit=1`), "Pausar" and the reconciliation left the dashboard; the table "Seus bots" shows the
+ * `lastOrder` of the list, the pause stays in the screen of the bot and the reconciliation in the P&L screen.
  */
 export type CardStatus = 'LOADING' | 'READY' | 'EMPTY' | 'ERROR';
 export type LineStatus = 'LOADING' | 'READY' | 'ERROR';
@@ -60,26 +54,6 @@ export interface BotsSlice {
   loaded: boolean;
 }
 
-export type LastTrade =
-  | { source: 'full'; botId: string; trade: PaperTrade }
-  | { source: 'notice'; botId: string; trade: TradeNotice };
-
-/** An order read through `GET /bots/{botId}/trades`: PaperTrade has no botId, the call gives it. */
-export interface BotTrade {
-  botId: string;
-  trade: PaperTrade;
-}
-
-export interface LastTradeSlice {
-  status: LineStatus;
-  trade: LastTrade | null;
-}
-
-export interface ReconciliationSlice {
-  status: LineStatus;
-  result: ReconciliationResult | null;
-}
-
 export interface SourcesSlice {
   status: LineStatus;
   items: SourceStatus[];
@@ -96,20 +70,10 @@ export interface ChannelSlice {
   lastSuccessAt: string | null;
 }
 
-export type PauseStatus = 'SENDING' | 'FAILED' | 'CONFLICT';
-
-export interface PendingPause {
-  idempotencyKey: string;
-  status: PauseStatus;
-}
-
 export interface DashboardState {
   bots: BotsSlice;
-  lastTrade: LastTradeSlice;
-  reconciliation: ReconciliationSlice;
   sources: SourcesSlice;
   channel: ChannelSlice;
-  pendingPauses: Record<string, PendingPause>;
 }
 
 export type BotLists = Record<BotState, BotSummary[]>;
@@ -120,22 +84,11 @@ export type DashboardAction =
   | { type: 'BOTS_FAILED' }
   | { type: 'BOT_STATE_EVENT'; data: BotStateEnvelope }
   | { type: 'BOT_REMOVED'; botId: string }
-  | { type: 'LAST_TRADE_LOADING' }
-  | { type: 'LAST_TRADES_LOADED'; trades: BotTrade[]; failed: boolean; at: string }
-  | { type: 'TRADE_RECORDED_EVENT'; items: TradeNotice[] }
-  | { type: 'TRADE_DETAIL'; botId: string; trade: PaperTrade; at: string }
-  | { type: 'RECONCILIATION_REQUESTED'; showLoading: boolean }
-  | { type: 'RECONCILIATION_LOADED'; result: ReconciliationResult; at: string }
-  | { type: 'RECONCILIATION_FAILED' }
   | { type: 'SOURCES_LOADED'; items: SourceStatus[]; at: string }
   | { type: 'SOURCES_FAILED' }
   | { type: 'SOURCES_TICK'; now: string }
   | { type: 'CHANNEL_STATUS'; state: ChannelState; outdated: boolean }
-  | { type: 'EVENT_RECEIVED'; at: string }
-  | { type: 'PAUSE_SENDING'; botId: string; idempotencyKey: string }
-  | { type: 'PAUSE_SUCCEEDED'; bot: BotSummary; at: string }
-  | { type: 'PAUSE_FAILED'; botId: string }
-  | { type: 'PAUSE_CONFLICT'; botId: string };
+  | { type: 'EVENT_RECEIVED'; at: string };
 
 export function initialDashboardState(now: Date): DashboardState {
   return {
@@ -152,11 +105,8 @@ export function initialDashboardState(now: Date): DashboardState {
       queued: [],
       loaded: false,
     },
-    lastTrade: { status: 'LOADING', trade: null },
-    reconciliation: { status: 'LOADING', result: null },
     sources: { status: 'LOADING', items: [], now: now.toISOString() },
     channel: { state: 'CLOSED', outdated: false, lastEventAt: null, lastSuccessAt: null },
-    pendingPauses: {},
   };
 }
 
@@ -186,7 +136,8 @@ function applyBotState(inUse: BotSummary[], data: BotStateEnvelope): BotSummary[
   const incoming = new Map(data.items.map((bot) => [bot.botId, bot]));
   return inUse.map((bot) => {
     const next = incoming.get(bot.botId);
-    return next && isNotOlder(next, bot) ? next : bot;
+    // 261216-web-canvas-fidelity U2 (BR2.4): the event keeps the last order already read by the list.
+    return next && isNotOlder(next, bot) ? keepLastOrder(next, bot) : bot;
   });
 }
 
@@ -228,32 +179,8 @@ function loadBots(state: DashboardState, lists: BotLists, activeLimit: number): 
   };
 }
 
-function createdAt(trade: LastTrade): number {
-  return instant(trade.trade.createdAt);
-}
-
-/** The newest of the two orders; the full order wins over the notice of the SAME order (it has the reason). */
-export function newestTrade(current: LastTrade | null, incoming: LastTrade): LastTrade {
-  if (!current) {
-    return incoming;
-  }
-  if (incoming.trade.orderId === current.trade.orderId) {
-    return incoming.source === 'full' || current.source === 'notice' ? incoming : current;
-  }
-  return createdAt(incoming) > createdAt(current) ? incoming : current;
-}
-
 function withSuccess(state: DashboardState, at: string): ChannelSlice {
   return { ...state.channel, lastSuccessAt: at };
-}
-
-function removePending(
-  pending: Record<string, PendingPause>,
-  botId: string,
-): Record<string, PendingPause> {
-  const next = { ...pending };
-  delete next[botId];
-  return next;
 }
 
 export function dashboardReducer(state: DashboardState, action: DashboardAction): DashboardState {
@@ -286,59 +213,6 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
           state.bots,
           state.bots.inUse.filter((bot) => bot.botId !== action.botId),
         ),
-        pendingPauses: removePending(state.pendingPauses, action.botId),
-      };
-    case 'LAST_TRADE_LOADING':
-      return { ...state, lastTrade: { ...state.lastTrade, status: 'LOADING' } };
-    case 'LAST_TRADES_LOADED': {
-      let trade = state.lastTrade.trade;
-      for (const loaded of action.trades) {
-        trade = newestTrade(trade, { source: 'full', botId: loaded.botId, trade: loaded.trade });
-      }
-      return {
-        ...state,
-        lastTrade: { status: action.failed && !trade ? 'ERROR' : 'READY', trade },
-        channel: withSuccess(state, action.at),
-      };
-    }
-    case 'TRADE_RECORDED_EVENT': {
-      let trade = state.lastTrade.trade;
-      for (const notice of action.items) {
-        trade = newestTrade(trade, { source: 'notice', botId: notice.botId, trade: notice });
-      }
-      const status = state.lastTrade.status === 'ERROR' && trade ? 'READY' : state.lastTrade.status;
-      return { ...state, lastTrade: { status, trade } };
-    }
-    case 'TRADE_DETAIL':
-      return {
-        ...state,
-        lastTrade: {
-          ...state.lastTrade,
-          trade: newestTrade(state.lastTrade.trade, {
-            source: 'full',
-            botId: action.botId,
-            trade: action.trade,
-          }),
-        },
-        channel: withSuccess(state, action.at),
-      };
-    case 'RECONCILIATION_REQUESTED':
-      return action.showLoading
-        ? { ...state, reconciliation: { ...state.reconciliation, status: 'LOADING' } }
-        : state;
-    case 'RECONCILIATION_LOADED':
-      return {
-        ...state,
-        reconciliation: { status: 'READY', result: action.result },
-        channel: withSuccess(state, action.at),
-      };
-    case 'RECONCILIATION_FAILED':
-      return {
-        ...state,
-        reconciliation: {
-          ...state.reconciliation,
-          status: state.reconciliation.result ? 'READY' : 'ERROR',
-        },
       };
     case 'SOURCES_LOADED':
       return {
@@ -363,42 +237,12 @@ export function dashboardReducer(state: DashboardState, action: DashboardAction)
         ...state,
         channel: { ...state.channel, lastEventAt: action.at, lastSuccessAt: action.at },
       };
-    case 'PAUSE_SENDING':
-      return {
-        ...state,
-        pendingPauses: {
-          ...state.pendingPauses,
-          [action.botId]: { idempotencyKey: action.idempotencyKey, status: 'SENDING' },
-        },
-      };
-    case 'PAUSE_SUCCEEDED':
-      return {
-        ...state,
-        bots: recount(
-          state.bots,
-          state.bots.inUse.map((bot) => (bot.botId === action.bot.botId ? action.bot : bot)),
-        ),
-        pendingPauses: removePending(state.pendingPauses, action.bot.botId),
-        channel: withSuccess(state, action.at),
-      };
-    case 'PAUSE_FAILED':
-    case 'PAUSE_CONFLICT': {
-      const pending = state.pendingPauses[action.botId];
-      if (!pending) {
-        return state;
-      }
-      return {
-        ...state,
-        pendingPauses: {
-          ...state.pendingPauses,
-          [action.botId]: {
-            ...pending,
-            status: action.type === 'PAUSE_FAILED' ? 'FAILED' : 'CONFLICT',
-          },
-        },
-      };
-    }
   }
+}
+
+/** 261216-web-canvas-fidelity U2 (BR2.8; board Main): the active bots of one mode, for "N bots ativos" of its card. */
+export function activeBotsOf(bots: BotsSlice, market: 'PAPER' | 'REAL'): number {
+  return bots.inUse.filter((bot) => bot.market === market && bot.state === 'ACTIVE').length;
 }
 
 /** Five minutes: a source older than this is late (BR4.1). */

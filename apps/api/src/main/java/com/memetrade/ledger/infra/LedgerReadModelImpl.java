@@ -1,5 +1,6 @@
 package com.memetrade.ledger.infra;
 
+import com.memetrade.ledger.api.LastOrderRead;
 import com.memetrade.ledger.api.LedgerReadModel;
 import com.memetrade.ledger.api.PaperEnums.EntryType;
 import com.memetrade.ledger.api.PaperEnums.NotFilledReason;
@@ -9,6 +10,7 @@ import com.memetrade.ledger.api.PaperEnums.OrderStatus;
 import com.memetrade.ledger.api.PaperExecution.FillDetails;
 import com.memetrade.ledger.infra.JdbcLedgerRepository.AccountRow;
 import com.memetrade.ledger.infra.JdbcLedgerRepository.PositionRow;
+import com.memetrade.shared.jdbc.GuardedRead;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -16,11 +18,15 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,14 +43,37 @@ public class LedgerReadModelImpl implements LedgerReadModel {
                                join ledger_entry fe on fe.entry_id = c.compensates_entry_id
                                where fe.reference_id = f.order_id::text and fe.type = 'FEE'), 0)""";
 
+    /**
+     * 261216-web-canvas-fidelity U2 (BR2.1, BR2.3; NFR8.4): the last PAPER execution of each bot of the page, one probe
+     * per bot through {@code fill_bot_filled_idx} (the leading {@code bot_id}, read backwards, {@code limit 1}), with
+     * the tenant and the person of the caller in the probe so a bot of another person gives nothing.
+     */
+    public static final String LAST_PAPER_EXECUTION_SQL = """
+            select ids.bot_id, latest.filled_at
+            from unnest(cast(:ids as uuid[])) as ids(bot_id)
+            cross join lateral (
+              select f.filled_at from fill f
+              where f.bot_id = ids.bot_id and f.mode = 'PAPER'
+                and f.tenant_id = :tenant and f.owner_user_id = :user
+              order by f.filled_at desc limit 1) latest""";
+
+    /** The statement timeout of the batch read of the list of bots (performance-design.md, Q1 of the NFR Design). */
+    static final long LAST_ORDER_TIMEOUT_MILLIS = 300;
+
     private final JdbcClient jdbc;
     private final JdbcLedgerRepository repository;
     private final ReconciliationQueries reconciliation;
+    private final GuardedRead guarded;
 
-    public LedgerReadModelImpl(JdbcClient jdbc, JdbcLedgerRepository repository, ReconciliationQueries reconciliation) {
+    public LedgerReadModelImpl(
+            JdbcClient jdbc,
+            JdbcLedgerRepository repository,
+            ReconciliationQueries reconciliation,
+            PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
         this.repository = repository;
         this.reconciliation = reconciliation;
+        this.guarded = new GuardedRead(jdbc, transactions, LAST_ORDER_TIMEOUT_MILLIS);
     }
 
     @Override
@@ -215,6 +244,40 @@ public class LedgerReadModelImpl implements LedgerReadModel {
                 .query(Timestamp.class)
                 .optional()
                 .map(Timestamp::toInstant);
+    }
+
+    @Override
+    public LastOrderRead lastPaperExecutionByBot(UUID tenantId, UUID ownerUserId, Set<UUID> botIds) {
+        if (botIds.isEmpty()) {
+            return new LastOrderRead.Available(Map.of());
+        }
+        try {
+            return new LastOrderRead.Available(guarded.run(() -> {
+                Map<UUID, Instant> latest = new HashMap<>();
+                jdbc.sql(LAST_PAPER_EXECUTION_SQL)
+                        .param("ids", botIds.toArray(UUID[]::new))
+                        .param("tenant", tenantId)
+                        .param("user", ownerUserId)
+                        .query(rs -> {
+                            latest.put(
+                                    rs.getObject("bot_id", UUID.class),
+                                    rs.getTimestamp("filled_at").toInstant());
+                        });
+                return latest;
+            }));
+        } catch (GuardedRead.Failed failure) {
+            return new LastOrderRead.Unavailable(failure.code());
+        }
+    }
+
+    @Override
+    public Set<UUID> activePaperAccounts(UUID tenantId, UUID ownerUserId) {
+        return Set.copyOf(jdbc.sql("select bot_id from paper_account where owner_user_id = :user"
+                        + " and tenant_id = :tenant and mode = 'PAPER' and status in ('OPEN', 'CLOSING')")
+                .param("tenant", tenantId)
+                .param("user", ownerUserId)
+                .query(UUID.class)
+                .list());
     }
 
     @Override

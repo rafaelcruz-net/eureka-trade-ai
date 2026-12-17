@@ -1,73 +1,132 @@
 'use client';
 
 import Link from 'next/link';
-import { useLayoutEffect, useRef } from 'react';
-import type { BotSummary } from '@/lib/api/guest-api';
-import { reasonsText, resumesAtText, stateText } from '@/features/bots/states';
+import type {
+  BotSummary,
+  PaperBotPnlLine,
+  PaperModeBlock,
+  RealBotPnlLine,
+  RealModeBlock,
+} from '@/lib/api/guest-api';
+import { stateText } from '@/features/bots/states';
 import { dashboardMessages } from '@/features/dashboard/messages';
-import { PauseButton } from '@/features/dashboard/PauseButton';
+import {
+  formatSol,
+  formatUsd,
+  solSign,
+  usdSign,
+  type MoneySign,
+} from '@/features/pnl/money-format';
+import type { BlockLoad } from '@/features/pnl/PnlModeBlock';
+import { Badge } from '@/components/ui/badge';
+import { RelativeTime } from '@/components/ui/canvas/relative-time';
+import { StatusDot } from '@/components/ui/canvas/status-dot';
+import { cn } from '@/lib/utils';
 
 const text = dashboardMessages.bots;
 
-/**
- * One bot in use (BR2.1, BR2.4, BR7.3): the name (link to S5), the state and every pause reason in TEXT with the same
- * words as the bot screen of U5, the automatic restart time in the person's time zone, and "Pausar" only for an ACTIVE
- * bot. When "Pausar" succeeds the button disappears and the focus goes to the state text of this row.
- */
-export function BotRow({ bot, timeZone }: { bot: BotSummary; timeZone: string }) {
-  const stateRef = useRef<HTMLSpanElement>(null);
-  const focusState = useRef(false);
-  const reasons = reasonsText(bot.pauseReasons);
-  const resumes = resumesAtText(bot.resumesAt, timeZone);
+const SIGN_CLASSES: Record<MoneySign, string> = {
+  gain: 'text-gain',
+  loss: 'text-loss',
+  zero: 'text-text-secondary',
+};
 
-  useLayoutEffect(() => {
-    if (focusState.current && bot.state !== 'ACTIVE') {
-      focusState.current = false;
-      stateRef.current?.focus();
+/** BR2.8: the P&L since the start of ONE bot, in its own mode and unit; "desconhecido" without its line. */
+function botPnl(
+  bot: BotSummary,
+  load: BlockLoad<PaperModeBlock> | BlockLoad<RealModeBlock>,
+): { text: string; className: string } {
+  if (load.kind === 'loading') {
+    return { text: text.pnlLoading, className: 'text-muted-foreground' };
+  }
+  const unknown = { text: dashboardMessages.unknown, className: 'text-muted-foreground' };
+  if (load.kind === 'error') {
+    return unknown;
+  }
+  if (bot.market === 'REAL') {
+    const line = (load.block as RealModeBlock).bots.find(
+      (entry: RealBotPnlLine) => entry.botId === bot.botId,
+    );
+    if (!line || line.totalLamports.status !== 'KNOWN') {
+      return unknown;
     }
-  }, [bot.state]);
+    return {
+      text: formatSol(line.totalLamports.value),
+      className: SIGN_CLASSES[solSign(line.totalLamports.value)],
+    };
+  }
+  const line = (load.block as PaperModeBlock).bots.find(
+    (entry: PaperBotPnlLine) => entry.botId === bot.botId,
+  );
+  if (!line || line.total.status !== 'KNOWN') {
+    return unknown;
+  }
+  return { text: formatUsd(line.total.value), className: SIGN_CLASSES[usdSign(line.total.value)] };
+}
 
+/**
+ * 261216-web-canvas-fidelity U2 (BR2.8, BR2.9; board Main): one bot of the table "Seus bots" - the name (the link to the
+ * screen of the bot, where the pause stays), the mode badge, the state with its dot and in text, the P&L since the start
+ * in its own mode and unit (mono 13, the color of its sign beside the sign written) and the last order: relative time
+ * with the full instant in the time zone of the person (`AT`), "Nenhuma ordem" (`NONE`) or "desconhecido" (`UNKNOWN`,
+ * or a summary without it). The test ids of today stay (`dashboard-bot-row-*`, `dashboard-bot-state-*`).
+ */
+export function BotRow({
+  bot,
+  pnl,
+  now,
+  timeZone,
+}: {
+  bot: BotSummary;
+  pnl: BlockLoad<PaperModeBlock> | BlockLoad<RealModeBlock>;
+  now: Date;
+  timeZone: string;
+}) {
+  const shown = botPnl(bot, pnl);
+  const last = bot.lastOrder;
   return (
-    <li
-      className="dashboard-bot-row flex flex-wrap items-center gap-x-2 gap-y-1 py-3 text-sm"
-      data-testid={`dashboard-bot-row-${bot.botId}`}
-    >
-      {/* 261210-restyle-v2 U1 (W2): the name in the link color of the theme; the same link, text and order. */}
-      <Link
-        href={`/bots/${bot.botId}`}
-        className="font-semibold text-link underline-offset-4 hover:underline"
+    <tr className="border-t border-divider" data-testid={`dashboard-bot-row-${bot.botId}`}>
+      <td className="px-3 py-3.5 font-semibold">
+        <Link
+          href={`/bots/${bot.botId}`}
+          className="text-foreground no-underline hover:text-link hover:underline"
+        >
+          {bot.name}
+        </Link>
+      </td>
+      <td className="px-3 py-3.5">
+        <Badge variant={bot.market === 'REAL' ? 'real' : 'paper'}>{bot.market}</Badge>
+      </td>
+      <td className="px-3 py-3.5">
+        <StatusDot
+          tone={bot.state === 'ACTIVE' ? 'active' : 'idle'}
+          testId={`dashboard-bot-state-${bot.botId}`}
+        >
+          {stateText(bot.state)}
+        </StatusDot>
+      </td>
+      <td
+        className={cn(
+          'px-3 py-3.5 text-right font-mono text-support tabular-nums',
+          shown.className,
+        )}
+        data-testid={`dashboard-bot-pnl-${bot.botId}`}
       >
-        {bot.name}
-      </Link>{' '}
-      <span
-        ref={stateRef}
-        tabIndex={-1}
-        className="outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        data-testid={`dashboard-bot-state-${bot.botId}`}
+        {shown.text}
+      </td>
+      <td
+        className="px-3 py-3.5 text-right text-muted-foreground"
+        data-testid={`dashboard-bot-last-order-${bot.botId}`}
+        data-kind={last?.kind ?? 'UNKNOWN'}
       >
-        {text.state}: {stateText(bot.state)}
-      </span>
-      {reasons.length > 0 && (
-        <span className="text-muted-foreground" data-testid={`dashboard-bot-reasons-${bot.botId}`}>
-          {' '}
-          — {reasons.join('; ')}
-        </span>
-      )}
-      {resumes && (
-        <span className="text-muted-foreground" data-testid={`dashboard-bot-resumes-${bot.botId}`}>
-          {' '}
-          — {resumes}
-        </span>
-      )}{' '}
-      {bot.state === 'ACTIVE' && (
-        <PauseButton
-          botId={bot.botId}
-          botName={bot.name}
-          onPaused={() => {
-            focusState.current = true;
-          }}
-        />
-      )}
-    </li>
+        {last?.kind === 'AT' ? (
+          <RelativeTime iso={last.at} now={now} timeZone={timeZone} label={text.lastOrderLabel} />
+        ) : last?.kind === 'NONE' ? (
+          text.noOrder
+        ) : (
+          dashboardMessages.unknown
+        )}
+      </td>
+    </tr>
   );
 }

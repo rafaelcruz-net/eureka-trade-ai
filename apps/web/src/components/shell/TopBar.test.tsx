@@ -328,8 +328,21 @@ describe('the frame of the boards WebNav and WebTop (261216-web-canvas-fidelity 
     );
   });
 
+  // 261216-web-canvas-fidelity U2 (board Main; adjusted test): the pair PAPER and REAL of the dashboard sits beside the
+  // h1, not inside it.
+  it('with badge="both" draws PAPER and REAL beside the h1, as siblings of it', async () => {
+    renderShell('dashboard', fakeApi(), 'both');
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const heading = screen.getByRole('heading', { level: 1 });
+    const tags = screen.getByTestId('app-mode-tags');
+    expect(heading).not.toContainElement(tags);
+    expect(heading.parentElement).toContainElement(tags);
+    expect(within(tags).getByText('PAPER')).toBeInTheDocument();
+    expect(within(tags).getByText('REAL')).toBeInTheDocument();
+  });
+
   it.each([
-    ['both', ['app-mode-tags'], ['PAPER', 'REAL']],
     ['paper', ['app-simulated-badge'], ['MODO PAPER (simulado)']],
     ['real', ['app-real-badge'], ['REAL']],
   ] as const)(
@@ -347,6 +360,40 @@ describe('the frame of the boards WebNav and WebTop (261216-web-canvas-fidelity 
       }
     },
   );
+
+  // 261216-web-canvas-fidelity U2 (BR2.13; boards Main and Scanner): the area of metadata beside the h1.
+  it('draws the meta of the screen beside the h1, 13 px in the muted color, as a polite live region', async () => {
+    tokenStore.set('access-token-value');
+    render(
+      <Providers api={fakeApi()}>
+        <AppShell
+          current="scanner"
+          titleId="screen-title"
+          title="Tela"
+          badge="none"
+          meta="Atualizado às 21:12"
+          metaTestId="screen-updated"
+        >
+          <p>conteúdo</p>
+        </AppShell>
+      </Providers>,
+    );
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const meta = screen.getByTestId('screen-updated');
+    expect(meta).toHaveTextContent('Atualizado às 21:12');
+    expect(meta).toHaveAttribute('aria-live', 'polite');
+    expect(meta).toHaveClass('text-support', 'text-muted-foreground');
+    expect(screen.getByRole('heading', { level: 1 })).not.toContainElement(meta);
+    expect(screen.getByTestId('app-top-title-row')).toContainElement(meta);
+  });
+
+  it('without a meta draws no live region beside the h1', async () => {
+    renderShell('account', fakeApi(), 'none');
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByTestId('app-top-title-row').querySelector('[aria-live]')).toBeNull();
+  });
 
   it('with badge="none" draws no badge at all in the h1', async () => {
     renderShell('account', fakeApi(), 'none');

@@ -1,9 +1,11 @@
 package com.memetrade.pnl.infra;
 
+import com.memetrade.pnl.domain.PaperEquityMarks;
 import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -61,6 +63,33 @@ public class JdbcEquityPeakStore {
                 .param("at", Timestamp.from(at))
                 .param("bot", botId)
                 .update();
+    }
+
+    /**
+     * 261216-web-canvas-fidelity U2 (BR2.5; NFR8.5; performance-design.md "Patrimônio PAPER"): the markings of the
+     * accounts {@code botIds} of the person in ONE statement by the primary key, filtered by tenant and person: how many
+     * of them are marked, how many with a price, the exact sum of the priced ones and the oldest marking.
+     */
+    public PaperEquityMarks marks(UUID tenantId, UUID ownerUserId, Set<UUID> botIds) {
+        if (botIds.isEmpty()) {
+            return new PaperEquityMarks(0, 0, 0, BigDecimal.ZERO, Optional.empty());
+        }
+        return jdbc.sql("""
+                        select count(*) as marked, count(last_equity) as priced,
+                          coalesce(sum(last_equity), 0) as total, min(last_equity_at) as oldest
+                        from equity_peak
+                        where bot_id = any(cast(:ids as uuid[])) and tenant_id = :tenant and owner_user_id = :user
+                          and mode = 'PAPER'""")
+                .param("ids", botIds.toArray(UUID[]::new))
+                .param("tenant", tenantId)
+                .param("user", ownerUserId)
+                .query((rs, row) -> new PaperEquityMarks(
+                        botIds.size(),
+                        rs.getInt("marked"),
+                        rs.getInt("priced"),
+                        rs.getBigDecimal("total"),
+                        Optional.ofNullable(rs.getTimestamp("oldest")).map(Timestamp::toInstant)))
+                .single();
     }
 
     public Optional<Peak> find(UUID botId) {

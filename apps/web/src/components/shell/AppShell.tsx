@@ -37,6 +37,10 @@ import { cn } from '@/lib/utils';
  * gives no `titleTag` element (`both` on the dashboard, `paper` on the PAPER screens, `real` on the REAL screens,
  * `none` on the scanner and the account); `actions="compact"` leaves only "Tema escuro" and the wallet in the top bar
  * (the scanner board).
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.13): `meta` is the area of metadata beside the h1 of the top bar (the time of the
+ * last update of the dashboard and of the scanner), with its `metaTestId`; `className` of the main sets the width and
+ * the padding of the board of each screen.
  */
 export type AppShellProps = {
   current: ShellSection;
@@ -48,6 +52,8 @@ export type AppShellProps = {
   titleTestId?: string;
   focusTitleKey?: string;
   titleFocusable?: boolean;
+  meta?: ReactNode;
+  metaTestId?: string;
   className?: string;
   children: ReactNode;
 };
@@ -62,6 +68,8 @@ export function AppShell({
   titleTestId,
   focusTitleKey,
   titleFocusable,
+  meta,
+  metaTestId,
   className,
   children,
 }: AppShellProps) {
@@ -87,6 +95,8 @@ export function AppShell({
             titleTestId={titleTestId}
             focusTitleKey={focusTitleKey}
             titleFocusable={titleFocusable}
+            meta={meta}
+            metaTestId={metaTestId}
           />
           {/* 261113-trading-real-bot U6 (BR3.5): the signing banner right below the header, on every screen. */}
           {real?.mode === 'SIGNED' && <SigningBanner mode={real.mode} />}

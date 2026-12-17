@@ -19,7 +19,8 @@ export function CardError({
 }: {
   // 261211-canvas-charts U1 (BR5.3): the card of the chart of the P&L PAPER has its own error.
   // 261213-canvas-fidelity U2 (BR5.3): the card "Do scanner" has its own error too.
-  card: 'bots' | 'pnl' | 'chart' | 'scanner';
+  // 261216-web-canvas-fidelity U2 (BR2.7): each balance card has its own error too.
+  card: 'bots' | 'pnl' | 'chart' | 'scanner' | 'balance-paper' | 'balance-real';
   message: string;
   onRetry: () => void;
 }) {

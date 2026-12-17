@@ -74,6 +74,7 @@
   --btn-border: #d5d9e2;
   --shadow-card-lg: 0 12px 32px rgb(11 13 18 / 0.06);
   --shadow-dialog: 0 24px 48px rgb(11 13 18 / 0.14);
+  --shadow-segment: 0 1px 2px rgb(11 13 18 / 0.08);
 }
 
 /* Dark palette: the same variables, with the class `dark` on <html>. */
@@ -133,6 +134,7 @@
   --btn-border: #33363d;
   --shadow-card-lg: 0 12px 32px rgb(11 13 18 / 0.06);
   --shadow-dialog: 0 24px 48px rgb(11 13 18 / 0.14);
+  --shadow-segment: 0 1px 2px rgb(11 13 18 / 0.08);
 }
 
 /*

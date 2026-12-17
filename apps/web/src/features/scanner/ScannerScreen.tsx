@@ -23,7 +23,9 @@ import { rowKey, ScannerTable } from '@/features/scanner/ScannerTable';
 import { useScannerTrends } from '@/features/scanner/useScannerTrends';
 import { CircleAlert, Inbox, SearchX, TriangleAlert } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { CanvasButton } from '@/components/ui/canvas/button';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { Skeleton } from '@/components/ui/skeleton';
 
 export const PAGE_SIZE = 50;
@@ -31,9 +33,6 @@ export const PAGE_SIZE = 50;
 /** Q1 of the NFR design: without a Retry-After, a 429 suspends the quiet refresh for 60 s. */
 export const RATE_LIMIT_FALLBACK_S = 60;
 
-/** A neutral note with the unknown mark ("?") on the side (BR1.17). */
-const noteClasses =
-  'm-0 rounded-lg border border-l-4 border-border border-l-unknown bg-card px-4 py-2 text-sm';
 const text = messages.scanner;
 
 type Load =
@@ -47,16 +46,23 @@ type FieldErrors = Partial<Record<keyof ScannerFilters, string>>;
 
 /**
  * 261213-canvas-fidelity U2 (BR2.4 to BR2.7, BR3.1, BR4.1, BR4.7; NFR8.14): the token search lives only in the state
- * of this screen, never in the address nor in the history: the address keeps the other filters, the order and the
- * direction, and a `search` that comes with it is ignored and dropped by a `router.replace`. Only the answer of the
- * latest request changes the screen; a 429 suspends the quiet refresh until its Retry-After. The token detail is an
- * `aside` always present after the table; Esc clears the choice and gives the focus back to the row.
+ * of this screen, never in the address nor in the history: the address keeps the filter and the order, and a `search`
+ * that comes with it is ignored and dropped by a `router.replace`. Only the answer of the latest request changes the
+ * screen; a 429 suspends the quiet refresh until its Retry-After. The token detail is always present after the table;
+ * Esc clears the choice and gives the focus back to the row.
  *
- * S3 Scanner (US2.2, US2.3, US2.4, US3.1, US3.2). Filters live in the address; loading only in the list area; error,
- * partial data, every source failed, waiting for the first collection, empty with filters and empty without them are
- * distinct states, always with text besides color. Values refresh every 15 s on the same page without moving the
- * focus or the selection; new tokens never jump into the list: they wait for "Atualizar lista" (BR2.6), announced
- * politely with the update time (CT-UX-8). A row opens the assessment panel next to the list (BR5.3).
+ * S3 Scanner (US2.2, US2.3, US2.4, US3.1, US3.2). Loading only in the list area; error, every source failed, waiting
+ * for the first collection, empty with a filter and empty without it are distinct states, always with text besides
+ * color. Values refresh every 15 s without moving the focus or the selection; new tokens never jump into the list: they
+ * wait for "Atualizar lista" (BR2.6), announced politely with the update time (CT-UX-8).
+ *
+ * 261216-web-canvas-fidelity U2 (F4; BR2.10 to BR2.13; Q3 and Q6 of the functional design, decision of the founder;
+ * board Scanner): the screen of the board - the time of the update beside the h1 (the area of metadata of the top
+ * bar); the main column (999 1 600px, 20 px between its blocks) with the single notice of the sources, the filters, the
+ * card "Tokens" and the note of the unknown outside the card; the detail beside it (1 1 320px), never fixed while
+ * scrolling; 28 px above, 32 px on the sides and 48 px below, without a maximum width. The list shows the first page of
+ * the API: "Mais filtros", the direction, the pages, "Exibindo x–y de z", the notices of a failed source, of the tokens
+ * left out and of the partial data left the screen.
  */
 export function ScannerScreen({
   refreshMs = 15_000,
@@ -76,7 +82,6 @@ export function ScannerScreen({
   const [searchTerm, setSearchTerm] = useState('');
   const [searchError, setSearchError] = useState<string | undefined>(undefined);
   const [formKey, setFormKey] = useState(0);
-  const [cursors, setCursors] = useState<Array<string | null>>([null]);
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [serverErrors, setServerErrors] = useState<FieldErrors>({});
   const [selected, setSelected] = useState<string | null>(null);
@@ -84,8 +89,6 @@ export function ScannerScreen({
   const [extraPending, setExtraPending] = useState(0);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [knownSources, setKnownSources] = useState<SourceStatus[]>([]);
-  const current = cursors[cursors.length - 1] ?? null;
-  const pageIndex = cursors.length - 1;
   const loaded = useRef<ScannerPage | null>(null);
   const focusAfterClose = useRef<string | null>(null);
   const focusSearch = useRef(false);
@@ -103,7 +106,7 @@ export function ScannerScreen({
   }, [query, router]);
 
   const fetchPage = useCallback(
-    async (cursor: string | null, quiet: boolean) => {
+    async (quiet: boolean) => {
       if (quiet && Date.now() < limitedUntil.current) {
         return;
       }
@@ -113,10 +116,9 @@ export function ScannerScreen({
       }
       try {
         const page = await api.listTokens({
-          cursor,
+          cursor: null,
           limit: PAGE_SIZE,
           sort: query.sort,
-          order: query.order,
           filters: query.filters,
           ...(searchTerm ? { search: searchTerm } : {}),
         });
@@ -126,7 +128,7 @@ export function ScannerScreen({
         setKnownSources(page.sources);
         setUpdatedAt(new Date());
         const previous = loaded.current;
-        if (quiet && previous && cursor === null) {
+        if (quiet && previous) {
           const fresh = new Map(page.items.map((item) => [rowKey(item), item]));
           const kept = previous.items.map((item) => fresh.get(rowKey(item)) ?? item);
           const shown = new Set(kept.map(rowKey));
@@ -192,17 +194,17 @@ export function ScannerScreen({
 
   useEffect(() => {
     if (status === 'authenticated') {
-      void fetchPage(current, false);
+      void fetchPage(false);
     }
-  }, [status, current, fetchPage]);
+  }, [status, fetchPage]);
 
   useEffect(() => {
     if (status !== 'authenticated') {
       return undefined;
     }
-    const timer = setInterval(() => void fetchPage(current, true), refreshMs);
+    const timer = setInterval(() => void fetchPage(true), refreshMs);
     return () => clearInterval(timer);
-  }, [status, current, refreshMs, fetchPage]);
+  }, [status, refreshMs, fetchPage]);
 
   useEffect(() => {
     if (focusSearch.current) {
@@ -222,17 +224,16 @@ export function ScannerScreen({
   const apply = (next: FilterState, term: string = searchTerm) => {
     setQuery(next);
     setSearchTerm(term);
-    setCursors([null]);
     setServerErrors({});
     setSearchError(undefined);
     loaded.current = null;
-    // NFR8.14: the address takes only the filters, the order and the direction; never the term.
+    // NFR8.14: the address takes only the filter and the order; never the term.
     const address = toSearchParams(next);
     router.replace(address ? `/scanner?${address}` : '/scanner');
   };
 
   const clearFilters = () => {
-    apply({ filters: {}, sort: query.sort, order: query.order });
+    apply({ filters: {}, sort: query.sort });
     setFormKey((key) => key + 1);
   };
 
@@ -246,11 +247,7 @@ export function ScannerScreen({
   const refreshList = () => {
     loaded.current = null;
     setExtraPending(0);
-    if (cursors.length === 1) {
-      void fetchPage(null, false);
-    } else {
-      setCursors([null]);
-    }
+    void fetchPage(false);
   };
 
   const page = load.kind === 'ready' ? load.page : null;
@@ -268,9 +265,9 @@ export function ScannerScreen({
     });
   }, []);
 
-  // 261211-canvas-charts U2 (BR4.2, BR4.3): the trend of the visible page, read after the list and never blocking it;
-  // a new page, filter or order reads it again, the quiet refresh of 15 s does not.
-  const trend = useScannerTrends(rows, `${current ?? ''}|${JSON.stringify(query)}|${searchTerm}`, {
+  // 261211-canvas-charts U2 (BR4.2, BR4.3): the trend of the visible rows, read after the list and never blocking it;
+  // a new filter or order reads it again, the quiet refresh of 15 s does not.
+  const trend = useScannerTrends(rows, `${JSON.stringify(query)}|${searchTerm}`, {
     enabled: status === 'authenticated' && rows.length > 0,
     onUnauthenticated: expire,
   });
@@ -283,19 +280,15 @@ export function ScannerScreen({
     page.sources.length > 0 &&
     !page.sources.some((s) => s.status === 'OK' || s.status === 'DEGRADED') &&
     page.sources.some((s) => s.status === 'PENDING');
-  const failedSources = sources.filter((s) => s.status === 'FAILED');
-  const partial = rows.filter((row) => row.coverage.informed < row.coverage.total).length;
   const pending = (page?.pendingNewTokens ?? 0) + extraPending;
-  const from = pageIndex * PAGE_SIZE + 1;
   const sourceNames = useMemo(() => sources.map((s) => s.source.name).join(', '), [sources]);
   const lastUpdate = (source: SourceStatus) =>
     source.lastUpdatedAt ? formatInstant(source.lastUpdatedAt, timeZone) : text.neverUpdated;
+  const testData =
+    page?.dataSource?.kind === 'SIMULATED' || sources.some((s) => s.source.simulated);
 
   return (
-    // 261206-frontend-redesign U1 (W3; BR1.15 to BR1.18, BR1.23): the same states, texts, roles and test ids with the
-    // new look; the list and the assessment panel sit side by side from 1280 px and stack below it.
-    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 "Scanner" is drawn by the frame, with the mode badge of the
-    // account inside it; the content has no h1.
+    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 "Scanner" is drawn by the frame; the content has no h1.
     <AppShell
       current="scanner"
       titleId="scanner-title"
@@ -304,49 +297,39 @@ export function ScannerScreen({
       // only "Tema escuro" and the wallet.
       badge="none"
       actions="compact"
-      className="scanner-layout flex flex-col items-start gap-6 xl:flex-row"
-    >
-      <div className="scanner-main grid w-full min-w-0 flex-1 gap-4">
-        {sources.length > 0 && (
-          <p className="m-0 text-sm text-muted-foreground" data-testid="scanner-source">
-            {text.sources(sourceNames)}
-            {sources.some((s) => s.source.simulated) && <strong> — {text.simulated}</strong>}
-          </p>
-        )}
-        <DataSourceNotice dataSource={page?.dataSource} testIdPrefix="scanner" />
-        {load.kind !== 'allFailed' && failedSources.length > 0 && (
-          <Alert role="status" variant="warning" data-testid="scanner-source-failed">
-            <TriangleAlert aria-hidden="true" />
-            <AlertDescription className="text-foreground">
-              <p className="m-0">⚠ {text.sourcesFailed}</p>
-              <ul className="m-0 list-disc pl-5">
-                {failedSources.map((source) => (
-                  <li key={source.source.sourceId}>
-                    {text.sourceLine(
-                      source.source.name,
-                      text.sourceStatus.FAILED as string,
-                      lastUpdate(source),
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </AlertDescription>
-          </Alert>
-        )}
-        <div
-          aria-live="polite"
-          className="text-sm text-muted-foreground tabular-nums"
-          data-testid="scanner-updated"
-        >
+      // 261216-web-canvas-fidelity U2 (BR2.13): the time of the update beside the h1, a polite live region.
+      meta={
+        <>
           {updatedAt ? text.updatedAt(formatClock(updatedAt, timeZone)) : ''}
           {pending > 0 ? ` · ${text.pendingNew(pending)}` : ''}
-        </div>
+        </>
+      }
+      metaTestId="scanner-updated"
+      className="scanner-layout mx-0 flex max-w-none flex-wrap items-start gap-5 pt-7 pb-12 md:pt-7 md:pb-12"
+    >
+      <div className="scanner-main flex min-w-0 flex-[999_1_600px] flex-col gap-5">
+        {sources.length > 0 && (
+          // BR2.12: the single notice of the sources of the board, its first sentence in bold.
+          <CanvasNotice
+            variant="warning"
+            icon={TriangleAlert}
+            role="status"
+            data-testid="scanner-source"
+          >
+            <strong className="font-semibold">{text.sourcesLead(sourceNames)}</strong>
+            {testData ? ` ${text.sourcesTestData}` : ''}
+          </CanvasNotice>
+        )}
+        {/* 261113-trading-real-bot U2 (BR1.8): the attribution the real provider requires stays, with its link; the
+            simulated source is already told by the notice above. */}
+        {page?.dataSource?.kind !== 'SIMULATED' && (
+          <DataSourceNotice dataSource={page?.dataSource} testIdPrefix="scanner" />
+        )}
 
         <ScannerFiltersForm
           key={formKey}
           state={query}
           search={searchTerm}
-          sources={knownSources}
           serverErrors={serverErrors}
           searchError={searchError}
           onApply={apply}
@@ -358,29 +341,29 @@ export function ScannerScreen({
             data-testid="scanner-pending-new"
           >
             {text.pendingNew(pending)} —{' '}
-            <Button
+            <CanvasButton
               type="button"
               size="sm"
               data-testid="scanner-refresh-list"
               onClick={refreshList}
             >
               {text.refreshList}
-            </Button>
+            </CanvasButton>
           </p>
         )}
 
-        <section
+        <CanvasCard
+          as="section"
           aria-labelledby="scanner-tokens-heading"
           aria-busy={load.kind === 'loading'}
-          className="grid min-w-0 gap-3"
+          className="gap-3 px-2 pt-2 pb-1 md:px-2 md:pt-2 md:pb-1"
           data-testid="scanner-region"
         >
-          {/* 261213-canvas-fidelity U2 (BR3.1): the table under the h2 "Tokens", as the board "Scanner". */}
-          <h2 id="scanner-tokens-heading" className="m-0 text-lg leading-7 font-bold">
+          <h2 id="scanner-tokens-heading" className={`${canvasCardTitleClasses} mx-4 mt-3 mb-1`}>
             {text.tokensHeading}
           </h2>
           {load.kind === 'loading' && (
-            <div className="grid gap-2">
+            <div className="grid gap-2 px-4 pb-3">
               <p role="status" className="m-0 text-sm" data-testid="scanner-loading">
                 {text.loading}
               </p>
@@ -399,14 +382,14 @@ export function ScannerScreen({
                 <p className="m-0">
                   {load.kind === 'invalid' ? text.filters.rejected : text.errorBody}
                 </p>
-                <Button
+                <CanvasButton
                   type="button"
                   size="sm"
                   data-testid="scanner-retry-button"
-                  onClick={() => void fetchPage(current, false)}
+                  onClick={() => void fetchPage(false)}
                 >
                   {text.retry}
-                </Button>
+                </CanvasButton>
               </AlertDescription>
             </Alert>
           )}
@@ -429,103 +412,95 @@ export function ScannerScreen({
                     </li>
                   ))}
                 </ul>
-                <Button
+                <CanvasButton
                   type="button"
                   size="sm"
                   data-testid="scanner-retry-button"
-                  onClick={() => void fetchPage(current, false)}
+                  onClick={() => void fetchPage(false)}
                 >
                   {text.retry}
-                </Button>
+                </CanvasButton>
               </AlertDescription>
             </Alert>
           )}
-          {filtering && page && page.excludedByUnknown > 0 && (
-            <p className={noteClasses} data-testid="scanner-excluded">
-              ? {text.excludedByUnknown(page.excludedByUnknown)}
-            </p>
-          )}
           {waiting && (
-            <p className="m-0 text-sm" data-testid="scanner-waiting">
+            <p className="m-0 px-4 pb-3 text-sm" data-testid="scanner-waiting">
               {text.waitingFirstCollection}
             </p>
           )}
           {page && !waiting && rows.length === 0 && searchTerm && (
             // BR2.6: the same text for the start of a symbol and for a mint; the term is shown as text.
             <div
-              className="grid justify-items-start gap-2 text-sm"
+              className="grid justify-items-start gap-2 px-4 pb-3 text-sm"
               data-testid="scanner-search-empty"
             >
               <p className="m-0 flex items-center gap-2">
                 <SearchX aria-hidden="true" className="size-4 text-muted-foreground" />
                 {text.searchEmpty(searchTerm)}
               </p>
-              <Button
+              <CanvasButton
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 data-testid="scanner-search-clear"
                 onClick={clearSearch}
               >
                 {text.clearSearch}
-              </Button>
+              </CanvasButton>
             </div>
           )}
           {page && !waiting && rows.length === 0 && !filtering && !searchTerm && (
-            <p className="m-0 flex items-center gap-2 text-sm" data-testid="scanner-empty">
+            <p
+              className="m-0 flex items-center gap-2 px-4 pb-3 text-sm"
+              data-testid="scanner-empty"
+            >
               <Inbox aria-hidden="true" className="size-4 text-muted-foreground" />
               {text.empty}
             </p>
           )}
           {page && !waiting && rows.length === 0 && filtering && !searchTerm && (
             <div
-              className="grid justify-items-start gap-2 text-sm"
+              className="grid justify-items-start gap-2 px-4 pb-3 text-sm"
               data-testid="scanner-empty-filtered"
             >
               <p className="m-0 flex items-center gap-2">
                 <SearchX aria-hidden="true" className="size-4 text-muted-foreground" />
                 {text.emptyFiltered}
               </p>
-              <Button
+              <CanvasButton
                 type="button"
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 data-testid="scanner-clear-filters"
                 onClick={clearFilters}
               >
                 {text.clearFilters}
-              </Button>
+              </CanvasButton>
             </div>
           )}
           {page && rows.length > 0 && (
             <>
-              {partial > 0 && (
-                <p className={noteClasses} data-testid="scanner-partial">
-                  ? {text.partial(partial)}
-                </p>
-              )}
-              <p
-                className="m-0 text-sm text-muted-foreground tabular-nums"
-                data-testid="scanner-showing"
-              >
-                {text.showing(from, from + rows.length - 1, page.total)}
-              </p>
               {trend.state === 'error' && (
-                <Alert role="status" variant="warning" data-testid="scanner-trend-error">
-                  <TriangleAlert aria-hidden="true" />
-                  <AlertDescription className="flex flex-wrap items-center gap-2 text-foreground">
-                    <p className="m-0">{text.trendErrorTitle}</p>
-                    <Button
+                <CanvasNotice
+                  variant="warning"
+                  icon={TriangleAlert}
+                  role="status"
+                  className="mx-2"
+                  data-testid="scanner-trend-error"
+                >
+                  <span className="inline-flex flex-wrap items-center gap-3">
+                    <span>{text.trendErrorTitle}</span>
+                    <CanvasButton
                       type="button"
                       size="sm"
-                      variant="outline"
+                      variant="secondary"
                       data-testid="scanner-trend-retry"
                       onClick={trend.retry}
                     >
                       {text.trendRetry}
-                    </Button>
-                  </AlertDescription>
-                </Alert>
+                    </CanvasButton>
+                  </span>
+                </CanvasNotice>
               )}
               <ScannerTable
                 rows={rows}
@@ -534,47 +509,14 @@ export function ScannerScreen({
                 timeZone={timeZone}
                 trend={trend}
               />
-              <p className="m-0 text-xs text-muted-foreground" data-testid="scanner-unknown-note">
-                {text.unknownNote}
-              </p>
             </>
           )}
-        </section>
-
-        <nav aria-label={text.pagination} className="pagination flex flex-wrap gap-2">
-          {pageIndex > 0 && (
-            <>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="scanner-first-page"
-                onClick={() => setCursors([null])}
-              >
-                {text.firstPage}
-              </Button>{' '}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                data-testid="scanner-previous-page"
-                onClick={() => setCursors((stack) => stack.slice(0, -1))}
-              >
-                {text.previousPage}
-              </Button>{' '}
-            </>
-          )}
-          {page?.nextCursor && (
-            <Button
-              type="button"
-              size="sm"
-              data-testid="scanner-next-page"
-              onClick={() => setCursors((stack) => [...stack, page.nextCursor ?? null])}
-            >
-              {text.nextPage}
-            </Button>
-          )}
-        </nav>
+        </CanvasCard>
+        {page && rows.length > 0 && (
+          <p className="m-0 text-support text-muted-foreground" data-testid="scanner-unknown-note">
+            {text.unknownNote}
+          </p>
+        )}
       </div>
       {/* 261213-canvas-fidelity U2 (BR4.1): the detail is always present, right after the table in the DOM. */}
       <AssessmentPanel

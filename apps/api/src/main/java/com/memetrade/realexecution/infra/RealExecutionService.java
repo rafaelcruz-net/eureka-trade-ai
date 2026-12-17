@@ -1,6 +1,7 @@
 package com.memetrade.realexecution.infra;
 
 import com.memetrade.realexecution.api.CancelScope;
+import com.memetrade.realexecution.api.LastOrderRead;
 import com.memetrade.realexecution.api.RealDecision;
 import com.memetrade.realexecution.api.RealExecutionPort;
 import com.memetrade.realexecution.api.RealFailureCode;
@@ -8,11 +9,14 @@ import com.memetrade.realexecution.api.RealOrderState;
 import com.memetrade.realexecution.api.RealOrderView;
 import com.memetrade.realexecution.domain.RealOrderStateMachine;
 import com.memetrade.realexecution.infra.JdbcRealExecutionStore.OrderRow;
+import com.memetrade.shared.jdbc.GuardedRead;
 import java.time.Clock;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,23 +24,46 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class RealExecutionService implements RealExecutionPort {
 
+    /** The statement timeout of the batch read of the list of bots (performance-design.md, Q1 of the NFR Design). */
+    static final long LAST_ORDER_TIMEOUT_MILLIS = 300;
+
     private final JdbcRealExecutionStore store;
     private final RealOrderLedger ledger;
     private final RealExecutionEvents events;
     private final OrderTransitions transitions;
     private final Clock clock;
+    private final GuardedRead guarded;
 
     public RealExecutionService(
             JdbcRealExecutionStore store,
             RealOrderLedger ledger,
             RealExecutionEvents events,
             OrderTransitions transitions,
-            Clock clock) {
+            Clock clock,
+            JdbcClient jdbc,
+            PlatformTransactionManager transactions) {
         this.store = store;
         this.ledger = ledger;
         this.events = events;
         this.transitions = transitions;
         this.clock = clock;
+        this.guarded = new GuardedRead(jdbc, transactions, LAST_ORDER_TIMEOUT_MILLIS);
+    }
+
+    /**
+     * 261216-web-canvas-fidelity U2 (C1; BR2.1 to BR2.3): one statement for the page in a savepoint of the caller's
+     * transaction, under 300 ms; a failure or the timeout becomes {@link LastOrderRead.Unavailable}, never an exception.
+     */
+    @Override
+    public LastOrderRead lastConfirmedRealOrderByBot(UUID tenantId, UUID userId, java.util.Set<UUID> botIds) {
+        if (botIds.isEmpty()) {
+            return new LastOrderRead.Available(java.util.Map.of());
+        }
+        try {
+            return new LastOrderRead.Available(guarded.run(() -> store.lastConfirmedByBot(tenantId, userId, botIds)));
+        } catch (GuardedRead.Failed failure) {
+            return new LastOrderRead.Unavailable(failure.code());
+        }
     }
 
     @Override

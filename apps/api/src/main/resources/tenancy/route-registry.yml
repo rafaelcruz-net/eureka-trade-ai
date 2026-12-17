@@ -165,6 +165,9 @@ routes:
   # 261211-canvas-charts U1 (C1, BR2.1, NFR4.1, NFR4.2): the series of the P&L PAPER, always of the person of the token;
   # there is no account parameter, a userId in the query is ignored and the series of another account never appears.
   - { method: GET, path: /api/v1/pnl/paper/history, scope: CLIENT, negativeTest: com.memetrade.pnl.web.PnlHistoryControllerIT#theSeriesIsAlwaysThatOfThePersonOfTheTokenAndAUserIdInTheQueryIsIgnored }
+  # 261216-web-canvas-fidelity U2 (BR2.5, NFR8.7, NFR8.8): the PAPER equity, always of the person of the token; there is
+  # no account parameter, a userId or tenantId in the query is ignored and the accounts of another person never enter.
+  - { method: GET, path: /api/v1/pnl/paper/equity, scope: CLIENT, negativeTest: com.memetrade.pnl.web.PaperEquityControllerIT#theEquityIsAlwaysThatOfThePersonOfTheTokenAndAUserIdInTheQueryIsIgnored }
   # 261113-trading-real-bot U7 (R5 of the addendum): the conditional exits and the fiscal export of the caller; another
   # person's conditional is 404 on every route and the export reads only the REAL ledger of the person of the token.
   - { method: POST, path: /api/v1/real/conditional-orders, scope: CLIENT, negativeTest: com.memetrade.realexits.web.ConditionalCreationIT#anotherPersonNeverReachesTheConditional }

@@ -1,41 +1,22 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import Link from 'next/link';
-import { ApiError } from '@/lib/api/client';
-import { useApi } from '@/lib/api/ApiProvider';
-import type { Assessment, AssessmentFactor, ScannerRow } from '@/lib/api/guest-api';
-import { DataSourceNotice } from '@/features/scanner/DataSourceNotice';
+import type { ScannerRow } from '@/lib/api/guest-api';
 import { MarketValueCell } from '@/features/scanner/MarketValueCell';
-import { RiskCell } from '@/features/scanner/RiskCell';
+import { formatUsdCompact } from '@/features/scanner/market-format';
 import { TokenDetailPriceChart } from '@/features/scanner/TokenDetailPriceChart';
 import { TokenPriceSummary } from '@/features/scanner/TokenPriceSummary';
-import { formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
+import { formatClock } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
-import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
-import { cardClasses } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
-import {
-  Table,
-  TableBody,
-  TableCaption,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Address } from '@/components/Address';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { TokenAvatar } from '@/components/ui/canvas/token-avatar';
 
-const text = messages.assessment;
 const scanner = messages.scanner;
 const detail = messages.scanner.tokenDetail;
-
-type Load =
-  | { kind: 'loading' }
-  | { kind: 'error' }
-  | { kind: 'notFound' }
-  | { kind: 'ready'; assessment: Assessment };
 
 /** The token chosen in the list. */
 export interface SelectedToken {
@@ -68,15 +49,20 @@ function escClearsTheChoice(event: KeyboardEvent): boolean {
 }
 
 /**
- * The token detail of the scanner (US2.3, US3.1, US3.2; BR3.9, BR5.2, BR5.4).
+ * The token detail of the scanner (US2.3, US3.1; BR3.9, BR5.2, BR5.4).
  *
- * 261213-canvas-fidelity U2 (BR4.1 to BR4.4, BR4.7; desvios nº 6 e nº 9): an `aside` always present right after the
- * table (the role `complementary`, never a dialog, no "Fechar"). Without a chosen token it shows only "Escolha um token
- * na lista." and calls nothing, named "Detalhe do token" by the catalog; with one, it is named by the h2 with the
- * symbol and shows, in this order, the line "fonte · horário", the price and the 24 h change, the chart with 1h, 4h and
- * 1D, the fields Liquidez, Volume 24h, Holders, Idade and Risco (each with its own `data-status`), the block of the
- * Indicator of today unchanged, and the link "Criar bot PAPER com este token". Esc clears the choice (the screen gives
- * the focus back to the row).
+ * 261213-canvas-fidelity U2 (BR4.1 to BR4.4, BR4.7): an `aside` always present right after the table (the role
+ * `complementary`, never a dialog, no "Fechar"). Without a chosen token it shows only "Escolha um token na lista." and
+ * calls nothing, named "Detalhe do token" by the catalog; with one, it is named by the h2 with the symbol. Esc clears
+ * the choice (the screen gives the focus back to the row).
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.10 to BR2.12; Q3 and Q6, decision of the founder; board Scanner): the detail of the
+ * board - a card of radius 20 and 24 px, 16 px between its blocks: the avatar (40 px), the h2 of 17 px 700 and the
+ * source and time (12 px); the price of 30 px 700 with its change; the chart of 150 px with the interval below it; the
+ * four blocks Liquidez, Volume 24h, Holders and Idade on the chip surface (radius 14, 12 px), `dt` 12 px and `dd` mono
+ * 14; the address of the token; "Criar bot PAPER com este token" (48 px, a pill, the whole width, 700). The block of the
+ * assessment (validation, indicator, scale, decision, version, coverage, time and factors) and the field Risco left
+ * the detail; nothing is read for them.
  */
 export function AssessmentPanel({
   token,
@@ -110,13 +96,12 @@ export function AssessmentPanel({
   }, [token, onClose]);
 
   return (
-    <aside
+    <CanvasCard
+      as="section"
+      role="complementary"
       aria-labelledby={token ? 'assessment-title' : undefined}
       aria-label={token ? undefined : detail.label}
-      className={cn(
-        cardClasses,
-        'assessment-panel w-full gap-3 text-sm xl:sticky xl:top-20 xl:w-80 xl:shrink-0',
-      )}
+      className="assessment-panel flex-[1_1_320px] p-6 md:p-6"
       data-testid="assessment-panel"
     >
       {token ? (
@@ -132,7 +117,7 @@ export function AssessmentPanel({
           {detail.empty}
         </p>
       )}
-    </aside>
+    </CanvasCard>
   );
 }
 
@@ -147,57 +132,26 @@ function TokenDetail({
   timeZone?: string;
   onUnauthenticated: () => void;
 }) {
-  const api = useApi();
-  const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const { chain, mint, symbol } = token;
-
-  useEffect(() => {
-    let current = true;
-    setLoad({ kind: 'loading' });
-    api
-      .getAssessment(chain, mint)
-      .then((assessment) => {
-        if (current) {
-          setLoad({ kind: 'ready', assessment });
-        }
-      })
-      .catch((failure: unknown) => {
-        if (!current) {
-          return;
-        }
-        if (failure instanceof ApiError && failure.status === 401) {
-          onUnauthenticated();
-          return;
-        }
-        setLoad(
-          failure instanceof ApiError && failure.status === 404
-            ? { kind: 'notFound' }
-            : { kind: 'error' },
-        );
-      });
-    return () => {
-      current = false;
-    };
-  }, [api, chain, mint, onUnauthenticated]);
-
   const price = row?.price;
   return (
-    <>
-      <header className="assessment-header grid gap-0.5">
-        <h2 id="assessment-title" className="m-0 text-lg leading-7 font-bold">
-          {symbol}
-        </h2>
-        <p className="m-0 text-xs text-muted-foreground" data-testid="assessment-source-time">
-          {price && price.status === 'KNOWN'
-            ? detail.sourceTime(
-                price.source.name,
-                formatClock(new Date(price.observedAt), timeZone),
-              )
-            : scanner.unknown}
-        </p>
+    <div className="grid gap-4" data-testid="assessment-detail">
+      <header className="flex items-center gap-3">
+        <TokenAvatar symbol={symbol} size="lg" />
+        <div className="grid min-w-0">
+          <h2 id="assessment-title" className={canvasCardTitleClasses}>
+            {symbol}
+          </h2>
+          <p className="m-0 text-xs text-muted-foreground" data-testid="assessment-source-time">
+            {price && price.status === 'KNOWN'
+              ? detail.sourceTime(
+                  price.source.name,
+                  formatClock(new Date(price.observedAt), timeZone),
+                )
+              : scanner.unknown}
+          </p>
+        </div>
       </header>
-      {/* 261211-canvas-charts U3 (BR5.1, BR5.2): the top and the price chart, before the assessment and outside its
-          live region, so the quiet re-read of 5 minutes is never announced; the assessment never waits for them. */}
       <TokenPriceSummary row={row} />
       <TokenDetailPriceChart
         key={`${chain}:${mint}`}
@@ -208,200 +162,60 @@ function TokenDetail({
         onUnauthenticated={onUnauthenticated}
       />
       <TokenFields row={row} timeZone={timeZone} />
-      <div aria-live="polite" aria-busy={load.kind === 'loading'} className="grid gap-3">
-        {load.kind === 'loading' && (
-          <div className="grid gap-2">
-            <p role="status" className="m-0" data-testid="assessment-loading">
-              {text.loading}
-            </p>
-            <Skeleton className="h-6 w-1/2" />
-            <Skeleton className="h-24 w-full" />
-          </div>
-        )}
-        {load.kind === 'error' && (
-          <p
-            role="alert"
-            className="m-0 rounded-lg border border-l-4 border-border border-l-destructive bg-popover px-4 py-3"
-            data-testid="assessment-error"
-          >
-            {text.error}
-          </p>
-        )}
-        {load.kind === 'notFound' && (
-          <p className="m-0" data-testid="assessment-not-found">
-            {text.notFound}
-          </p>
-        )}
-        {load.kind === 'ready' && <Detail assessment={load.assessment} timeZone={timeZone} />}
-      </div>
+      <Address value={mint} className="text-xs text-muted-foreground" testId="assessment-mint" />
       {/* BR4.4 (C6): for any token shown, with or without unknown fields; it never classifies the token. */}
       <Link
         href={createBotHref(token)}
-        className={cn(buttonVariants({ size: 'lg' }), 'w-full')}
+        className={cn(canvasButtonVariants({ variant: 'primary', size: 'lg' }), 'min-h-12 w-full')}
         data-testid="assessment-create-bot"
       >
         {detail.createBot}
       </Link>
-    </>
-  );
-}
-
-/** The neutral badge of a field the list no longer has: never an old value as the current one, never zero. */
-function UnknownField({ testId }: { testId: string }) {
-  return (
-    <span className="inline-flex" data-testid={testId} data-status="UNKNOWN">
-      <Badge variant="neutral">
-        <span aria-hidden="true">?</span> {scanner.unknown}
-      </Badge>
-    </span>
-  );
-}
-
-/** BR4.2: Liquidez, Volume 24h, Holders, Idade and Risco of the line, each with its own test id and status. */
-function TokenFields({ row, timeZone }: { row?: ScannerRow; timeZone?: string }) {
-  const value = (
-    testId: string,
-    field: 'liquidity' | 'volume24h' | 'holders' | 'ageMinutes',
-    unit?: (formatted: string) => string,
-  ) =>
-    row ? (
-      <MarketValueCell value={row[field]} testId={testId} unit={unit} timeZone={timeZone} />
-    ) : (
-      <UnknownField testId={testId} />
-    );
-  const items = [
-    { label: detail.liquidity, node: value('assessment-liquidity', 'liquidity') },
-    { label: detail.volume24h, node: value('assessment-volume', 'volume24h') },
-    { label: detail.holders, node: value('assessment-holders', 'holders') },
-    { label: detail.age, node: value('assessment-age', 'ageMinutes', scanner.minutes) },
-    {
-      label: detail.risk,
-      node: row ? (
-        <RiskCell risk={row.risk} testId="assessment-risk" />
-      ) : (
-        <UnknownField testId="assessment-risk" />
-      ),
-    },
-  ];
-  return (
-    <dl className="m-0 grid grid-cols-2 gap-x-4 gap-y-2" data-testid="assessment-fields">
-      {items.map((item) => (
-        <div key={item.label} className="grid gap-0.5">
-          <dt className="text-xs text-muted-foreground">{item.label}</dt>
-          <dd className="m-0">{item.node}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function Detail({ assessment, timeZone }: { assessment: Assessment; timeZone?: string }) {
-  const risk = assessment.risk;
-  return (
-    <div className="grid gap-2 [&_p]:m-0" data-testid="assessment-detail">
-      <p
-        className="badge-validation w-fit rounded-md border border-warning px-2 py-0.5 text-xs font-semibold text-warning"
-        data-testid="assessment-in-validation"
-      >
-        {text.inValidation}
-      </p>
-      {risk.status === 'AVAILABLE' ? (
-        <>
-          <p className="assessment-score text-xl font-semibold" data-testid="assessment-score">
-            {text.score(risk.score)} — {scanner.riskBand[risk.band] ?? risk.band}
-          </p>
-          <p data-testid="assessment-scale">{text.scale}</p>
-          {assessment.bandRaisedByUnknown && (
-            <p
-              className="rounded-lg border border-l-4 border-border border-l-warning bg-popover px-4 py-2"
-              data-testid="assessment-raised"
-            >
-              ⚠ {text.raisedByUnknown}
-            </p>
-          )}
-        </>
-      ) : (
-        <div className="grid gap-1" data-testid="assessment-unavailable">
-          <p className="assessment-score text-xl font-semibold">{text.unavailable}</p>
-          <p data-testid="assessment-unavailable-reason">
-            {scanner.riskReason[risk.reason] ?? risk.reason}
-          </p>
-        </div>
-      )}
-      <p data-testid="assessment-decision">{text.decision(assessment.decisionHint)}</p>
-      <p data-testid="assessment-version">{text.version(assessment.weightSetVersion)}</p>
-      <p data-testid="assessment-coverage">
-        {text.coverage(formatDecimal(assessment.coverage), formatDecimal(assessment.minCoverage))}
-      </p>
-      <p data-testid="assessment-computed-at">
-        {text.computedAt(formatClock(new Date(assessment.computedAt), timeZone))}
-      </p>
-      <DataSourceNotice dataSource={assessment.dataSource} testIdPrefix="assessment" />
-      <div className="max-w-full overflow-x-auto">
-        <Table className="factors text-xs" data-testid="assessment-factors">
-          <TableCaption className="caption-top mt-0 mb-2 text-left">
-            {text.factorsCaption}
-          </TableCaption>
-          <TableHeader>
-            <TableRow>
-              <TableHead scope="col">{text.factorColumns.factor}</TableHead>
-              <TableHead scope="col">{text.factorColumns.weight}</TableHead>
-              <TableHead scope="col">{text.factorColumns.input}</TableHead>
-              <TableHead scope="col">{text.factorColumns.source}</TableHead>
-              <TableHead scope="col">{text.factorColumns.contribution}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {assessment.factors.map((factor) => (
-              <FactorRow key={factor.factorId} factor={factor} timeZone={timeZone} />
-            ))}
-          </TableBody>
-        </Table>
-      </div>
     </div>
   );
 }
 
-function FactorRow({ factor, timeZone }: { factor: AssessmentFactor; timeZone?: string }) {
-  const input = factor.input;
-  const contribution = factor.contribution;
+/** A field the list no longer has: "desconhecido", never an old value as the current one, never zero. */
+function UnknownField({ testId }: { testId: string }) {
   return (
-    <TableRow data-testid={`assessment-factor-${factor.factorId}`}>
-      <th scope="row" className="px-3 py-2 text-left align-middle font-medium">
-        {text.factorLabel[factor.factorId] ?? factor.label}
-      </th>
-      <TableCell>{text.weight(formatDecimal(factor.weight))}</TableCell>
-      <TableCell data-status={input.status}>
-        {input.status === 'KNOWN' ? (
-          <>
-            {formatDecimal(input.value)}
-            {input.stale && (
-              <span
-                className="badge-stale text-warning"
-                data-testid={`assessment-factor-${factor.factorId}-stale`}
-              >
-                {' '}
-                ⚠ {scanner.stale}
-              </span>
-            )}
-          </>
-        ) : (
-          // 261210-restyle-v2 U1 (BR4.3, BR4.5, BR6.3): unknown takes the `neutral` badge, with the "?" mark and the
-          // text read by the tests kept; never a zero.
-          <Badge variant="neutral" className="whitespace-normal">
-            <span aria-hidden="true">?</span> {scanner.unknown} —{' '}
-            {scanner.unknownReason[input.reason] ?? input.reason}
-          </Badge>
-        )}
-      </TableCell>
-      <TableCell>
-        {input.status === 'KNOWN'
-          ? `${input.source.name} · ${formatInstant(input.observedAt, timeZone)}`
-          : (input.source?.name ?? text.noSource)}
-      </TableCell>
-      <TableCell data-testid={`assessment-factor-${factor.factorId}-contribution`}>
-        {typeof contribution === 'string' ? formatDecimal(contribution) : text.contributionUnknown}
-      </TableCell>
-    </TableRow>
+    <span className="text-muted-foreground" data-testid={testId} data-status="UNKNOWN">
+      {scanner.unknown}
+    </span>
+  );
+}
+
+/** BR4.2: Liquidez, Volume 24h, Holders and Idade of the line, each with its own test id and status. */
+function TokenFields({ row, timeZone }: { row?: ScannerRow; timeZone?: string }) {
+  const value = (
+    testId: string,
+    field: 'liquidity' | 'volume24h' | 'holders' | 'ageMinutes',
+    options: { unit?: (formatted: string) => string; format?: (value: string) => string } = {},
+  ) =>
+    row ? (
+      <MarketValueCell value={row[field]} testId={testId} timeZone={timeZone} {...options} />
+    ) : (
+      <UnknownField testId={testId} />
+    );
+  const items = [
+    {
+      label: detail.liquidity,
+      node: value('assessment-liquidity', 'liquidity', { format: formatUsdCompact }),
+    },
+    {
+      label: detail.volume24h,
+      node: value('assessment-volume', 'volume24h', { format: formatUsdCompact }),
+    },
+    { label: detail.holders, node: value('assessment-holders', 'holders') },
+    { label: detail.age, node: value('assessment-age', 'ageMinutes', { unit: scanner.minutes }) },
+  ];
+  return (
+    <dl className="m-0 grid grid-cols-2 gap-3" data-testid="assessment-fields">
+      {items.map((item) => (
+        <div key={item.label} className="grid gap-0.5 rounded-inner bg-muted p-3">
+          <dt className="text-xs text-muted-foreground">{item.label}</dt>
+          <dd className="m-0 font-mono text-sm">{item.node}</dd>
+        </div>
+      ))}
+    </dl>
   );
 }

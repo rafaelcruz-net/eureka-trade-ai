@@ -286,7 +286,10 @@ public class BotController {
             summary = "Bots da pessoa por estado, inclusive rascunhos, com o contador de ativos (FR7.7)",
             security = @SecurityRequirement(name = "accessToken"),
             responses = {
-                @ApiResponse(responseCode = "200", description = "Página dos bots"),
+                @ApiResponse(
+                        responseCode = "200",
+                        description = "Página dos bots; cada item traz lastOrder (campo novo, opcional para o"
+                                + " consumidor)"),
                 @ApiResponse(
                         responseCode = "400",
                         description = "VALIDATION_FAILED",
@@ -319,8 +322,10 @@ public class BotController {
         query.validate();
         BotQueries.BotList page = queries.list(person, filter, marketFilter, query.text("cursor"), size);
         return new BotDtos.BotPageDto(
+                // 261216-web-canvas-fidelity U2 (C1, BR2.4): only this route fills lastOrder.
                 page.page().items().stream()
-                        .map(bot -> BotSummaryView.of(bot, clock.instant()))
+                        .map(bot ->
+                                BotSummaryView.of(bot, clock.instant()).withLastOrder(page.lastOrderOf(bot.botId())))
                         .toList(),
                 page.page().next().orElse(null),
                 page.activeCount(),

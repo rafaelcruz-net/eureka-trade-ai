@@ -71,7 +71,9 @@ public final class HoldingsReaders {
                 context.getBean(com.memetrade.realexecution.infra.RealOrderLedger.class),
                 context.getBean(com.memetrade.realexecution.infra.RealExecutionEvents.class),
                 context.getBean(com.memetrade.realexecution.infra.OrderTransitions.class),
-                context.getBean(Clock.class));
+                context.getBean(Clock.class),
+                org.springframework.jdbc.core.simple.JdbcClient.create(recorded),
+                new DataSourceTransactionManager(recorded));
         return new RealBotHoldingsReader(
                 context.getBean(RealLedger.class),
                 orders,

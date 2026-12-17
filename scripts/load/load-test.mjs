@@ -26,6 +26,15 @@ import {
 import { expectedU5Slices, u5SlicesSql } from './u5-slices.mjs';
 import { u5DecisionsLine, u5Failures } from './u5-failures.mjs';
 import {
+  U5_DASHBOARD_ROUTES,
+  U5_DASHBOARD_SEED_COUNT_SQL,
+  U5_REAL_ORDERS_PER_BOT,
+  u5DashboardCalls,
+  u5DashboardSeedOf,
+  u5MarkedAccountsSql,
+  u5RealOrdersSql,
+} from './u5-dashboard.mjs';
+import {
   cyclesWithTokenSql,
   discoveryFailures,
   discoveryMarkdown,
@@ -1244,6 +1253,9 @@ const U5_ROUTES = [
   '/api/v1/bots/{botId}/decisions',
   '/api/v1/bots/{botId}/commands/{command}',
   '/api/v1/strategy-templates',
+  // 261216-web-canvas-fidelity U2 (Step 19): the PAPER equity and the P&L of the period of the new dashboard, read
+  // with the list of the bots (which carries the last order of each bot) at every opening.
+  ...U5_DASHBOARD_ROUTES,
 ];
 const U5_PARAMETERS = {
   windowMinutes: '15',
@@ -1399,8 +1411,10 @@ async function u5User(index, deadline, person, state) {
     try {
       const kind = step % 5;
       if (kind === 0) {
-        const listed = await u5Call(person, 'GET', '/api/v1/bots');
-        if (listed.status !== 200) state.errors += 1;
+        // 261216-web-canvas-fidelity U2 (Step 19): one opening of the dashboard - the list of the bots with the last
+        // order of each one, the PAPER equity and the P&L of the last 7 days, in parallel as the screen sends them.
+        const calls = await Promise.all(u5DashboardCalls(Date.now()).map((path) => u5Call(person, 'GET', path)));
+        state.errors += calls.filter((call) => call.status !== 200).length;
       } else if (kind === 1) {
         const screenStarted = Date.now();
         const calls = await Promise.all([
@@ -1519,6 +1533,7 @@ Gerado por \`scripts/load-test.sh\` (\`LOAD_SCENARIO=u5\`).
 
 - Pessoas: ${report.people} · bots ativos: ${report.people * 3} · duração: ${report.durationSeconds} s · fonte simulada no cenário de sinais frequentes
 - Preparação: ${report.seed.decisionsSeeded ?? 0} decisões semeadas em ${report.preparationSeconds} s
+- Painel: ${report.dashboardSeed.markedAccounts} contas PAPER marcadas e ${report.dashboardSeed.confirmedOrders} ordens REAL \`CONFIRMED\` semeadas; cada abertura lê a lista dos bots, o patrimônio PAPER e o P&L dos últimos 7 dias
 - Resultado: **${report.passed ? 'aprovado' : 'reprovado'}**
 
 ## Ciclo (worker)
@@ -1595,6 +1610,11 @@ async function runU5() {
   // bots never refuses the start); the 3 ACTIVE bots keep the cycles of the measure.
   const deletions = await markDeletedShare(people, { fromExisting: false, botsToCome: 3 });
   for (const person of people) await u5Bots(person);
+  // 261216-web-canvas-fidelity U2 (Step 19): the open PAPER accounts of the run marked and one STOPPED REAL bot per
+  // person with CONFIRMED orders, so the list reads the last order of both modes and the equity is known.
+  await psql(u5MarkedAccountsSql());
+  for (const statement of u5RealOrdersSql(U5_REAL_ORDERS_PER_BOT).split('\n')) await psql(statement);
+  const dashboardSeed = u5DashboardSeedOf(await psql(U5_DASHBOARD_SEED_COUNT_SQL));
   const seed = await waitForBots();
   const preparationSeconds = Math.round((Date.now() - preparationStarted) / 1_000);
   for (const person of people) await signIn(person);
@@ -1631,6 +1651,7 @@ async function runU5() {
     durationSeconds: DURATION_S,
     preparationSeconds,
     seed,
+    dashboardSeed,
     cycle: timerP95(worker, 'loadtest_bots_cycle_seconds'),
     gate: timerP95(worker, 'loadtest_bots_gate_seconds'),
     stopwatch: {

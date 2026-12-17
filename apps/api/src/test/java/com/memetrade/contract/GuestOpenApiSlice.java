@@ -52,6 +52,8 @@ import org.springframework.transaction.support.TransactionTemplate;
             com.memetrade.pnl.web.PnlController.class,
             // 261211-canvas-charts U1 (C1): the series of the P&L PAPER of the caller.
             com.memetrade.pnl.web.PnlHistoryController.class,
+            // 261216-web-canvas-fidelity U2 (BR2.5): the PAPER equity of the dashboard.
+            com.memetrade.pnl.web.PaperEquityController.class,
             // U6 (C21): refused orders of the caller's bot.
             com.memetrade.riskcontrol.web.RejectionController.class,
             // U5 (C4 and C7): the bots, the wizard, the commands, the decisions and the live channel.
@@ -103,6 +105,10 @@ public abstract class GuestOpenApiSlice {
 
     @MockitoBean
     com.memetrade.pnl.web.PnlHistoryRateLimiter pnlHistoryRateLimiter;
+
+    /** 261216-web-canvas-fidelity U2 (BR2.5): the PAPER equity of the dashboard. */
+    @MockitoBean
+    com.memetrade.pnl.application.PaperEquityQuery paperEquityQuery;
 
     /** 261201-bot-delete-discovery U1 (C1, C6): the default filter in force. */
     @MockitoBean

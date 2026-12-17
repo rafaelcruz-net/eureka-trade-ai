@@ -2,16 +2,16 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { LineChart } from '@/components/charts/LineChart';
-import { PeriodToggle } from '@/components/charts/PeriodToggle';
 import { Badge } from '@/components/ui/badge';
-import { CardDescription, CardHeader, CardSection } from '@/components/ui/card';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { SegmentedControl } from '@/components/ui/canvas/segmented-control';
 import { ApiError, RequestCancelled } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { PnlHistoryPeriod } from '@/lib/api/guest-api';
 import { useSession } from '@/features/auth/SessionProvider';
 import { CardError } from '@/features/dashboard/CardError';
-import { useDashboard } from '@/features/dashboard/DashboardProvider';
-import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
+import { INITIAL_DASHBOARD_PERIOD, useDashboard } from '@/features/dashboard/DashboardProvider';
+import { DASHBOARD_CHART_CARD_CLASSES } from '@/features/dashboard/layout';
 import { dashboardMessages } from '@/features/dashboard/messages';
 import {
   nextRefreshDelay,
@@ -21,12 +21,16 @@ import {
 import type { TimerHandle } from '@/features/dashboard/concurrency';
 
 const text = dashboardMessages.chart;
-const PERIODS: readonly PnlHistoryPeriod[] = ['1D', '7D', '30D'];
+const PERIODS = [
+  { value: '1D', label: '1D' },
+  { value: '7D', label: '7D' },
+  { value: '30D', label: '30D' },
+] as const satisfies readonly { value: PnlHistoryPeriod; label: string }[];
 
 type CardView = { kind: 'loading' } | { kind: 'error' } | { kind: 'loaded'; view: PnlChartView };
 
-/** The period the chart opens on (BR5.6). */
-export const INITIAL_PERIOD: PnlHistoryPeriod = '7D';
+/** The period the chart opens on (BR5.6; BR2.14 of 261216-web-canvas-fidelity U2: shared with the balance cards). */
+export const INITIAL_PERIOD: PnlHistoryPeriod = INITIAL_DASHBOARD_PERIOD;
 
 /**
  * 261211-canvas-charts U1, DashboardPnlChart (F3; BR5.1 to BR5.5, BR5.8, BR5.9; NFR1.5, NFR7.10, NFR9.4): the card of
@@ -35,6 +39,11 @@ export const INITIAL_PERIOD: PnlHistoryPeriod = '7D';
  * the first instant after each hh:20 UTC plus a random delay of 0 to 60 s, with one timer cleared on unmount. A failure
  * stays inside the card (CardError with "Tentar de novo") and never takes the dashboard down. PAPER only; the values
  * come as exact decimals and are only drawn. `now`, `random`, `setTimer` and `clearTimer` are injectable for the tests.
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.14; board Main): the card of the canvas, flex `999 1 480px`, the h2 of 17 px 700
+ * without a description, the segmented control 1D/7D/30D at its right, the chart 220 px tall from 768 px and 160 px
+ * below. The period is the one of the dashboard (DashboardProvider), so the line "P&L do período" of the two balance
+ * cards follows the same choice.
  */
 export function PnlChartCard({
   now = () => Date.now(),
@@ -49,10 +58,9 @@ export function PnlChartCard({
 } = {}) {
   const api = useApi();
   const { expire } = useSession();
-  const { timeZone } = useDashboard();
+  const { timeZone, period, setPeriod } = useDashboard();
   const titleId = useId();
   // 261213-canvas-fidelity U2 (BR5.6; Q5): the chart opens on 7D, as the board "Main"; 1D and 30D a click away.
-  const [period, setPeriod] = useState<PnlHistoryPeriod>(INITIAL_PERIOD);
   const [card, setCard] = useState<CardView>({ kind: 'loading' });
   const requestId = useRef(0);
   const controller = useRef<AbortController | null>(null);
@@ -124,23 +132,22 @@ export function PnlChartCard({
 
   const loaded = card.kind === 'loaded' ? card.view : null;
   return (
-    <CardSection
+    <CanvasCard
+      as="section"
       aria-labelledby={titleId}
       data-testid="dashboard-pnl-chart"
-      className={DASHBOARD_CARD_CLASSES}
+      className={DASHBOARD_CHART_CARD_CLASSES}
     >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <CardHeader>
-          <h2 id={titleId} className="m-0 text-lg font-semibold leading-7">
-            {text.title}
-          </h2>
-          <CardDescription>{text.description}</CardDescription>
-        </CardHeader>
-        <PeriodToggle
-          groupLabel={text.period}
+      <div className="flex flex-wrap items-center gap-3">
+        <h2 id={titleId} className={canvasCardTitleClasses}>
+          {text.title}
+        </h2>
+        <SegmentedControl
+          label={text.period}
           options={PERIODS}
           value={period}
-          onChange={(value) => setPeriod(value as PnlHistoryPeriod)}
+          onChange={setPeriod}
+          className="ml-auto"
         />
       </div>
       {loaded?.hasGap ? (
@@ -160,6 +167,7 @@ export function PnlChartCard({
           zeroLine
           tickFormat="hour"
           emptyText={text.loading}
+          size="main"
         />
       ) : card.kind === 'error' ? (
         <LineChart
@@ -169,6 +177,7 @@ export function PnlChartCard({
           zeroLine
           tickFormat="hour"
           emptyText={text.error}
+          size="main"
           errorSlot={
             <CardError card="chart" message={text.error} onRetry={() => void load(period)} />
           }
@@ -183,8 +192,9 @@ export function PnlChartCard({
           tickFormat={card.view.tickFormat}
           emptyText={card.view.emptyText ?? text.loading}
           timeZone={timeZone}
+          size="main"
         />
       )}
-    </CardSection>
+    </CanvasCard>
   );
 }

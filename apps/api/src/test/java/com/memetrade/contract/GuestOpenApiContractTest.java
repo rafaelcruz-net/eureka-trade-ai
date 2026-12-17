@@ -147,6 +147,62 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
     }
 
     /**
+     * 261216-web-canvas-fidelity U2 (C1; BR2.2, BR2.4; NFR8.9): the optional lastOrder of the summary of the list, a
+     * oneOf of NONE, AT and UNKNOWN by {@code kind}, out of {@code required} (the other routes omit it) and absent from
+     * the detail.
+     */
+    @Test
+    void theLastOrderOfTheListIsAnOptionalUnionByKind() {
+        assertThat(keys(schema("BotSummary").get("properties"))).contains("lastOrder");
+        assertThat(strings(schema("BotSummary").get("required"))).doesNotContain("lastOrder");
+        assertThat(String.valueOf(map(schema("BotSummary").get("properties")).get("lastOrder")))
+                .contains("#/components/schemas/BotLastOrder");
+        assertThat(keys(schema("BotDetail").get("properties"))).doesNotContain("lastOrder");
+        Map<String, Object> last = schema("BotLastOrder");
+        assertThat(String.valueOf(last.get("oneOf")))
+                .contains("BotLastOrderNone", "BotLastOrderAt", "BotLastOrderUnknown");
+        assertThat(map(last.get("discriminator")).get("propertyName")).isEqualTo("kind");
+        assertThat(keys(map(last.get("discriminator")).get("mapping")))
+                .containsExactlyInAnyOrder("NONE", "AT", "UNKNOWN");
+        assertThat(strings(schema("BotLastOrderAt").get("required"))).containsExactlyInAnyOrder("kind", "at");
+        assertThat(strings(schema("BotLastOrderNone").get("required"))).containsExactly("kind");
+        assertThat(strings(schema("BotLastOrderUnknown").get("required"))).containsExactly("kind");
+        for (String variant : List.of("BotLastOrderNone", "BotLastOrderAt", "BotLastOrderUnknown")) {
+            assertThat(schema(variant).get("additionalProperties")).as(variant).isEqualTo(false);
+        }
+    }
+
+    /**
+     * 261216-web-canvas-fidelity U2 (F2; BR2.5, BR2.6; NFR8.8, NFR8.9): the PAPER equity of the person of the token, a
+     * GET without any parameter, its amount as an exact decimal in US$ and its unknown with the four reasons; no account
+     * and no value of another mode in the shape.
+     */
+    @Test
+    void thePaperEquityIsAGetWithoutParametersAndAnUnknownWithItsReasons() {
+        Map<String, Object> equity = operation("/api/v1/pnl/paper/equity", "get");
+        assertThat(equity.get("operationId")).isEqualTo("getPaperEquity");
+        assertThat(equity.get("parameters")).isNull();
+        assertThat(keys(equity.get("responses"))).contains("200", "403");
+        assertThat(keys(paths().get("/api/v1/pnl/paper/equity"))).containsExactly("get");
+        Map<String, Object> union = schema("PaperEquity");
+        assertThat(map(union.get("discriminator")).get("propertyName")).isEqualTo("kind");
+        assertThat(keys(map(union.get("discriminator")).get("mapping"))).containsExactlyInAnyOrder("AT", "UNKNOWN");
+        assertThat(strings(schema("PaperEquityAt").get("required")))
+                .containsExactlyInAnyOrder("kind", "currency", "amount")
+                .doesNotContain("asOf");
+        assertThat(keys(schema("PaperEquityAt").get("properties")))
+                .containsExactlyInAnyOrder("kind", "currency", "amount", "asOf");
+        assertThat(strings(schema("PaperEquityUnknown").get("required")))
+                .containsExactlyInAnyOrder("kind", "currency", "reason");
+        assertThat(strings(
+                        map(map(schema("PaperEquityUnknown").get("properties")).get("reason"))
+                                .get("enum")))
+                .containsExactlyInAnyOrder("NOT_MARKED", "PRICE_UNKNOWN", "STALE", "READ_FAILED");
+        assertThat(String.valueOf(schema("PaperEquityAt")) + schema("PaperEquityUnknown"))
+                .doesNotContain("userId", "tenantId", "lamports", "SOL");
+    }
+
+    /**
      * 261211-canvas-charts U1 (C1; BR2.2, BR2.8): the series of the P&L PAPER, its period as a closed enum, its four
      * problems and its value as a oneOf of the {@code PnlKnown} of today and {@code PnlSeriesUnknown} by status.
      */

@@ -71,7 +71,10 @@ describe('TokenPriceSummary', () => {
       'data-status',
       'KNOWN',
     );
-    expect(screen.getByTestId('token-price-summary-change')).toHaveTextContent('+5,00%');
+    // 261216-web-canvas-fidelity U2 (BR2.12; board Scanner; adjusted test): one decimal, the arrow as the sign, and
+    // the price with "US$".
+    expect(screen.getByTestId('token-price-summary-change')).toHaveTextContent('▲ 5,0%');
+    expect(screen.getByTestId('token-price-summary-price')).toHaveTextContent(/^US\$ /);
   });
 
   it('shows the neutral badge of the unknown when the token left the list or its price is unknown', () => {
@@ -214,15 +217,24 @@ describe('the token detail panel', () => {
     return { onClose };
   }
 
-  it('shows the top before the chart and the chart before the assessment, outside its live region', async () => {
+  // 261216-web-canvas-fidelity U2 (BR2.10; board Scanner; adjusted test): the block of the assessment left the detail;
+  // the order of the board is the top, the chart with the interval below it, then the four fields.
+  it('shows the top before the chart and the chart before the fields, with the interval below the chart', async () => {
     renderPanel(jest.fn(async () => known('1h', 12)));
 
     const summary = screen.getByTestId('token-price-summary');
     const chart = screen.getByTestId('token-price-chart');
-    const detail = await screen.findByTestId('assessment-detail');
+    const fields = await screen.findByTestId('assessment-fields');
     expect(summary.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(chart.compareDocumentPosition(detail) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(chart.compareDocumentPosition(fields) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(chart.closest('[aria-live]')).toBeNull();
+    const group = within(chart).getByRole('group', { name: text.group });
+    expect(chart.lastElementChild).toBe(group);
+    expect(
+      within(group)
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['1h', '4h', '1D']);
   });
 
   it('keeps the assessment on screen when the chart fails', async () => {

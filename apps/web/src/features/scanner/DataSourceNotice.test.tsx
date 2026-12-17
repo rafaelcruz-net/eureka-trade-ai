@@ -2,9 +2,8 @@ import { render, screen } from '@testing-library/react';
 import { tokenStore } from '@/lib/auth/token-store';
 import { messages } from '@/lib/i18n/messages';
 import { fakeApi, Providers } from '@/features/auth/test-support';
-import { AssessmentPanel } from '@/features/scanner/AssessmentPanel';
 import { DataSourceNotice } from '@/features/scanner/DataSourceNotice';
-import { assessment, MINT_A, page, REAL_DATA_SOURCE, row } from '@/features/scanner/fixtures';
+import { MINT_A, page, REAL_DATA_SOURCE, row } from '@/features/scanner/fixtures';
 import { ScannerScreen } from '@/features/scanner/ScannerScreen';
 
 jest.mock('next/navigation', () => ({
@@ -84,12 +83,15 @@ describe('data source of the market values', () => {
     expect(screen.queryByTestId('scanner-simulated-active')).not.toBeInTheDocument();
   });
 
+  // 261216-web-canvas-fidelity U2 (BR2.12; board Scanner; adjusted test): the warning of the simulated source is the
+  // single notice of the sources of the board ("… Dados de teste, não são de mercado real.").
   it('the scanner page with a simulated source shows the warning', async () => {
     renderScanner(jest.fn(async () => page([row(MINT_A)])));
 
-    expect(await screen.findByTestId('scanner-simulated-active')).toHaveTextContent(
-      text.simulatedActive,
+    expect(await screen.findByTestId('scanner-source')).toHaveTextContent(
+      messages.scanner.sourcesTestData,
     );
+    expect(screen.queryByTestId('scanner-simulated-active')).not.toBeInTheDocument();
     expect(screen.queryByTestId('scanner-attribution')).not.toBeInTheDocument();
   });
 
@@ -112,24 +114,6 @@ describe('data source of the market values', () => {
     expect(screen.queryByTestId('scanner-attribution')).not.toBeInTheDocument();
   });
 
-  it('the assessment detail shows the attribution of the real source', async () => {
-    render(
-      <Providers
-        api={fakeApi({
-          getAssessment: jest.fn(async () => assessment({ dataSource: REAL_DATA_SOURCE })),
-        })}
-      >
-        <AssessmentPanel
-          token={{ chain: 'solana', mint: MINT_A, symbol: 'PEPE' }}
-          timeZone="UTC"
-          onClose={jest.fn()}
-          onUnauthenticated={jest.fn()}
-        />
-      </Providers>,
-    );
-
-    expect(await screen.findByTestId('assessment-attribution')).toHaveTextContent(
-      'Dados: CoinGecko',
-    );
-  });
+  // 261216-web-canvas-fidelity U2 (Q6, decision of the founder): the case "the assessment detail shows the attribution
+  // of the real source" was deleted with the block of the assessment; the attribution stays on the page of the scanner.
 });

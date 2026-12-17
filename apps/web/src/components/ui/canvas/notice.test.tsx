@@ -66,4 +66,39 @@ describe('CanvasNotice', () => {
     expect(screen.getByTestId('notice')).toHaveClass('mt-2', 'rounded-inner');
     expect(container.querySelector('[style]')).toBeNull();
   });
+
+  // 261216-web-canvas-fidelity U2 (BR2.12, BR2.13; boards Main and Scanner): the notice of the sources.
+  it('the warning variant has the warning background, border and text of the theme, 12 px 16 px', () => {
+    render(
+      <CanvasNotice variant="warning" icon={ShieldCheck} role="status" data-testid="notice">
+        <strong>Fonte simulada ativa.</strong> Os dados de mercado não são reais.
+      </CanvasNotice>,
+    );
+
+    const notice = screen.getByTestId('notice');
+    expect(notice).toHaveClass(
+      'border',
+      'border-warning-border',
+      'bg-warning-background',
+      'text-warning',
+      'rounded-inner',
+      'px-4',
+      'py-3',
+      'text-sm',
+      'items-center',
+    );
+    expect(notice).not.toHaveClass('bg-muted', 'p-3.5');
+    expect(notice).toHaveAttribute('data-variant', 'warning');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Fonte simulada ativa. Os dados de mercado não são reais.',
+    );
+    expect(notice.querySelector('svg')).not.toHaveClass('mt-px');
+  });
+
+  it('the default variant is the notice of the entry', () => {
+    render(<CanvasNotice data-testid="notice">Texto</CanvasNotice>);
+
+    expect(screen.getByTestId('notice')).toHaveAttribute('data-variant', 'default');
+    expect(screen.getByTestId('notice')).not.toHaveClass('bg-warning-background');
+  });
 });

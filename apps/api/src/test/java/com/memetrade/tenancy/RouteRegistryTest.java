@@ -111,6 +111,8 @@ class RouteRegistryTest {
                         "GET /api/v1/pnl/compare",
                         // 261211-canvas-charts U1 (C1): the series of the P&L PAPER of the caller.
                         "GET /api/v1/pnl/paper/history",
+                        // 261216-web-canvas-fidelity U2 (BR2.5, NFR8.8): the PAPER equity of the caller.
+                        "GET /api/v1/pnl/paper/equity",
                         // 261201-bot-delete-discovery U1 (C1): the selection of a bot and its last cycle.
                         "PUT /api/v1/bots/{botId}/selection",
                         "GET /api/v1/bots/{botId}/selection/last-cycle",

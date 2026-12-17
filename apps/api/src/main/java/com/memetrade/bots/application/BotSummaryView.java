@@ -58,8 +58,14 @@ public record BotSummaryView(
         @io.swagger.v3.oas.annotations.media.Schema(
                 allowableValues = {"DISCOVERY", "CUSTOM_RULES", "TOKENS"},
                 description = "261213-canvas-fidelity U3 (BR1.8): tipo da seleção, calculado na leitura")
-        String selectionKind) {
+        String selectionKind,
 
+        @io.swagger.v3.oas.annotations.media.Schema(
+                description = "261216-web-canvas-fidelity U2 (C1, BR2.4): só a lista de bots preenche; as demais"
+                        + " respostas o omitem")
+        BotLastOrderView lastOrder) {
+
+    /** The summary without {@code lastOrder} (the commands, the deletion, the idempotent replays, the live channel). */
     public static BotSummaryView of(Bot bot, Instant now) {
         return new BotSummaryView(
                 bot.botId(),
@@ -81,6 +87,26 @@ public record BotSummaryView(
                         .name(),
                 // 261213-canvas-fidelity U3 (BR1.8, BR1.9): read from the bot already loaded, no new query; a new
                 // draft starts with TokenSelection.empty(), so DISCOVERY.
-                bot.selection().kind().name());
+                bot.selection().kind().name(),
+                null);
+    }
+
+    /** 261216-web-canvas-fidelity U2 (C1): the same summary with the last order of the list. */
+    public BotSummaryView withLastOrder(BotLastOrderView last) {
+        return new BotSummaryView(
+                botId,
+                name,
+                mode,
+                state,
+                pauseReasons,
+                resumesAt,
+                draftStep,
+                limitsVersion,
+                templateId,
+                updatedAt,
+                market,
+                deletionKind,
+                selectionKind,
+                last);
     }
 }

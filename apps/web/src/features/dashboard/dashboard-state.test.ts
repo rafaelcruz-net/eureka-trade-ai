@@ -1,11 +1,10 @@
 import { createApiClient } from '@/lib/api/client';
-import { guestApi, type BotSummary, type PaperTrade } from '@/lib/api/guest-api';
+import { guestApi, type BotSummary } from '@/lib/api/guest-api';
 import { tokenStore } from '@/lib/auth/token-store';
+import { createDashboardLoader } from '@/features/dashboard/dashboard-loader';
+import { keepLastOrder } from '@/features/dashboard/envelopes';
 import {
-  createDashboardLoader,
-  LAST_TRADE_CONCURRENCY,
-} from '@/features/dashboard/dashboard-loader';
-import {
+  activeBotsOf,
   ALL_STATES,
   dashboardReducer,
   initialDashboardState,
@@ -25,13 +24,9 @@ import {
   BOT_C,
   botPage,
   botSummary,
-  paperTrade,
-  pnlReport,
-  reconciliation,
   settle,
   sourceStatus,
   START,
-  tradeNotice,
 } from '@/features/dashboard/test-support';
 
 /**
@@ -245,82 +240,79 @@ describe('dashboard reducer', () => {
     expect(state.bots.queued).toEqual([]);
   });
 
-  it('keeps the order with the greatest createdAt and never takes an older trade.recorded', () => {
-    const newest = paperTrade({ orderId: 'new', createdAt: '2026-10-28T11:50:00Z' });
+  // 261216-web-canvas-fidelity U2 (C1, BR2.4; Q2, decision of the founder): the slice of the last order of every bot
+  // ("Última operação") left the dashboard with its two cases; each bot of the list carries its `lastOrder`, which a
+  // live event (that never brings it) keeps, while a summary that brings its own wins.
+  it('a bot.state without lastOrder keeps the last order the list read', () => {
+    const last = { kind: 'AT' as const, at: '2026-10-28T11:30:00Z' };
     const state = reduce([
       {
-        type: 'LAST_TRADES_LOADED',
-        trades: [
-          {
-            botId: BOT_B,
-            trade: paperTrade({ orderId: 'old', createdAt: '2026-10-28T10:00:00Z' }),
-          },
-          { botId: BOT_A, trade: newest },
-        ],
-        failed: false,
+        type: 'BOTS_LOADED',
+        lists: lists([botSummary({ state: 'ACTIVE', lastOrder: last })]),
+        activeLimit: 3,
         at: AT,
       },
       {
-        type: 'TRADE_RECORDED_EVENT',
-        items: [tradeNotice({ orderId: 'older', createdAt: '2026-10-28T11:00:00Z' })],
+        type: 'BOT_STATE_EVENT',
+        data: {
+          items: [
+            botSummary({
+              state: 'PAUSED',
+              pauseReasons: ['PERSON'],
+              updatedAt: '2026-10-28T11:59:00Z',
+            }),
+          ],
+          activeCount: 0,
+        },
       },
     ]);
 
-    expect(state.lastTrade).toEqual({
-      status: 'READY',
-      trade: { source: 'full', botId: BOT_A, trade: newest },
-    });
+    expect(state.bots.inUse[0]?.state).toBe('PAUSED');
+    expect(state.bots.inUse[0]?.lastOrder).toEqual(last);
   });
 
-  it('a trade.recorded becomes the last order and the full order completes it with the reason', () => {
-    const notice = tradeNotice({
-      orderId: 'n1',
-      createdAt: '2026-10-28T11:55:00Z',
-      status: 'NOT_FILLED',
-    });
-    const full = paperTrade({
-      orderId: 'n1',
-      createdAt: '2026-10-28T11:55:00Z',
-      status: 'NOT_FILLED',
-      notFilledReason: 'NO_LIQUIDITY',
-    });
+  it('a summary that brings its own lastOrder replaces the one shown, and none stays none', () => {
+    const shown = botSummary({ lastOrder: { kind: 'NONE' } });
+    const incoming = botSummary({ lastOrder: { kind: 'UNKNOWN' } });
 
-    const afterNotice = reduce([
-      { type: 'LAST_TRADES_LOADED', trades: [], failed: false, at: AT },
-      { type: 'TRADE_RECORDED_EVENT', items: [notice] },
+    expect(keepLastOrder(incoming, shown).lastOrder).toEqual({ kind: 'UNKNOWN' });
+    expect(keepLastOrder(botSummary(), botSummary()).lastOrder).toBeUndefined();
+  });
+
+  it('counts the active bots of each mode for the balance cards, never adding the two', () => {
+    const state = reduce([
+      {
+        type: 'BOTS_LOADED',
+        lists: lists([
+          botSummary({ botId: BOT_A, state: 'ACTIVE', market: 'PAPER', mode: 'PAPER' }),
+          botSummary({ botId: BOT_B, state: 'ACTIVE', market: 'REAL', mode: 'REAL' }),
+          botSummary({ botId: BOT_C, state: 'PAUSED', market: 'REAL', mode: 'REAL' }),
+        ]),
+        activeLimit: 3,
+        at: AT,
+      },
     ]);
-    const completed = reduce(
-      [{ type: 'TRADE_DETAIL', botId: BOT_A, trade: full, at: AT }],
-      afterNotice,
-    );
-    const notBack = reduce([{ type: 'TRADE_RECORDED_EVENT', items: [notice] }], completed);
 
-    expect(afterNotice.lastTrade.trade).toEqual({ source: 'notice', botId: BOT_A, trade: notice });
-    expect(completed.lastTrade.trade).toEqual({ source: 'full', botId: BOT_A, trade: full });
-    expect(notBack.lastTrade.trade).toEqual({ source: 'full', botId: BOT_A, trade: full });
+    expect(activeBotsOf(state.bots, 'PAPER')).toBe(1);
+    expect(activeBotsOf(state.bots, 'REAL')).toBe(1);
   });
 
   it('a failed new read keeps the values already shown', () => {
     // 261121-paper-real-unico U3 (BR7.1): the P&L of the UTC day left the dashboard; the cards by mode keep their
-    // values in their own slice (see "cards by mode" below).
+    // values in their own slice (see "cards by mode" below). 261216-web-canvas-fidelity U2 (adjusted): the
+    // reconciliation left the dashboard too.
     const state = reduce([
-      { type: 'RECONCILIATION_LOADED', result: reconciliation(), at: AT },
-      { type: 'RECONCILIATION_FAILED' },
       { type: 'SOURCES_LOADED', items: [sourceStatus()], at: AT },
       { type: 'SOURCES_FAILED' },
     ]);
-    const neverLoaded = reduce([
-      { type: 'RECONCILIATION_FAILED' },
-      { type: 'SOURCES_FAILED' },
-      { type: 'BOTS_FAILED' },
-    ]);
+    const neverLoaded = reduce([{ type: 'SOURCES_FAILED' }, { type: 'BOTS_FAILED' }]);
 
-    expect(state.reconciliation.status).toBe('READY');
     expect(state.sources.status).toBe('READY');
-    expect(neverLoaded.reconciliation.status).toBe('ERROR');
     expect(neverLoaded.sources.status).toBe('ERROR');
     expect(neverLoaded.bots.status).toBe('ERROR');
     expect(state).not.toHaveProperty('pnl');
+    expect(state).not.toHaveProperty('lastTrade');
+    expect(state).not.toHaveProperty('reconciliation');
   });
 });
 
@@ -546,154 +538,50 @@ describe('dashboard loader', () => {
     expect(actions[0]).toEqual({ type: 'BOTS_LOADING' });
   });
 
-  it('reads the last order of at most 3 bots at the same time and keeps the newest', async () => {
-    let running = 0;
-    let peak = 0;
+  // 261216-web-canvas-fidelity U2 (BR2.1 to BR2.4; NFR4.3; Q2, decision of the founder): the read of the last order bot
+  // by bot (`trades?limit=1`, at most 3 at a time, never read again) and the reconciliation left the dashboard; their
+  // cases were deleted and these check that nothing of them is read.
+  it('the full load never reads the last order bot by bot: each bot brings its lastOrder', async () => {
     const bots = Array.from({ length: 8 }, (_, i) =>
-      botSummary({ botId: `bot-${i}`, state: 'STOPPED' }),
+      botSummary({ botId: `bot-${i}`, state: 'STOPPED', lastOrder: { kind: 'NONE' } }),
     );
-    const releases: Array<() => void> = [];
-    const { loader, actions } = loaderOver(async (url) => {
-      if (url.pathname === '/api/v1/bots') {
-        return { status: 200, body: botPage(botsBy(url.searchParams.get('state'), bots)) };
-      }
-      running += 1;
-      peak = Math.max(peak, running);
-      await new Promise<void>((resolve) => releases.push(resolve));
-      running -= 1;
-      const index = url.pathname.split('/')[4]?.split('-')[1] ?? '0';
-      return {
-        status: 200,
-        body: {
-          items: [paperTrade({ orderId: `o${index}`, createdAt: `2026-10-28T10:0${index}:00Z` })],
-          nextCursor: null,
-          total: 1,
-        },
-      };
-    });
-
-    void loader.reloadBots(true);
-    for (
-      let i = 0;
-      i < 40 && actions.every((action) => action.type !== 'LAST_TRADES_LOADED');
-      i++
-    ) {
-      await settle(20);
-      releases.splice(0).forEach((release) => release());
-    }
-
-    expect(peak).toBe(LAST_TRADE_CONCURRENCY);
-    const loaded = actions.find((action) => action.type === 'LAST_TRADES_LOADED');
-    expect(loaded && loaded.type === 'LAST_TRADES_LOADED' && loaded.trades).toHaveLength(8);
-    const state = reduce(actions);
-    expect(state.lastTrade.trade?.trade.orderId).toBe('o7');
-  });
-
-  it('never reads again the last order of a bot already read in a later full load', async () => {
-    const { loader, requests } = loaderOver((url) => {
-      if (url.pathname === '/api/v1/bots') {
-        return {
-          status: 200,
-          body: botPage(
-            botsBy(url.searchParams.get('state'), [
-              botSummary({ state: 'STOPPED' }),
-              botSummary({ botId: BOT_B, state: 'DRAFT' }),
-            ]),
-          ),
-        };
-      }
-      return { status: 200, body: { items: [paperTrade()], nextCursor: null, total: 1 } };
-    });
+    const { loader, actions, requests } = loaderOver((url) =>
+      url.pathname === '/api/v1/bots'
+        ? { status: 200, body: botPage(botsBy(url.searchParams.get('state'), bots)) }
+        : { status: 500, body: {} },
+    );
 
     await loader.reloadBots(true);
     await settle(30);
     await loader.reloadBots();
     await settle(30);
 
-    const trades = requests.filter((request) => request.url.includes('/trades'));
-    expect(trades.map((request) => request.url)).toEqual([
-      `http://api.test/api/v1/bots/${BOT_A}/trades?limit=1`,
-    ]);
+    expect(requests.some((request) => request.url.includes('/trades'))).toBe(false);
+    const loaded = actions.find((action) => action.type === 'BOTS_LOADED');
+    expect(loaded && loaded.type === 'BOTS_LOADED' && loaded.lists.STOPPED[0]?.lastOrder).toEqual({
+      kind: 'NONE',
+    });
   });
 
-  it('ten pnl.updated in a row make at most two reads of the reconciliation', async () => {
-    const answers: Array<() => void> = [];
-    const { loader, requests } = loaderOver(
-      () =>
-        new Promise((resolve) =>
-          answers.push(() => resolve({ status: 200, body: reconciliation() })),
-        ),
-    );
-
-    for (let i = 0; i < 10; i++) {
-      void loader.refreshReconciliation();
-    }
-    for (let i = 0; i < 5; i++) {
-      await settle(20);
-      answers.splice(0).forEach((answer) => answer());
-    }
-    await settle(20);
-
-    expect(
-      requests.filter((request) => request.url.includes('/api/v1/reconciliation')),
-    ).toHaveLength(2);
-  });
-
-  it('the loader no longer reads the P&L of the UTC day (U3: the cards by mode read C4)', async () => {
-    const { loader, requests } = loaderOver(() => ({ status: 200, body: reconciliation() }));
-
-    await loader.refreshReconciliation(true);
+  it('the loader reads neither the P&L of the UTC day nor the reconciliation', () => {
+    const { loader } = loaderOver(() => ({ status: 500, body: {} }));
 
     expect(loader).not.toHaveProperty('refreshPnl');
-    expect(requests.map((request) => request.url)).toEqual([
-      'http://api.test/api/v1/reconciliation',
-    ]);
-    expect(requests.some((request) => request.url.includes('/api/v1/pnl'))).toBe(false);
+    expect(loader).not.toHaveProperty('refreshReconciliation');
+    expect(loader).not.toHaveProperty('tradeRecorded');
   });
 
-  it('a 404 on the last order removes the bot, a 401 starts the session-expired flow', async () => {
-    const { loader, actions, onUnauthenticated } = loaderOver((url) => {
-      if (url.pathname === '/api/v1/bots') {
-        return {
-          status: 200,
-          body: botPage(botsBy(url.searchParams.get('state'), [botSummary()])),
-        };
-      }
-      if (url.pathname.endsWith('/trades')) {
-        return { status: 404, body: { code: 'NOT_FOUND' } };
-      }
-      return { status: 401, body: { code: 'UNAUTHENTICATED' } };
-    });
+  it('a 401 on the bots starts the session-expired flow and never marks the card as failed', async () => {
+    const { loader, actions, onUnauthenticated } = loaderOver(() => ({
+      status: 401,
+      body: { code: 'UNAUTHENTICATED' },
+    }));
 
     await loader.reloadBots(true);
     await settle(30);
-    await loader.refreshReconciliation(true);
 
-    expect(actions).toContainEqual({ type: 'BOT_REMOVED', botId: BOT_A });
     expect(onUnauthenticated).toHaveBeenCalled();
-    expect(actions.some((action) => action.type === 'RECONCILIATION_FAILED')).toBe(false);
-  });
-
-  it('the full order named by trade.recorded is read and completes the line', async () => {
-    const full: PaperTrade = paperTrade({
-      orderId: 'n1',
-      status: 'NOT_FILLED',
-      notFilledReason: 'NO_LIQUIDITY',
-    });
-    const { loader, actions, requests } = loaderOver(() => ({
-      status: 200,
-      body: { items: [full], nextCursor: null, total: 1 },
-    }));
-
-    await loader.tradeRecorded([
-      tradeNotice({ orderId: 'n1', botId: BOT_C }),
-      tradeNotice({ orderId: 'n2', botId: BOT_C }),
-    ]);
-
-    expect(requests.map((request) => request.url)).toEqual([
-      `http://api.test/api/v1/bots/${BOT_C}/trades?limit=1`,
-    ]);
-    expect(actions.map((action) => action.type)).toEqual(['TRADE_RECORDED_EVENT', 'TRADE_DETAIL']);
+    expect(actions.some((action) => action.type === 'BOTS_FAILED')).toBe(false);
   });
 
   it('reads the sources from the scanner list of one row, also when every source failed', async () => {
@@ -838,18 +726,28 @@ describe('dashboard loader', () => {
           ),
         };
       }
-      if (url.pathname.endsWith('/trades')) {
-        return { status: 200, body: { items: [paperTrade()], nextCursor: null, total: 1 } };
-      }
-      return { status: 200, body: url.pathname === '/api/v1/pnl' ? pnlReport() : reconciliation() };
+      return {
+        status: 200,
+        body: {
+          items: [],
+          nextCursor: null,
+          total: 0,
+          sources: [sourceStatus()],
+          excludedByUnknown: 0,
+          pendingNewTokens: 0,
+          dataSource: { kind: 'SIMULATED' },
+        },
+      };
     });
 
+    // 261216-web-canvas-fidelity U2 (adjusted): the reads of the loader are the bots, the card "Do scanner" and the
+    // sources; the reconciliation and the last order bot by bot left it.
     await loader.reloadBots(true);
-    await loader.refreshReconciliation(true);
-    await loader.tradeRecorded([tradeNotice()]);
+    await loader.loadScannerCard();
+    await loader.loadSources();
     await settle(30);
 
-    expect(requests.length).toBeGreaterThan(8);
+    expect(requests.length).toBeGreaterThanOrEqual(7);
     for (const request of requests) {
       const sent = `${request.url} ${String(request.init.body ?? '')}`;
       expect(sent).not.toMatch(/tenantId|userId|tenant_id|user_id/);

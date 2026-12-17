@@ -58,7 +58,7 @@ async function expectChartWithoutError(chart: Locator, symbol: string, windowNam
  * an unknown field, open the assessment panel with the keyboard, see the indicator or its unavailability with the
  * reason, close it with Esc and get the focus back on the same row. Simulated sources only (C-06).
  */
-test('U4: filter, unknown counter, assessment panel and Esc back to the row', async ({ page }) => {
+test('U4: filter, assessment panel and Esc back to the row', async ({ page }) => {
   const wallet = loadSmokeWallet();
   await installTestWallet(page, wallet);
   const violations = await watchViolations(page);
@@ -68,13 +68,14 @@ test('U4: filter, unknown counter, assessment panel and Esc back to the row', as
   await expect(page.getByTestId('scanner-table')).toBeVisible();
   await expect(page.getByTestId('scanner-source')).toContainText('simulada');
 
-  // Holders are not informed for some simulated tokens: a holders filter leaves them out and counts them.
-  // 261213-canvas-fidelity U2 (BR3.2): "Holders mínimo" is inside "Mais filtros", closed when the address has none.
-  await page.getByTestId('scanner-more-filters').click();
-  await page.getByTestId('scanner-filter-minHolders').fill('1');
+  // 261216-web-canvas-fidelity U2 (board Scanner; adjusted): the board draws only the search and "Liquidez mínima";
+  // "Mais filtros", the holders filter and the counter of the tokens left out by an unknown field left the screen. The
+  // rule "a token with an unknown field is never chosen" stays covered by the backend tests of the discovery.
+  await page.getByTestId('scanner-filter-minLiquidity').fill('1');
   await page.getByTestId('scanner-filters-apply').click();
-  await expect(page).toHaveURL(/minHolders=1/);
-  await expect(page.getByTestId('scanner-excluded')).toContainText('por dado ausente');
+  await expect(page).toHaveURL(/minLiquidity=1/);
+  await expect(page.getByTestId('scanner-more-filters')).toHaveCount(0);
+  await expect(page.getByTestId('scanner-excluded')).toHaveCount(0);
   await expect(page.getByTestId('scanner-table')).toBeVisible();
 
   const firstRow = page.locator('[data-testid^="scanner-row-select-"]').first();
@@ -85,17 +86,12 @@ test('U4: filter, unknown counter, assessment panel and Esc back to the row', as
   const panel = page.getByTestId('assessment-panel');
   await expect(panel).toBeVisible();
   await expect(panel.getByTestId('assessment-detail')).toBeVisible();
-  await expect(panel.getByTestId('assessment-in-validation')).toContainText(
-    'Indicador em validação',
-  );
-  const available = await panel.getByTestId('assessment-score').count();
-  if (available > 0) {
-    await expect(panel.getByTestId('assessment-score')).toContainText(/Indicador: \d+ de 100/);
-  } else {
-    await expect(panel.getByTestId('assessment-unavailable-reason')).not.toBeEmpty();
-    await expect(panel.getByTestId('assessment-decision')).toContainText('NO_TRADE');
-  }
-  await expect(panel.getByTestId('assessment-factors')).toBeVisible();
+  // 261216-web-canvas-fidelity U2 (board Scanner; adjusted): the block of the indicator, its factors and the risk
+  // left the detail; it shows the fields of the board, the source with its time and "Criar bot com este token".
+  await expect(panel.getByTestId('assessment-fields')).toBeVisible();
+  await expect(panel.getByTestId('assessment-source-time')).not.toBeEmpty();
+  await expect(panel.getByTestId('assessment-score')).toHaveCount(0);
+  await expect(panel.getByTestId('assessment-create-bot')).toBeVisible();
 
   // 261211-canvas-charts U3 (BR6.2): the top with the price and the 24 h change before the chart, the group
   // "Intervalo" with 1h, 4h and 1D and aria-pressed, the chart in 1h and in 1D never in error, its accessible name with

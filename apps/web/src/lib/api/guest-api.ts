@@ -523,6 +523,18 @@ export function guestApi(
       );
     },
     /**
+     * 261216-web-canvas-fidelity U2 (BR2.5, BR2.6): the PAPER equity of the person of the token, AT with the exact
+     * amount or UNKNOWN with its reason (never a zero). Never a tenant nor a person id; PAPER only.
+     */
+    getPaperEquity(options: { signal?: AbortSignal } = {}) {
+      return withRenewal(() =>
+        client.request<PaperEquity>('/api/v1/pnl/paper/equity', {
+          authenticated: true,
+          signal: options.signal,
+        }),
+      );
+    },
+    /**
      * 261121-paper-real-unico U3 (C5; BR4.3, NFR4.10): one page of the lines of a REAL bot, newest first. Never
      * repeated by the client: a failure keeps the lines on screen and the screen offers "Tentar de novo".
      */
@@ -1019,6 +1031,10 @@ export type ModeBlockUnavailable = components['schemas']['ModeBlockUnavailable']
 // 261211-canvas-charts U1 (C1): the series of the P&L PAPER.
 export type PaperPnlHistory = components['schemas']['PaperPnlHistory'];
 export type PnlHistoryPeriod = PaperPnlHistory['period'];
+/** 261216-web-canvas-fidelity U2 (BR2.5): the PAPER equity, AT or UNKNOWN by `kind`. */
+export type PaperEquity = components['schemas']['PaperEquity'];
+/** 261216-web-canvas-fidelity U2 (C1, BR2.9): the last order of a bot of the list, NONE, AT or UNKNOWN. */
+export type BotLastOrder = components['schemas']['BotLastOrder'];
 export type PnlSeriesPoint = components['schemas']['PnlSeriesPoint'];
 // 261211-canvas-charts U2 (C2, C3): the 24 h change of a scanner line and the trend of the page.
 export type PriceChange24h = components['schemas']['PriceChange24h'];

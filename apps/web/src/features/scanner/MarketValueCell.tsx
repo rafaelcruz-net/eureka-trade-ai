@@ -5,8 +5,6 @@ import type { MarketValue } from '@/lib/api/guest-api';
 import { formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 
-import { Badge } from '@/components/ui/badge';
-
 const text = messages.scanner;
 
 /** The own tooltip of the scanner cells (BR1.9), shared with RiskCell. */
@@ -39,11 +37,17 @@ export function MarketValueCell({
   value,
   testId,
   unit,
+  format,
   timeZone,
 }: {
   value: MarketValue;
   testId: string;
   unit?: (formatted: string) => string;
+  /**
+   * 261216-web-canvas-fidelity U2 (BR2.12; board Scanner): the writing of the exact decimal text ("US$ 0,004812",
+   * "US$ 1,21 mi"); without it, the grouped decimal of today with the optional unit.
+   */
+  format?: (value: string) => string;
   timeZone?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -66,7 +70,13 @@ export function MarketValueCell({
     >
       {value.status === 'KNOWN' ? (
         <>
-          <span>{unit ? unit(formatDecimal(value.value)) : formatDecimal(value.value)}</span>
+          <span>
+            {format
+              ? format(value.value)
+              : unit
+                ? unit(formatDecimal(value.value))
+                : formatDecimal(value.value)}
+          </span>
           {value.stale && (
             <span
               className="badge-stale text-xs whitespace-nowrap text-warning"
@@ -86,11 +96,9 @@ export function MarketValueCell({
           )}
         </>
       ) : (
-        // 261206-frontend-redesign U1 (BR1.17): the unknown Badge, with the "?" mark and the word, never zero.
-        // 261210-restyle-v2 U1 (BR4.3, BR4.5, BR6.3): now the `neutral` badge; the "?" mark stays (tests read the text).
-        <Badge variant="neutral">
-          <span aria-hidden="true">?</span> {text.unknown}
-        </Badge>
+        // 261216-web-canvas-fidelity U2 (BR2.12; board Scanner): "desconhecido" in the muted color, as the board writes
+        // it in the table and in the detail; never zero nor an empty cell.
+        <span className="text-muted-foreground">{text.unknown}</span>
       )}
       {/* BR1.9: the tooltip of today stays inside the cell (role="tooltip", hidden), only with the new look. */}
       <span

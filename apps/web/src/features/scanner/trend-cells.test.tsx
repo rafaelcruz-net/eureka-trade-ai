@@ -8,8 +8,10 @@ import { MINT_A } from '@/features/scanner/fixtures';
 const text = messages.scanner;
 const at = (hour: number) => new Date(Date.UTC(2026, 11, 13, hour, 10)).toISOString();
 
+// 261216-web-canvas-fidelity U2 (BR2.12; boards Main and Scanner; adjusted tests): the writing of the boards, one decimal
+// and the arrow as the sign ("▲ 10,0%", "▼ 5,2%"); the same behaviour (arrow, color, zero without an arrow).
 describe('Change24hCell', () => {
-  it('shows a rise with the arrow and the plus sign in the gain color', () => {
+  it('shows a rise with the arrow in the gain color', () => {
     render(
       <Change24hCell
         change={{ status: 'KNOWN', ratio: '0.10000000', referenceObservedAt: at(0) }}
@@ -18,12 +20,12 @@ describe('Change24hCell', () => {
     );
 
     const cell = screen.getByTestId('c');
-    expect(cell).toHaveTextContent('▲ +10,00%');
+    expect(cell).toHaveTextContent('▲ 10,0%');
     expect(cell).toHaveAttribute('data-status', 'KNOWN');
-    expect(cell).toHaveClass('text-gain');
+    expect(cell).toHaveClass('text-gain', 'font-mono', 'font-medium');
   });
 
-  it('shows a fall with the arrow and the minus sign in the loss color', () => {
+  it('shows a fall with the arrow in the loss color, rounded half to even', () => {
     render(
       <Change24hCell
         change={{ status: 'KNOWN', ratio: '-0.05250000', referenceObservedAt: at(0) }}
@@ -31,18 +33,18 @@ describe('Change24hCell', () => {
       />,
     );
 
-    expect(screen.getByTestId('c')).toHaveTextContent('▼ −5,25%');
+    expect(screen.getByTestId('c')).toHaveTextContent('▼ 5,2%');
     expect(screen.getByTestId('c')).toHaveClass('text-loss');
   });
 
-  it('keeps the arrow of a tiny rise that shows 0,00% and shows an exact zero without an arrow', () => {
+  it('keeps the arrow of a tiny rise that shows 0,0% and shows an exact zero without an arrow', () => {
     const { rerender } = render(
       <Change24hCell
         change={{ status: 'KNOWN', ratio: '0.00000001', referenceObservedAt: at(0) }}
         testId="c"
       />,
     );
-    expect(screen.getByTestId('c')).toHaveTextContent('▲ +0,00%');
+    expect(screen.getByTestId('c')).toHaveTextContent('▲ 0,0%');
     expect(screen.getByTestId('c')).toHaveClass('text-gain');
 
     rerender(
@@ -51,8 +53,21 @@ describe('Change24hCell', () => {
         testId="c"
       />,
     );
-    expect(screen.getByTestId('c').textContent).toBe('0,00%');
+    expect(screen.getByTestId('c').textContent).toBe('0,0%');
     expect(screen.getByTestId('c')).toHaveClass('text-text-secondary');
+  });
+
+  it('writes the text the screen gives for an unknown change ("sem dado" in the card "Do scanner")', () => {
+    render(
+      <Change24hCell
+        change={{ status: 'UNKNOWN', reason: 'NO_REFERENCE' }}
+        testId="c"
+        unknownText="sem dado"
+      />,
+    );
+
+    expect(screen.getByTestId('c')).toHaveTextContent('sem dado');
+    expect(screen.getByTestId('c')).toHaveClass('text-muted-foreground');
   });
 
   it('shows unknown in the neutral badge, never 0,00%, and nothing takes the focus', () => {
@@ -84,7 +99,9 @@ describe('TrendCell', () => {
     expect(screen.getByTestId('t')).not.toHaveTextContent(text.unknown);
   });
 
-  it('shows the neutral badge for a token without any point, never a flat line', () => {
+  // 261216-web-canvas-fidelity U2 (BR2.12; board Scanner; adjusted test): the board draws the unknown trend as a flat
+  // line in the flat color; "desconhecido" stays for screen readers.
+  it('shows the flat line of the board for a token without any point, with "desconhecido" for screen readers', () => {
     const { container } = render(
       <TrendCell
         state="ready"
@@ -94,8 +111,10 @@ describe('TrendCell', () => {
     );
 
     expect(screen.getByTestId('t')).toHaveAttribute('data-state', 'none');
-    expect(screen.getByTestId('t')).toHaveTextContent(text.unknown);
-    expect(container.querySelector('svg')).toBeNull();
+    expect(screen.getByText(text.unknown)).toHaveClass('sr-only');
+    expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
+    expect(container.querySelector('path')).toHaveAttribute('d', 'M2 14 L94 14');
+    expect(container.querySelector('path')).toHaveClass('stroke-trend-flat');
   });
 
   it('draws the sparkline with the direction only for screen readers', () => {

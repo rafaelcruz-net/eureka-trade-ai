@@ -82,4 +82,12 @@ describe('CanvasField', () => {
 
     expect(container.querySelector('[style]')).toBeNull();
   });
+
+  // 261216-web-canvas-fidelity U2: a screen keeps the data-testid of the error of today.
+  it('gives the error the data-testid the screen passes', () => {
+    render(<CanvasField id="f" label="Rótulo" error="Erro" errorTestId="f-error" />);
+
+    expect(screen.getByTestId('f-error')).toHaveTextContent('Erro');
+    expect(screen.getByTestId('f-error')).toHaveAttribute('id', 'f-error');
+  });
 });

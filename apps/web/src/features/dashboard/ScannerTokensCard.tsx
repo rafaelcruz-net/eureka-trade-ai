@@ -5,45 +5,35 @@ import type { ScannerRow } from '@/lib/api/guest-api';
 import { useSession } from '@/features/auth/SessionProvider';
 import { CardError } from '@/features/dashboard/CardError';
 import { useDashboard } from '@/features/dashboard/DashboardProvider';
-import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
+import { DASHBOARD_SCANNER_CARD_CLASSES } from '@/features/dashboard/layout';
 import { dashboardMessages } from '@/features/dashboard/messages';
 import { Change24hCell } from '@/features/scanner/Change24hCell';
-import { formatDecimal } from '@/lib/format/format';
-import { Badge } from '@/components/ui/badge';
-import { CardSection } from '@/components/ui/card';
+import { formatUsdPrice } from '@/features/scanner/market-format';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { TokenAvatar } from '@/components/ui/canvas/token-avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { TableScroll } from '@/components/TableScroll';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
 
 const text = dashboardMessages.scanner;
 
 type CardView = { kind: 'loading' } | { kind: 'ready'; items: ScannerRow[] } | { kind: 'error' };
 
-/** The neutral badge of a missing value, with the status UNKNOWN; never zero. */
-function Unknown({ testId }: { testId?: string }) {
-  return (
-    <span className="inline-flex" data-testid={testId} data-status="UNKNOWN">
-      <Badge variant="neutral">
-        <span aria-hidden="true">?</span> {text.unknown}
-      </Badge>
-    </span>
-  );
+/** The source of the line: the one of its price, else "desconhecido". */
+function sourceOf(row: ScannerRow): string {
+  return row.price.status === 'KNOWN' ? row.price.source.name : text.unknown;
 }
 
 /**
- * 261213-canvas-fidelity U2 (BR5.3, BR5.8; board "Main"): the card "Do scanner" - the first 4 tokens of the list in its
- * default order, each with symbol, source, price and 24 h change, all from the same answer (`ScannerRow.price` and
+ * 261213-canvas-fidelity U2 (BR5.3, BR5.8): the card "Do scanner" - the first 4 tokens of the list in its default order,
+ * each with symbol, source, price and 24 h change, all from the same answer (`ScannerRow.price` and
  * `ScannerRow.change24h`; the route of the trend is never read). One unconditional read when the dashboard opens, shared
- * with the fallback of the sources, never repeated by a clock; a missing field shows "desconhecido" in its own cell and
- * the rest of the card goes on; a failure (a 429 included) shows the CardError with "Tentar de novo", which repeats
- * only this read, and the rest of the dashboard goes on. The lines are text, without links.
+ * with the fallback of the sources, never repeated by a clock; a missing field shows "desconhecido" (the change "sem
+ * dado") in its own place and the rest of the card goes on; a failure (a 429 included) shows the CardError with
+ * "Tentar de novo", which repeats only this read, and the rest of the dashboard goes on. The lines are text, without
+ * links.
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.12; board Main): the list of the board, without a header - each line at least 52 px
+ * with a line below: the avatar (32 px), the symbol in 600 over the source (12 px), and on the right the price in mono 13
+ * ("US$ 0,004812") over the change in 12 px 600 ("▲ 12,4%"). The test ids of today stay.
  */
 export function ScannerTokensCard() {
   const { loader } = useDashboard();
@@ -67,13 +57,14 @@ export function ScannerTokensCard() {
   }, [status, read]);
 
   return (
-    <CardSection
+    <CanvasCard
+      as="section"
       aria-labelledby="dashboard-scanner-title"
       aria-busy={view.kind === 'loading'}
-      className={DASHBOARD_CARD_CLASSES}
+      className={`${DASHBOARD_SCANNER_CARD_CLASSES} gap-2`}
       data-testid="dashboard-scanner-card"
     >
-      <h2 id="dashboard-scanner-title" className="m-0 text-lg leading-7 font-bold">
+      <h2 id="dashboard-scanner-title" className={`${canvasCardTitleClasses} mb-2`}>
         {text.title}
       </h2>
       {view.kind === 'loading' && (
@@ -94,53 +85,53 @@ export function ScannerTokensCard() {
         </p>
       )}
       {view.kind === 'ready' && view.items.length > 0 && (
-        <TableScroll label={text.title} testId="dashboard-scanner-scroll">
-          <Table className="text-sm" data-testid="dashboard-scanner-table">
-            <TableHeader>
-              <TableRow>
-                <TableHead scope="col">{text.columns.token}</TableHead>
-                <TableHead scope="col">{text.columns.source}</TableHead>
-                <TableHead scope="col" className="text-right">
-                  {text.columns.price}
-                </TableHead>
-                <TableHead scope="col" className="text-right">
-                  {text.columns.change}
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {view.items.map((row) => (
-                <TableRow
-                  key={`${row.chain}:${row.mint}`}
-                  data-testid={`dashboard-scanner-row-${row.mint}`}
+        <ul className="m-0 list-none p-0" data-testid="dashboard-scanner-list">
+          {view.items.map((row) => (
+            <li
+              key={`${row.chain}:${row.mint}`}
+              className="flex min-h-13 items-center gap-3 border-b border-divider"
+              data-testid={`dashboard-scanner-row-${row.mint}`}
+            >
+              <TokenAvatar symbol={row.symbol} size="sm" />
+              <span className="flex min-w-0 flex-col">
+                <span className="font-semibold">{row.symbol}</span>
+                <span
+                  className="text-xs text-muted-foreground"
+                  data-testid={`dashboard-scanner-source-${row.mint}`}
                 >
-                  <th scope="row" className="px-3 py-2 text-left align-middle font-semibold">
-                    {row.symbol}
-                  </th>
-                  <TableCell data-testid={`dashboard-scanner-source-${row.mint}`}>
-                    {row.price.status === 'KNOWN' ? row.price.source.name : <Unknown />}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {row.price.status === 'KNOWN' ? (
-                      <span data-testid={`dashboard-scanner-price-${row.mint}`} data-status="KNOWN">
-                        {formatDecimal(row.price.value)}
-                      </span>
-                    ) : (
-                      <Unknown testId={`dashboard-scanner-price-${row.mint}`} />
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Change24hCell
-                      change={row.change24h}
-                      testId={`dashboard-scanner-change-${row.mint}`}
-                    />
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </TableScroll>
+                  {sourceOf(row)}
+                </span>
+              </span>
+              <span className="ml-auto flex flex-col items-end">
+                {row.price.status === 'KNOWN' ? (
+                  <span
+                    className="font-mono text-support tabular-nums"
+                    data-testid={`dashboard-scanner-price-${row.mint}`}
+                    data-status="KNOWN"
+                  >
+                    {formatUsdPrice(row.price.value)}
+                  </span>
+                ) : (
+                  <span
+                    className="text-support text-muted-foreground"
+                    data-testid={`dashboard-scanner-price-${row.mint}`}
+                    data-status="UNKNOWN"
+                  >
+                    {text.unknown}
+                  </span>
+                )}
+                <span className="text-xs font-semibold">
+                  <Change24hCell
+                    change={row.change24h}
+                    testId={`dashboard-scanner-change-${row.mint}`}
+                    unknownText={text.noData}
+                  />
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-    </CardSection>
+    </CanvasCard>
   );
 }

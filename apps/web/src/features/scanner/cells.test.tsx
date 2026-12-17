@@ -11,19 +11,24 @@ import { MINT_A, known, unknown } from '@/features/scanner/fixtures';
  * cell, an address is mono and shortened in the middle, and a card error is a destructive Alert with the same role.
  */
 describe('the cells of the scanner with the new look', () => {
-  it('shows unknown as the unknown Badge with the "?" mark and the word, never zero', () => {
+  // 261216-web-canvas-fidelity U2 (BR2.12; board Scanner; adjusted test): the board writes the unknown as the quiet
+  // word "desconhecido" in the muted color; data-status stays UNKNOWN and it is never zero.
+  it('shows unknown as the word "desconhecido" in the muted color, never zero', () => {
     render(<MarketValueCell value={unknown} testId="v" />);
 
     const cell = screen.getByTestId('v');
     expect(cell).toHaveAttribute('data-status', 'UNKNOWN');
-    // 261213-canvas-fidelity U1 (BR3.3): the word of the badge is "desconhecido"; data-status stays UNKNOWN.
-    expect(cell).toHaveTextContent('? desconhecido');
+    expect(screen.getByText('desconhecido')).toHaveClass('text-muted-foreground');
     expect(cell).not.toHaveTextContent(/(^|\s)0(\s|$)/);
-    // 261210-restyle-v2 U1 (BR4.5, BR6.3): unknown is now the `neutral` badge of the theme (was `text-unknown`).
-    expect(cell.querySelector('[data-slot="badge"]')).toHaveClass(
-      'bg-badge-neutral-bg',
-      'text-badge-neutral-fg',
+    expect(cell.querySelector('[data-slot="badge"]')).toBeNull();
+  });
+
+  it('writes a known value with the format the screen gives ("US$" and the abbreviation)', () => {
+    render(
+      <MarketValueCell value={known('1210000')} testId="v" format={(value) => `US$ ${value}`} />,
     );
+
+    expect(screen.getByTestId('v')).toHaveTextContent('US$ 1210000');
   });
 
   it('keeps its own tooltip inside the cell, hidden until hover or focus (BR1.9)', () => {

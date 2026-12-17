@@ -42,6 +42,12 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
  * - the actions of the canvas, 12 px apart: "Tema escuro" (40 px, 0 14 px, the border of the canvas), "Enviar
  *   feedback" (40 px, 0 16 px, the border of the canvas), the wallet (a chip, mono 13 px) and "Sair" (40 px, quiet).
  *   With `actions="compact"` (the scanner board) the top bar has only "Tema escuro" and the wallet.
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.13; boards Main and Scanner):
+ * - `meta`: the area of metadata beside the h1, the time of the last update of the screen, 13 px in the muted color,
+ *   a polite live region (`metaTestId` keeps the data-testid the specs read);
+ * - on the dashboard (`badge="both"`) the badges PAPER and REAL sit beside the h1, siblings of it, as the board Main
+ *   draws them; the other badges stay inside the h1, where the specs read them.
  */
 export type TopBadge = 'both' | 'paper' | 'real' | 'none';
 
@@ -78,6 +84,8 @@ export function TopBar({
   titleTestId,
   focusTitleKey,
   titleFocusable,
+  meta,
+  metaTestId,
 }: {
   current: ShellSection;
   titleId: string;
@@ -88,17 +96,21 @@ export function TopBar({
   titleTestId?: string;
   focusTitleKey?: string;
   titleFocusable?: boolean;
+  meta?: ReactNode;
+  metaTestId?: string;
 }) {
   const [open, setOpen] = useState(false);
   // BR2.7, BR1.11: an element is the badge of the screen; null is "no badge"; undefined is the badge of the board.
-  const tag = titleTag !== undefined ? titleTag : modeBadge(badge);
+  // 261216-web-canvas-fidelity U2 (board Main): the pair PAPER and REAL of the dashboard goes beside the h1.
+  const besideTitle = titleTag === undefined && badge === 'both';
+  const tag = titleTag !== undefined ? titleTag : besideTitle ? null : modeBadge(badge);
   return (
     <header
       className="z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8 xl:sticky xl:top-0 xl:min-h-topbar xl:py-4"
       data-testid="app-top-bar"
     >
       <div
-        className="flex min-w-0 basis-full items-center gap-3 xl:flex-1 xl:basis-auto"
+        className="flex min-w-0 basis-full flex-wrap items-center gap-3 xl:flex-1 xl:basis-auto"
         data-testid="app-top-title-row"
       >
         <Sheet open={open} onOpenChange={setOpen}>
@@ -139,6 +151,16 @@ export function TopBar({
         >
           {title}
         </PageHeading>
+        {besideTitle ? modeBadge(badge) : null}
+        {meta !== undefined ? (
+          <span
+            aria-live="polite"
+            className="text-support text-muted-foreground tabular-nums"
+            data-testid={metaTestId}
+          >
+            {meta}
+          </span>
+        ) : null}
       </div>
       <span className="flex flex-wrap items-center gap-3 xl:ml-auto" data-testid="app-top-actions">
         <ThemeToggle className={canvasButtonVariants({ variant: 'secondary', size: 'toggle' })} />{' '}

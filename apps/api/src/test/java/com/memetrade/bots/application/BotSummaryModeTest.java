@@ -97,6 +97,20 @@ class BotSummaryModeTest {
         assertThat(summary.selectionKind()).isEqualTo("DISCOVERY");
     }
 
+    /** 261216-web-canvas-fidelity U2 (C1, BR2.4): only the list fills lastOrder; every other summary omits it. */
+    @Test
+    void theSummaryOmitsTheLastOrderAndOnlyTheListAddsIt() {
+        BotSummaryView summary = BotSummaryView.of(bot(BotMarket.REAL, BotState.ACTIVE), NOW);
+
+        assertThat(summary.lastOrder()).isNull();
+        assertThat(summary.withLastOrder(BotLastOrderView.at(NOW)).lastOrder())
+                .isEqualTo(new BotLastOrderView.At("AT", NOW));
+        assertThat(summary.withLastOrder(BotLastOrderView.NONE))
+                .usingRecursiveComparison()
+                .ignoringFields("lastOrder")
+                .isEqualTo(summary);
+    }
+
     @Test
     void aSelectionReadWithoutAKindIsSummarisedByTheDerivedKind() {
         TokenId token = new TokenId("solana", "TokenMint1111111111111111111111111111111111");
@@ -108,9 +122,9 @@ class BotSummaryModeTest {
 
     @Test
     void theAllowableValuesOfTheSelectionKindAreExactlyTheKindsOfTheDomain() throws Exception {
+        // 261216-web-canvas-fidelity U2 (C1): lastOrder came after selectionKind, the last component of the record.
         assertThat(Arrays.stream(BotSummaryView.class.getRecordComponents()).map(RecordComponent::getName))
-                .last()
-                .isEqualTo("selectionKind");
+                .endsWith("selectionKind", "lastOrder");
         Schema schema = BotSummaryView.class.getDeclaredField("selectionKind").getAnnotation(Schema.class);
 
         assertThat(schema).isNotNull();

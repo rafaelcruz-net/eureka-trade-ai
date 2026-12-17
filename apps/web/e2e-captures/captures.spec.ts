@@ -601,13 +601,11 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
 
     // unknown: a market value the simulated source did not deliver, shown as the "unknown" badge, never zero.
     await capture(page, album, 'W03-scanner-unknown', '/scanner', (p) =>
-      p
-        .getByTestId('scanner-region')
-        .locator('[data-slot="badge"]', { hasText: 'unknown' })
-        .first(),
+      // 261216-web-canvas-fidelity U2 (board Scanner): the unknown value is the muted text "desconhecido" in the table.
+      p.getByTestId('scanner-table').locator('[data-status="UNKNOWN"]').first(),
     );
     // empty: a filter no token meets (read only: the filters are query parameters of the list).
-    await capture(page, album, 'W03-scanner-vazio', '/scanner?minHolders=999999999', (p) =>
+    await capture(page, album, 'W03-scanner-vazio', '/scanner?minLiquidity=999999999999', (p) =>
       anyTestId(p, 'scanner-empty-filtered', 'scanner-empty'),
     );
     // error: the list call answered with 503 inside this browser only; nothing reaches the API.
@@ -639,9 +637,9 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     await page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
     await page.goto('/scanner');
     await expect(page.getByTestId('scanner-filters')).toBeVisible({ timeout: READY_TIMEOUT_MS });
-    // 261213-canvas-fidelity U2 (BR3.2): the direction is inside "Mais filtros"; the button "Mais filtros" comes right
-    // before "Aplicar".
-    await page.getByTestId('scanner-more-filters').focus();
+    // 261216-web-canvas-fidelity U2 (board Scanner): "Mais filtros" left the screen; the selector "Ordenar por" comes
+    // right before "Aplicar".
+    await page.getByTestId('scanner-sort').focus();
     await page.keyboard.press('Tab');
     const outline = await focusOutline(page, 'scanner-filters-apply');
     expect(outline, `${test.info().project.name}: outline of the focused button`).not.toBe('none');
@@ -655,11 +653,12 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
       p.getByTestId('bot-create-step'),
     );
 
-    // W6: the wizard of an existing draft, found through the dashboard link "continue the draft"; never created here.
+    // W6: the wizard of an existing draft, found through "Retomar" in the list of the bots; never created here.
+    // 261216-web-canvas-fidelity U2: the dashboard link "continue the draft" left the dashboard (board Main).
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/');
-    await isReady(page.getByTestId('dashboard-bots-card'));
-    const draft = await firstHref(page.getByTestId('dashboard-continue-draft-link'));
+    await page.goto('/bots');
+    await isReady(page.getByTestId('bots-counter'));
+    const draft = await firstHref(page.locator('[data-testid^="bots-open-"][href^="/bots/new/"]'));
     if (draft) {
       await capture(page, album, 'W06-assistente', draft, (p) => p.getByTestId('wizard-step'));
     } else {

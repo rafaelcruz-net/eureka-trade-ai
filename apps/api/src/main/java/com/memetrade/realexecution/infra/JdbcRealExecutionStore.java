@@ -95,6 +95,38 @@ public class JdbcRealExecutionStore {
                 .single();
     }
 
+    /**
+     * 261216-web-canvas-fidelity U2 (BR2.1, BR2.3; NFR8.4, NFR8.6): the last CONFIRMED order of each bot of the page,
+     * one probe per bot through the partial index {@code real_order_bot_confirmed_idx (bot_id, updated_at DESC) WHERE
+     * state = 'CONFIRMED'}, with the tenant and the person of the caller in the probe. Public for the plan test.
+     */
+    public static final String LAST_CONFIRMED_BY_BOT_SQL = """
+            select ids.bot_id, latest.updated_at
+            from unnest(cast(:ids as uuid[])) as ids(bot_id)
+            cross join lateral (
+              select o.updated_at from real_order o
+              where o.bot_id = ids.bot_id and o.state = 'CONFIRMED'
+                and o.tenant_id = :tenant and o.user_id = :user
+              order by o.updated_at desc limit 1) latest""";
+
+    /** The instant of the last confirmed order of each of {@code botIds} of the person; absent when it has none. */
+    public Map<UUID, Instant> lastConfirmedByBot(UUID tenantId, UUID userId, Collection<UUID> botIds) {
+        Map<UUID, Instant> latest = new java.util.HashMap<>();
+        if (botIds.isEmpty()) {
+            return latest;
+        }
+        jdbc.sql(LAST_CONFIRMED_BY_BOT_SQL)
+                .param("ids", botIds.toArray(UUID[]::new))
+                .param("tenant", tenantId)
+                .param("user", userId)
+                .query(rs -> {
+                    latest.put(
+                            rs.getObject("bot_id", UUID.class),
+                            rs.getTimestamp("updated_at").toInstant());
+                });
+        return latest;
+    }
+
     // ----- decisions (real_decision_request) -----
 
     /** A decision of the cycle (M6 recordDecision). */

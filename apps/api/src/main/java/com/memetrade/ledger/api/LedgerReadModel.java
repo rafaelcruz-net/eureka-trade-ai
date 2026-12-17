@@ -14,6 +14,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -54,6 +55,21 @@ public interface LedgerReadModel {
 
     /** Instant of the last filled order of the bot, if any (C13). */
     Optional<Instant> lastFilledAt(UUID botId);
+
+    /**
+     * 261216-web-canvas-fidelity U2 (C1; BR2.1 to BR2.3; NFR8.4, NFR8.7): the instant of the last PAPER execution of
+     * each of {@code botIds} of the person, in ONE statement for the whole page, filtered by tenant and person (a bot of
+     * another person never comes back). Runs in a savepoint of the caller's transaction with a statement timeout of
+     * 300 ms; a failure or the timeout rolls back only the savepoint and becomes {@link LastOrderRead.Unavailable}.
+     */
+    LastOrderRead lastPaperExecutionByBot(UUID tenantId, UUID ownerUserId, Set<UUID> botIds);
+
+    /**
+     * 261216-web-canvas-fidelity U2 (BR2.5; NFR8.5, NFR8.7): the bots of the PAPER accounts of the person that are OPEN
+     * or CLOSING (the account of a deleted bot that did not close yet included; CLOSED out), in one statement by
+     * {@code paper_account_owner_idx}, filtered by tenant and person. Read in the transaction of the caller.
+     */
+    Set<UUID> activePaperAccounts(UUID tenantId, UUID ownerUserId);
 
     /** Accounts OPEN or CLOSING, which the marking visits (F5). */
     List<AccountView> accountsToMark();

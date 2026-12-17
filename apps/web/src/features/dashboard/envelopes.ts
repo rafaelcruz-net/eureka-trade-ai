@@ -153,6 +153,17 @@ function botSummary(value: unknown): BotSummary {
   };
 }
 
+/**
+ * 261216-web-canvas-fidelity U2 (C1, BR2.4): the live channel sends a bot without `lastOrder` (only the list fills it),
+ * so the summary of an event keeps the last order already read by the list; a summary that brings its own wins.
+ */
+export function keepLastOrder(incoming: BotSummary, shown: BotSummary): BotSummary {
+  if (incoming.lastOrder !== undefined || shown.lastOrder === undefined) {
+    return incoming;
+  }
+  return { ...incoming, lastOrder: shown.lastOrder };
+}
+
 function tradeNotice(value: unknown): TradeNotice {
   const raw = object(value);
   return {

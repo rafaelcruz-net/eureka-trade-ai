@@ -27,8 +27,12 @@ function increment(digits: string): string {
   return `1${chars.join('')}`;
 }
 
-/** The format of a ratio such as `0.10000000` (10,00%); null when the text is not a decimal. */
-export function formatChange24h(ratio: string): Change24hFormat | null {
+/**
+ * The format of a ratio such as `0.10000000` (10,00%); null when the text is not a decimal. 261216-web-canvas-fidelity
+ * U2 (BR2.12; boards Main and Scanner): `places` is the number of decimals of the percentage, 2 by default; the
+ * dashboard and the scanner write one, as the boards ("▲ 12,4%").
+ */
+export function formatChange24h(ratio: string, places: 1 | 2 = 2): Change24hFormat | null {
   const match = DECIMAL.exec(ratio.trim());
   if (!match) {
     return null;
@@ -40,9 +44,9 @@ export function formatChange24h(ratio: string): Change24hFormat | null {
   const shifted = fraction.padEnd(2, '0');
   const whole = integer + shifted.slice(0, 2);
   const rest = fraction.slice(2);
-  // Round the rest to two decimals, half to even.
-  const kept = rest.padEnd(2, '0').slice(0, 2);
-  const dropped = rest.slice(2);
+  // Round the rest to `places` decimals, half to even.
+  const kept = rest.padEnd(places, '0').slice(0, places);
+  const dropped = rest.slice(places);
   let digits = whole + kept;
   const first = dropped.charAt(0);
   const tail = dropped.slice(1);
@@ -54,8 +58,8 @@ export function formatChange24h(ratio: string): Change24hFormat | null {
   if (roundUp) {
     digits = increment(digits);
   }
-  const integerPart = digits.slice(0, -2).replace(/^0+(?=\d)/, '');
-  const percent = `${integerPart === '' ? '0' : integerPart},${digits.slice(-2)}`;
+  const integerPart = digits.slice(0, -places).replace(/^0+(?=\d)/, '');
+  const percent = `${integerPart === '' ? '0' : integerPart},${digits.slice(-places)}`;
   const zero = !/[1-9]/.test(integer + fraction);
   return { sign: zero ? 0 : negative ? -1 : 1, percent };
 }

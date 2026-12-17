@@ -60,6 +60,12 @@ const WEB_ONLY_KIT_FILES = [
   'canvas/card.tsx',
   'canvas/field.tsx',
   'canvas/notice.tsx',
+  // 261216-web-canvas-fidelity U2 (BR2.8, BR2.9, BR2.11, BR2.12): the segmented control, the avatar of a token, the
+  // dot of the state of a bot and the relative time of the dashboard and of the scanner.
+  'canvas/relative-time.tsx',
+  'canvas/segmented-control.tsx',
+  'canvas/status-dot.tsx',
+  'canvas/token-avatar.tsx',
 ];
 
 describe('the parity of the theme runtime and of the kit with apps/web', () => {

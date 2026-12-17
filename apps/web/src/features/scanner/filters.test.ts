@@ -1,8 +1,9 @@
 import { messages } from '@/lib/i18n/messages';
 import {
+  DEFAULT_SORT,
   fromSearchParams,
   hasActiveFilters,
-  moreFiltersActive,
+  SORT_FIELDS,
   toSearchParams,
   validateFilters,
   validateSearch,
@@ -10,46 +11,55 @@ import {
 } from '@/features/scanner/filters';
 import { listQuery } from '@/lib/api/guest-api';
 
+/**
+ * 261216-web-canvas-fidelity U2 (BR2.10, BR2.11; Q3 and Q6, decision of the founder): the scanner keeps only the filter
+ * and the orders of the board. Adjusted: the address keeps the minimum liquidity and the order (Volume 24h by default,
+ * or Liquidez); the parameters of "Mais filtros" and the direction are no longer read. Deleted by decision of the
+ * founder: the case of "Mais filtros" opening with one of its fields in the address.
+ */
 describe('scanner filters', () => {
-  it('reads and writes the address with only the filled filters', () => {
+  it('reads and writes the address with only the filter in view and the order', () => {
     const state = fromSearchParams(
-      new URLSearchParams('minLiquidity=10&sort=HOLDERS&order=ASC&color=red'),
+      new URLSearchParams('minLiquidity=10&sort=LIQUIDITY&order=ASC&minHolders=1&color=red'),
     );
 
-    expect(state).toEqual({ filters: { minLiquidity: '10' }, sort: 'HOLDERS', order: 'ASC' });
-    expect(toSearchParams(state)).toBe('minLiquidity=10&sort=HOLDERS&order=ASC');
-    expect(toSearchParams({ filters: {}, sort: 'AGE' })).toBe('');
+    expect(state).toEqual({ filters: { minLiquidity: '10' }, sort: 'LIQUIDITY' });
+    expect(toSearchParams(state)).toBe('minLiquidity=10&sort=LIQUIDITY');
+    expect(toSearchParams({ filters: {}, sort: DEFAULT_SORT })).toBe('');
   });
 
-  it('an unknown sort or order in the address falls back to the defaults', () => {
-    expect(fromSearchParams(new URLSearchParams('sort=PRICE&order=up'))).toEqual({
-      filters: {},
-      sort: 'AGE',
-      order: undefined,
-    });
+  it('an order the board does not offer in the address falls back to Volume 24h', () => {
+    for (const sort of ['PRICE', 'AGE', 'HOLDERS', 'RISK_SCORE']) {
+      expect(fromSearchParams(new URLSearchParams(`sort=${sort}`))).toEqual({
+        filters: {},
+        sort: 'VOLUME_24H',
+      });
+    }
   });
 
-  it('accepts a decimal with comma or dot and refuses negatives, letters and a risk above 100', () => {
-    const { normalized, errors } = validateFilters({
-      minLiquidity: '1.000,5',
-      minVolume24h: '2,5',
-      minHolders: '-3',
-      maxRiskScore: '101',
-      maxAgeMinutes: '15',
-      sourceId: 'sim-a',
-    });
-
-    expect(normalized).toEqual({ minVolume24h: '2.5', maxAgeMinutes: '15', sourceId: 'sim-a' });
-    expect(errors).toEqual({
-      minLiquidity: messages.scanner.filters.invalidDecimal,
-      minHolders: messages.scanner.filters.invalidInteger,
-      maxRiskScore: messages.scanner.filters.invalidRisk,
-    });
+  it('offers only the two orders of the board the API accepts, Volume 24h first', () => {
+    expect(SORT_FIELDS).toEqual(['VOLUME_24H', 'LIQUIDITY']);
+    expect(DEFAULT_SORT).toBe('VOLUME_24H');
   });
 
-  it('knows when a filter is active', () => {
+  it('accepts a decimal with comma or dot and refuses negatives and letters', () => {
+    expect(validateFilters({ minLiquidity: '1000,5' })).toEqual({
+      normalized: { minLiquidity: '1000.5' },
+      errors: {},
+    });
+    for (const value of ['1.000,5', '-3', 'abc']) {
+      expect(validateFilters({ minLiquidity: value })).toEqual({
+        normalized: {},
+        errors: { minLiquidity: messages.scanner.filters.invalidDecimal },
+      });
+    }
+    expect(validateFilters({ minLiquidity: '  ' })).toEqual({ normalized: {}, errors: {} });
+  });
+
+  it('knows when the filter is active', () => {
     expect(hasActiveFilters({})).toBe(false);
-    expect(hasActiveFilters({ sourceId: 'sim-b' })).toBe(true);
+    expect(hasActiveFilters({ minLiquidity: '10' })).toBe(true);
+    expect(hasActiveFilters({ sourceId: 'sim-b' })).toBe(false);
   });
 
   it('the list query carries only the parameters that have a value', () => {
@@ -88,7 +98,7 @@ describe('token search', () => {
   it('the address never carries the term: toSearchParams never writes it and fromSearchParams never reads it', () => {
     const state = fromSearchParams(new URLSearchParams('search=bonk&minLiquidity=10'));
 
-    expect(state).toEqual({ filters: { minLiquidity: '10' }, sort: 'AGE', order: undefined });
+    expect(state).toEqual({ filters: { minLiquidity: '10' }, sort: 'VOLUME_24H' });
     expect(toSearchParams(state)).toBe('minLiquidity=10');
     expect(toSearchParams({ ...state, search: 'bonk' } as FilterState)).not.toContain('search');
   });
@@ -97,22 +107,5 @@ describe('token search', () => {
     expect(listQuery({ cursor: null, limit: 50, search: ' bo ' })).toBe('limit=50&search=bo');
     expect(listQuery({ cursor: null, limit: 50, search: '  ' })).toBe('limit=50');
     expect(listQuery({ cursor: null, limit: 4 })).toBe('limit=4');
-  });
-
-  it('"Mais filtros" starts open only with one of its fields or the direction in the address', () => {
-    expect(
-      moreFiltersActive(fromSearchParams(new URLSearchParams('minLiquidity=1&sort=HOLDERS'))),
-    ).toBe(false);
-    expect(moreFiltersActive(fromSearchParams(new URLSearchParams('search=bo')))).toBe(false);
-    for (const query of [
-      'maxAgeMinutes=5',
-      'minVolume24h=1',
-      'minHolders=1',
-      'maxRiskScore=9',
-      'sourceId=sim-a',
-      'order=DESC',
-    ]) {
-      expect(moreFiltersActive(fromSearchParams(new URLSearchParams(query)))).toBe(true);
-    }
   });
 });

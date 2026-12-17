@@ -1,59 +1,62 @@
 import {
+  DASHBOARD_BALANCES_CLASSES,
   DASHBOARD_CARD_CLASSES,
-  DASHBOARD_GRID_CLASSES,
-  DASHBOARD_PNL_MODES_CLASSES,
+  DASHBOARD_CHART_CARD_CLASSES,
+  DASHBOARD_MAIN_CLASSES,
+  DASHBOARD_MAIN_ROW_CLASSES,
+  DASHBOARD_SCANNER_CARD_CLASSES,
 } from '@/features/dashboard/layout';
 
 /**
  * 261121-paper-real-unico U3 (BR10.1, AC4.5.1; defect of the run 45325572790, smoke "U3 8"): the dashboard "/"
- * scrolled sideways at 360 px. The cards sat in two fixed columns at every width, about 110 px of content each, and a
- * long value or a badge pushed the page. jsdom has no layout, so this guard checks the structure that prevents it; the
+ * scrolled sideways at 360 px. jsdom has no layout, so this guard checks the structure that prevents it; the
  * end-to-end spec measures the page at 360 px.
  *
- * 261206-frontend-redesign U1 (adjusted test, Step 13 of the plan): the rules left the old stylesheet for the Tailwind
- * classes of features/dashboard/layout.ts, which the screen uses. The guard checks the same behaviour on those classes:
- * one shrinkable column below 768 px (md), two only from it, cards that never grow past their column, and no fixed
- * width nor nowrap.
- *
- * 261206-frontend-redesign U3 (adjusted test, Step 4 of the plan): the `.pnl-modes` block left legacy.css for
- * DASHBOARD_PNL_MODES_CLASSES. The guard reads those classes and checks the same behaviour: the two blocks share columns
- * of at least 320 px from 768 px (auto-fit, minmax(min(100%, 320px), 1fr)), one column below it, a block never grows
- * past its column, and no fixed width nor nowrap.
+ * 261216-web-canvas-fidelity U2 (board Main; adjusted test): the layout of the board. The guard checks the same
+ * behaviour on the new classes: the balance cards share columns of at least 300 px that never exceed the width of the
+ * page (min(100%, 300px)); the chart and "Do scanner" wrap in one row and shrink to it; a card never grows past its
+ * column and wraps a long value; no fixed width nor nowrap; the main is at most 1180 px, on the left, 28/48 px.
  */
-const grid = DASHBOARD_GRID_CLASSES.split(/\s+/);
-const card = DASHBOARD_CARD_CLASSES.split(/\s+/);
-const modes = DASHBOARD_PNL_MODES_CLASSES.split(/\s+/);
+const all = [
+  DASHBOARD_BALANCES_CLASSES,
+  DASHBOARD_CARD_CLASSES,
+  DASHBOARD_CHART_CARD_CLASSES,
+  DASHBOARD_MAIN_CLASSES,
+  DASHBOARD_MAIN_ROW_CLASSES,
+  DASHBOARD_SCANNER_CARD_CLASSES,
+].flatMap((classes) => classes.split(/\s+/));
 
 describe('the layout of the dashboard at 360 px', () => {
-  it('stacks the cards in one shrinkable column below 768 px and uses two columns only from it', () => {
-    expect(grid).toContain('grid-cols-[minmax(0,1fr)]');
-    expect(grid).toContain('md:grid-cols-[repeat(2,minmax(0,1fr))]');
-    expect(grid.filter((name) => /^grid-cols-/.test(name))).toEqual(['grid-cols-[minmax(0,1fr)]']);
+  it('puts the balance cards in columns of at least 300 px that never exceed the page, 20 px apart', () => {
+    const balances = DASHBOARD_BALANCES_CLASSES.split(/\s+/);
+    expect(balances).toContain('grid');
+    expect(balances).toContain('grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))]');
+    expect(balances).toContain('gap-5');
+    expect(balances).toContain('[&>*]:min-w-0');
+  });
+
+  it('wraps the chart (999 1 480px) and "Do scanner" (1 1 300px) in one row, each shrinking to it', () => {
+    expect(DASHBOARD_MAIN_ROW_CLASSES.split(/\s+/)).toEqual(
+      expect.arrayContaining(['flex', 'flex-wrap', 'gap-5', '[&>*]:min-w-0']),
+    );
+    expect(DASHBOARD_CHART_CARD_CLASSES.split(/\s+/)).toEqual(['min-w-0', 'flex-[999_1_480px]']);
+    expect(DASHBOARD_SCANNER_CARD_CLASSES.split(/\s+/)).toEqual(['min-w-0', 'flex-[1_1_300px]']);
   });
 
   it('never lets a card grow past its column, and wraps a long value inside it', () => {
+    const card = DASHBOARD_CARD_CLASSES.split(/\s+/);
     expect(card).toContain('min-w-0');
     expect(card).toContain('[overflow-wrap:anywhere]');
-    expect(grid).toContain('[&>*]:min-w-0');
   });
 
-  it('has no fixed width or nowrap on the classes of the dashboard cards', () => {
-    for (const name of [...grid, ...card]) {
-      expect(name).not.toMatch(/(^|:)w-\[\d+px\]/);
-      expect(name).not.toMatch(/whitespace-nowrap/);
-    }
+  it('keeps the main of the board at most 1180 px on the left, 28 px above and 48 px below, 24 px between rows', () => {
+    expect(DASHBOARD_MAIN_CLASSES.split(/\s+/)).toEqual(
+      expect.arrayContaining(['mx-0', 'max-w-content', 'pt-7', 'pb-12', 'gap-6']),
+    );
   });
 
-  it('stacks the two blocks of the P&L below 768 px and puts them side by side only from it, in columns of 320 px', () => {
-    expect(modes).toContain('grid');
-    expect(modes.filter((name) => /^grid-cols-/.test(name))).toEqual(['grid-cols-[minmax(0,1fr)]']);
-    expect(modes).toContain('md:grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))]');
-  });
-
-  it('never lets a block of the P&L grow past its column, with no fixed width nor nowrap', () => {
-    expect(modes).toContain('[&>*]:min-w-0');
-    expect(modes).toContain('[overflow-wrap:anywhere]');
-    for (const name of modes) {
+  it('has no fixed width or nowrap on the classes of the dashboard', () => {
+    for (const name of all) {
       expect(name).not.toMatch(/(^|:)w-\[\d+px\]/);
       expect(name).not.toMatch(/whitespace-nowrap/);
     }

@@ -69,7 +69,15 @@ class NeverSumModesArchitectureTest {
             com.memetrade.pnl.domain.SeriesValue.class,
             com.memetrade.pnl.domain.SeriesValue.Known.class,
             com.memetrade.pnl.domain.SeriesValue.Unknown.class,
-            com.memetrade.pnl.application.PaperTotalAt.class);
+            com.memetrade.pnl.application.PaperTotalAt.class,
+            // 261216-web-canvas-fidelity U2 (BR2.6, NFR8.11; decision recorded in the approved plan, Step 8, and in the
+            // summary of the code): the PAPER equity of the card "Simulado · PAPER", its unknown reasons and the
+            // markings it is computed from, PAPER only.
+            com.memetrade.pnl.domain.PaperEquity.class,
+            com.memetrade.pnl.domain.PaperEquity.At.class,
+            com.memetrade.pnl.domain.PaperEquity.Unknown.class,
+            com.memetrade.pnl.domain.PaperEquityUnknownReason.class,
+            com.memetrade.pnl.domain.PaperEquityMarks.class);
 
     static final Set<Class<?>> REAL_DOMAIN = Set.of(
             RealModePnl.class,
@@ -128,7 +136,11 @@ class NeverSumModesArchitectureTest {
             com.memetrade.pnl.web.PnlHistoryDtos.PaperPnlHistoryDto.class,
             com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesPointDto.class,
             com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesValueDto.class,
-            com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesUnknownDto.class);
+            com.memetrade.pnl.web.PnlHistoryDtos.PnlSeriesUnknownDto.class,
+            // 261216-web-canvas-fidelity U2 (C1 of the U2, NFR8.11): the PAPER equity on the wire.
+            com.memetrade.pnl.web.PaperEquityDtos.PaperEquityDto.class,
+            com.memetrade.pnl.web.PaperEquityDtos.PaperEquityAtDto.class,
+            com.memetrade.pnl.web.PaperEquityDtos.PaperEquityUnknownDto.class);
 
     /** The REAL block on the wire, with its lamport amount shapes. */
     static final Set<Class<?>> REAL_DTOS = Set.of(

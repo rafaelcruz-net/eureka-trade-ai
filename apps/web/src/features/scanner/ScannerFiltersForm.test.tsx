@@ -3,27 +3,27 @@ import userEvent from '@testing-library/user-event';
 import { messages } from '@/lib/i18n/messages';
 import type { FilterState } from '@/features/scanner/filters';
 import { ScannerFiltersForm } from '@/features/scanner/ScannerFiltersForm';
-import { sourceStatus } from '@/features/scanner/fixtures';
 
 const text = messages.scanner.filters;
 
-function renderForm(state: FilterState = { filters: {}, sort: 'AGE' }, search = '') {
+function renderForm(state: FilterState = { filters: {}, sort: 'VOLUME_24H' }, search = '') {
   const onApply = jest.fn();
-  render(
-    <ScannerFiltersForm
-      state={state}
-      search={search}
-      sources={[sourceStatus('OK')]}
-      serverErrors={{}}
-      onApply={onApply}
-    />,
-  );
+  render(<ScannerFiltersForm state={state} search={search} serverErrors={{}} onApply={onApply} />);
   return { onApply };
 }
 
-/** 261213-canvas-fidelity U2 (BR2.1 to BR2.3, BR3.2 to BR3.4; NFR8.14 R-02). */
+/**
+ * 261213-canvas-fidelity U2 (BR2.1 to BR2.3; NFR8.14 R-02).
+ *
+ * 261216-web-canvas-fidelity U2 (BR2.10, BR2.11; Q3 and Q6, decision of the founder; board Scanner): the form of the
+ * board, with the search, the minimum liquidity, the two orders of the board and "Aplicar". Adjusted: the cases of the
+ * fields in view, of the submit and of the term (the order is now VOLUME_24H; the help of the search is the
+ * placeholder of the board). Deleted by decision of the founder, with "Mais filtros": "'Mais filtros' opens and closes
+ * by the keyboard and keeps the focus on the button", "starts open when one of its fields comes with the address" and
+ * "an invalid field of 'Mais filtros' opens the block, shows its error and takes the focus".
+ */
 describe('scanner filters form', () => {
-  it('"Buscar token" is the first field, a native search field without name, labelled and with its help', () => {
+  it('"Buscar token" is the first field, a native search field without name, labelled, with the placeholder of the board', () => {
     renderForm();
 
     const field = screen.getByLabelText(text.search);
@@ -31,54 +31,30 @@ describe('scanner filters form', () => {
     expect(field).toHaveAttribute('type', 'search');
     expect(field).not.toHaveAttribute('name');
     expect(field).not.toHaveAttribute('maxlength');
-    expect(field).toHaveAccessibleDescription(text.searchHelp);
+    expect(field).toHaveAttribute('placeholder', 'Nome ou endereço');
     expect(screen.getByTestId('scanner-filters').querySelector('input, select')).toBe(field);
   });
 
-  it('in view: search, "Liquidez mínima (US$)", "Ordenar por", "Mais filtros" and "Aplicar"; the other 6 fields hidden', () => {
+  it('is the search form "Filtros" of the board with search, "Liquidez mínima (US$)", "Ordenar por" and "Aplicar" only', () => {
     renderForm();
 
+    const form = screen.getByRole('search', { name: text.legend });
+    expect(form).toBe(screen.getByTestId('scanner-filters'));
+    expect(form).toHaveClass('flex', 'flex-wrap', 'items-end', 'gap-3', 'rounded-lg', 'p-4');
     expect(screen.getByLabelText(text.minLiquidity)).toBeVisible();
     expect(screen.getByLabelText(text.sort)).toBeVisible();
     expect(screen.getByTestId('scanner-filters-apply')).toHaveTextContent(text.apply);
-    const more = screen.getByTestId('scanner-more-filters');
-    expect(more).toHaveAttribute('aria-expanded', 'false');
-    const block = document.getElementById(more.getAttribute('aria-controls') ?? '');
-    expect(block).toHaveAttribute('hidden');
-    for (const id of [
-      'scanner-filter-age',
-      'scanner-filter-minVolume24h',
-      'scanner-filter-minHolders',
-      'scanner-filter-maxRiskScore',
-      'scanner-filter-source',
-      'scanner-order',
-    ]) {
-      expect(block).toContainElement(screen.getByTestId(id));
-    }
-    expect(
-      Array.from(screen.getByTestId('scanner-sort').querySelectorAll('option')).map((o) => o.value),
-    ).toEqual(['AGE', 'LIQUIDITY', 'VOLUME_24H', 'HOLDERS', 'RISK_SCORE']);
+    expect(form.querySelectorAll('input, select, button')).toHaveLength(4);
+    expect(screen.queryByTestId('scanner-more-filters')).toBeNull();
+    expect(screen.queryByTestId('scanner-order')).toBeNull();
   });
 
-  it('"Mais filtros" opens and closes by the keyboard and keeps the focus on the button', async () => {
+  it('"Ordenar por" offers only Volume 24h and Liquidez, the orders of the board the API accepts', () => {
     renderForm();
-    const more = screen.getByTestId('scanner-more-filters');
 
-    more.focus();
-    await userEvent.keyboard('{Enter}');
-    expect(more).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('scanner-more-filters-block')).not.toHaveAttribute('hidden');
-    expect(more).toHaveFocus();
-    await userEvent.keyboard(' ');
-    expect(more).toHaveAttribute('aria-expanded', 'false');
-    expect(more).toHaveFocus();
-  });
-
-  it('starts open when one of its fields comes with the address', () => {
-    renderForm({ filters: { minHolders: '200' }, sort: 'AGE' });
-
-    expect(screen.getByTestId('scanner-more-filters')).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('scanner-filter-minHolders')).toHaveValue('200');
+    const options = Array.from(screen.getByTestId('scanner-sort').querySelectorAll('option'));
+    expect(options.map((option) => option.value)).toEqual(['VOLUME_24H', 'LIQUIDITY']);
+    expect(options.map((option) => option.textContent)).toEqual(['Volume 24h', 'Liquidez']);
   });
 
   it('the submit cancels the native navigation with a valid and with an invalid term', () => {
@@ -97,21 +73,22 @@ describe('scanner filters form', () => {
     expect(valid.defaultPrevented).toBe(true);
     expect(invalid.defaultPrevented).toBe(true);
     expect(onApply).toHaveBeenCalledTimes(1);
-    expect(onApply).toHaveBeenCalledWith({ filters: {}, sort: 'AGE', order: undefined }, 'bonk');
+    expect(onApply).toHaveBeenCalledWith({ filters: {}, sort: 'VOLUME_24H' }, 'bonk');
   });
 
-  it('typing reads nothing; Enter applies the whole form with the trimmed term', async () => {
-    const { onApply } = renderForm({ filters: {}, sort: 'AGE' }, 'old');
+  it('typing reads nothing; Enter applies the whole form with the trimmed term and the order chosen', async () => {
+    const { onApply } = renderForm({ filters: {}, sort: 'VOLUME_24H' }, 'old');
 
     const field = screen.getByTestId('scanner-filter-search');
     expect(field).toHaveValue('old');
     await userEvent.clear(field);
     await userEvent.type(field, '  pe ');
+    await userEvent.selectOptions(screen.getByTestId('scanner-sort'), 'LIQUIDITY');
     expect(onApply).not.toHaveBeenCalled();
     await userEvent.type(screen.getByTestId('scanner-filter-minLiquidity'), '5{Enter}');
 
     expect(onApply).toHaveBeenCalledWith(
-      { filters: { minLiquidity: '5' }, sort: 'AGE', order: undefined },
+      { filters: { minLiquidity: '5' }, sort: 'LIQUIDITY' },
       'pe',
     );
   });
@@ -123,52 +100,47 @@ describe('scanner filters form', () => {
     await userEvent.type(field, 'x'.repeat(45));
     await userEvent.click(screen.getByTestId('scanner-filters-apply'));
 
-    expect(screen.getByTestId('scanner-filter-search-error')).toHaveTextContent(text.invalidSearch);
+    expect(screen.getByText(text.invalidSearch)).toBeInTheDocument();
     expect(field).toHaveAttribute('aria-invalid', 'true');
+    expect(field).toHaveAccessibleDescription(text.invalidSearch);
     expect(field).toHaveFocus();
     expect(onApply).not.toHaveBeenCalled();
   });
 
-  it('an invalid field of "Mais filtros" opens the block, shows its error and takes the focus', async () => {
+  it('an invalid minimum liquidity shows its error under the field, takes the focus and applies nothing', async () => {
     const { onApply } = renderForm();
-    const more = screen.getByTestId('scanner-more-filters');
+    const liquidity = screen.getByTestId('scanner-filter-minLiquidity');
 
-    await userEvent.click(more);
-    await userEvent.type(screen.getByTestId('scanner-filter-minHolders'), 'abc');
-    await userEvent.click(more);
-    expect(more).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.type(liquidity, 'abc');
     await userEvent.click(screen.getByTestId('scanner-filters-apply'));
 
-    expect(more).toHaveAttribute('aria-expanded', 'true');
-    const holders = screen.getByTestId('scanner-filter-minHolders');
-    expect(holders).toBeVisible();
-    expect(holders).toHaveAttribute('aria-invalid', 'true');
-    await screen.findByTestId('scanner-filter-minHolders');
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(holders).toHaveFocus();
+    expect(liquidity).toHaveAttribute('aria-invalid', 'true');
+    expect(liquidity).toHaveAccessibleDescription(text.invalidDecimal);
+    expect(liquidity).toHaveFocus();
     expect(onApply).not.toHaveBeenCalled();
   });
 
   it('a term refused by the API shows the error of the catalog under the field', () => {
     render(
       <ScannerFiltersForm
-        state={{ filters: {}, sort: 'AGE' }}
+        state={{ filters: {}, sort: 'VOLUME_24H' }}
         search="bo"
-        sources={[]}
         serverErrors={{}}
         searchError={text.invalidSearch}
         onApply={jest.fn()}
       />,
     );
 
-    expect(screen.getByTestId('scanner-filter-search-error')).toHaveTextContent(text.invalidSearch);
+    expect(screen.getByTestId('scanner-filter-search')).toHaveAccessibleDescription(
+      text.invalidSearch,
+    );
     expect(screen.getByTestId('scanner-filter-search')).toHaveAttribute('aria-invalid', 'true');
   });
 
   it('has no inline style', () => {
-    renderForm({ filters: { maxAgeMinutes: '7' }, sort: 'AGE' });
+    renderForm({ filters: { minLiquidity: '7' }, sort: 'LIQUIDITY' });
 
-    expect(screen.getByTestId('scanner-filter-maxAgeMinutes')).toBeInTheDocument();
+    expect(screen.getByTestId('scanner-filter-minLiquidity')).toHaveValue('7');
     expect(document.querySelector('[style]')).toBeNull();
   });
 });

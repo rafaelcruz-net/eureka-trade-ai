@@ -1,5 +1,4 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import type { BotSummary } from '@/lib/api/guest-api';
 import { tokenStore } from '@/lib/auth/token-store';
 import { fakeApi, Providers } from '@/features/auth/test-support';
@@ -95,15 +94,16 @@ it('the token never reaches the browser storage, a readable cookie or the consol
       </LiveChannelProvider>
     </Providers>,
   );
-  await screen.findByTestId(`dashboard-bot-pause-button-${BOT_A}`);
+  // 261216-web-canvas-fidelity U2 (adjusted test): "Pausar" left the dashboard (Q2, decision of the founder); the row
+  // of the bot of the table "Seus bots" stands for the authenticated reads, and a live event reads the list again.
+  await screen.findByTestId(`dashboard-bot-row-${BOT_A}`);
   await act(async () => {
     first.push(sseBlock('heartbeat', { at: '2026-10-28T12:00:15Z' }, 'b11.l22.s33'));
     first.push(sseBlock('bot.state', '{broken', 'b12.l22.s33'));
     first.push(sseBlock('auth.expired', { expiredAt: '2026-10-28T12:15:00Z' }, 'b12.l22.s34'));
   });
   await waitFor(() => expect(net.requests).toHaveLength(2));
-  await userEvent.click(screen.getByTestId(`dashboard-bot-pause-button-${BOT_A}`));
-  await screen.findByText('Estado: Pausado');
+  await screen.findByText('Ativo');
 
   const stored = (await storedTexts()).join('\n');
   for (const secret of [TOKEN, RENEWED, 'Bearer']) {

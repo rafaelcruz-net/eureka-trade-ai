@@ -8,10 +8,12 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   type Dispatch,
   type ReactNode,
 } from 'react';
 import { useApi } from '@/lib/api/ApiProvider';
+import type { PnlHistoryPeriod } from '@/lib/api/guest-api';
 import { useSession } from '@/features/auth/SessionProvider';
 import { reasonsText, stateText } from '@/features/bots/states';
 import { useAnnounce } from '@/components/shell/NoticesRegion';
@@ -50,8 +52,12 @@ export interface DashboardContextValue {
   timeZone?: string;
   /** "Tentar de novo" of the outdated notice: reopens the channel now and reads the three cards again (BR5.3). */
   retryChannel(): void;
-  /** Bot ids whose next state change is announced by "Pausar" itself, not by the list difference. */
-  announcedByPause: Set<string>;
+  /**
+   * 261216-web-canvas-fidelity U2 (BR2.14): the period of the selector 1D/7D/30D of the chart (7D at the opening),
+   * which is also the period of the line "P&L do período" of the two balance cards.
+   */
+  period: PnlHistoryPeriod;
+  setPeriod(period: PnlHistoryPeriod): void;
   /**
    * 261121-paper-real-unico U3 (BR7.5): the cards by mode listen here to the events that change the result of their
    * mode; the returned function stops listening.
@@ -92,14 +98,23 @@ const DASHBOARD_KINDS: readonly LiveKind[] = [
   'real.conditional.state',
 ];
 
+/** 261216-web-canvas-fidelity U2 (BR2.14; board Main): the chart and the period line of the cards open on 7D. */
+export const INITIAL_DASHBOARD_PERIOD: PnlHistoryPeriod = '7D';
+
 export function DashboardProvider({
   children,
   now = () => new Date(),
   timeZone,
+  onUpdated,
 }: {
   children: ReactNode;
   now?: () => Date;
   timeZone?: string;
+  /**
+   * 261216-web-canvas-fidelity U2 (BR2.13): the instant of the last event received, for the time of the top bar (the
+   * frame draws it beside the h1, outside this provider).
+   */
+  onUpdated?: (lastEventAt: string | null) => void;
 }) {
   const api = useApi();
   const { subscribe, retryNow, acquire, status: channel } = useLiveChannel();
@@ -112,7 +127,7 @@ export function DashboardProvider({
   clock.current = now;
   const stateRef = useRef(state);
   stateRef.current = state;
-  const announcedByPause = useRef(new Set<string>());
+  const [period, setPeriod] = useState<PnlHistoryPeriod>(INITIAL_DASHBOARD_PERIOD);
   const sourcesSeen = useRef(false);
   const modeCardListeners = useRef(new Set<ModeCardListener>());
 
@@ -151,18 +166,16 @@ export function DashboardProvider({
             b.createdAt.localeCompare(a.createdAt),
           )[0];
           if (newest) {
-            const name = stateRef.current.bots.names[newest.botId] ?? text.lastTrade.unknownBot;
-            announce(
-              text.lastTrade.announced(name, text.lastTrade.sides[newest.side] ?? newest.side),
-            );
+            const name = stateRef.current.bots.names[newest.botId] ?? text.trades.unknownBot;
+            announce(text.trades.announced(name, text.trades.sides[newest.side] ?? newest.side));
           }
-          void loader.tradeRecorded(event.data.items);
+          // 261216-web-canvas-fidelity U2 (BR2.4): the list brings the new lastOrder of the bot.
+          void loader.reloadBots();
           return;
         }
         case 'pnl.updated':
-          // U3 (BR7.5): the PAPER ledger changed; the card "Resultado simulado" reads C4 again.
+          // U3 (BR7.5): the PAPER ledger changed; the PAPER card and the P&L of the bots read again.
           notifyModeCards('PAPER');
-          void loader.refreshReconciliation();
           return;
         case 'real.order.state':
           if (REAL_FINAL_STATES.includes(event.data.state)) {
@@ -193,7 +206,6 @@ export function DashboardProvider({
       return undefined;
     }
     void loader.reloadBots(true);
-    void loader.refreshReconciliation(true);
     const fallback = setTimeout(() => {
       if (!sourcesSeen.current) {
         void loader.loadSources();
@@ -227,13 +239,18 @@ export function DashboardProvider({
 
   // 261121-paper-real-unico U3 (BR2.8, BR7.1): the cards by mode are "desde o início"; nothing is read at 00:00 UTC.
 
-  useBotAnnouncements(state, announce, announcedByPause.current);
+  useBotAnnouncements(state, announce);
   useSourceAnnouncements(state, announce, timeZone);
+
+  // 261216-web-canvas-fidelity U2 (BR2.13): the time of the top bar follows the last event received.
+  const lastEventAt = state.channel.lastEventAt;
+  useEffect(() => {
+    onUpdated?.(lastEventAt);
+  }, [lastEventAt, onUpdated]);
 
   const retryChannel = useCallback(() => {
     retryNow();
     void loader.reloadBots();
-    void loader.refreshReconciliation();
     notifyModeCards('PAPER');
     notifyModeCards('REAL');
   }, [loader, notifyModeCards, retryNow]);
@@ -246,20 +263,17 @@ export function DashboardProvider({
       now: () => clock.current(),
       timeZone,
       retryChannel,
-      announcedByPause: announcedByPause.current,
+      period,
+      setPeriod,
       subscribeModeCards,
     }),
-    [state, loader, timeZone, retryChannel, subscribeModeCards],
+    [state, loader, timeZone, retryChannel, period, subscribeModeCards],
   );
   return <DashboardContext.Provider value={value}>{children}</DashboardContext.Provider>;
 }
 
 /** BR7.1: a bot that changed state against the previous list, with its new state and reasons in text. */
-function useBotAnnouncements(
-  state: DashboardState,
-  announce: (text: string) => void,
-  skip: Set<string>,
-) {
+function useBotAnnouncements(state: DashboardState, announce: (text: string) => void) {
   const previous = useRef<Map<string, string> | null>(null);
   useEffect(() => {
     if (!state.bots.loaded) {
@@ -278,9 +292,6 @@ function useBotAnnouncements(
       if (was === undefined || was === current.get(bot.botId)) {
         continue;
       }
-      if (skip.delete(bot.botId)) {
-        continue;
-      }
       announce(
         text.bots.stateChanged(
           bot.name,
@@ -289,7 +300,7 @@ function useBotAnnouncements(
         ),
       );
     }
-  }, [state.bots.inUse, state.bots.loaded, announce, skip]);
+  }, [state.bots.inUse, state.bots.loaded, announce]);
 }
 
 /** BR7.1: a source that became late or came back. */

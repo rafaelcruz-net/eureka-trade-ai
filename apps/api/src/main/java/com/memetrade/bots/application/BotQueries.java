@@ -5,10 +5,18 @@ import com.memetrade.bots.domain.Bot;
 import com.memetrade.bots.domain.BotLimits;
 import com.memetrade.bots.domain.TenantScope;
 import com.memetrade.bots.infra.JdbcBotRepository;
+import com.memetrade.bots.infra.LastOrderMetrics;
 import com.memetrade.decision.api.CycleSelectionHistory;
 import com.memetrade.decision.infra.JdbcDecisionRepository;
 import com.memetrade.identity.api.Principal;
+import com.memetrade.ledger.api.LedgerReadModel;
+import com.memetrade.realexecution.api.RealExecutionPort;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,16 +33,25 @@ public class BotQueries {
     private final CycleSelectionHistory history;
 
     private final com.memetrade.realexecution.api.PositionClose positionClose;
+    private final LedgerReadModel ledger;
+    private final RealExecutionPort realOrders;
+    private final LastOrderMetrics lastOrderMetrics;
 
     public BotQueries(
             JdbcBotRepository bots,
             JdbcDecisionRepository decisions,
             CycleSelectionHistory history,
-            com.memetrade.realexecution.api.PositionClose positionClose) {
+            com.memetrade.realexecution.api.PositionClose positionClose,
+            LedgerReadModel ledger,
+            RealExecutionPort realOrders,
+            LastOrderMetrics lastOrderMetrics) {
         this.bots = bots;
         this.decisions = decisions;
         this.history = history;
         this.positionClose = positionClose;
+        this.ledger = ledger;
+        this.realOrders = realOrders;
+        this.lastOrderMetrics = lastOrderMetrics;
     }
 
     /**
@@ -53,7 +70,22 @@ public class BotQueries {
      * @param matchingCount 261121-paper-real-unico U3 (BR1.5): the bots of the person that pass the filters of the page
      * @param totalCount 261121-paper-real-unico U3 (BR1.3): every bot of the person, without state nor market
      */
-    public record BotList(JdbcBotRepository.BotPage page, long activeCount, long matchingCount, long totalCount) {}
+    public record BotList(
+            JdbcBotRepository.BotPage page,
+            long activeCount,
+            long matchingCount,
+            long totalCount,
+            Map<UUID, BotLastOrderView> lastOrders) {
+
+        public BotList(JdbcBotRepository.BotPage page, long activeCount, long matchingCount, long totalCount) {
+            this(page, activeCount, matchingCount, totalCount, Map.of());
+        }
+
+        /** 261216-web-canvas-fidelity U2 (BR2.2): the last order of a bot of the page; NONE when it never operated. */
+        public BotLastOrderView lastOrderOf(UUID botId) {
+            return lastOrders.getOrDefault(botId, BotLastOrderView.NONE);
+        }
+    }
 
     public BotList list(Principal person, Optional<BotState> state, Optional<String> cursor, int limit) {
         return list(person, state, Optional.empty(), cursor, limit);
@@ -69,11 +101,50 @@ public class BotQueries {
     public BotList list(
             Principal person, Optional<BotState> state, Optional<String> market, Optional<String> cursor, int limit) {
         TenantScope scope = TenantScope.of(person);
+        JdbcBotRepository.BotPage page = bots.list(scope, state, market, cursor, limit);
+        Map<UUID, BotLastOrderView> lastOrders = lastOrders(person, page.items());
         return new BotList(
-                bots.list(scope, state, market, cursor, limit),
+                page,
                 bots.countActive(scope),
                 bots.count(scope, state, market),
-                bots.count(scope, Optional.empty(), Optional.empty()));
+                bots.count(scope, Optional.empty(), Optional.empty()),
+                lastOrders);
+    }
+
+    /**
+     * 261216-web-canvas-fidelity U2 (C1, C3; BR2.1 to BR2.3; NFR8.4, NFR8.7): the last order of every bot of the page,
+     * at most one batch read per mode and only when the page has bots of that mode, through the public interfaces of
+     * the ledger and of the REAL execution, with the tenant and the person of the token. A read that failed makes every
+     * bot of that mode UNKNOWN (logged and counted); the list still answers.
+     */
+    private Map<UUID, BotLastOrderView> lastOrders(Principal person, List<Bot> page) {
+        Set<UUID> paper = new HashSet<>();
+        Set<UUID> real = new HashSet<>();
+        for (Bot bot : page) {
+            (bot.real() ? real : paper).add(bot.botId());
+        }
+        Map<UUID, BotLastOrderView> last = new HashMap<>();
+        if (!paper.isEmpty()) {
+            switch (ledger.lastPaperExecutionByBot(person.tenantId(), person.userId(), paper)) {
+                case com.memetrade.ledger.api.LastOrderRead.Available found ->
+                    found.lastAt().forEach((botId, at) -> last.put(botId, BotLastOrderView.at(at)));
+                case com.memetrade.ledger.api.LastOrderRead.Unavailable failed -> {
+                    lastOrderMetrics.unknown("PAPER", failed.code());
+                    paper.forEach(botId -> last.put(botId, BotLastOrderView.UNKNOWN));
+                }
+            }
+        }
+        if (!real.isEmpty()) {
+            switch (realOrders.lastConfirmedRealOrderByBot(person.tenantId(), person.userId(), real)) {
+                case com.memetrade.realexecution.api.LastOrderRead.Available found ->
+                    found.lastAt().forEach((botId, at) -> last.put(botId, BotLastOrderView.at(at)));
+                case com.memetrade.realexecution.api.LastOrderRead.Unavailable failed -> {
+                    lastOrderMetrics.unknown("REAL", failed.code());
+                    real.forEach(botId -> last.put(botId, BotLastOrderView.UNKNOWN));
+                }
+            }
+        }
+        return last;
     }
 
     /**

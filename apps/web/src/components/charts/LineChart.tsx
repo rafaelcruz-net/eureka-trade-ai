@@ -36,12 +36,18 @@ export type LineChartProps = {
    * 261211-canvas-charts U3 (C7, BR5.6), additive and optional: `card` (default) is 160 px tall below 640 px and
    * 224 px from it; `detail` is `h-36` at every width, in every state.
    */
-  size?: 'card' | 'detail';
+  /**
+   * 261216-web-canvas-fidelity U2 (boards Main and Scanner): `main` is the chart of the dashboard, 220 px from 768 px
+   * and 160 px below; `token` is the chart of the detail of a token, 150 px.
+   */
+  size?: 'card' | 'detail' | 'main' | 'token';
 };
 
 const HEIGHT: Record<NonNullable<LineChartProps['size']>, string> = {
   card: 'h-40 sm:h-56',
   detail: 'h-36',
+  main: 'h-40 md:h-[220px]',
+  token: 'h-[150px]',
 };
 
 /** BR5.9: a label every 4 h in the 1D, one per day in the 7D, one every 5 days in the 30D (blocks of 4 h). */

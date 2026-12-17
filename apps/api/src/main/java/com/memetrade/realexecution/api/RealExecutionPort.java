@@ -30,6 +30,16 @@ public interface RealExecutionPort {
      */
     List<OpenSell> openSells(UUID tenantId, UUID botId);
 
+    /**
+     * 261216-web-canvas-fidelity U2 (C1; BR2.1 to BR2.3; NFR8.4, NFR8.7): the instant of the last CONFIRMED order of
+     * each of {@code botIds} of the person (the {@code updated_at} of the order, written by the transition to the final
+     * state CONFIRMED), in ONE statement for the whole page through {@code real_order_bot_confirmed_idx}, filtered by
+     * tenant and person. Pending, ambiguous, failed and cancelled orders never count. Runs in a savepoint of the
+     * caller's transaction with a statement timeout of 300 ms; a failure or the timeout rolls back only the savepoint
+     * and becomes {@link LastOrderRead.Unavailable}.
+     */
+    LastOrderRead lastConfirmedRealOrderByBot(UUID tenantId, UUID userId, java.util.Set<UUID> botIds);
+
     /** BR8.1: the person has a liquidation in SELLING or WITHDRAWING; every REAL decision of their bots is discarded. */
     boolean liquidationActive(UUID tenantId, UUID userId);
 

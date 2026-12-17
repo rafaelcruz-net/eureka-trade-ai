@@ -231,6 +231,12 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
       hasPaperBot: false,
       points: [],
     })),
+    // 261216-web-canvas-fidelity U2 (BR2.5): a person without an open PAPER account, unless a test says otherwise.
+    getPaperEquity: jest.fn(async () => ({
+      kind: 'AT' as const,
+      currency: 'USD' as const,
+      amount: '0.000000',
+    })),
     getPnlByMode: jest.fn(async () => ({
       period: { kind: 'ALL' as const },
       paper: {

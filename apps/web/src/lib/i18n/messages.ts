@@ -229,7 +229,8 @@ export const messages = {
       apply: 'Aplicar',
       // 261213-canvas-fidelity U2 (BR2.1, BR2.3, BR3.2): the token search and the block "Mais filtros".
       search: 'Buscar token',
-      searchHelp: 'Símbolo ou endereço',
+      // 261216-web-canvas-fidelity U2 (board Scanner): the placeholder of the board.
+      searchHelp: 'Nome ou endereço',
       invalidSearch: 'Use de 1 a 44 caracteres, sem espaços: letras, números, $ . _ ou -.',
       moreFilters: 'Mais filtros',
       invalidDecimal: 'Use um número não negativo, com vírgula ou ponto para as casas decimais.',
@@ -322,9 +323,20 @@ export const messages = {
     // describes the past and never recommends anything (NFR11.3).
     change24hColumn: '24h',
     change24hHelp: 'Variação do preço nas últimas 24 horas, na mesma fonte.',
-    change24hUp: (percent: string) => `▲ +${percent}%`,
-    change24hDown: (percent: string) => `▼ −${percent}%`,
+    // 261216-web-canvas-fidelity U2 (BR2.12; boards Main and Scanner): "▲ 12,4%", one decimal, the arrow says the sign.
+    change24hUp: (percent: string) => `▲ ${percent}%`,
+    change24hDown: (percent: string) => `▼ ${percent}%`,
     change24hZero: (percent: string) => `${percent}%`,
+    // 261216-web-canvas-fidelity U2 (BR2.10, BR2.12; board Scanner): the notice of the sources, the money in US$ with
+    // its abbreviation, the line of the source of a token and the badge of the coverage.
+    sourcesLead: (names: string) => `Fontes: ${names}.`,
+    sourcesTestData: 'Dados de teste, não são de mercado real.',
+    usd: (value: string) => `US$ ${value}`,
+    compactUnits: { thousand: 'mil', million: 'mi', billion: 'bi' },
+    tokenSource: (source: string, time: string) => `${source} · ${time}`,
+    coverageFull: 'Completa',
+    coveragePartial: 'Parcial',
+    coverageLabel: (informed: number, total: number) => `${informed} de ${total} campos informados`,
     trendColumn: 'Tendência',
     trendHelp: 'Preço das últimas 24 horas, um ponto por hora.',
     trendLoading: 'Carregando a tendência…',

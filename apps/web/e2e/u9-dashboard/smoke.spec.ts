@@ -28,11 +28,12 @@ test('U9: the dashboard shows a pause made in another tab without reloading', as
   // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after "Painel".
   await expect(page.getByTestId('dashboard-title')).toHaveText(/^Painel/);
   await expect(page.getByTestId('app-nav-dashboard-link')).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByTestId('dashboard-bots-card')).toContainText('MODO PAPER (simulado)');
-  // 261121-paper-real-unico U3 (BR7.1): the card of the UTC day became the two cards by mode, since the start.
-  await expect(page.getByTestId('dashboard-mode-cards')).toContainText('Resultado simulado');
+  // 261216-web-canvas-fidelity U2 (board Main; adjusted): the card of the bots is "Seus bots", of the two modes, and
+  // the two cards by mode became the two balance cards ("Simulado · PAPER" and "Real · carteira do bot").
+  await expect(page.getByTestId('dashboard-bots-card')).toContainText('Seus bots');
+  await expect(page.getByTestId('dashboard-balance-paper')).toContainText('Simulado · PAPER');
   await expect(page.getByTestId('dashboard-data-notices')).toBeVisible();
-  await expect(page.getByTestId('dashboard-mode-cards')).not.toContainText('Calculando');
+  await expect(page.getByTestId('dashboard-balance-paper-value')).toBeVisible();
   await expect(page.getByTestId('app-wallet-badge')).toContainText(
     `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`,
   );
@@ -63,13 +64,15 @@ test('U9: the dashboard shows a pause made in another tab without reloading', as
   const botPath = new URL(page.url()).pathname;
   const botId = botPath.split('/').pop() as string;
 
-  // Back to the dashboard: the bot is in use, with "Pausar".
+  // Back to the dashboard: the bot is in use in the table "Seus bots" (261216-web-canvas-fidelity U2, adjusted: the
+  // state is a dot and its text, and "Pausar" and the counts left the dashboard; the pause stays in the bot screen).
   await page.getByTestId('app-nav-dashboard-link').click();
   await page.waitForURL((url) => url.pathname === '/');
   const row = page.getByTestId(`dashboard-bot-row-${botId}`);
-  await expect(row).toContainText('Estado: Ativo');
-  await expect(page.getByTestId(`dashboard-bot-pause-button-${botId}`)).toBeVisible();
-  await expect(page.getByTestId('dashboard-bots-counts')).toContainText('Ativos:');
+  const state = page.getByTestId(`dashboard-bot-state-${botId}`);
+  await expect(state).toHaveText('Ativo');
+  await expect(row).toContainText('PAPER');
+  await expect(page.getByTestId(`dashboard-bot-pause-button-${botId}`)).toHaveCount(0);
 
   // A second tab (same session through the refresh cookie) pauses the bot on its own screen.
   const second = await context.newPage();
@@ -80,10 +83,9 @@ test('U9: the dashboard shows a pause made in another tab without reloading', as
   const paused = Date.now();
 
   // The first tab shows it within 60 s, without any reload.
-  await expect(row).toContainText('Estado: Pausado', { timeout: LIVE_BUDGET_MS });
-  await expect(row).toContainText('pausado por você');
+  await expect(state).toHaveText('Pausado', { timeout: LIVE_BUDGET_MS });
   expect(Date.now() - paused).toBeLessThanOrEqual(LIVE_BUDGET_MS);
-  await expect(page.getByTestId(`dashboard-bot-pause-button-${botId}`)).toHaveCount(0);
+  await expect(row).toBeVisible();
 
   // Leave the smoke account without a bot in use for the next runs.
   await second.getByTestId('bot-stop').click();

@@ -28,9 +28,10 @@ class Migration0036IT extends AbstractPostgresIT {
     private static final Instant HOUR = Instant.parse("2026-12-10T10:00:00Z");
 
     @Test
-    void theTwoChangesetsAreTheLastOnes() throws Exception {
+    void theTwoChangesetsComeLastBeforeTheIndexOf0037() throws Exception {
+        // 261216-web-canvas-fidelity U2: the 0037 (one changeset, the partial index of real_order) comes after it.
         assertThat(AnonymizationMigrationIT.changesetsFrom("0036-hourly-token-price.sql"))
-                .isEqualTo(2);
+                .isEqualTo(2 + 1);
     }
 
     @Test

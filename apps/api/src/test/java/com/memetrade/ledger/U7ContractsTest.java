@@ -58,6 +58,8 @@ class U7ContractsTest {
                         Tuple.tuple("GET /api/v1/pnl/compare", "CLIENT"),
                         // 261211-canvas-charts U1 (BR2.1, BR2.4): the hourly series of the P&L PAPER, a CLIENT route.
                         Tuple.tuple("GET /api/v1/pnl/paper/history", "CLIENT"),
+                        // 261216-web-canvas-fidelity U2 (BR2.5, NFR8.8): the PAPER equity, a CLIENT route.
+                        Tuple.tuple("GET /api/v1/pnl/paper/equity", "CLIENT"),
                         Tuple.tuple("GET /api/v1/reconciliation", "CLIENT"),
                         Tuple.tuple("POST /api/v1/reconciliation/run", "CLIENT"));
         // 261121-paper-real-unico U3: each new route names its cross-tenant negative test (RouteRegistryTest checks

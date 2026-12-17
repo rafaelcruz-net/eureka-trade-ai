@@ -141,8 +141,8 @@ describe('pnlChartView', () => {
 
   it('every new text of the card passes the scan of prohibited terms and never promises profit', () => {
     const texts = [
+      // 261216-web-canvas-fidelity U2 (board Main): the h2 of the chart has no description any more.
       text.title,
-      text.description,
       text.period,
       text.loading,
       text.emptyWithBot,

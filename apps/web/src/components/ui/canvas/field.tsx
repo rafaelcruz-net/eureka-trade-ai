@@ -40,13 +40,23 @@ export type CanvasFieldProps = Omit<ComponentProps<'input'>, 'id'> & {
   label: ReactNode;
   help?: ReactNode;
   error?: ReactNode;
+  /** 261216-web-canvas-fidelity U2: the data-testid of the error, when a screen keeps the one of today. */
+  errorTestId?: string;
 };
 
 /**
  * A label above its field, with the optional help and error linked by aria-describedby; with an error the field is
  * aria-invalid. The error is a text, never only a color.
  */
-export function CanvasField({ id, label, help, error, className, ...props }: CanvasFieldProps) {
+export function CanvasField({
+  id,
+  label,
+  help,
+  error,
+  errorTestId,
+  className,
+  ...props
+}: CanvasFieldProps) {
   const helpId = help ? `${id}-help` : undefined;
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [helpId, errorId].filter(Boolean).join(' ') || undefined;
@@ -65,7 +75,7 @@ export function CanvasField({ id, label, help, error, className, ...props }: Can
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="my-0 text-support text-destructive">
+        <p id={errorId} className="my-0 text-support text-destructive" data-testid={errorTestId}>
           {error}
         </p>
       ) : null}

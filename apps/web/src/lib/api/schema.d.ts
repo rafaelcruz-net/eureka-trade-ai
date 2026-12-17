@@ -550,6 +550,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/pnl/paper/equity': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Patrimônio simulado (PAPER) da conta autenticada, em US$; só PAPER, nunca somado a outro modo */
+    get: operations['getPaperEquity'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/pnl/paper/history': {
     parameters: {
       query?: never;
@@ -1324,6 +1341,37 @@ export interface components {
       version?: number;
       virtualBalance?: string;
     };
+    /** @description Última ordem do bot no próprio modo (PAPER - última execução; REAL - última ordem confirmada) */
+    BotLastOrder:
+      | components['schemas']['BotLastOrderNone']
+      | components['schemas']['BotLastOrderAt']
+      | components['schemas']['BotLastOrderUnknown'];
+    BotLastOrderAt: {
+      /**
+       * Format: date-time
+       * @description Instante em UTC
+       */
+      at: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'AT';
+    };
+    BotLastOrderNone: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'NONE';
+    };
+    BotLastOrderUnknown: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'UNKNOWN';
+    };
     BotLimits: {
       maxDailyLoss: string;
       /** @description Percentual */
@@ -1367,6 +1415,8 @@ export interface components {
       deletionKind?: 'HARD_DELETE' | 'MARK' | 'REFUSED';
       /** Format: int32 */
       draftStep?: number;
+      /** @description 261216-web-canvas-fidelity U2 (C1, BR2.4): só a lista de bots preenche; as demais respostas o omitem */
+      lastOrder?: components['schemas']['BotLastOrder'];
       /** Format: int32 */
       limitsVersion?: number;
       /**
@@ -2139,6 +2189,39 @@ export interface components {
     PaperComparisonSideResult:
       | components['schemas']['PaperComparisonSide']
       | components['schemas']['ModeBlockUnavailable'];
+    PaperEquity:
+      | components['schemas']['PaperEquityAt']
+      | components['schemas']['PaperEquityUnknown'];
+    PaperEquityAt: {
+      /** @description Soma exata do último patrimônio marcado das contas simuladas abertas ou em fechamento, em US$ com seis casas; 0.000000 sem conta aberta */
+      amount: string;
+      /**
+       * Format: date-time
+       * @description A marcação mais antiga da soma, em UTC. Ausente, nunca null, sem conta aberta.
+       */
+      asOf?: string;
+      /** @enum {string} */
+      currency: 'USD';
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'AT';
+    };
+    PaperEquityUnknown: {
+      /** @enum {string} */
+      currency: 'USD';
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'UNKNOWN';
+      /**
+       * @description NOT_MARKED: conta aberta ainda sem marcação; PRICE_UNKNOWN: marcação sem preço confiável; STALE: marcação com mais de 5 minutos; READ_FAILED: a leitura falhou
+       * @enum {string}
+       */
+      reason: 'NOT_MARKED' | 'PRICE_UNKNOWN' | 'STALE' | 'READ_FAILED';
+    };
     PaperModeBlock: {
       /** @description Ordem de criação, nunca por valor */
       bots: components['schemas']['PaperBotPnlLine'][];
@@ -3266,7 +3349,7 @@ export interface operations {
     };
     requestBody?: never;
     responses: {
-      /** @description Página dos bots */
+      /** @description Página dos bots; cada item traz lastOrder (campo novo, opcional para o consumidor) */
       200: {
         headers: {
           [name: string]: unknown;
@@ -4494,6 +4577,35 @@ export interface operations {
       };
       /** @description VALIDATION_FAILED com reason TEMPLATE_MISMATCH: os dois bots não têm o mesmo templateId; sem nenhum valor de P&L */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getPaperEquity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description O patrimônio com a marcação mais antiga, ou desconhecido com o motivo */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PaperEquity'];
+        };
+      };
+      /** @description TERMS_REACCEPTANCE_REQUIRED: versão nova dos termos sem aceite */
+      403: {
         headers: {
           [name: string]: unknown;
         };

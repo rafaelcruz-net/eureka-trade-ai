@@ -123,7 +123,12 @@ describe('PnlChartCard', () => {
     expect(
       within(card()).getByRole('img', { name: 'Gráfico do P&L PAPER simulado, 7 dias, em alta' }),
     ).toBeInTheDocument();
-    expect(screen.getByTestId('dashboard-cards')).not.toContainElement(card());
+    // 261216-web-canvas-fidelity U2 (board Main; adjusted test): the chart sits in the row of "Do scanner", below the
+    // balance cards, in a card of the canvas 220 px tall from 768 px (160 px below).
+    expect(screen.getByTestId('dashboard-main-row')).toContainElement(card());
+    expect(screen.getByTestId('dashboard-balance-cards')).not.toContainElement(card());
+    expect(card()).toHaveClass('flex-[999_1_480px]');
+    expect(card().querySelector('svg')).toHaveClass('h-40', 'md:h-[220px]');
     expect(card().querySelectorAll('[style]')).toHaveLength(0);
   });
 
@@ -193,7 +198,8 @@ describe('PnlChartCard', () => {
     });
 
     expect(within(card()).getByTestId('dashboard-card-error-chart')).toHaveTextContent(text.error);
-    expect(screen.getByRole('heading', { level: 2, name: /Bots PAPER/ })).toBeInTheDocument();
+    // 261216-web-canvas-fidelity U2 (adjusted test): the card of the bots is "Seus bots".
+    expect(screen.getByRole('heading', { level: 2, name: /Seus bots/ })).toBeInTheDocument();
     expect(screen.queryByTestId('dashboard-card-error-bots')).toBeNull();
 
     fail = false;
