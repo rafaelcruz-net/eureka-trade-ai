@@ -18,6 +18,8 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
     'text-secondary',
     'primary',
     'link',
+    // 261216-web-canvas-fidelity U1 (BR1.2, NFR3.1): the hover of a text link reads like the link itself.
+    'link-hover',
     'destructive',
     'gain',
     'loss',
@@ -76,7 +78,14 @@ export const BADGE_PAIRS: ReadonlyArray<readonly [string, string]> = BADGE_VARIA
   (variant) => [`badge-${variant}-fg`, `badge-${variant}-bg`] as const,
 );
 
-/** Non-text parts that must stand out at least 3:1: the border of a field and the focus ring (BR1.3, BR5.4). */
+/**
+ * Non-text parts that must stand out at least 3:1: the border of a field and the focus ring (BR1.3, BR5.4). --input is
+ * the field border of the shared kit and of apps/admin. 261216-web-canvas-fidelity U1 (BR1.4, NFR3.2; Q1 of the
+ * functional design): --btn-border, the border of the fields and buttons of the canvas kit of apps/web, is left out of
+ * the 3:1 requirement by decision of the founder; the focus ring keeps 3:1.
+ */
+export const UI_EXEMPT_BY_DECISION = ['btn-border'] as const;
+
 export const UI_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ...['input', 'ring'].flatMap((part) => SURFACES.map((surface) => [part, surface] as const)),
   // 261213-canvas-fidelity U1 (BR2.12, BR6.2): the focus ring around a control on the new surfaces of the canvas.

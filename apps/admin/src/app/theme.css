@@ -3,9 +3,10 @@
  * of the screens comes from here. Two palettes with the same variables: the light one is the default (first visit,
  * nothing or anything else stored), the dark one applies when <html> carries the class `dark` (set before the first
  * paint by src/lib/theme/ThemeScript.tsx and by the "Tema escuro" button). The values are those of the canvas
- * (docs/design/reestilizacao-v2), with the border of buttons and fields (--input) darkened to keep 3:1 (approved by the
- * founder). src/app/theme.test.ts reads both palettes and checks 4.5:1 for text, 3:1 for the field border and the
- * focus ring, the pairs of the six badges and the parity of the variables. The same file is copied to apps/admin and a
+ * (docs/design/reestilizacao-v2). --input (#868c9c / #666c7a) keeps 3:1 and stays the border of the shared kit and of
+ * apps/admin; 261216-web-canvas-fidelity U1 (BR1.4, Q1 of the functional design): the canvas kit of apps/web uses the
+ * border of the canvas, --btn-border (#d5d9e2 / #33363d), without the 3:1 requirement, by decision of the founder.
+ * src/app/theme.test.ts reads both palettes and checks 4.5:1 for text and links, 3:1 for --input and the focus ring, the pairs of the six badges and the parity of the variables. The same file is copied to apps/admin and a
  * parity test compares them.
  */
 
@@ -64,6 +65,15 @@
   --segment-active: #ffffff;
   --option-selected: #f5f7ff;
   --trend-flat: #9aa0ad;
+  /*
+   * 261216-web-canvas-fidelity U1 (BR1.3, BR1.4; Entrar, WebTop): the hover of a text link, the border of the fields
+   * and buttons of the canvas kit of apps/web and the two shadows of the canvas (written as fixed values, the same in
+   * both palettes). The admin carries the same lines and uses none of them.
+   */
+  --link-hover: #1f33b0;
+  --btn-border: #d5d9e2;
+  --shadow-card-lg: 0 12px 32px rgb(11 13 18 / 0.06);
+  --shadow-dialog: 0 24px 48px rgb(11 13 18 / 0.14);
 }
 
 /* Dark palette: the same variables, with the class `dark` on <html>. */
@@ -118,6 +128,11 @@
   --segment-active: #2a2d34;
   --option-selected: #161b2e;
   --trend-flat: #6b7180;
+  /* 261216-web-canvas-fidelity U1 (BR1.3, BR1.4): the same roles in the dark palette. */
+  --link-hover: #c9d2ff;
+  --btn-border: #33363d;
+  --shadow-card-lg: 0 12px 32px rgb(11 13 18 / 0.06);
+  --shadow-dialog: 0 24px 48px rgb(11 13 18 / 0.14);
 }
 
 /*
@@ -173,6 +188,8 @@
   --color-segment-active: var(--segment-active);
   --color-option-selected: var(--option-selected);
   --color-trend-flat: var(--trend-flat);
+  --color-link-hover: var(--link-hover);
+  --color-btn-border: var(--btn-border);
 }
 
 /*
@@ -206,6 +223,43 @@
   --text-base: 0.9375rem;
   --text-base--line-height: 1.5;
   --tracking-title: -0.02em;
+}
+
+/*
+ * 261216-web-canvas-fidelity U1 (BR1.3; Estilo, WebNav, WebTop, Entrar): the values of the canvas that repeat between
+ * screens. Radii of the inner boxes (the notice) and of the option cards; the type scale (title 40, section 24,
+ * subtitle 17, card title 17, support 13, section label 12); the widths and heights of the frame (menu 232, top bar 73,
+ * content 1180, forms 880, account 960). The shadows are the variables of the palettes above, used as
+ * shadow-(--shadow-card-lg) and shadow-(--shadow-dialog); no shadow of the Tailwind defaults.
+ */
+@theme {
+  --radius-inner: 14px;
+  --radius-option: 16px;
+  --text-title: 2.5rem;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.03em;
+  --text-title--font-weight: 700;
+  --text-section: 1.5rem;
+  --text-section--line-height: 1.3;
+  --text-section--letter-spacing: -0.02em;
+  --text-section--font-weight: 700;
+  --text-subtitle: 1.0625rem;
+  --text-subtitle--line-height: 1.5;
+  --text-subtitle--font-weight: 600;
+  --text-card-title: 1.0625rem;
+  --text-card-title--line-height: 1.4;
+  --text-card-title--font-weight: 700;
+  --text-support: 0.8125rem;
+  --text-support--line-height: 1.5;
+  --text-section-label: 0.75rem;
+  --text-section-label--line-height: 1.4;
+  --text-section-label--letter-spacing: 0.05em;
+  --text-section-label--font-weight: 600;
+  --spacing-nav: 232px;
+  --spacing-topbar: 73px;
+  --container-content: 1180px;
+  --container-form: 880px;
+  --container-account: 960px;
 }
 
 /*

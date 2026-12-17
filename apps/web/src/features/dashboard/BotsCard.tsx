@@ -10,6 +10,7 @@ import { LastTradeLine } from '@/features/dashboard/LastTradeLine';
 import { dashboardMessages } from '@/features/dashboard/messages';
 import { DASHBOARD_CARD_CLASSES } from '@/features/dashboard/layout';
 import { Badge } from '@/components/ui/badge';
+import { textLinkClasses } from '@/components/screen-classes';
 import { CardSection } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Inbox } from 'lucide-react';
@@ -88,7 +89,7 @@ function OtherBots({ bots }: { bots: BotsSlice }) {
   return (
     <p data-testid="dashboard-bots-others">
       {parts.join(' · ')} —{' '}
-      <Link href="/bots" data-testid="dashboard-all-bots-link">
+      <Link href="/bots" className={textLinkClasses} data-testid="dashboard-all-bots-link">
         {text.allBots}
       </Link>
     </p>
@@ -108,11 +109,11 @@ function BotsEmptyState({ bots }: { bots: BotsSlice }) {
         {text.empty}
       </p>
       <p className="m-0">
-        <Link href="/scanner" data-testid="dashboard-open-scanner-link">
+        <Link href="/scanner" className={textLinkClasses} data-testid="dashboard-open-scanner-link">
           {text.openScanner}
         </Link>{' '}
         ·{' '}
-        <Link href="/bots/new" data-testid="dashboard-create-bot-link">
+        <Link href="/bots/new" className={textLinkClasses} data-testid="dashboard-create-bot-link">
           {text.createBot}
         </Link>
       </p>
@@ -121,6 +122,7 @@ function BotsEmptyState({ bots }: { bots: BotsSlice }) {
           {text.drafts(bots.draftCount)} —{' '}
           <Link
             href={`/bots/new/${bots.draftToContinueId}`}
+            className={textLinkClasses}
             data-testid="dashboard-continue-draft-link"
           >
             {text.continueDraft}
@@ -129,7 +131,7 @@ function BotsEmptyState({ bots }: { bots: BotsSlice }) {
       )}
       {bots.stoppedCount > 0 && (
         <p data-testid="dashboard-bots-stopped">
-          <Link href="/bots" data-testid="dashboard-all-bots-link">
+          <Link href="/bots" className={textLinkClasses} data-testid="dashboard-all-bots-link">
             {text.stopped(bots.stoppedCount)}
           </Link>
         </p>

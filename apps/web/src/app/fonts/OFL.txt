@@ -1,8 +1,8 @@
 Fonts in this folder (WOFF2, Latin subset, static weights), as published by Fontsource 5.3.0
 (@fontsource/plus-jakarta-sans and @fontsource/jetbrains-mono), unmodified:
 
-- plus-jakarta-sans-latin-400-normal.woff2, plus-jakarta-sans-latin-600-normal.woff2,
-  plus-jakarta-sans-latin-700-normal.woff2:
+- plus-jakarta-sans-latin-400-normal.woff2, plus-jakarta-sans-latin-500-normal.woff2,
+  plus-jakarta-sans-latin-600-normal.woff2, plus-jakarta-sans-latin-700-normal.woff2:
   Copyright 2020 The Plus Jakarta Sans Project Authors (https://github.com/tokotype/PlusJakartaSans)
 - jetbrains-mono-latin-400-normal.woff2, jetbrains-mono-latin-500-normal.woff2,
   jetbrains-mono-latin-600-normal.woff2:
@@ -11,6 +11,7 @@ Fonts in this folder (WOFF2, Latin subset, static weights), as published by Font
 Origin of the files added after the first copy (size, SHA-256, npm package and the dist.integrity of its tarball):
 
 jetbrains-mono-latin-500-normal.woff2  21832 bytes  sha256:cb182feeed4d798ff6961d3c79f7026279448fca0676438aaecb21f3fc39553a  @fontsource/jetbrains-mono@5.3.0  integrity:sha512-fqDfB5I9f1p1TV486aUgB9t8zP84P0O1FtQR5Ol9vjwPy+S+EIGlVYm1cvj2W5shcZMTg2nZFdVMoH5wFu8a1A==
+plus-jakarta-sans-latin-500-normal.woff2  12312 bytes  sha256:bad081c8dbc15aed6c5e4cde5461914f7b3bdc295b7a7aed177e4beddb79bffa  @fontsource/plus-jakarta-sans@5.3.0  integrity:sha512-9WRw3G74Ve4cyPApAZSXLPY5DiLOZXDn7Q7dIBjFBpA0Pj56ljDItEdy2UUajjJxRuTg2HkMLO5C3K2nAQORWg==
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

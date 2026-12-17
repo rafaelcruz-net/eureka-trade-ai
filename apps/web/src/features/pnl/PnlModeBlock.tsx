@@ -35,6 +35,8 @@ import {
   signColorClasses,
   subTitleClasses,
   unknownBadgeClasses,
+  bulletListClasses,
+  textLinkClasses,
 } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
@@ -375,7 +377,9 @@ function PaperContent({ block, zone }: { block: PaperModeBlock; zone: string }) 
     return (
       <div data-testid={`${id}-empty`}>
         <p>{text.PAPER.empty}</p>
-        <Link href="/bots/new">{text.PAPER.emptyLink}</Link>
+        <Link href="/bots/new" className={textLinkClasses}>
+          {text.PAPER.emptyLink}
+        </Link>
       </div>
     );
   }
@@ -509,7 +513,9 @@ function RealEmpty({
     return (
       <div data-testid={testId}>
         <p>{sentence}</p>
-        <Link href="/real">{text.REAL.emptyLink}</Link>
+        <Link href="/real" className={textLinkClasses}>
+          {text.REAL.emptyLink}
+        </Link>
       </div>
     );
   }
@@ -522,12 +528,12 @@ function RealEmpty({
     >
       <p>{sentence}</p>
       {realUnavailable.kind === 'available' && (
-        <Link href="/bots/new" data-testid={`${testId}-create`}>
+        <Link href="/bots/new" className={textLinkClasses} data-testid={`${testId}-create`}>
           {text.compact.REAL.createLink}
         </Link>
       )}
       {realUnavailable.kind === 'reason' && realUnavailable.reason === 'WALLET_INACTIVE' && (
-        <Link href="/real" data-testid={`${testId}-activate`}>
+        <Link href="/real" className={textLinkClasses} data-testid={`${testId}-activate`}>
           {text.compact.REAL.activateLink}
         </Link>
       )}
@@ -690,7 +696,7 @@ function UnownedLine({ unowned }: { unowned: RealModeBlock['unowned'] }) {
           <Sol value={unowned.feesLamports} testId={`${id}-fees`} />
         </dd>
       </dl>
-      <ul data-testid={`${id}-reasons`}>
+      <ul className={cn(bulletListClasses, 'mt-3')} data-testid={`${id}-reasons`}>
         {unowned.reasons.map((reason) => (
           <li key={reason}>{text.noBotReason[reason] ?? text.noBotReasonUnknown(reason)}</li>
         ))}
@@ -758,7 +764,7 @@ function CompactBlock(props: CompactProps) {
           realUnavailable={props.realUnavailable}
         />
       )}
-      <Link href="/pnl" data-testid={`${id}-open`}>
+      <Link href="/pnl" className={textLinkClasses} data-testid={`${id}-open`}>
         {messages.open}
       </Link>
     </section>
@@ -771,7 +777,9 @@ function CompactPaper({ block, announce }: { block: PaperModeBlock; announce: bo
     return (
       <div data-testid={`${id}-empty`}>
         <p>{text.compact.PAPER.empty}</p>
-        <Link href="/bots/new">{text.compact.PAPER.emptyLink}</Link>
+        <Link href="/bots/new" className={textLinkClasses}>
+          {text.compact.PAPER.emptyLink}
+        </Link>
       </div>
     );
   }

@@ -34,6 +34,8 @@ export function DashboardScreen({ now, timeZone }: { now?: () => Date; timeZone?
       titleId="dashboard-title"
       titleTestId="dashboard-title"
       title={dashboardMessages.title}
+      // 261216-web-canvas-fidelity U1 (BR1.11; board Main): PAPER and REAL side by side in the top bar.
+      badge="both"
     >
       <DashboardProvider now={now} timeZone={timeZone}>
         {/* 261213-canvas-fidelity U2 (BR5.7; board "Main"): the notices, the cards by mode, the chart beside "Do

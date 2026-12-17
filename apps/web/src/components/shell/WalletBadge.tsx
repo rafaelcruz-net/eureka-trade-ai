@@ -20,12 +20,14 @@ export function resetWalletCache(): void {
  * address; still display only, without a menu or a focus stop.
  *
  * 261210-restyle-v2 U1 (BR5.1): the chip of the canvas (a neutral pill, the address in the secondary text color).
+ *
+ * 261216-web-canvas-fidelity U1 (BR1.7; WebTop): 8 px 14 px, mono 13 px, without the minimum height of 40 px.
  */
 export function WalletBadge() {
   const account = useSessionAccount();
   return (
     <span
-      className="app-wallet inline-flex min-h-10 items-center rounded-full bg-secondary px-3.5 font-mono text-[0.8125rem] text-text-secondary"
+      className="app-wallet inline-flex items-center rounded-full bg-secondary px-3.5 py-2 font-mono text-support text-text-secondary"
       data-testid="app-wallet-badge"
     >
       {account ? navMessages.walletLabel(account.walletMasked) : navMessages.wallet}

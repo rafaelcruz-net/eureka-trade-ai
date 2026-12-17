@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { TableScroll } from '@/components/TableScroll';
 import { buttonVariants } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
-import { plainTableClasses } from '@/components/screen-classes';
+import { plainTableClasses, textLinkClasses } from '@/components/screen-classes';
 import {
   realPanelCompactClasses,
   realSegmentRailClasses,
@@ -361,6 +361,7 @@ function OrderCells({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={copy.seeLabel(abbreviate(order.txSignature))}
+            className={textLinkClasses}
             data-testid={`real-order-${variant}-link-${order.id}`}
           >
             ↗ {copy.see}

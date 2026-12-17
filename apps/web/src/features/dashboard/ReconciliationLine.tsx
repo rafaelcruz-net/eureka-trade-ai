@@ -6,6 +6,7 @@ import { messages } from '@/lib/i18n/messages';
 import type { ReconciliationSlice } from '@/features/dashboard/dashboard-reducer';
 import { dashboardMessages } from '@/features/dashboard/messages';
 import { Button } from '@/components/ui/button';
+import { textLinkClasses } from '@/components/screen-classes';
 
 const reconciliationText = dashboardMessages.reconciliation;
 
@@ -57,7 +58,11 @@ export function ReconciliationLine({
       {slice.status === 'READY' && result?.status === 'DIVERGENT' && (
         <p>
           ⚠{' '}
-          <Link href="/pnl" data-testid="dashboard-reconciliation-divergences-link">
+          <Link
+            href="/pnl"
+            className={textLinkClasses}
+            data-testid="dashboard-reconciliation-divergences-link"
+          >
             {reconciliationText.divergent(result.divergenceCount)}
           </Link>{' '}
           <span className="text-muted-foreground">({messages.pnl.reconciliationTitle})</span>

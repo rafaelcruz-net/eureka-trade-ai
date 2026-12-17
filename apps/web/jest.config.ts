@@ -11,7 +11,13 @@ const config: Config = {
   },
   // U6 (infrastructure-specification.md): the unit test of the TEST wallet of the e2e runs here too.
   // 261206-frontend-redesign: e2e-captures/captures.spec.ts is a Playwright suite run only by hand (its README.md).
-  testPathIgnorePatterns: ['/node_modules/', '/.next/', '/e2e/(?!support/)', '/e2e-captures/'],
+  // 261216-web-canvas-fidelity U1 (BR1.9): the unit test of its filter of screens (screens.test.ts) runs here.
+  testPathIgnorePatterns: [
+    '/node_modules/',
+    '/.next/',
+    '/e2e/(?!support/)',
+    '/e2e-captures/(?!screens\\.test\\.ts$)',
+  ],
   collectCoverageFrom: [
     'src/**/*.{ts,tsx}',
     // Fixed exclusions (unit-test-instructions.md); never decided ad hoc.

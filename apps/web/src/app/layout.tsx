@@ -21,6 +21,9 @@ import './globals.css';
 const plusJakartaSans = localFont({
   src: [
     { path: './fonts/plus-jakarta-sans-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    // 261216-web-canvas-fidelity U1 (BR1.6; NFR9.1, NFR9.2): the 500 of the canvas (font-medium). Only apps/web loads it;
+    // apps/admin keeps the copy of the file and does not load the weight, so its look does not change.
+    { path: './fonts/plus-jakarta-sans-latin-500-normal.woff2', weight: '500', style: 'normal' },
     { path: './fonts/plus-jakarta-sans-latin-600-normal.woff2', weight: '600', style: 'normal' },
     { path: './fonts/plus-jakarta-sans-latin-700-normal.woff2', weight: '700', style: 'normal' },
   ],

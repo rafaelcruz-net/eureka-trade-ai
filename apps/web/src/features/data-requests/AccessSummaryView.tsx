@@ -1,7 +1,11 @@
 import type { AccessSummary } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
-import { definitionListClasses, subTitleClasses } from '@/components/screen-classes';
+import {
+  bulletListClasses,
+  definitionListClasses,
+  subTitleClasses,
+} from '@/components/screen-classes';
 import { cn } from '@/lib/utils';
 
 const text = messages.dataRequests;
@@ -50,7 +54,7 @@ export function AccessSummaryView({
           {summary.acceptedVersions.length === 0 ? (
             <span data-testid="access-summary-no-versions">{text.summary.noVersions}</span>
           ) : (
-            <ul data-testid="access-summary-versions">
+            <ul className={bulletListClasses} data-testid="access-summary-versions">
               {summary.acceptedVersions.map((accepted) => (
                 <li key={`${accepted.version}-${accepted.acceptedAt}`}>
                   {text.summary.acceptedVersion(
@@ -70,7 +74,7 @@ export function AccessSummaryView({
         <dd data-testid="access-summary-feedback">{COUNT.format(summary.feedbackCount)}</dd>
         <dt>{text.summary.requests}</dt>
         <dd>
-          <ul data-testid="access-summary-requests">
+          <ul className={bulletListClasses} data-testid="access-summary-requests">
             {summary.requests.map((line, index) => (
               <li key={`${line.receivedAt}-${index}`}>
                 {text.summary.request(

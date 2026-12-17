@@ -8,6 +8,7 @@ import {
   CANVAS_VARIABLES,
   CHART_PAIRS,
   TEXT_PAIRS,
+  UI_EXEMPT_BY_DECISION,
   UI_PAIRS,
   contrastRatio,
   normalizeLineEndings,
@@ -264,6 +265,161 @@ describe('the theme file (C1)', () => {
       .filter((file) => loose.test(readFileSync(file, 'utf8')))
       .map((file) => relative(SRC, file).split('\\').join('/'));
     expect(offenders).toEqual([]);
+  });
+
+  // 261216-web-canvas-fidelity U1 (BR1.3, BR1.4; NFR1.2, NFR3.1, NFR3.2): the values of the canvas in the theme.
+  describe('the values of the canvas (261216-web-canvas-fidelity U1)', () => {
+    const NEW_COLORS: ReadonlyArray<readonly [string, string, string]> = [
+      ['link-hover', '#1f33b0', '#c9d2ff'],
+      ['btn-border', '#d5d9e2', '#33363d'],
+    ];
+    const SHADOWS: ReadonlyArray<readonly [string, string]> = [
+      ['shadow-card-lg', '0 12px 32px rgb(11 13 18 / 0.06)'],
+      ['shadow-dialog', '0 24px 48px rgb(11 13 18 / 0.14)'],
+    ];
+
+    it.each(NEW_COLORS)(
+      'declares --%s with the value of the canvas in both palettes',
+      (name, light, dark) => {
+        expect(color('light', name)).toBe(light);
+        expect(color('dark', name)).toBe(dark);
+        expect(CSS).toContain(`--color-${name}: var(--${name});`);
+      },
+    );
+
+    it.each(SHADOWS)(
+      'declares --%s, the same in both palettes, without a loose color in a class',
+      (name, value) => {
+        for (const palette of PALETTES) {
+          expect(paletteVariables(CSS, palette)).toContain(name);
+        }
+        const declarations = CSS.split('\n').filter((line) => line.trim().startsWith(`--${name}:`));
+        expect(declarations.map((line) => line.trim())).toEqual([
+          `--${name}: ${value};`,
+          `--${name}: ${value};`,
+        ]);
+      },
+    );
+
+    it('checks the link and its hover at 4.5:1 on every surface, in both palettes', () => {
+      for (const surface of ['background', 'card', 'popover']) {
+        expect(TEXT_PAIRS).toContainEqual(['link', surface]);
+        expect(TEXT_PAIRS).toContainEqual(['link-hover', surface]);
+      }
+      for (const palette of PALETTES) {
+        expect(
+          contrastRatio(color(palette, 'link-hover'), color(palette, 'card')),
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it('keeps --input and the focus ring at 3:1 and leaves --btn-border out by decision of the founder (Q1)', () => {
+      expect(UI_EXEMPT_BY_DECISION).toEqual(['btn-border']);
+      expect(UI_PAIRS.map(([part]) => part)).not.toContain('btn-border');
+      expect(UI_PAIRS).toContainEqual(['input', 'card']);
+      expect(UI_PAIRS).toContainEqual(['ring', 'card']);
+      for (const palette of PALETTES) {
+        expect(
+          contrastRatio(color(palette, 'ring'), color(palette, 'background')),
+        ).toBeGreaterThanOrEqual(3);
+      }
+    });
+
+    it('puts the radii, the type scale and the measures of the canvas in @theme', () => {
+      const expected = [
+        '--radius-inner: 14px;',
+        '--radius-option: 16px;',
+        '--text-title: 2.5rem;',
+        '--text-title--letter-spacing: -0.03em;',
+        '--text-section: 1.5rem;',
+        '--text-subtitle: 1.0625rem;',
+        '--text-card-title: 1.0625rem;',
+        '--text-support: 0.8125rem;',
+        '--text-section-label: 0.75rem;',
+        '--text-section-label--letter-spacing: 0.05em;',
+        '--spacing-nav: 232px;',
+        '--spacing-topbar: 73px;',
+        '--container-content: 1180px;',
+        '--container-form: 880px;',
+        '--container-account: 960px;',
+      ];
+      for (const line of expected) {
+        expect(CSS).toContain(line);
+      }
+    });
+
+    it('says in the header that --input keeps 3:1 for the shared kit and the admin and the app uses --btn-border', () => {
+      expect(CSS).toMatch(/--input[\s\S]*keeps 3:1[\s\S]*--btn-border/);
+    });
+  });
+
+  /**
+   * 261216-web-canvas-fidelity U1 (NFR1.2; team.md "Valores do canvas no tema"): no shadow of the Tailwind defaults
+   * (shadow-sm, shadow-lg...), no arbitrary shadow (shadow-[...]) and no [box-shadow:...] in the classes of the app;
+   * a shadow comes from a variable of the theme (shadow-(--shadow-card-lg)). The closed list holds the shared kit
+   * (equal to apps/admin, which must not change) and the files that used a default shadow before this Unit; it only
+   * shrinks in the next Units, and each file in it must still need the exception.
+   */
+  describe('the guard of the shadows', () => {
+    const SHADOW_EXCEPTIONS = [
+      'components/ui/dialog.tsx',
+      'components/ui/sheet.tsx',
+      'features/bots/Dialog.tsx',
+      'features/bots/UndoToast.tsx',
+      'features/scanner/MarketValueCell.tsx',
+    ];
+    const DEFAULT_OR_LOOSE_SHADOW =
+      /(?:^|[\s'"`:])(?:shadow-(?:2xs|xs|sm|md|lg|xl|2xl)\b|shadow-\[|\[box-shadow:)/;
+    const sources = (function walk(folder: string): string[] {
+      return readdirSync(folder).flatMap((name) => {
+        const path = join(folder, name);
+        if (statSync(path).isDirectory()) {
+          return walk(path);
+        }
+        return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [path] : [];
+      });
+    })(SRC).map(
+      (file) => [relative(SRC, file).split('\\').join('/'), readFileSync(file, 'utf8')] as const,
+    );
+
+    it('finds no default, arbitrary or loose shadow outside the closed list', () => {
+      const offenders = sources
+        .filter(
+          ([path, source]) =>
+            DEFAULT_OR_LOOSE_SHADOW.test(source) && !SHADOW_EXCEPTIONS.includes(path),
+        )
+        .map(([path]) => path);
+      expect(offenders).toEqual([]);
+    });
+
+    it('keeps in the closed list only files that still need it', () => {
+      const needed = sources
+        .filter(
+          ([path, source]) =>
+            SHADOW_EXCEPTIONS.includes(path) && DEFAULT_OR_LOOSE_SHADOW.test(source),
+        )
+        .map(([path]) => path)
+        .sort();
+      expect(needed).toEqual([...SHADOW_EXCEPTIONS].sort());
+    });
+
+    it('catches each form it bars and lets a shadow of the theme through', () => {
+      for (const bad of [
+        'shadow-lg',
+        'x shadow-md',
+        "'shadow-[0_1px_2px_red]'",
+        'a [box-shadow:0_0_0_1px]',
+      ]) {
+        expect(DEFAULT_OR_LOOSE_SHADOW.test(bad)).toBe(true);
+      }
+      for (const good of [
+        'shadow-(--shadow-card-lg)',
+        'shadow-none',
+        'x shadow-(--shadow-dialog)',
+      ]) {
+        expect(DEFAULT_OR_LOOSE_SHADOW.test(good)).toBe(false);
+      }
+    });
   });
 
   // 261210-restyle-v2 U4 (BR1.1; contract C1, rows admin_*; NFR2.1): the theme of apps/admin is this file with the

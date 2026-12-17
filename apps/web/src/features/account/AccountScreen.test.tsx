@@ -89,17 +89,20 @@ describe('Account screen /conta', () => {
   });
 
   // 261213-canvas-fidelity U3 (BR6.2; deviation 11): the line of the REAL left the account; still no control for REAL.
+  // 261216-web-canvas-fidelity U1 (BR1.7, Q2): the menu of the frame always has "Carteira do bot" with its REAL badge,
+  // so the check reads the content of the account (main), where no control of the REAL may appear.
   it('has no line "Modo REAL" and no control for REAL at all', async () => {
     renderAccount();
 
     await screen.findByTestId('account-wallet');
     expect(screen.queryByTestId('account-real-mode')).toBeNull();
     expect(screen.queryByText(/Modo REAL/)).toBeNull();
+    const main = within(screen.getByRole('main'));
     const controls = [
-      ...screen.queryAllByRole('button'),
-      ...screen.queryAllByRole('link'),
-      ...screen.queryAllByRole('checkbox'),
-      ...screen.queryAllByRole('switch'),
+      ...main.queryAllByRole('button'),
+      ...main.queryAllByRole('link'),
+      ...main.queryAllByRole('checkbox'),
+      ...main.queryAllByRole('switch'),
     ];
     expect(controls.some((control) => /real/i.test(control.textContent ?? ''))).toBe(false);
   });

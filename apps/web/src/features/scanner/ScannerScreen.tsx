@@ -300,6 +300,10 @@ export function ScannerScreen({
       current="scanner"
       titleId="scanner-title"
       title={text.title}
+      // 261216-web-canvas-fidelity U1 (BR1.11; board Scanner, decision of the founder): no badge, and the top bar has
+      // only "Tema escuro" and the wallet.
+      badge="none"
+      actions="compact"
       className="scanner-layout flex flex-col items-start gap-6 xl:flex-row"
     >
       <div className="scanner-main grid w-full min-w-0 flex-1 gap-4">

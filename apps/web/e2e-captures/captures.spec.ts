@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Locator, type Page, type Route } from 
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
 import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
+import { parseScreenFilter, wants, wantsAny } from './screens';
 
 /**
  * 261206-frontend-redesign (AC5.2.1, AC5.2.3; BR1.24, BR2.19, BR3.15, BR4.20): full-page screenshots of every screen
@@ -34,9 +35,19 @@ import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
  *   360 px and the skipped captures.
  */
 
+/**
+ * The record of the intent the screenshots belong to. 261216-web-canvas-fidelity U1 (BR1.9): the manual workflow sets
+ * CAPTURES_RECORD_DIR to the record of the intent in progress; without it, the folder of 261206-frontend-redesign.
+ */
 const RECORD =
-  process.env.CAPTURES_RECORD_DIR ??
+  process.env.CAPTURES_RECORD_DIR ||
   resolve(__dirname, '../../../aidlc/spaces/default/intents/261206-frontend-redesign');
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.9; US1.6): the screens of this run (CAPTURE_SCREENS, names separated by commas;
+ * empty, every screen). An unknown name throws here, while the file loads, so the run fails before any screen.
+ */
+const SCREENS = parseScreenFilter(process.env.CAPTURE_SCREENS);
+const NOT_REQUESTED = 'not in CAPTURE_SCREENS';
 /** Set once by playwright.config.ts for the whole run, so a worker restarted after a failure adds to the same album. */
 const RUN_ID = process.env.CAPTURES_RUN_ID ?? 'single-process';
 const WIDTHS = [
@@ -249,6 +260,8 @@ interface AlbumFile {
   runId: string;
   engine: string;
   unit: UnitName;
+  /** 261216-web-canvas-fidelity U1 (BR1.9): the filter of the run, `all` or the names of CAPTURE_SCREENS. */
+  screens: 'all' | string[];
   captured: Captured[];
   skipped: Skipped[];
 }
@@ -300,6 +313,7 @@ class Album {
       runId: RUN_ID,
       engine: this.engine,
       unit: this.unit,
+      screens: SCREENS.all ? 'all' : [...SCREENS.names],
       captured: this.captured,
       skipped: this.skipped,
     };
@@ -397,6 +411,9 @@ async function capture(
   ready: (page: Page) => Locator,
   widths: ReadonlyArray<(typeof WIDTHS)[number]> = WIDTHS,
 ): Promise<void> {
+  if (!wants(SCREENS, name)) {
+    return;
+  }
   for (const theme of themesOf(album)) {
     await storeTheme(page, theme);
     const themed = themedName(name, theme);
@@ -433,6 +450,9 @@ async function capture(
  * the detail ready (`assessment-detail`), in both themes and every width. Read only.
  */
 async function captureTokenDetail(page: Page, album: Album, name: string): Promise<void> {
+  if (!wants(SCREENS, name)) {
+    return;
+  }
   for (const theme of themesOf(album)) {
     await storeTheme(page, theme);
     const themed = themedName(name, theme);
@@ -475,6 +495,9 @@ async function captureMenu(
   ready: (page: Page) => Locator,
   ids: { button: string; sheet: string },
 ): Promise<void> {
+  if (!wants(SCREENS, name)) {
+    return;
+  }
   for (const theme of themesOf(album)) {
     await storeTheme(page, theme);
     const themed = themedName(name, theme);
@@ -532,6 +555,10 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
 
   test.beforeAll(async ({ browser, browserName }) => {
     test.setTimeout(300_000);
+    // 261216-web-canvas-fidelity U1 (BR1.9): no sign-in on the web app when the filter names none of its screens.
+    if (!(['U1', 'U2', 'U3'] as const).some((group) => wantsAny(SCREENS, group))) {
+      return;
+    }
     page = await newGuestPage(browser, browserName);
   });
 
@@ -542,6 +569,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
   test('U1: W1 to W3, the menu and the unknown, empty and error states of the scanner', async ({
     browser,
   }) => {
+    test.skip(!wantsAny(SCREENS, 'U1'), NOT_REQUESTED);
     const album = albumOf('u1-web-foundation');
 
     // W1 without a session: a fresh page with no wallet and no cookie, so the entry shows its card.
@@ -605,6 +633,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
   });
 
   test('U1: a button of the scanner reached by the keyboard shows a focus outline', async () => {
+    test.skip(!wants(SCREENS, 'W03-scanner'), NOT_REQUESTED);
     // As e2e/real-ui: the focus is put on the last field of the filters and Tab moves it to "Aplicar", so the browser
     // treats it as keyboard focus (:focus-visible). The button is only focused, never pressed.
     await page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
@@ -619,6 +648,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
   });
 
   test('U2: W4 to W14', async () => {
+    test.skip(!wantsAny(SCREENS, 'U2'), NOT_REQUESTED);
     const album = albumOf('u2-web-paper-screens');
     await capture(page, album, 'W04-bots', '/bots', (p) => p.getByTestId('bots-counter'));
     await capture(page, album, 'W05-bots-novo', '/bots/new', (p) =>
@@ -672,6 +702,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
   });
 
   test('U3: W15 to W20 and the screens of U1 and U2 touched by the base layer', async () => {
+    test.skip(!wantsAny(SCREENS, 'U3'), NOT_REQUESTED);
     const album = albumOf('u3-web-real-screens');
     // 261213-canvas-fidelity U4 (BR8.7, NFR15.10; founder Q3): each REAL screen in the state of its artboard, by the
     // read-only answers of realCaptureRoute; no screen waits for "real-unavailable" nor for the terms any more.
@@ -715,6 +746,10 @@ test.describe('captures of the administrator app (U4)', () => {
 
   test.beforeAll(async ({ browser, browserName }) => {
     test.setTimeout(180_000);
+    // 261216-web-canvas-fidelity U1 (BR1.9): no sign-in on the admin when the filter names none of its screens.
+    if (!wantsAny(SCREENS, 'U4')) {
+      return;
+    }
     const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
     const adminBaseUrl = process.env.ADMIN_BASE_URL;
     if (!adminWalletFile || !adminBaseUrl) {
@@ -739,6 +774,7 @@ test.describe('captures of the administrator app (U4)', () => {
   });
 
   test('U4: A1 to A17 and the menu at 360 px', async ({ browser }) => {
+    test.skip(!wantsAny(SCREENS, 'U4'), NOT_REQUESTED);
     test.skip(!page, missingAdmin);
     const admin = page as Page;
     const album = albumOf('u4-admin');
@@ -833,6 +869,7 @@ test.describe('captures of the administrator app (U4)', () => {
   });
 
   test('U4: a button of the status screen reached by the keyboard shows a focus outline', async () => {
+    test.skip(!wants(SCREENS, 'A01-estado'), NOT_REQUESTED);
     test.skip(!page, missingAdmin);
     const admin = page as Page;
     // Tab from the top of the page through the shell (navigation links) to "Atualizar" of A1. The button is only

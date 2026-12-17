@@ -205,7 +205,9 @@ describe('the entry of the canvas', () => {
     tokenStore.clear();
   });
 
-  it('shows the panel "Sobre o MemeTrade" with its sentences, pills and the brand "MemeTrade"', () => {
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.8; artboard Entrar): the panel carries "MemeTrade Analytics", as on
+  // the board, beside a mark of 36 px.
+  it('shows the panel "Sobre o MemeTrade" with its sentences, pills and the brand "MemeTrade Analytics"', () => {
     renderLogin();
 
     const hero = screen.getByRole('region', { name: messages.login.hero.label });
@@ -214,10 +216,50 @@ describe('the entry of the canvas', () => {
     for (const pill of messages.login.hero.pills) {
       expect(within(hero).getByText(pill)).toBeInTheDocument();
     }
-    expect(hero).toHaveTextContent(messages.nav.brand);
-    expect(hero).not.toHaveTextContent(messages.nav.appName);
+    expect(messages.login.brand).toBe('MemeTrade Analytics');
+    const brand = within(hero).getByTestId('login-brand');
+    expect(brand).toHaveTextContent(`M${messages.login.brand}`);
+    expect(within(brand).getByText(messages.login.brand)).toHaveClass('text-lg');
+    expect(brand.querySelector('[aria-hidden="true"]')).toHaveClass('size-9', 'rounded-[11px]');
     expect(within(hero).queryByRole('heading')).toBeNull();
     expect(hero).toHaveClass('bg-hero');
+  });
+
+  it('draws the sentence of 44 px (28 px on a phone), the large card of 420 px and the line height of 1.55', () => {
+    renderLogin();
+
+    expect(screen.getByTestId('login-page')).toHaveClass('leading-[1.55]');
+    expect(screen.getByTestId('login-headline')).toHaveClass(
+      'text-[1.75rem]',
+      'md:text-[2.75rem]',
+      'leading-[1.12]',
+      'font-bold',
+      'tracking-[-0.03em]',
+    );
+    const card = screen.getByTestId('login-card');
+    expect(card).toHaveClass(
+      'max-w-[26.25rem]',
+      'rounded-xl',
+      'md:p-9',
+      'shadow-(--shadow-card-lg)',
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(
+      'text-[1.75rem]',
+      'font-bold',
+      'tracking-title',
+    );
+    expect(screen.getByTestId('login-notice')).toHaveTextContent(messages.login.neverAskSecret);
+    expect(screen.getByTestId('login-notice').querySelector('svg')).toHaveAttribute(
+      'aria-hidden',
+      'true',
+    );
+    expect(screen.getByTestId('login-connect-phantom')).toHaveClass(
+      'min-h-13',
+      'w-full',
+      'font-bold',
+      'no-underline',
+    );
+    expect(document.querySelector('[style]')).toBeNull();
   });
 
   it('has a single h1, "Entrar", in the card of the main', () => {
@@ -242,10 +284,31 @@ describe('the entry of the canvas', () => {
     );
   });
 
-  it('never shows the sentence "Ao entrar, você aceita…"', () => {
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.8; decision of the founder): the line of the acceptance of the board
+  // comes back, with the two links in the link color of the theme; it is only informative.
+  it('shows "Ao entrar, você aceita os Termos de uso e a Política de privacidade." with the two links', () => {
     renderLogin();
 
-    expect(document.body).not.toHaveTextContent(/Ao entrar, você aceita/i);
+    const line = screen.getByTestId('login-acceptance');
+    expect(line).toHaveTextContent(
+      /^Ao entrar, você aceita os Termos de uso e a Política de privacidade\.$/,
+    );
+    expect(line).toHaveClass('text-center', 'text-support');
+    for (const name of [messages.login.termsLink, messages.login.privacyLink]) {
+      const link = within(line).getByRole('link', { name });
+      expect(link).toHaveClass('text-link', 'underline', 'hover:text-link-hover');
+      expect(link).not.toHaveClass('text-primary');
+    }
+  });
+
+  it('records no acceptance when the person signs in (the line is only informative)', async () => {
+    const api = renderLogin();
+
+    await userEvent.click(screen.getByTestId('login-connect-phantom'));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(api.verifyLogin).toHaveBeenCalledTimes(1);
+    expect(api.acceptTerms).not.toHaveBeenCalled();
   });
 
   it('keeps "Conectar Phantom" in the list "Carteiras disponíveis" when only Solflare is found', () => {

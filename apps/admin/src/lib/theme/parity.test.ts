@@ -30,12 +30,37 @@ function text(root: string, path: string): string {
   return normalizeLineEndings(readFileSync(join(root, path), 'utf8'));
 }
 
-/** The source files of the kit (tests left out: each app tests its own screens with them). */
-function kitFiles(root: string): string[] {
-  return readdirSync(join(root, 'components', 'ui'))
-    .filter((name) => /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name))
+/**
+ * The source files of the kit, its subfolders included, as paths relative to components/ui with forward slashes (tests
+ * left out: each app tests its own screens with them).
+ */
+function kitFiles(root: string, folder = ''): string[] {
+  const base = join(root, 'components', 'ui', folder);
+  if (!existsSync(base)) {
+    return [];
+  }
+  return readdirSync(base, { withFileTypes: true })
+    .flatMap((entry) => {
+      const path = folder === '' ? entry.name : `${folder}/${entry.name}`;
+      if (entry.isDirectory()) {
+        return kitFiles(root, path);
+      }
+      return /\.tsx?$/.test(entry.name) && !/\.test\.tsx?$/.test(entry.name) ? [path] : [];
+    })
     .sort();
 }
+
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.5; NFR2.1; Q9 of the practices): the files of the kit that exist only in apps/web,
+ * the components in the look of the canvas. The admin never has them and its look does not change; a file of apps/web
+ * outside this closed list and missing in the admin fails here.
+ */
+const WEB_ONLY_KIT_FILES = [
+  'canvas/button.tsx',
+  'canvas/card.tsx',
+  'canvas/field.tsx',
+  'canvas/notice.tsx',
+];
 
 describe('the parity of the theme runtime and of the kit with apps/web', () => {
   it.each(RUNTIME)('%s is the copy of apps/web %s', (admin, web) => {
@@ -48,6 +73,18 @@ describe('the parity of the theme runtime and of the kit with apps/web', () => {
     );
     expect(missing).toEqual([]);
     expect(kitFiles(ADMIN_SRC).length).toBeGreaterThan(10);
+  });
+
+  it('every file of the kit of apps/web exists in the admin, except the closed list of files only of apps/web', () => {
+    const adminFiles = kitFiles(ADMIN_SRC);
+    const webOnly = kitFiles(WEB_SRC).filter((name) => !adminFiles.includes(name));
+    expect(webOnly).toEqual([...WEB_ONLY_KIT_FILES].sort());
+  });
+
+  it('the admin has none of the files only of apps/web, and walks the subfolders of the kit', () => {
+    expect(kitFiles(ADMIN_SRC).filter((name) => WEB_ONLY_KIT_FILES.includes(name))).toEqual([]);
+    expect(kitFiles(WEB_SRC)).toEqual(expect.arrayContaining(WEB_ONLY_KIT_FILES));
+    expect(kitFiles(WEB_SRC).some((name) => name.includes('/'))).toBe(true);
   });
 
   it.each(kitFiles(ADMIN_SRC))('components/ui/%s is the copy of apps/web', (name) => {

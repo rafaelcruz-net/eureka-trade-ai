@@ -6,7 +6,7 @@ import { Logo } from '@/components/shell/Logo';
 import { navMessages } from '@/features/dashboard/messages';
 import { PrimaryNav, type ShellSection } from '@/components/shell/PrimaryNav';
 import { SessionSiteFooter } from '@/components/shell/SiteFooter';
-import { TopBar } from '@/components/shell/TopBar';
+import { TopBar, type TopActions, type TopBadge } from '@/components/shell/TopBar';
 import { LiveChannelAnnouncer } from '@/features/live/LiveChannelProvider';
 import { useSessionReal } from '@/features/real/session-real';
 import { SigningBanner } from '@/features/real/components/SigningBanner';
@@ -31,12 +31,20 @@ import { cn } from '@/lib/utils';
  * inside the h1: undefined draws the mode badge of the account, null draws none, an element is the badge of the
  * screen. `focusTitleKey` focuses the h1 when the screen opens (and when the key changes); `titleFocusable` only gives
  * it tabIndex=-1.
+ *
+ * 261216-web-canvas-fidelity U1 (BR1.7, BR1.11; artboards WebNav and WebTop): the menu of 232 px (w-nav) with 24 px
+ * 16 px and 28 px between the brand and the items; `badge` is the badge of the board of the screen when the screen
+ * gives no `titleTag` element (`both` on the dashboard, `paper` on the PAPER screens, `real` on the REAL screens,
+ * `none` on the scanner and the account); `actions="compact"` leaves only "Tema escuro" and the wallet in the top bar
+ * (the scanner board).
  */
 export type AppShellProps = {
   current: ShellSection;
   titleId: string;
   title: ReactNode;
   titleTag?: ReactNode | null;
+  badge?: TopBadge;
+  actions?: TopActions;
   titleTestId?: string;
   focusTitleKey?: string;
   titleFocusable?: boolean;
@@ -49,6 +57,8 @@ export function AppShell({
   titleId,
   title,
   titleTag,
+  badge,
+  actions,
   titleTestId,
   focusTitleKey,
   titleFocusable,
@@ -58,9 +68,9 @@ export function AppShell({
   const real = useSessionReal();
   return (
     <NoticesProvider>
-      <div data-testid="app-shell" className="min-h-screen xl:pl-58">
+      <div data-testid="app-shell" className="min-h-screen xl:pl-nav">
         <div
-          className="fixed inset-y-0 left-0 z-30 hidden w-58 flex-col gap-7 overflow-y-auto border-r border-border bg-sidebar px-4 py-6 xl:flex"
+          className="fixed inset-y-0 left-0 z-30 hidden w-nav flex-col gap-7 overflow-y-auto border-r border-border bg-sidebar px-4 py-6 xl:flex"
           data-testid="app-sidebar"
         >
           <Logo className="px-2" testId="app-logo" name={navMessages.brand} />
@@ -72,6 +82,8 @@ export function AppShell({
             titleId={titleId}
             title={title}
             titleTag={titleTag}
+            badge={badge}
+            actions={actions}
             titleTestId={titleTestId}
             focusTitleKey={focusTitleKey}
             titleFocusable={titleFocusable}

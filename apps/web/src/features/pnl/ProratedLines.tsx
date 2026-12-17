@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import type { RealBotPnlLine } from '@/lib/api/guest-api';
 import { abbreviateMint, formatDayTime } from '@/lib/format/format';
 import { TableScroll } from '@/components/TableScroll';
-import { plainTableClasses } from '@/components/screen-classes';
+import { plainTableClasses, textLinkClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { Table } from '@/components/ui/table';
 import { cn } from '@/lib/utils';
@@ -137,7 +137,11 @@ export function ProratedLines({
               </TableScroll>
             </div>
             {prorated.count > SHOWN && (
-              <Link href={`/bots/${botId}`} data-testid={`${testId}-see-all`}>
+              <Link
+                href={`/bots/${botId}`}
+                className={textLinkClasses}
+                data-testid={`${testId}-see-all`}
+              >
                 {text.seeAll}
               </Link>
             )}

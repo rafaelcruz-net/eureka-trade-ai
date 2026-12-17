@@ -220,6 +220,8 @@ export function PnlScreen({ timeZone, now }: { timeZone?: string; now?: Date } =
       titleId="pnl-title"
       titleTestId="pnl-title"
       title={modeMessages.title}
+      // 261216-web-canvas-fidelity U1 (BR1.11; board WebPnl): "MODO PAPER (simulado)" in the top bar.
+      badge="paper"
       titleFocusable
       className="grid content-start gap-4"
     >

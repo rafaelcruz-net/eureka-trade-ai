@@ -1,4 +1,5 @@
-import { definitionListClasses } from '@/components/screen-classes';
+import { definitionListClasses, textLinkClasses } from '@/components/screen-classes';
+import { cn } from '@/lib/utils';
 import { legalMessages } from '@/features/legal/messages';
 
 const labels = legalMessages.deployment;
@@ -39,7 +40,7 @@ export function DpoEmail({ email, testId }: { email: string | null; testId?: str
     return <span data-testid={testId}>{legalMessages.toBeDefined}</span>;
   }
   return (
-    <a href={`mailto:${email}`} className="break-all" data-testid={testId}>
+    <a href={`mailto:${email}`} className={cn(textLinkClasses, 'break-all')} data-testid={testId}>
       {email}
     </a>
   );

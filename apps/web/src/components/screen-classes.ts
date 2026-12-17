@@ -1,3 +1,4 @@
+import { canvasTextLinkClasses } from '@/components/ui/canvas/button';
 import { cn } from '@/lib/utils';
 
 /**
@@ -87,6 +88,18 @@ export const segmentRailClasses = 'flex flex-wrap gap-1 rounded-lg bg-muted p-1'
 
 export const segmentRadioClasses =
   'inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md px-3 text-sm font-medium text-muted-foreground has-[:checked]:bg-segment-active has-[:checked]:text-foreground';
+
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.2; team.md "Links"): a link of text, in the link color of the theme, underlined
+ * and darker on hover (the hover color is in the theme too). The base rule of `a` is gone from globals.css, so every
+ * text link of a screen carries these classes; a link with the look of a button uses buttonVariants instead.
+ */
+export const textLinkClasses = canvasTextLinkClasses;
+
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.1): a list with its bullets, now that the base rules of ul and ol are gone.
+ */
+export const bulletListClasses = 'my-0 grid list-disc gap-1 pl-5';
 
 /** A row of actions that wraps at 360 px. */
 export const actionsClasses = 'flex flex-wrap items-center gap-2';

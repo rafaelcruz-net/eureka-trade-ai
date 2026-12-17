@@ -27,6 +27,7 @@ import {
   pageTitleClasses,
   sectionTitleClasses,
   subTitleClasses,
+  textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -367,6 +368,7 @@ function InviteLegal({
               href="/termos"
               target="_blank"
               rel="noopener noreferrer"
+              className={textLinkClasses}
               data-testid="invite-terms-link"
             >
               {text.termsLink(termsVersion)} <span className="sr-only">{text.newTab}</span>
@@ -377,6 +379,7 @@ function InviteLegal({
               href="/privacidade"
               target="_blank"
               rel="noopener noreferrer"
+              className={textLinkClasses}
               data-testid="invite-privacy-link"
             >
               {privacy ? text.privacyLink(legal.documents.version) : text.privacyLinkNoVersion}{' '}
@@ -482,6 +485,7 @@ function ReadyInvite({
             <a
               href={PHANTOM_DOWNLOAD}
               rel="noopener noreferrer"
+              className={textLinkClasses}
               data-testid="invite-install-phantom"
             >
               {text.installPhantom}
@@ -490,6 +494,7 @@ function ReadyInvite({
             <a
               href={SOLFLARE_DOWNLOAD}
               rel="noopener noreferrer"
+              className={textLinkClasses}
               data-testid="invite-install-solflare"
             >
               {text.installSolflare}
@@ -542,7 +547,7 @@ function ReadyInvite({
       {flow.kind === 'linked' && (
         <div role="alert" className={noticeClasses('warning')} data-testid="invite-wallet-linked">
           <p>{text.walletLinked}</p>
-          <a href="/entrar" data-testid="invite-go-to-entry">
+          <a href="/entrar" className={textLinkClasses} data-testid="invite-go-to-entry">
             {text.goToEntry}
           </a>
         </div>

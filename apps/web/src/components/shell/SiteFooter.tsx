@@ -18,7 +18,7 @@ export function SiteFooter({
   brand?: boolean;
 }) {
   const link =
-    'text-sm text-primary underline-offset-4 hover:underline outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm';
+    'text-sm text-link underline hover:text-link-hover outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm';
   return (
     <footer
       className="site-footer mx-auto mt-8 flex w-full max-w-[75rem] flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-4 text-sm text-muted-foreground md:px-6"

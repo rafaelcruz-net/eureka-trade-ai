@@ -5,7 +5,7 @@ import type { FeedbackScreen } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
 import { FeedbackDialog } from '@/features/feedback/FeedbackDialog';
 import { screenOf } from '@/features/feedback/screens';
-import { Button } from '@/components/ui/button';
+import { CanvasButton } from '@/components/ui/canvas/button';
 
 /**
  * "Enviar feedback" in the current header of the guest app (Q7 of the functional design, BR7.3): opens S9 over the
@@ -31,9 +31,10 @@ export function FeedbackButton({
 
   return (
     <>
-      <Button
+      {/* 261216-web-canvas-fidelity U1 (BR1.7; WebTop): 40 px, 0 16 px, the border of the canvas. */}
+      <CanvasButton
         type="button"
-        variant="outline"
+        variant="secondary"
         size="sm"
         ref={opener}
         data-testid="app-feedback-button"
@@ -44,7 +45,7 @@ export function FeedbackButton({
         }}
       >
         {messages.feedback.open}
-      </Button>
+      </CanvasButton>
       <span
         role="status"
         aria-live="polite"

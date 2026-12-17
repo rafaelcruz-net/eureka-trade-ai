@@ -7,13 +7,13 @@ import { SignOutButton } from '@/features/auth/SignOutButton';
 import { FeedbackButton } from '@/features/feedback/FeedbackButton';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { realMessages } from '@/features/real/messages';
-import { useSessionReal } from '@/features/real/session-real';
 import { Logo } from '@/components/shell/Logo';
 import { PrimaryNav, type ShellSection } from '@/components/shell/PrimaryNav';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { WalletBadge } from '@/components/shell/WalletBadge';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import { PageHeading } from '@/components/ui/page-heading';
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 
@@ -33,12 +33,48 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from '@/components/ui/s
  *   the mode badge of the account (`undefined`), with the test ids of today (app-simulated-badge, app-mode-tags);
  * - from 1280 px one sticky row; below it two rows, never sticky: 1 — the menu button and the h1 with its badge; 2 —
  *   "Tema escuro", "Feedback", the wallet and "Sair". Each control is once in the DOM, in this Tab order.
+ *
+ * 261216-web-canvas-fidelity U1 (BR1.7, BR1.11; artboard WebTop):
+ * - 16 px 32 px from 1280 px, 73 px high (h-topbar); the h1 of 24 px, 700, -0.02em, with the badge inside it;
+ * - the badge of the board of each screen (`badge`, used when the screen gives no `titleTag` element): `both` (the
+ *   dashboard: PAPER and REAL side by side), `paper` ("MODO PAPER (simulado)"), `real` ("REAL") and `none` (scanner and
+ *   account). The test ids of today stay (app-mode-tags, app-simulated-badge, app-real-badge);
+ * - the actions of the canvas, 12 px apart: "Tema escuro" (40 px, 0 14 px, the border of the canvas), "Enviar
+ *   feedback" (40 px, 0 16 px, the border of the canvas), the wallet (a chip, mono 13 px) and "Sair" (40 px, quiet).
+ *   With `actions="compact"` (the scanner board) the top bar has only "Tema escuro" and the wallet.
  */
+export type TopBadge = 'both' | 'paper' | 'real' | 'none';
+
+export type TopActions = 'full' | 'compact';
+
+function modeBadge(badge: TopBadge): ReactNode {
+  if (badge === 'both') {
+    return (
+      <span className="inline-flex items-center gap-2" data-testid="app-mode-tags">
+        <Badge variant="paper">{realMessages.paperTag}</Badge> <RealBadge testId="app-real-badge" />
+      </span>
+    );
+  }
+  if (badge === 'paper') {
+    return (
+      <Badge variant="paper" data-testid="app-simulated-badge">
+        {navMessages.paperMode}
+      </Badge>
+    );
+  }
+  if (badge === 'real') {
+    return <RealBadge testId="app-real-badge" />;
+  }
+  return null;
+}
+
 export function TopBar({
   current,
   titleId,
   title,
   titleTag,
+  badge = 'none',
+  actions = 'full',
   titleTestId,
   focusTitleKey,
   titleFocusable,
@@ -47,29 +83,18 @@ export function TopBar({
   titleId: string;
   title: ReactNode;
   titleTag?: ReactNode | null;
+  badge?: TopBadge;
+  actions?: TopActions;
   titleTestId?: string;
   focusTitleKey?: string;
   titleFocusable?: boolean;
 }) {
-  const real = useSessionReal();
   const [open, setOpen] = useState(false);
-  // BR2.7: undefined is the mode badge of the account; null is "no badge"; an element is the badge of the screen.
-  const tag =
-    titleTag !== undefined ? (
-      titleTag
-    ) : real?.mode ? (
-      // 261113-trading-real-bot U6 (BR7.1): with an active bot wallet the tag is "PAPER" beside the REAL label.
-      <span className="inline-flex items-center gap-2" data-testid="app-mode-tags">
-        <Badge variant="paper">{realMessages.paperTag}</Badge> <RealBadge testId="app-real-badge" />
-      </span>
-    ) : (
-      <Badge variant="paper" data-testid="app-simulated-badge">
-        {navMessages.paperMode}
-      </Badge>
-    );
+  // BR2.7, BR1.11: an element is the badge of the screen; null is "no badge"; undefined is the badge of the board.
+  const tag = titleTag !== undefined ? titleTag : modeBadge(badge);
   return (
     <header
-      className="z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8 xl:sticky xl:top-0 xl:min-h-16"
+      className="z-40 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border bg-card px-4 py-3 md:px-8 xl:sticky xl:top-0 xl:min-h-topbar xl:py-4"
       data-testid="app-top-bar"
     >
       <div
@@ -116,7 +141,9 @@ export function TopBar({
         </PageHeading>
       </div>
       <span className="flex flex-wrap items-center gap-3 xl:ml-auto" data-testid="app-top-actions">
-        <ThemeToggle /> <FeedbackButton /> <WalletBadge /> <SignOutButton />
+        <ThemeToggle className={canvasButtonVariants({ variant: 'secondary', size: 'toggle' })} />{' '}
+        {actions === 'full' && <FeedbackButton />} <WalletBadge />{' '}
+        {actions === 'full' && <SignOutButton />}
       </span>
     </header>
   );

@@ -6,6 +6,7 @@ import { ACCOUNT, fakeApi, Providers } from '@/features/auth/test-support';
 import { AppShell } from '@/components/shell/AppShell';
 import { Logo } from '@/components/shell/Logo';
 import { type ShellSection } from '@/components/shell/PrimaryNav';
+import { type TopActions, type TopBadge } from '@/components/shell/TopBar';
 import { resetWalletCache } from '@/components/shell/WalletBadge';
 
 jest.mock('next/navigation', () => ({
@@ -16,11 +17,26 @@ jest.mock('next/navigation', () => ({
 
 const nav = messages.nav;
 
-function renderShell(current: ShellSection = 'scanner', api = fakeApi()) {
+/**
+ * 261216-web-canvas-fidelity U1 (adjusted, BR1.11): the badge of the top bar is now the one of the board of the screen;
+ * the frame tested here takes `paper` ("MODO PAPER (simulado)", the badge these cases read) unless a case says another.
+ */
+function renderShell(
+  current: ShellSection = 'scanner',
+  api = fakeApi(),
+  badge: TopBadge = 'paper',
+  actions: TopActions = 'full',
+) {
   tokenStore.set('access-token-value');
   render(
     <Providers api={api}>
-      <AppShell current={current} titleId="screen-title" title="Tela">
+      <AppShell
+        current={current}
+        titleId="screen-title"
+        title="Tela"
+        badge={badge}
+        actions={actions}
+      >
         <p>conteúdo</p>
       </AppShell>
     </Providers>,
@@ -37,13 +53,14 @@ afterEach(() => tokenStore.clear());
  * layout: the breakpoints are the classes (xl:flex, xl:hidden); the end-to-end specs measure the real widths.
  */
 describe('the new shell', () => {
-  // 261210-restyle-v2 U1 (BR5.1): the menu of the canvas is 232 px wide (w-58) instead of 240 px; same behaviour.
+  // 261210-restyle-v2 U1 (BR5.1): the menu of the canvas is 232 px wide instead of 240 px; same behaviour.
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.3): the 232 px are the token of the theme (w-nav, xl:pl-nav).
   it('puts the logo and the navigation in a sidebar of 232 px shown only from 1280 px', async () => {
     renderShell();
 
     const sidebar = screen.getByTestId('app-sidebar');
-    expect(sidebar).toHaveClass('hidden', 'xl:flex', 'w-58');
-    expect(screen.getByTestId('app-shell')).toHaveClass('xl:pl-58');
+    expect(sidebar).toHaveClass('hidden', 'xl:flex', 'w-nav', 'px-4', 'py-6', 'gap-7');
+    expect(screen.getByTestId('app-shell')).toHaveClass('xl:pl-nav');
     // 261213-canvas-fidelity U1 (BR2.4): the brand of the menu is "MemeTrade", as on WebNav.
     expect(within(sidebar).getByTestId('app-logo')).toHaveTextContent(/^MMemeTrade$/);
     expect(within(sidebar).getByTestId('app-primary-nav')).toBeInTheDocument();
@@ -68,11 +85,13 @@ describe('the new shell', () => {
 
     const sheet = screen.getByRole('dialog', { name: nav.label });
     const links = within(sheet).getAllByRole('link');
+    // 261216-web-canvas-fidelity U1 (adjusted, BR1.7, Q2): "Carteira do bot" with its REAL badge is always there.
     expect(links.map((link) => link.textContent)).toEqual([
       'Painel',
       'Scanner',
       'Bots PAPER',
       'P&L PAPER',
+      'Carteira do bot REAL',
       'Conta',
     ]);
     expect(links[0]).toHaveFocus();
@@ -150,7 +169,7 @@ describe('the new shell', () => {
     tokenStore.set('access-token-value');
     render(
       <Providers api={fakeApi()}>
-        <AppShell current="dashboard" titleId="t" title="Painel" className="gap-6">
+        <AppShell current="dashboard" titleId="t" title="Painel" badge="paper" className="gap-6">
           <p>conteúdo</p>
         </AppShell>
       </Providers>,
@@ -229,7 +248,8 @@ describe('the top bar and the menu of the canvas', () => {
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
 
     const links = within(screen.getByTestId('app-primary-nav')).getAllByRole('link');
-    expect(links).toHaveLength(5);
+    // 261216-web-canvas-fidelity U1 (adjusted, BR1.7, Q2): the six items of WebNav.
+    expect(links).toHaveLength(6);
     for (const link of links) {
       const icon = link.querySelector('svg');
       expect(icon).toHaveAttribute('aria-hidden', 'true');
@@ -240,7 +260,9 @@ describe('the top bar and the menu of the canvas', () => {
     );
   });
 
-  it('shows "Carteira do bot" with the REAL badge only with the REAL on', async () => {
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.7; Q2 of the functional design, decision of the founder): the item is
+  // always in the menu, as in the canvas, with the REAL on and with the REAL off.
+  it('shows "Carteira do bot" with the REAL badge always, with the REAL on and off', async () => {
     const on = fakeApi({
       getRealRelease: jest.fn(async () => ({
         network: 'LOCALNET',
@@ -267,8 +289,9 @@ describe('the top bar and the menu of the canvas', () => {
     const off = renderShell('dashboard');
     await waitFor(() => expect(off.getRealRelease).toHaveBeenCalled());
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
-    expect(screen.queryByTestId('app-nav-real-link')).toBeNull();
-    expect(screen.queryByTestId('app-nav-real-badge')).toBeNull();
+    const always = screen.getByTestId('app-nav-real-link');
+    expect(always).toHaveAttribute('href', '/real');
+    expect(within(always).getByTestId('app-nav-real-badge')).toHaveTextContent('REAL');
   });
 
   it('names the brand of the menu "MemeTrade", in the sidebar and in the side panel', async () => {
@@ -279,6 +302,139 @@ describe('the top bar and the menu of the canvas', () => {
     expect(screen.getByTestId('app-logo')).not.toHaveTextContent(nav.appName);
     await userEvent.click(screen.getByTestId('app-menu-button'));
     expect(screen.getByTestId('app-menu-sheet')).toHaveTextContent(nav.brand);
+  });
+});
+
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.7, BR1.11; US1.4; artboards WebNav and WebTop): the values of the boards in the
+ * frame, the badge of each screen and the top bar of the scanner.
+ */
+describe('the frame of the boards WebNav and WebTop (261216-web-canvas-fidelity U1)', () => {
+  it('draws the top bar at 16 px 32 px and 73 px high from 1280 px', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByTestId('app-top-bar')).toHaveClass(
+      'md:px-8',
+      'xl:py-4',
+      'xl:min-h-topbar',
+      'border-b',
+      'bg-card',
+    );
+    expect(screen.getByRole('heading', { level: 1 })).toHaveClass(
+      'text-2xl',
+      'font-bold',
+      'tracking-title',
+    );
+  });
+
+  it.each([
+    ['both', ['app-mode-tags'], ['PAPER', 'REAL']],
+    ['paper', ['app-simulated-badge'], ['MODO PAPER (simulado)']],
+    ['real', ['app-real-badge'], ['REAL']],
+  ] as const)(
+    'with badge="%s" draws the badge of the board inside the h1',
+    async (badge, ids, texts) => {
+      renderShell('dashboard', fakeApi(), badge);
+      await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+      const heading = screen.getByRole('heading', { level: 1 });
+      for (const id of ids) {
+        expect(heading).toContainElement(screen.getByTestId(id));
+      }
+      for (const text of texts) {
+        expect(within(heading).getByText(text)).toBeInTheDocument();
+      }
+    },
+  );
+
+  it('with badge="none" draws no badge at all in the h1', async () => {
+    renderShell('account', fakeApi(), 'none');
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const heading = screen.getByRole('heading', { level: 1 });
+    expect(heading).toHaveTextContent(/^Tela$/);
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
+    expect(screen.queryByTestId('app-mode-tags')).toBeNull();
+    expect(screen.queryByTestId('app-real-badge')).toBeNull();
+  });
+
+  it('a titleTag element of the screen wins over the badge of the board', async () => {
+    tokenStore.set('access-token-value');
+    render(
+      <Providers api={fakeApi()}>
+        <AppShell
+          current="real"
+          titleId="t"
+          title="Carteira do bot"
+          badge="paper"
+          titleTag={<span data-testid="screen-badge">REAL</span>}
+        >
+          <p>conteúdo</p>
+        </AppShell>
+      </Providers>,
+    );
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByRole('heading', { level: 1 })).toContainElement(
+      screen.getByTestId('screen-badge'),
+    );
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
+  });
+
+  it('with actions="compact" (the scanner board) keeps only "Tema escuro" and the wallet', async () => {
+    renderShell('scanner', fakeApi(), 'none', 'compact');
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const actions = screen.getByTestId('app-top-actions');
+    expect(within(actions).getByTestId('theme-toggle')).toBeInTheDocument();
+    expect(within(actions).getByTestId('app-wallet-badge')).toBeInTheDocument();
+    expect(screen.queryByTestId('app-feedback-button')).toBeNull();
+    expect(screen.queryByTestId('app-sign-out-button')).toBeNull();
+  });
+
+  it('draws the actions of WebTop: Tema escuro and Enviar feedback with the border of the canvas, Sair quiet', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByTestId('theme-toggle')).toHaveClass(
+      'min-h-10',
+      'px-3.5',
+      'border-btn-border',
+      'rounded-full',
+      'no-underline',
+    );
+    const feedback = screen.getByTestId('app-feedback-button');
+    expect(feedback).toHaveTextContent('Enviar feedback');
+    expect(feedback).toHaveClass('min-h-10', 'px-4', 'border-btn-border', 'bg-card');
+    expect(screen.getByTestId('app-sign-out-button')).toHaveClass(
+      'min-h-10',
+      'px-4',
+      'bg-transparent',
+      'text-text-secondary',
+    );
+  });
+
+  it('draws the wallet as the chip of the canvas, mono 13 px, 8 px 14 px, without the height of 40 px', async () => {
+    renderShell();
+
+    const wallet = await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+    expect(wallet).toHaveClass('font-mono', 'text-support', 'px-3.5', 'py-2', 'bg-secondary');
+    expect(wallet).not.toHaveClass('min-h-10');
+  });
+
+  it('draws the brand of the menu: a mark of 32 px with an "M" of 15 px, the name of 16 px', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    const logo = screen.getByTestId('app-logo');
+    expect(logo.querySelector('[aria-hidden="true"]')).toHaveClass(
+      'size-8',
+      'rounded-[10px]',
+      'text-base',
+      'font-bold',
+    );
+    expect(within(logo).getByText(nav.brand)).toHaveClass('text-[1rem]', 'tracking-[-0.01em]');
   });
 });
 

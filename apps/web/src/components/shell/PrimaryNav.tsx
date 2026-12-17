@@ -4,7 +4,6 @@ import { Bot, ChartLine, House, Search, User, Wallet, type LucideIcon } from 'lu
 import { navMessages } from '@/features/dashboard/messages';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { realMessages } from '@/features/real/messages';
-import { useSessionReal } from '@/features/real/session-real';
 import { NavItem } from '@/components/ui/nav-item';
 
 /**
@@ -22,8 +21,15 @@ export const NAV_ITEMS: ReadonlyArray<{ section: ShellSection; href: string; ico
   { section: 'account', href: '/conta', icon: User },
 ];
 
-/** U6 (BR1.1): "Carteira do bot" with the REAL label, only while the REAL is on in the server. */
+/**
+ * U6 (BR1.1): "Carteira do bot" with the REAL label. 261216-web-canvas-fidelity U1 (BR1.7; Q2 of the functional design,
+ * decision of the founder; WebNav): the item is always in the menu, as in the canvas; without the REAL available the
+ * screen of the REAL says "O REAL ainda não está disponível" and opens no path of operation.
+ */
 export const REAL_NAV_ITEM = { section: 'real' as const, href: '/real', icon: Wallet };
+
+/** The six items of WebNav, in the order of the board: the bot wallet before "Conta". */
+export const ALL_NAV_ITEMS = [...NAV_ITEMS.slice(0, 4), REAL_NAV_ITEM, ...NAV_ITEMS.slice(4)];
 
 /**
  * "Navegação principal" (BR6.1, BR6.2; mockups "navegação principal"): Painel, Scanner, Bots PAPER, P&L PAPER and
@@ -46,10 +52,7 @@ export function PrimaryNav({
   inPanel?: boolean;
   onNavigate?: () => void;
 }) {
-  const real = useSessionReal();
-  const items = real?.available
-    ? [...NAV_ITEMS.slice(0, 4), REAL_NAV_ITEM, ...NAV_ITEMS.slice(4)]
-    : NAV_ITEMS;
+  const items = ALL_NAV_ITEMS;
   return (
     <nav
       aria-label={navMessages.label}

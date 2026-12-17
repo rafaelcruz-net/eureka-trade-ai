@@ -8,6 +8,7 @@ import { BotsShell } from '@/features/bots/BotsShell';
 import { AppShell } from '@/components/shell/AppShell';
 import { JOIN_WINDOW_MS, useAnnounce } from '@/components/shell/NoticesRegion';
 import { NAV_ITEMS, type ShellSection } from '@/components/shell/PrimaryNav';
+import { type TopBadge } from '@/components/shell/TopBar';
 import { resetWalletCache } from '@/components/shell/WalletBadge';
 
 /**
@@ -22,11 +23,19 @@ jest.mock('next/navigation', () => ({
 
 const nav = messages.nav;
 
-function renderShell(current: ShellSection = 'dashboard', api = fakeApi()) {
+/**
+ * 261216-web-canvas-fidelity U1 (adjusted, BR1.11): the badge of the top bar is the one of the board of the screen; the
+ * frame tested here takes `paper` ("MODO PAPER (simulado)") unless a case gives another.
+ */
+function renderShell(
+  current: ShellSection = 'dashboard',
+  api = fakeApi(),
+  badge: TopBadge = 'paper',
+) {
   tokenStore.set('access-token-value');
   render(
     <Providers api={api}>
-      <AppShell current={current} titleId="screen-title" title="Tela">
+      <AppShell current={current} titleId="screen-title" title="Tela" badge={badge}>
         <p>conteúdo</p>
       </AppShell>
     </Providers>,
@@ -41,7 +50,8 @@ afterEach(() => {
 });
 
 describe('AppShell', () => {
-  it('lists Painel, Scanner, Bots PAPER, P&L PAPER and Conta in this order', async () => {
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.7, Q2): "Carteira do bot" is always in the menu, before "Conta".
+  it('lists Painel, Scanner, Bots PAPER, P&L PAPER, Carteira do bot and Conta in this order', async () => {
     renderShell();
 
     const links = within(screen.getByRole('navigation', { name: nav.label })).getAllByRole('link');
@@ -50,6 +60,7 @@ describe('AppShell', () => {
       'Scanner',
       'Bots PAPER',
       'P&L PAPER',
+      'Carteira do bot REAL',
       'Conta',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -57,6 +68,7 @@ describe('AppShell', () => {
       '/scanner',
       '/bots',
       '/pnl',
+      '/real',
       '/conta',
     ]);
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
@@ -224,13 +236,18 @@ describe('AppShell with the REAL', () => {
     ]);
   });
 
-  it('hides the item with the REAL off (403 REAL_DISABLED) or an older API (404)', async () => {
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.7; Q2, decision of the founder): with the REAL off the item stays, as in
+  // the canvas; the screen of the REAL says it is not available and opens no path of operation.
+  it('keeps the item with the REAL off (403 REAL_DISABLED) or an older API (404)', async () => {
     const off = fakeApi();
     renderShell('dashboard', off);
     await waitFor(() => expect(off.getRealRelease).toHaveBeenCalled());
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
 
-    expect(screen.queryByTestId('app-nav-real-link')).toBeNull();
+    const item = screen.getByTestId('app-nav-real-link');
+    expect(item).toHaveAttribute('href', '/real');
+    expect(item).not.toHaveAttribute('aria-current');
+    expect(screen.queryByTestId('real-signing-region')).toBeNull();
   });
 
   it('keeps the item when the release read meets the lock of the terms, so the withdrawal stays reachable', async () => {
@@ -245,7 +262,9 @@ describe('AppShell with the REAL', () => {
     expect(locked.notifyTermsReacceptance).not.toHaveBeenCalled();
   });
 
-  it('with an active bot wallet the tag is "PAPER" beside the REAL label', async () => {
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.11): the badge follows the board of the screen, not the account: the
+  // dashboard (`both`) shows "PAPER" beside the REAL label, with an active bot wallet as without one.
+  it('on the dashboard the tag is "PAPER" beside the REAL label, with an active bot wallet', async () => {
     const api = fakeApi({
       getRealRelease: release,
       getBotWallet: jest.fn(async () => ({
@@ -261,7 +280,7 @@ describe('AppShell with the REAL', () => {
         policyResetRequired: false,
       })),
     });
-    renderShell('dashboard', api);
+    renderShell('dashboard', api, 'both');
 
     const tags = await screen.findByTestId('app-mode-tags');
     expect(tags).toHaveTextContent('PAPER');
@@ -270,12 +289,23 @@ describe('AppShell with the REAL', () => {
     expect(screen.queryByTestId('real-signing-region')).toBeNull();
   });
 
-  it('without a bot wallet the tag stays "MODO PAPER (simulado)" and nothing of the REAL shows', async () => {
-    renderShell('dashboard', fakeApi({ getRealRelease: release }));
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.11): a PAPER screen keeps "MODO PAPER (simulado)" whatever the account
+  // holds, and the dashboard keeps PAPER beside REAL without a bot wallet; nothing else of the REAL shows.
+  it('without a bot wallet a PAPER screen shows "MODO PAPER (simulado)" and the dashboard PAPER beside REAL', async () => {
+    renderShell('pnl', fakeApi({ getRealRelease: release }), 'paper');
     await screen.findByTestId('app-nav-real-link');
 
     expect(screen.getByText(nav.paperMode)).toBeInTheDocument();
     expect(screen.queryByTestId('app-mode-tags')).toBeNull();
+    expect(screen.queryByTestId('real-signing-region')).toBeNull();
+  });
+
+  it('without a bot wallet the dashboard still shows PAPER beside REAL', async () => {
+    renderShell('dashboard', fakeApi({ getRealRelease: release }), 'both');
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.getByTestId('app-mode-tags')).toHaveTextContent('PAPER');
+    expect(screen.queryByText(nav.paperMode)).toBeNull();
   });
 
   it('reads the REAL of the session once for every screen of the session', async () => {
@@ -362,11 +392,20 @@ describe('AppShell draws the single h1 of the screen', () => {
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
   });
 
-  it('with no titleTag (undefined) puts the mode badge of the account inside the h1', async () => {
-    renderTitled();
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.11): with no titleTag the h1 carries the badge of the board of the
+  // screen (`badge`), and with neither it carries none.
+  it('with no titleTag (undefined) puts the badge of the board inside the h1, and none without a badge', async () => {
+    renderTitled({ badge: 'paper' });
     const heading = screen.getByRole('heading', { level: 1 });
     expect(heading).toContainElement(screen.getByTestId('app-simulated-badge'));
     expect(heading).toHaveTextContent(`Scanner${nav.paperMode}`);
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  it('with no titleTag and no badge draws no badge (the scanner and the account)', async () => {
+    renderTitled();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Scanner$/);
+    expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
   });
 

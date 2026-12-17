@@ -14,6 +14,7 @@ import {
   noticeClasses,
   sectionTitleClasses,
   subTitleClasses,
+  textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
@@ -80,6 +81,8 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
       current="account"
       titleId="account-title"
       title={text.title}
+      // 261216-web-canvas-fidelity U1 (BR1.11; board WebConta): no badge in the top bar.
+      badge="none"
       focusTitleKey="account"
       className="grid content-start gap-4"
     >
@@ -178,12 +181,16 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
             <dd>
               <ul className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
                 <li>
-                  <Link href="/termos" data-testid="account-terms-link">
+                  <Link href="/termos" className={textLinkClasses} data-testid="account-terms-link">
                     {text.termsLink}
                   </Link>
                 </li>
                 <li>
-                  <Link href="/privacidade" data-testid="account-privacy-link">
+                  <Link
+                    href="/privacidade"
+                    className={textLinkClasses}
+                    data-testid="account-privacy-link"
+                  >
                     {text.privacyLink}
                   </Link>
                 </li>

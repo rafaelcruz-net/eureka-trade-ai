@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/shell/Logo';
 import { SessionSiteFooter } from '@/components/shell/SiteFooter';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
-import { noticeClasses, pageTitleClasses } from '@/components/screen-classes';
+import { noticeClasses, pageTitleClasses, textLinkClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import {
   loadLegalPage,
@@ -114,7 +114,7 @@ function LegalContent({
           {legalMessages.notFoundTitle}
         </h1>
         <p>{legalMessages.notFoundBody}</p>
-        <a href={path} data-testid="legal-current-link">
+        <a href={path} className={textLinkClasses} data-testid="legal-current-link">
           {legalMessages.seeCurrent}
         </a>
       </div>

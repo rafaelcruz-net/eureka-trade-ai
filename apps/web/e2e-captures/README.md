@@ -5,7 +5,8 @@ Suíte do Playwright que tira as capturas de tela inteira de cada tela do redesi
 - **Não faz parte do `scripts/verify.sh`** nem da CI de cada push. Roda num workflow manual do GitHub Actions (caminho principal, abaixo) ou à mão. A configuração padrão do Playwright (`testDir: './e2e'`) não a encontra, e o Jest do `apps/web` a ignora (`testPathIgnorePatterns` com `/e2e-captures/`).
 - **Só lê.** Entra com as carteiras descartáveis do smoke, como os specs de ponta a ponta. Nunca envia formulário que muda dados e nunca confirma ação com dinheiro; as conferências de teclado só movem o foco, nunca apertam o botão. O estado de erro do scanner é mostrado respondendo 503 à chamada da lista só dentro do navegador do teste (`page.route`); nada chega à API.
 - **Também é teste, em cada motor.** Para cada tela e largura, o `data-testid` da tela pronta (nunca o carregando) precisa aparecer em 30 s, e em 360 px a página não pode rolar para o lado (`scrollWidth <= clientWidth`). Além disso, um botão focado pelo teclado precisa mostrar o contorno de foco (`outlineStyle` diferente de `none`): o "Aplicar" do scanner no `apps/web` e o "Atualizar" do estado no `apps/admin`. Uma falha no Firefox ou no WebKit aparece como teste vermelho daquele projeto, não só como imagem. As conferências de tela são "soft": a tela que falha é registrada, e as demais telas continuam sendo capturadas.
-- **Dois temas** (intent `261210-restyle-v2`, U1): cada tela do `apps/web` é fotografada duas vezes no mesmo run, no tema claro (`<nome>-<largura>.png`, o nome de sempre) e no escuro (`<nome>-escuro-<largura>.png`). A escolha é gravada no navegador (`memetrade.theme`) antes de abrir a tela, então o tema vale desde a primeira pintura. As telas do `apps/admin` continuam só no claro até a U4 levar o script do tema ao admin. Com os dois temas o run fica mais longo: o fundador sobe o `timeout-minutes` do job no `captures.yml` de 90 para 180 antes do primeiro run.
+- **Dois temas** (intent `261210-restyle-v2`, U1): cada tela do `apps/web` é fotografada duas vezes no mesmo run, no tema claro (`<nome>-<largura>.png`, o nome de sempre) e no escuro (`<nome>-escuro-<largura>.png`). A escolha é gravada no navegador (`memetrade.theme`) antes de abrir a tela, então o tema vale desde a primeira pintura. As telas do `apps/admin` continuam só no claro até a U4 levar o script do tema ao admin. Com os dois temas o run fica mais longo: o job do `captures.yml` tem `timeout-minutes: 180` (aplicado pelo fundador no commit `6d0ecfc`).
+- **Filtro de telas e pasta do registro** (intent `261216-web-canvas-fidelity`, U1): veja a seção "Filtro de telas" abaixo. Sem filtro, a suíte tira todas as telas dos dois apps, como antes.
 - Um detalhe sem item na lista (por exemplo, nenhum rascunho para W6) é pulado com o motivo no log e no `captures.json`, nunca em silêncio.
 
 ## Caminho principal: workflow manual no GitHub Actions
@@ -14,13 +15,33 @@ A máquina do fundador não aguenta o ambiente completo, então as capturas roda
 
 1. **Colar o workflow (uma vez).** Copie o texto de `aidlc/spaces/default/intents/261206-frontend-redesign/construction/build-and-test/captures-workflow.yml` para o arquivo **`.github/workflows/captures.yml`**, sem mudar nada. Ele só roda à mão (`workflow_dispatch`), tem `permissions: contents: read`, usa as mesmas ações fixadas pelo SHA do `ci.yml` e passa nas regras do `WorkflowsTest`.
 2. **Commit e push** em `main` (mensagem sugerida: `ci: frontend-redesign - manual captures workflow in chromium, firefox and webkit`). A CI do push roda o `WorkflowsTest` sobre o arquivo novo.
-3. **Rodar.** Na aba **Actions** do repositório, escolha o workflow **captures**, clique em **Run workflow**, deixe a branch `main` e confirme (ou, no terminal, `gh workflow run captures --ref main`). O job leva até 90 minutos: sobe o ambiente do `verify.sh`, roda os specs de ponta a ponta e depois as capturas nos três motores.
+3. **Rodar.** Na aba **Actions** do repositório, escolha o workflow **captures**, clique em **Run workflow**, deixe a branch `main` e confirme (ou, no terminal, `gh workflow run captures --ref main`). O job leva até 180 minutos (`timeout-minutes: 180`): sobe o ambiente do `verify.sh`, roda os specs de ponta a ponta e depois as capturas nos três motores, nos dois temas.
 4. **Baixar o artefato `screens`** na página do run (seção "Artifacts"; ele fica 14 dias). Ele traz os caminhos a partir da raiz do repositório (`aidlc/spaces/default/intents/261206-frontend-redesign/construction/<unit>/code-generation/screenshots/<motor>/...`). Há também o artefato `captures-report`, com o relatório HTML do Playwright e os traces das falhas.
 5. **Trazer as capturas para o repositório**, de um dos dois jeitos:
    - descompactar o `screens.zip` **na raiz do repositório** (os caminhos batem, e cada PNG e `captures.json` cai na pasta da sua Unit); ou
    - dizer ao assistente o número ou o link do run, para ele buscar o artefato e preencher o `manual-check.md`.
 
 O job fica vermelho se alguma conferência falhar em qualquer motor, mas o artefato `screens` sobe mesmo assim, com o que foi capturado. Se o vermelho vier de um spec de ponta a ponta (antes das capturas), confira se o commit tem a CI verde e rode de novo.
+
+## Filtro de telas
+
+Desde o intent `261216-web-canvas-fidelity` (U1; BR1.9), a suíte lê duas variáveis de ambiente, que o `run-captures.sh` repassa sem mudança:
+
+- **`CAPTURE_SCREENS`**: os nomes das capturas que o run tira, separados por vírgula (por exemplo, `W02-painel,W03-scanner,W03-scanner-detalhe`). Vazia ou ausente, o run tira todas as telas dos dois apps. Os nomes são os dos arquivos PNG (`<nome>-<largura>.png`), na lista fechada de `screens.ts`; espaços em volta de um nome e entradas vazias são ignorados. **Um nome que a suíte não conhece faz o run falhar antes de qualquer captura**, com a lista dos nomes conhecidos, em vez de rodar sem nenhuma tela. Um teste da suíte sem nenhuma tela pedida é pulado com o motivo "not in CAPTURE_SCREENS", e o app sem nenhuma tela pedida nem chega a fazer login.
+- **`CAPTURES_RECORD_DIR`**: a pasta do registro do intent em andamento, onde as capturas são gravadas (caminho absoluto ou relativo à raiz do repositório). Ausente, a pasta do intent `261206-frontend-redesign`, como antes.
+
+O `captures.json` de cada pasta registra o filtro do run (`screens`: `all` ou a lista). Um run novo apaga as capturas do run anterior **na mesma pasta de Unit e de motor**; por isso cada parte de uma troca de visual grava no registro do seu intent.
+
+A regra do time para uma troca de visual que segue um canvas: o run da primeira parte, que muda a base, é completo (todas as telas e o `apps/admin`); da segunda parte em diante, só as telas da parte, pela entrada `screens` do disparo manual; o run do fim do intent é completo. A entrada `screens` do `captures.yml` é aplicada pelo fundador a partir do texto pronto do resumo da U1 do intent `261216-web-canvas-fidelity`.
+
+À mão:
+
+```bash
+CAPTURE_SCREENS=W02-painel,W03-scanner CAPTURES_RECORD_DIR=<pasta do registro do intent> \
+  bash apps/web/e2e-captures/run-captures.sh
+```
+
+A função que lê o filtro tem teste Jest em `screens.test.ts` (o Jest do `apps/web` lê só esse arquivo desta pasta).
 
 ## Caminho alternativo: rodar à mão
 

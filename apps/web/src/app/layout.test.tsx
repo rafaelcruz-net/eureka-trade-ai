@@ -65,12 +65,19 @@ describe('the root layout of the web', () => {
   });
 
   // 261213-canvas-fidelity U1 (BR1.3, BR1.4; NFR13.2): JetBrains Mono gains the 500 of the canvas, a decided change.
-  it('loads Plus Jakarta Sans in 400, 600 and 700 and JetBrains Mono in 400, 500 and 600', () => {
+  // 261216-web-canvas-fidelity U1 (BR1.6; NFR9.1): Plus Jakarta Sans gains the 500 of the canvas, a decided change.
+  it('loads Plus Jakarta Sans in 400, 500, 600 and 700 and JetBrains Mono in 400, 500 and 600', () => {
     expect(fontWith('--font-plus-jakarta-sans').src.map((file) => file.weight)).toEqual([
       '400',
+      '500',
       '600',
       '700',
     ]);
+    expect(fontWith('--font-plus-jakarta-sans').src[1]).toEqual({
+      path: './fonts/plus-jakarta-sans-latin-500-normal.woff2',
+      weight: '500',
+      style: 'normal',
+    });
     expect(fontWith('--font-jetbrains-mono').src.map((file) => file.weight)).toEqual([
       '400',
       '500',

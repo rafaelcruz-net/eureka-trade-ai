@@ -273,7 +273,7 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
   // Table inside its TableScroll, the native radios and select of today, the notices as Alert, a decorative Skeleton
   // next to the loading status of today.
   return (
-    <BotsShell title={listText.title} testId="bots" tag={null}>
+    <BotsShell title={listText.title} testId="bots">
       {/* 261213-canvas-fidelity U3 (BR1.2, WebBots): one row of controls (the filter by mode, the filter by state, the
           counter and "Criar bot" on the right) that wraps below 1280 px; the intro of before is gone (BR1.5). */}
       <div className="flex flex-wrap items-end gap-3" data-testid="bots-controls">

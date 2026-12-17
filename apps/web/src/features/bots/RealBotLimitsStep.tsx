@@ -8,6 +8,7 @@ import {
   mutedText,
   noticeClasses,
   subTitleClasses,
+  textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { formatSolCompact } from '@/features/real/money';
@@ -91,7 +92,7 @@ export function RealBotLimitsStep({
             <dd data-testid="real-limits-loss">{shareText(load.limits.dailyLoss)}</dd>
           </dl>
           <p className="my-0">
-            <Link href="/real" data-testid="real-limits-change">
+            <Link href="/real" className={textLinkClasses} data-testid="real-limits-change">
               {withoutCap ? text.defineCap : text.change}
             </Link>
           </p>

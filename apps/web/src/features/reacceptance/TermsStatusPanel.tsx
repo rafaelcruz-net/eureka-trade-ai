@@ -2,7 +2,7 @@ import type { TermsStatus } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { reacceptanceHref } from '@/features/reacceptance/return-path';
-import { noticeClasses, sectionTitleClasses } from '@/components/screen-classes';
+import { noticeClasses, sectionTitleClasses, textLinkClasses } from '@/components/screen-classes';
 import { cardClasses } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -46,7 +46,11 @@ export function TermsStatusPanel({
           <p className={noticeClasses('warning')} data-testid="terms-status-outdated">
             {terms ? text.outdated(terms.currentVersion) : text.none}
           </p>
-          <a href={reacceptanceHref('/conta')} data-testid="terms-status-accept-link">
+          <a
+            href={reacceptanceHref('/conta')}
+            className={textLinkClasses}
+            data-testid="terms-status-accept-link"
+          >
             {text.acceptNew}
           </a>
         </>

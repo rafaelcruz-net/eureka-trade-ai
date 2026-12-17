@@ -62,9 +62,11 @@ describe('bot list /bots', () => {
     // 261121-paper-real-unico U1 (BR4.2): one list for both modes, without a mode label; 261213-canvas-fidelity U3
     // (BR1.1): titled "Bots PAPER", as the canvas.
     expect(screen.getByTestId('bots-title')).toHaveTextContent('Bots PAPER');
-    expect(screen.getByTestId('bots-title')).not.toHaveTextContent(text.paperLabel);
-    // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is in the top bar and the list passes null, so no badge at all.
+    // 261216-web-canvas-fidelity U1 (adjusted, BR1.11; board WebBots): the h1 of the list carries the badge of the
+    // board, "MODO PAPER (simulado)", once; the account badge of the frame is never drawn here.
+    expect(screen.getByTestId('bots-title')).toHaveTextContent(`Bots PAPER${text.paperLabel}`);
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bots-title'));
+    expect(within(screen.getByTestId('bots-title')).getAllByText(text.paperLabel)).toHaveLength(1);
     expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
     expect(screen.getByTestId('bots-loading')).toBeInTheDocument();
     expect(await screen.findByTestId('bots-empty')).toHaveTextContent(text.empty);

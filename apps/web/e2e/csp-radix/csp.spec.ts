@@ -71,9 +71,11 @@ test.describe('the strict CSP with the Radix components of U1', () => {
     expect(violations, 'CSP violations seen by the browser').toEqual([]);
   });
 
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.11; board Scanner, decision of the founder): the top bar of the scanner
+  // has no "Enviar feedback" any more, so the dialog is opened from the dashboard; the check is the same.
   test('the feedback dialog (base Dialog) locks the scroll with a <style> that carries the nonce', async () => {
-    const nonce = nonceOf(await page.goto('/scanner'));
-    await expect(page.locator('#scanner-title')).toBeVisible({ timeout: 30_000 });
+    const nonce = nonceOf(await page.goto('/'));
+    await expect(page.getByTestId('dashboard-title')).toBeVisible({ timeout: 30_000 });
 
     await page.getByTestId('app-feedback-button').click();
     await expect(page.getByTestId('feedback-dialog')).toBeVisible();
@@ -117,7 +119,8 @@ test.describe('the strict CSP with the Radix components of U1', () => {
       ['reduce', 0],
     ] as const) {
       await page.emulateMedia({ reducedMotion });
-      await page.goto('/scanner');
+      // 261216-web-canvas-fidelity U1 (adjusted, BR1.11): "Enviar feedback" is opened from the dashboard.
+      await page.goto('/');
       await page.getByTestId('app-feedback-button').click();
       const dialog = page.getByTestId('feedback-dialog');
       await expect(dialog).toBeVisible();

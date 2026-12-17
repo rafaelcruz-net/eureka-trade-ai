@@ -207,7 +207,7 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
     // 261206-frontend-redesign U2 (W5; BR2.2, BR2.11): step 1 in a Card; the radios stay native and the errors stay next
     // to their field. 261213-canvas-fidelity U3 (BR2.1 to BR2.4; WebBotNovo): the list "Etapas" above the card, the h2
     // of the progress ("Etapa 1 de 5: Estratégia") only for screen readers, and the form in the order of the canvas.
-    <BotsShell title={text.title} testId="bot-create" tag={null}>
+    <BotsShell title={text.title} testId="bot-create">
       <WizardStepList
         steps={market === 'REAL' ? botMessages.wizard.realSteps : botMessages.wizard.paperSteps}
         current={1}

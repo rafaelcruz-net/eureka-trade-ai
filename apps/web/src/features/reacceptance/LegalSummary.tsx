@@ -1,6 +1,6 @@
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
-import { mutedText, subTitleClasses } from '@/components/screen-classes';
+import { mutedText, subTitleClasses, textLinkClasses } from '@/components/screen-classes';
 import { cn } from '@/lib/utils';
 
 const text = reacceptanceMessages.summary;
@@ -53,7 +53,7 @@ export function LegalSummary({
           href="/termos"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm"
+          className={cn(textLinkClasses, 'text-sm')}
           data-testid={`${idPrefix}-terms-link`}
         >
           {text.readTerms} <span className="sr-only">{text.newTab}</span>
@@ -77,7 +77,7 @@ export function LegalSummary({
           href="/privacidade"
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm"
+          className={cn(textLinkClasses, 'text-sm')}
           data-testid={`${idPrefix}-privacy-link`}
         >
           {text.readPrivacy} <span className="sr-only">{text.newTab}</span>

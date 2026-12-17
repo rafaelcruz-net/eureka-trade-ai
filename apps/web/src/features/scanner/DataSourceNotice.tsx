@@ -2,6 +2,7 @@ import { Database, TriangleAlert } from 'lucide-react';
 import type { ScannerPage } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { textLinkClasses } from '@/components/screen-classes';
 
 const text = messages.scanner.dataSource;
 
@@ -59,12 +60,7 @@ export function DataSourceNotice({
       <AlertDescription>
         <p className="m-0">
           {href ? (
-            <a
-              href={href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-primary underline-offset-4 hover:underline"
-            >
+            <a href={href} target="_blank" rel="noopener noreferrer" className={textLinkClasses}>
               {attribution.text}
               <span className="sr-only"> {text.opensInNewTab}</span>
             </a>

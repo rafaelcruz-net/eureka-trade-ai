@@ -9,12 +9,16 @@ import { pageTitleClasses } from '@/components/screen-classes';
 
 /**
  * The main of the REAL area: its parts stacked with a gap, long values wrapping. 261213-canvas-fidelity U4 (BR6.4): the
- * 1180 px of the WebReal artboards (it was 1080 px).
+ * 1180 px of the WebReal artboards (it was 1080 px). 261216-web-canvas-fidelity U1 (BR1.3): the width is the token of
+ * the theme (max-w-content).
  */
-export const realMainClasses = 'grid max-w-[73.75rem] content-start gap-6 [overflow-wrap:anywhere]';
+export const realMainClasses = 'grid max-w-content content-start gap-6 [overflow-wrap:anywhere]';
 
-/** 261213-canvas-fidelity U4 (BR2.1, BR6.4): the narrower main of the activation (WebRealAtivacao), 880 px. */
-export const realNarrowMainClasses = cn(realMainClasses, 'max-w-[55rem]');
+/**
+ * 261213-canvas-fidelity U4 (BR2.1, BR6.4): the narrower main of the activation (WebRealAtivacao), 880 px, the token of
+ * the theme (max-w-form).
+ */
+export const realNarrowMainClasses = cn(realMainClasses, 'max-w-form');
 
 /** The h1 of a REAL screen with the REAL badge next to its text. */
 export const realTitleClasses = cn(pageTitleClasses, 'flex flex-wrap items-center gap-x-2 gap-y-1');

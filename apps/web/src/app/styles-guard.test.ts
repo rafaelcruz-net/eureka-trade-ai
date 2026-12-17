@@ -186,27 +186,82 @@ describe('the guard of the hand-written CSS (BR3.9, BR3.10)', () => {
     expect(leftover(globalsWithoutComments())).toBe('');
   });
 
-  it('every rule of the base layer is made only of @apply, with the rules by element it keeps', () => {
+  it('every rule of the base layer is made only of @apply', () => {
     const rules = baseRules(globalsWithoutComments());
     expect(rules.length).toBeGreaterThan(0);
     for (const [selector, body] of rules) {
       expect({ selector, onlyApply: onlyApply(body) }).toEqual({ selector, onlyApply: true });
     }
-    const selectors = rules.map(([selector]) => selector.replace(/\s+/g, ' '));
-    for (const kept of [
-      'body',
-      ':focus-visible',
-      'h1',
+  });
+
+  /**
+   * 261216-web-canvas-fidelity U1 (BR1.1; team.md "Guardas de estilo, tema e fontes que mudam neste intent"): the base
+   * keeps only html, body, :focus-visible and the h1 (bold, with the tracking of the title), as in apps/admin. The
+   * rules by element that gave a look to an element without classes are gone; the screens and the kit give it.
+   */
+  describe('the minimal base (261216-web-canvas-fidelity U1)', () => {
+    const REMOVED = [
+      'a',
+      'p',
+      'ul',
+      'ol',
+      'dl',
+      'dd',
+      'table',
+      'strong',
+      'b',
+      'th',
       'h2',
       'h3',
-      'a',
+      'select',
+      'textarea',
       'fieldset',
       'fieldset label',
-    ]) {
-      expect(selectors).toContain(kept);
-    }
-    // The rules of main and of the plain button left on purpose (F3): the shell and buttonVariants give them.
-    expect(selectors.join(',')).not.toMatch(/(^|[ ,])(main|button)([ ,.:]|$)/);
+    ];
+    /** Each selector of the base, split on the commas and without a :not(...) or other pseudo-class. */
+    const parts = (): string[] =>
+      baseRules(globalsWithoutComments()).flatMap(([selector]) =>
+        selector.split(',').map((part) =>
+          part
+            .replace(/\s+/g, ' ')
+            .replace(/:not\([^)]*\)/g, '')
+            .trim(),
+        ),
+      );
+
+    it('keeps exactly html, body, :focus-visible and h1', () => {
+      expect(parts().sort()).toEqual([':focus-visible', 'body', 'h1', 'html']);
+    });
+
+    it.each(REMOVED)('has no base rule for %s any more', (element) => {
+      expect(parts()).not.toContain(element);
+    });
+
+    it('gives the h1 only the bold weight and the tracking of the title, no size, line height or margin', () => {
+      const h1 = baseRules(globalsWithoutComments()).find(([selector]) => selector === 'h1');
+      expect(h1?.[1].replace(/\s+/g, ' ').trim()).toBe('@apply font-bold tracking-title;');
+    });
+
+    it('keeps the background, the color and the font of html and body and the visible focus', () => {
+      const rules = Object.fromEntries(
+        baseRules(globalsWithoutComments()).map(([selector, body]) => [selector, body]),
+      );
+      expect(rules.html).toMatch(/bg-background/);
+      expect(rules.html).toMatch(/font-sans/);
+      expect(rules.body).toMatch(/text-foreground/);
+      expect(rules.body).toMatch(/\btext-base\b/);
+      expect(rules[':focus-visible']).toMatch(/outline-ring/);
+    });
+
+    it('is the same base as apps/admin', () => {
+      const admin = readFileSync(
+        join(SRC, '..', '..', 'admin', 'src', 'app', 'globals.css'),
+        'utf8',
+      ).replace(/\/\*[\s\S]*?\*\//g, '');
+      const normalize = (rules: Array<[string, string]>) =>
+        rules.map(([selector, body]) => [selector, body.replace(/\s+/g, ' ').trim()]).sort();
+      expect(normalize(baseRules(globalsWithoutComments()))).toEqual(normalize(baseRules(admin)));
+    });
   });
 
   it('refuses a hand-written declaration in a stylesheet like globals.css', () => {

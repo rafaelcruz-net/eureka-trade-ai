@@ -127,7 +127,8 @@ export const messages = {
     rejectedTitle: 'Não foi possível entrar',
     tryAgain: 'Tentar de novo',
     // 261213-canvas-fidelity U1 (BR4.1 to BR4.3, BR5.1; artboard Entrar): the presentation panel, the list of the
-    // wallets and the two public legal links of the entry. The sentence "Ao entrar, você aceita…" is gone.
+    // wallets and the two public legal links of the entry. 261216-web-canvas-fidelity U1 (BR1.8): the sentence of the
+    // acceptance comes back, as on the board, below.
     hero: {
       label: 'Sobre o MemeTrade',
       headline: 'Memecoins analisadas com fonte, horário e cobertura.',
@@ -138,6 +139,15 @@ export const messages = {
     phantom: 'Phantom',
     termsLink: 'Termos de uso',
     privacyLink: 'Política de privacidade',
+    // 261216-web-canvas-fidelity U1 (BR1.8; artboard Entrar): the brand of the panel and the line of the acceptance,
+    // only informative: "Ao entrar, você aceita os Termos de uso e a Política de privacidade.", with the two links.
+    // The sign-in records no acceptance; the acceptance stays explicit in the invitation and in the new acceptance.
+    brand: 'MemeTrade Analytics',
+    acceptance: {
+      before: 'Ao entrar, você aceita os ',
+      between: ' e a ',
+      after: '.',
+    },
     rejected: {
       EXPIRED: 'O pedido de assinatura expirou. Tente de novo.',
       NONCE_ALREADY_USED: 'Este pedido de assinatura já foi usado. Tente de novo.',

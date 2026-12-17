@@ -21,11 +21,17 @@ const FONT_FILES = [
   'jetbrains-mono-latin-500-normal.woff2',
   'jetbrains-mono-latin-600-normal.woff2',
   'plus-jakarta-sans-latin-400-normal.woff2',
+  // 261216-web-canvas-fidelity U1 (BR1.6; NFR9.1): the copy of the 500 of apps/web (parity of the font folders). The
+  // admin keeps the file and does not load the weight (its layout.tsx has no 500), so its look does not change.
+  'plus-jakarta-sans-latin-500-normal.woff2',
   'plus-jakarta-sans-latin-600-normal.woff2',
   'plus-jakarta-sans-latin-700-normal.woff2',
 ];
-/** NFR13.1: the WOFF2 files of each app sum at most 105 KB. */
-const FONT_BUDGET_BYTES = 107_520;
+/**
+ * NFR13.1: the WOFF2 files of each app sum at most 120 KiB. 261216-web-canvas-fidelity U1 (NFR9.1; Q7 of the
+ * practices): the budget goes from 107 520 to 122 880 bytes, decided by the founder, to fit Plus Jakarta Sans 500.
+ */
+const FONT_BUDGET_BYTES = 122_880;
 /** NFR13.5 (security-design.md): the origin line of JetBrains Mono 500 in OFL.txt. */
 const ORIGIN_500 =
   /^jetbrains-mono-latin-500-normal\.woff2\s+(\d+) bytes\s+sha256:([0-9a-f]{64})\s+@fontsource\/jetbrains-mono@5\.3\.0\s+integrity:sha512-[A-Za-z0-9+/=]+$/m;
@@ -72,7 +78,7 @@ describe('the fonts of the admin are local files', () => {
   });
 
   // 261213-canvas-fidelity U1 (NFR13.1): the budget of the fonts of the page.
-  it('keeps the WOFF2 files of src/app/fonts at no more than 107 520 bytes in total', () => {
+  it('keeps the WOFF2 files of src/app/fonts at no more than 122 880 bytes in total', () => {
     const total = woff2Files().reduce((sum, name) => sum + statSync(join(FONTS, name)).size, 0);
     expect(total).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(FONT_BUDGET_BYTES);
@@ -103,7 +109,14 @@ describe('the fonts of the admin are local files', () => {
     });
   });
 
-  it('keeps exactly the six WOFF2 files and the SIL OFL 1.1 licence in src/app/fonts', () => {
+  it('does not load the weight 500 of Plus Jakarta Sans in the layout of the admin', () => {
+    const layout = readFileSync(join(__dirname, 'layout.tsx'), 'utf8');
+    expect(layout).toMatch(/plus-jakarta-sans-latin-400-normal\.woff2/);
+    expect(layout).not.toMatch(/plus-jakarta-sans-latin-500-normal\.woff2/);
+  });
+
+  it('keeps exactly the seven WOFF2 files and the SIL OFL 1.1 licence in src/app/fonts', () => {
+    expect(FONT_FILES).toHaveLength(7);
     expect(readdirSync(FONTS).sort()).toEqual([...FONT_FILES, 'OFL.txt'].sort());
     FONT_FILES.forEach((name) => {
       expect(readFileSync(join(FONTS, name)).subarray(0, 4).toString('latin1')).toBe('wOF2');

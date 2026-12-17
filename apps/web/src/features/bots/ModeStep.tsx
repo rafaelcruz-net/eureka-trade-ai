@@ -6,7 +6,12 @@ import type { BotMarket, RealEligibility } from '@/lib/api/guest-api';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { modeStepMessages as text } from '@/features/bots/mode-messages';
-import { fieldsetClasses, legendClasses, mutedText } from '@/components/screen-classes';
+import {
+  fieldsetClasses,
+  legendClasses,
+  mutedText,
+  textLinkClasses,
+} from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { cn } from '@/lib/utils';
@@ -162,7 +167,7 @@ export function ModeStep({
               {unavailableReason}{' '}
               {eligibility.kind === 'ready' &&
                 eligibility.eligibility.reason === 'WALLET_INACTIVE' && (
-                  <Link href="/real" data-testid="mode-REAL-activate">
+                  <Link href="/real" className={textLinkClasses} data-testid="mode-REAL-activate">
                     {text.activateWallet}
                   </Link>
                 )}

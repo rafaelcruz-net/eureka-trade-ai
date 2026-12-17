@@ -95,6 +95,10 @@ test('U8: administrator entry, status, invitations, kill switch and feedback', a
   await page.goto('/entrar?origem=/scanner');
   await connectAndReachScanner(page);
   const guestSession = (await (await verified).json()) as { accessToken: string };
+  // 261216-web-canvas-fidelity U1 (adjusted, BR1.11; board Scanner, decision of the founder): the top bar of the scanner
+  // has no "Enviar feedback", so the comment is sent from the dashboard, reached through the menu.
+  await page.getByTestId('app-nav-dashboard-link').click();
+  await page.waitForURL((url) => url.pathname === '/');
   await page.getByTestId('app-feedback-button').click();
   await page.getByTestId('feedback-dialog-text').fill(`Comentário do smoke <b>${marker}</b>`);
   await page.getByTestId('feedback-dialog-send').click();

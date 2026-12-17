@@ -14,12 +14,28 @@
 #    still run, and only then the script exits with the status of the capture suite. Any other failure exits non-zero
 #    as verify.sh does. Where the PNG files land: README.md in this folder.
 #
+# 261216-web-canvas-fidelity U1 (BR1.9; US1.6): two optional variables reach the capture suite unchanged:
+#   CAPTURE_SCREENS      the names of the captures to take, separated by commas (for example W01-entrar,W02-painel);
+#                        empty or unset, every screen of both apps. An unknown name fails the suite before any screen.
+#   CAPTURES_RECORD_DIR  the record folder of the intent where the screenshots are saved (absolute, or relative to the
+#                        root of the repository); unset, the record of 261206-frontend-redesign, as before.
+#
 # Usage, from the root of the repository (Git Bash on Windows, or Linux):
 #   bash apps/web/e2e-captures/run-captures.sh
+#   CAPTURE_SCREENS=W02-painel,W03-scanner CAPTURES_RECORD_DIR=<record> bash apps/web/e2e-captures/run-captures.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
 cd "$ROOT"
+
+# The suite runs from apps/web (pnpm --dir apps/web), so a relative record is made absolute from the root here.
+CAPTURE_SCREENS="${CAPTURE_SCREENS:-}"
+CAPTURES_RECORD_DIR="${CAPTURES_RECORD_DIR:-}"
+if [ -n "$CAPTURES_RECORD_DIR" ] && [ "${CAPTURES_RECORD_DIR#/}" = "$CAPTURES_RECORD_DIR" ]; then
+  CAPTURES_RECORD_DIR="$ROOT/$CAPTURES_RECORD_DIR"
+fi
+export CAPTURE_SCREENS CAPTURES_RECORD_DIR
+echo "[captures] screens: ${CAPTURE_SCREENS:-all}; record: ${CAPTURES_RECORD_DIR:-the default of the suite}" >&2
 
 grep -q '^ROOT=' scripts/verify.sh || { echo 'scripts/verify.sh has no ROOT= line' >&2; exit 1; }
 grep -q '^log "scanning the api' scripts/verify.sh || {

@@ -21,6 +21,8 @@ const FONT_FILES = [
   'jetbrains-mono-latin-500-normal.woff2',
   'jetbrains-mono-latin-600-normal.woff2',
   'plus-jakarta-sans-latin-400-normal.woff2',
+  // 261216-web-canvas-fidelity U1 (BR1.6; NFR9.1): the 500 of the canvas for the text, a decision of the canvas.
+  'plus-jakarta-sans-latin-500-normal.woff2',
   'plus-jakarta-sans-latin-600-normal.woff2',
   'plus-jakarta-sans-latin-700-normal.woff2',
 ];
@@ -28,11 +30,17 @@ const FONT_FILES = [
 const GOOGLE_FONT_IMPORT =
   /(?:\bfrom\s*|\brequire\s*\(\s*|\bimport\s*\(\s*|\bimport\s+)['"]next\/font\/google['"]/;
 
-/** NFR13.1: the WOFF2 files of each app sum at most 105 KB. */
-const FONT_BUDGET_BYTES = 107_520;
+/**
+ * NFR13.1: the WOFF2 files of each app sum at most 120 KiB. 261216-web-canvas-fidelity U1 (NFR9.1, NFR9.2; Q7 of the
+ * practices): the budget goes from 107 520 to 122 880 bytes, decided by the founder, to fit Plus Jakarta Sans 500.
+ */
+const FONT_BUDGET_BYTES = 122_880;
 /** NFR13.5 (security-design.md): the origin line of JetBrains Mono 500 in OFL.txt. */
 const ORIGIN_500 =
   /^jetbrains-mono-latin-500-normal\.woff2\s+(\d+) bytes\s+sha256:([0-9a-f]{64})\s+@fontsource\/jetbrains-mono@5\.3\.0\s+integrity:sha512-[A-Za-z0-9+/=]+$/m;
+/** 261216-web-canvas-fidelity U1 (NFR9.1): the origin line of Plus Jakarta Sans 500 in OFL.txt. */
+const ORIGIN_JAKARTA_500 =
+  /^plus-jakarta-sans-latin-500-normal\.woff2\s+(\d+) bytes\s+sha256:([0-9a-f]{64})\s+@fontsource\/plus-jakarta-sans@5\.3\.0\s+integrity:sha512-[A-Za-z0-9+/=]+$/m;
 
 function woff2Files(): string[] {
   return readdirSync(FONTS).filter((name) => name.endsWith('.woff2'));
@@ -73,7 +81,7 @@ describe('the fonts of the web are local files', () => {
   });
 
   // 261213-canvas-fidelity U1 (NFR13.1): the budget of the fonts of the page.
-  it('keeps the WOFF2 files of src/app/fonts at no more than 107 520 bytes in total', () => {
+  it('keeps the WOFF2 files of src/app/fonts at no more than 122 880 bytes in total', () => {
     const total = woff2Files().reduce((sum, name) => sum + statSync(join(FONTS, name)).size, 0);
     expect(total).toBeGreaterThan(0);
     expect(total).toBeLessThanOrEqual(FONT_BUDGET_BYTES);
@@ -92,6 +100,20 @@ describe('the fonts of the web are local files', () => {
     const file = readFileSync(join(FONTS, 'jetbrains-mono-latin-500-normal.woff2'));
     expect(Number(line?.[1])).toBe(file.length);
     expect(line?.[2]).toBe(createHash('sha256').update(file).digest('hex'));
+  });
+
+  it('records the size and the SHA-256 of Plus Jakarta Sans 500 in OFL.txt, from @fontsource/plus-jakarta-sans@5.3.0', () => {
+    const line = ORIGIN_JAKARTA_500.exec(readFileSync(join(FONTS, 'OFL.txt'), 'utf8'));
+    expect(line).not.toBeNull();
+    const file = readFileSync(join(FONTS, 'plus-jakarta-sans-latin-500-normal.woff2'));
+    expect(Number(line?.[1])).toBe(file.length);
+    expect(line?.[2]).toBe(createHash('sha256').update(file).digest('hex'));
+  });
+
+  it('the budget fits the seven files and would refuse the old budget of 107 520 bytes', () => {
+    const total = FONT_FILES.reduce((sum, name) => sum + statSync(join(FONTS, name)).size, 0);
+    expect(total).toBeGreaterThan(107_520);
+    expect(total).toBeLessThanOrEqual(FONT_BUDGET_BYTES);
   });
 
   it('the origin rule refuses a line without the integrity of the tarball or with another version', () => {
@@ -113,7 +135,8 @@ describe('the fonts of the web are local files', () => {
     ).toBe(true);
   });
 
-  it('keeps exactly the six WOFF2 files and the SIL OFL 1.1 licence in src/app/fonts', () => {
+  it('keeps exactly the seven WOFF2 files and the SIL OFL 1.1 licence in src/app/fonts', () => {
+    expect(FONT_FILES).toHaveLength(7);
     expect(readdirSync(FONTS).sort()).toEqual([...FONT_FILES, 'OFL.txt'].sort());
     FONT_FILES.forEach((name) => {
       expect(readFileSync(join(FONTS, name)).subarray(0, 4).toString('latin1')).toBe('wOF2');

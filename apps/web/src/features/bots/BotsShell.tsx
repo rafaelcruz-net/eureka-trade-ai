@@ -40,6 +40,9 @@ export function BotsShell({
       titleId={`${testId}-title`}
       titleTestId={`${testId}-title`}
       title={title}
+      // 261216-web-canvas-fidelity U1 (BR1.11; boards WebBots, WebBotNovo, WebBot): the list and the creation give no
+      // badge and show the default "MODO PAPER (simulado)" of the board; the wizard and the bot screen give the mode
+      // of their bot; `null` still means no badge.
       titleTag={tag ?? null}
       focusTitleKey={testId}
       className="grid content-start gap-4"

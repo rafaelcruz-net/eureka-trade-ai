@@ -334,7 +334,8 @@ describe('S3 scanner list', () => {
 
     // U9: the single shell comes first: the main navigation (Painel, Scanner, Bots PAPER, P&L PAPER, Conta), then
     // "Feedback" (U8) and "Sair" (U3); the abbreviated wallet is text, not a stop of the tab order.
-    for (const item of ['dashboard', 'scanner', 'bots', 'pnl', 'account']) {
+    // 261216-web-canvas-fidelity U1 (adjusted, BR1.7, Q2): "Carteira do bot" is always in the menu, before "Conta".
+    for (const item of ['dashboard', 'scanner', 'bots', 'pnl', 'real', 'account']) {
       await userEvent.tab();
       expect(screen.getByTestId(`app-nav-${item}-link`)).toHaveFocus();
     }
@@ -345,10 +346,10 @@ describe('S3 scanner list', () => {
     // 261210-restyle-v2 U1 (adjusted, BR2.4): the "Tema escuro" button of the top bar is a new stop before "Feedback".
     await userEvent.tab();
     expect(screen.getByTestId('theme-toggle')).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByTestId('app-feedback-button')).toHaveFocus();
-    await userEvent.tab();
-    expect(screen.getByTestId('app-sign-out-button')).toHaveFocus();
+    // 261216-web-canvas-fidelity U1 (adjusted, BR1.11; board Scanner): the top bar of the scanner has no "Enviar
+    // feedback" and no "Sair", so the next stop is the form.
+    expect(screen.queryByTestId('app-feedback-button')).toBeNull();
+    expect(screen.queryByTestId('app-sign-out-button')).toBeNull();
     await userEvent.tab();
     // 261213-canvas-fidelity U2 (BR2.1; table BR6.1): "Buscar token" is the first field of the form.
     expect(screen.getByTestId('scanner-filter-search')).toHaveFocus();

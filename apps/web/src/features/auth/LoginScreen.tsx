@@ -7,14 +7,14 @@ import { messages } from '@/lib/i18n/messages';
 import { rejectionKey, safeOrigin, signInWithWallet } from '@/features/auth/login-flow';
 import { useSession } from '@/features/auth/SessionProvider';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
-import { CircleAlert, Clock, ShieldCheck, Wallet } from 'lucide-react';
+import { CircleAlert, Clock, Shield, Wallet } from 'lucide-react';
 import Link from 'next/link';
-import { navMessages } from '@/features/dashboard/messages';
-import { Logo } from '@/components/shell/Logo';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { textLinkClasses } from '@/components/screen-classes';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CanvasButton, canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasCard } from '@/components/ui/canvas/card';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { Skeleton } from '@/components/ui/skeleton';
 
 type State =
@@ -68,23 +68,44 @@ export function LoginScreen({
   // and the wallets as primary pill buttons.
   // 261213-canvas-fidelity U1 (BR4.1 to BR4.3, BR2.8; artboard Entrar): the presentation panel "Sobre o MemeTrade"
   // beside the card when both fit, the panel on top and compact below 768 px, in the order of the HTML; the card keeps
-  // the single h1 "Entrar", the list "Carteiras disponíveis" and the two public legal links, without the sentence of
-  // the acceptance.
+  // the single h1 "Entrar", the list "Carteiras disponíveis" and the two public legal links.
+  // 261216-web-canvas-fidelity U1 (BR1.8; US1.5; artboard Entrar): the board itself, with the kit of the canvas: the
+  // brand of 36 px with "MemeTrade Analytics", the sentence of 44 px (28 px on a phone), the large card of 420 px with
+  // the shadow of the theme, the notice of the canvas, "Conectar Phantom" of 52 px and the line "Ao entrar, você aceita
+  // os Termos de uso e a Política de privacidade." with the two links, only informative (the sign-in records no
+  // acceptance). The whole screen has a line height of 1.55. The Tab order stays: skip link, "Tema escuro", "Conectar
+  // Phantom", "Termos de uso", "Política de privacidade".
   return (
-    <div className="flex min-h-screen flex-wrap" data-testid="login-page">
+    <div className="flex min-h-screen flex-wrap leading-[1.55]" data-testid="login-page">
       <section
         aria-label={text.hero.label}
         className="flex min-w-0 flex-[1_1_30rem] flex-col justify-between gap-6 bg-hero p-6 md:gap-12 md:p-14"
         data-testid="login-hero"
       >
         <div className="flex flex-wrap items-center gap-2.5">
-          <Logo name={navMessages.brand} />
+          <span
+            className="inline-flex items-center gap-2.5 font-bold text-foreground"
+            data-testid="login-brand"
+          >
+            <span
+              aria-hidden="true"
+              className="inline-flex size-9 items-center justify-center rounded-[11px] bg-primary text-primary-foreground"
+            >
+              M
+            </span>
+            <span className="text-lg">{text.brand}</span>
+          </span>
           <span className="ml-auto">
-            <ThemeToggle />
+            <ThemeToggle
+              className={canvasButtonVariants({ variant: 'secondary', size: 'toggle' })}
+            />
           </span>
         </div>
         <div className="flex max-w-[32.5rem] flex-col gap-3 md:gap-5">
-          <p className="m-0 text-[1.75rem] leading-tight font-bold tracking-[-0.03em] md:text-[2.75rem]">
+          <p
+            className="m-0 text-[1.75rem] leading-[1.12] font-bold tracking-[-0.03em] md:text-[2.75rem]"
+            data-testid="login-headline"
+          >
             {text.hero.headline}
           </p>
           <p className="m-0 text-base text-text-secondary md:text-[1.0625rem]">{text.hero.body}</p>
@@ -102,12 +123,16 @@ export function LoginScreen({
         aria-labelledby="login-title"
         className="flex min-w-0 flex-[1_1_30rem] items-center justify-center px-4 py-10 md:px-6 md:py-14"
       >
-        <Card className="w-full max-w-[26.25rem] gap-5 rounded-xl p-6 md:p-9">
+        <CanvasCard
+          size="large"
+          className="w-full max-w-[26.25rem] p-6 md:p-9"
+          data-testid="login-card"
+        >
           <h1
             id="login-title"
             ref={heading}
             tabIndex={-1}
-            className="m-0 text-[1.75rem] leading-9 font-bold tracking-tight outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="m-0 text-[1.75rem] font-bold tracking-title outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             {text.title}
           </h1>
@@ -117,13 +142,10 @@ export function LoginScreen({
               <AlertDescription className="text-foreground">{text.sessionExpired}</AlertDescription>
             </Alert>
           )}
-          <p className="m-0 text-[0.9375rem] leading-6 text-text-secondary">{text.intro}</p>
-          <Alert variant="default">
-            <ShieldCheck aria-hidden="true" />
-            <AlertDescription>
-              <p className="m-0 text-muted-foreground">{text.neverAskSecret}</p>
-            </AlertDescription>
-          </Alert>
+          <p className="m-0 text-text-secondary">{text.intro}</p>
+          <CanvasNotice icon={Shield} data-testid="login-notice">
+            <p>{text.neverAskSecret}</p>
+          </CanvasNotice>
 
           <ul
             aria-label={text.walletsLabel}
@@ -132,32 +154,32 @@ export function LoginScreen({
           >
             {!phantomDetected && (
               <li key="phantom">
-                <Button
+                <CanvasButton
                   type="button"
                   size="lg"
-                  className="min-h-13 w-full"
+                  className="w-full gap-2.5"
                   data-testid="login-connect-phantom"
                   aria-describedby={missingWallet ? 'login-no-wallet' : undefined}
                   onClick={() => setState({ kind: 'noPhantom' })}
                 >
-                  <Wallet aria-hidden="true" />
+                  <Wallet aria-hidden="true" strokeWidth={1.8} />
                   {text.connectWith(text.phantom)}
-                </Button>
+                </CanvasButton>
               </li>
             )}
             {wallets.map((wallet) => (
               <li key={wallet.name}>
-                <Button
+                <CanvasButton
                   type="button"
                   size="lg"
-                  className="min-h-13 w-full"
+                  className="w-full gap-2.5"
                   data-testid={`login-connect-${wallet.provider.toLowerCase()}`}
                   disabled={state.kind === 'signing'}
                   onClick={() => void connect(wallet)}
                 >
-                  <Wallet aria-hidden="true" />
+                  <Wallet aria-hidden="true" strokeWidth={1.8} />
                   {text.connectWith(wallet.name)}
-                </Button>
+                </CanvasButton>
               </li>
             ))}
           </ul>
@@ -189,30 +211,36 @@ export function LoginScreen({
                 <p className="m-0" data-testid="login-rejected-reason">
                   {text.rejected[state.key] ?? text.rejected.GENERIC}
                 </p>
-                <Button
+                <CanvasButton
                   type="button"
-                  variant="outline"
+                  variant="secondary"
                   size="sm"
                   className="mt-2"
                   data-testid="login-retry"
                   onClick={() => setState({ kind: 'idle' })}
                 >
                   {text.tryAgain}
-                </Button>
+                </CanvasButton>
               </AlertDescription>
             </Alert>
           )}
-          {/* BR4.2, NFR15.3: the two public legal pages of the app, opened without a session. */}
-          <p className="m-0 text-center text-[0.8125rem] text-muted-foreground">
-            <Link href="/termos" className="text-link" data-testid="login-terms-link">
+          {/* BR4.2, NFR15.3: the two public legal pages of the app, opened without a session. 261216-web-canvas-fidelity
+              U1 (BR1.8): inside the line of the acceptance of the board, only informative. */}
+          <p
+            className="m-0 text-center text-support text-muted-foreground"
+            data-testid="login-acceptance"
+          >
+            {text.acceptance.before}
+            <Link href="/termos" className={textLinkClasses} data-testid="login-terms-link">
               {text.termsLink}
             </Link>
-            {' · '}
-            <Link href="/privacidade" className="text-link" data-testid="login-privacy-link">
+            {text.acceptance.between}
+            <Link href="/privacidade" className={textLinkClasses} data-testid="login-privacy-link">
               {text.privacyLink}
             </Link>
+            {text.acceptance.after}
           </p>
-        </Card>
+        </CanvasCard>
       </main>
     </div>
   );

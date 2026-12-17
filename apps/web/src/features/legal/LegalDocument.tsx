@@ -16,6 +16,7 @@ import {
   pageTitleClasses,
   sectionTitleClasses,
   subTitleClasses,
+  textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -70,7 +71,7 @@ export function LegalDocument({
           data-testid="legal-old-version-banner"
         >
           {legalMessages.notCurrent}{' '}
-          <a href={LEGAL_PATH[kind]} data-testid="legal-current-link">
+          <a href={LEGAL_PATH[kind]} className={textLinkClasses} data-testid="legal-current-link">
             {legalMessages.seeCurrent}
           </a>
         </p>
@@ -208,6 +209,7 @@ function TableOfContents({ text }: { text: LegalText }) {
           <li key={section.id}>
             <a
               href={`#${section.id}`}
+              className={textLinkClasses}
               data-testid={`legal-toc-link-${section.id}`}
               onClick={(event) => focusSection(event, section.id)}
             >

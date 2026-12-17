@@ -18,6 +18,11 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
  *
  * It only reads: it changes nothing in the smoke account, so the folder has no `zz-` prefix. It runs only in the CI,
  * in scripts/verify.sh, after the founder adds its line.
+ *
+ * 261216-web-canvas-fidelity U1 (BR1.8, BR1.11; Q4 of the practices): the entry carries "MemeTrade Analytics" and the
+ * line of the acceptance with its two links (the checks that required their absence now require them); the scanner
+ * has no badge and no "Sair", so the sign-out goes through the dashboard. Four cases at the end check the base of the
+ * canvas in both themes. No new folder; scripts/verify.sh does not change.
  */
 
 type CspRecord = { violations: string[] };
@@ -47,25 +52,47 @@ async function violationsOfThisLoad(page: Page): Promise<string[]> {
 
 const DARK = /(^|\s)dark(\s|$)/;
 
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.8; artboard Entrar): the panel carries "MemeTrade Analytics" and the card the
+ * line "Ao entrar, você aceita os Termos de uso e a Política de privacidade." with its two links (the sentence was
+ * absent before; the check now requires it).
+ */
 async function checkEntryPanel(page: Page): Promise<void> {
   const hero = page.getByRole('region', { name: 'Sobre o MemeTrade' });
   await expect(hero).toBeVisible();
   await expect(hero).toContainText('Memecoins analisadas com fonte, horário e cobertura.');
   await expect(hero).toContainText('Beta por convite');
-  await expect(hero).toContainText('MemeTrade');
+  await expect(hero.getByTestId('login-brand')).toHaveText(/MemeTrade Analytics$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
   await expect(page.getByTestId('login-connect-phantom')).toBeVisible();
-  await expect(page.locator('body')).not.toContainText('Ao entrar, você aceita');
+  const acceptance = page.getByTestId('login-acceptance');
+  await expect(acceptance).toHaveText(
+    'Ao entrar, você aceita os Termos de uso e a Política de privacidade.',
+  );
+  await expect(acceptance.getByRole('link', { name: 'Termos de uso' })).toHaveAttribute(
+    'href',
+    '/termos',
+  );
+  await expect(acceptance.getByRole('link', { name: 'Política de privacidade' })).toHaveAttribute(
+    'href',
+    '/privacidade',
+  );
 }
 
 async function checkFrameAndScanner(page: Page): Promise<void> {
   const header = page.getByRole('banner');
   const title = header.locator('h1#scanner-title');
   await expect(title).toContainText('Scanner');
-  // The single badge of the h1: "MODO PAPER (simulado)", or "PAPER" beside the REAL label with an active bot wallet.
+  // 261216-web-canvas-fidelity U1 (BR1.11; board Scanner, decision of the founder): the scanner has no badge in the
+  // h1, and its top bar has no "Enviar feedback" and no "Sair".
   await expect(
-    title.locator('[data-testid="app-simulated-badge"], [data-testid="app-mode-tags"]'),
-  ).toHaveCount(1);
+    title.locator(
+      '[data-testid="app-simulated-badge"], [data-testid="app-mode-tags"], [data-testid="app-real-badge"]',
+    ),
+  ).toHaveCount(0);
+  await expect(header.getByTestId('app-feedback-button')).toHaveCount(0);
+  await expect(header.getByTestId('app-sign-out-button')).toHaveCount(0);
+  await expect(header.getByTestId('theme-toggle')).toBeVisible();
   await expect(page.getByRole('main').locator('h1')).toHaveCount(0);
   await expect(page.getByTestId('app-logo')).toHaveText(/MemeTrade$/);
   await expect(page.getByTestId('app-logo')).not.toContainText('Analytics');
@@ -176,7 +203,12 @@ test('the common base of the canvas, in both themes, with one sign-in and no CSP
   await expect(page.locator('html')).toHaveClass(DARK);
   await checkFrameAndScanner(page);
 
-  // 6. "Sair": the entry with the panel, still in the dark theme.
+  // 6. "Sair": the entry with the panel, still in the dark theme. 261216-web-canvas-fidelity U1 (BR1.11): the scanner
+  // has no "Sair", so the dashboard is opened first through the menu.
+  seen.push(...(await violationsOfThisLoad(page)));
+  await page.getByTestId('app-nav-dashboard-link').click();
+  await page.waitForURL((url) => url.pathname === '/');
+  await expect(page.getByTestId('dashboard-title')).toBeVisible();
   seen.push(...(await violationsOfThisLoad(page)));
   await page.getByTestId('app-sign-out-button').click();
   await page.waitForURL((url) => url.pathname === '/entrar');
@@ -187,4 +219,98 @@ test('the common base of the canvas, in both themes, with one sign-in and no CSP
   // 7. No CSP violation from the start to the end.
   expect(seen, 'CSP violations seen by the pages').toEqual([]);
   expect(consoleViolations, 'CSP errors in the console').toEqual([]);
+});
+
+/**
+ * 261216-web-canvas-fidelity U1 (BR1.1, BR1.2, BR1.8; NFR1.1; US1.5, US1.6; Q4 of the practices): the base of the
+ * canvas in the browser, in both themes, under the strict CSP. The base rules by element are gone from globals.css:
+ *
+ * - the entry: the text links of the line of the acceptance are underlined, in the link color of the theme, and the
+ *   page has no CSP violation;
+ * - a screen with the frame (/bots): a link drawn as a button ("Criar bot") is never underlined
+ *   (text-decoration-line: none), and the page has no CSP violation.
+ *
+ * Read only: nothing changes in the smoke account (the folder keeps no `zz-` prefix). The theme is chosen in the
+ * browser before the page opens, as the "Tema escuro" button would keep it.
+ */
+const THEMES = ['light', 'dark'] as const;
+
+async function chooseTheme(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
+  await page.addInitScript((value) => {
+    try {
+      window.localStorage.setItem('memetrade.theme', value);
+    } catch {
+      // A blocked storage keeps the light theme; the check of the class below then fails with the reason.
+    }
+  }, theme);
+}
+
+async function expectTheme(page: Page, theme: (typeof THEMES)[number]): Promise<void> {
+  if (theme === 'dark') {
+    await expect(page.locator('html')).toHaveClass(DARK);
+  } else {
+    await expect(page.locator('html')).not.toHaveClass(DARK);
+  }
+}
+
+for (const theme of THEMES) {
+  test(`the entry of the canvas in the ${theme} theme: underlined text links of the theme and no CSP violation`, async ({
+    page,
+  }) => {
+    const consoleViolations = await recordCsp(page);
+    await chooseTheme(page, theme);
+
+    await page.goto('/entrar');
+    await expectTheme(page, theme);
+    await checkEntryPanel(page);
+    for (const name of ['Termos de uso', 'Política de privacidade']) {
+      const link = page.getByTestId('login-acceptance').getByRole('link', { name });
+      await expect(link).toHaveCSS('text-decoration-line', 'underline');
+      await expect(link).toHaveClass(/(^|\s)text-link(\s|$)/);
+    }
+    await expect(page.getByTestId('login-card')).not.toHaveAttribute('style');
+
+    expect(await violationsOfThisLoad(page), 'CSP violations seen by the entry').toEqual([]);
+    expect(consoleViolations, 'CSP errors in the console').toEqual([]);
+  });
+}
+
+test.describe('the base of the canvas on a screen with the frame', () => {
+  let page: Page;
+  let consoleViolations: string[];
+
+  test.beforeAll(async ({ browser }) => {
+    page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'pt-BR' });
+    consoleViolations = await recordCsp(page);
+    // ONE sign-in for both themes (the login is limited per minute; signInWithinLoginLimit waits out a refusal).
+    await installTestWallet(page, loadSmokeWallet());
+    await signInWithinLoginLimit(page);
+  });
+
+  test.afterAll(async () => {
+    await page.close();
+  });
+
+  for (const theme of THEMES) {
+    test(`in the ${theme} theme a link drawn as a button is not underlined, with no CSP violation`, async () => {
+      test.slow();
+      await chooseTheme(page, theme);
+      await page.goto('/bots');
+      await expectTheme(page, theme);
+      await expect(page.getByTestId('bots-title')).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId('app-top-bar')).toBeVisible();
+
+      const create = page
+        .locator('[data-testid="bots-create"], [data-testid="bots-create-first"]')
+        .first();
+      await expect(create).toBeVisible({ timeout: 30_000 });
+      expect(await create.evaluate((element) => element.tagName)).toBe('A');
+      await expect(create).toHaveCSS('text-decoration-line', 'none');
+      // The items of the menu are links too, never underlined.
+      await expect(page.getByTestId('app-nav-bots-link')).toHaveCSS('text-decoration-line', 'none');
+
+      expect(await violationsOfThisLoad(page), `CSP violations of /bots (${theme})`).toEqual([]);
+      expect(consoleViolations, 'CSP errors in the console').toEqual([]);
+    });
+  }
 });

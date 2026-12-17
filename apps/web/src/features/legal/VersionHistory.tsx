@@ -1,6 +1,6 @@
 import type { LegalVersionRef } from '@/features/legal/legal-api';
 import { formatEffectiveDate, legalMessages } from '@/features/legal/messages';
-import { sectionTitleClasses } from '@/components/screen-classes';
+import { sectionTitleClasses, textLinkClasses } from '@/components/screen-classes';
 import { cn } from '@/lib/utils';
 
 /**
@@ -34,6 +34,7 @@ export function VersionHistory({
                   ? basePath
                   : `${basePath}?versao=${encodeURIComponent(ref.version)}`
               }
+              className={textLinkClasses}
               data-testid={`legal-history-link-${ref.version}`}
             >
               {ref.version}
