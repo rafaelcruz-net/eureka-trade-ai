@@ -79,7 +79,14 @@ async function checkEntryPanel(page: Page): Promise<void> {
   );
 }
 
-async function checkFrameAndScanner(page: Page): Promise<void> {
+/**
+ * The frame and the scanner, with a token whose holders are UNKNOWN in the detail ("desconhecido"). Returns the mint
+ * of that token. With `knownMint` (the second theme) the row is found by the exact mint, one row and one detail: the
+ * scanner routes share 60 requests a minute per person (`SCANNER_RATE_LIMIT_PER_MINUTE`), and choosing the BONK rows
+ * one by one again in the second theme went over them (CI run 50084044105: the 61st request in 60 s got a 429 and the
+ * list showed "Não foi possível carregar a lista").
+ */
+async function checkFrameAndScanner(page: Page, knownMint?: string): Promise<string> {
   const header = page.getByRole('banner');
   const title = header.locator('h1#scanner-title');
   await expect(title).toContainText('Scanner');
@@ -103,24 +110,37 @@ async function checkFrameAndScanner(page: Page): Promise<void> {
   // 261216-web-canvas-fidelity U2 (BR2.10, BR2.11): the scanner opens on Volume 24h with one page only, so the rows are
   // narrowed by the search first: the simulated token #0, without holders, is a "BONK".
   const search = page.getByTestId('scanner-filter-search');
-  await search.fill('BONK');
+  await search.fill(knownMint ?? 'BONK');
   await page.getByTestId('scanner-filters-apply').click();
   await expect(page.getByTestId('scanner-table')).toBeVisible();
   const missing = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
   const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
+  if (knownMint) {
+    await expect(rowButtons).toHaveCount(1);
+    await expect(page.getByTestId(`scanner-row-select-${knownMint}`)).toBeVisible();
+  }
   let seen = false;
+  let mint = '';
   for (let i = 0; i < Math.min(await rowButtons.count(), 50) && !seen; i++) {
     await rowButtons.nth(i).click();
     await expect(missing).toBeVisible();
     seen = (await missing.getAttribute('data-status')) === 'UNKNOWN';
+    if (seen) {
+      mint = ((await rowButtons.nth(i).getAttribute('data-testid')) ?? '').replace(
+        'scanner-row-select-',
+        '',
+      );
+    }
   }
   expect(seen, 'a token with holders unknown in the detail').toBe(true);
+  expect(mint, 'the mint of the token with holders unknown').toBeTruthy();
   await expect(missing).toContainText('desconhecido');
   await expect(missing).not.toContainText('unknown');
   await page.keyboard.press('Escape');
   await search.fill('');
   await page.getByTestId('scanner-filters-apply').click();
   await expect(page.getByTestId('scanner-table')).toBeVisible();
+  return mint;
 }
 
 /**
@@ -199,7 +219,7 @@ test('the common base of the canvas, in both themes, with one sign-in and no CSP
   await signInWithinLoginLimit(page);
 
   // 3 and 4. The frame and the scanner in the light theme.
-  await checkFrameAndScanner(page);
+  const holdersUnknownMint = await checkFrameAndScanner(page);
   // 261213-canvas-fidelity U2 (BR6.2): the token search and the link of the detail, read only.
   await checkSearchAndCreateLink(page);
   seen.push(...(await violationsOfThisLoad(page)));
@@ -210,7 +230,7 @@ test('the common base of the canvas, in both themes, with one sign-in and no CSP
   seen.push(...(await violationsOfThisLoad(page)));
   await page.reload({ waitUntil: 'load' });
   await expect(page.locator('html')).toHaveClass(DARK);
-  await checkFrameAndScanner(page);
+  await checkFrameAndScanner(page, holdersUnknownMint);
 
   // 6. "Sair": the entry with the panel, still in the dark theme. 261216-web-canvas-fidelity U1 (BR1.11): the scanner
   // has no "Sair", so the dashboard is opened first through the menu.
