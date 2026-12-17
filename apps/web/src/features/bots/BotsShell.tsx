@@ -45,7 +45,9 @@ export function BotsShell({
       // of their bot; `null` still means no badge.
       titleTag={tag ?? null}
       focusTitleKey={testId}
-      className="grid content-start gap-4"
+      // 261216-web-canvas-fidelity U3 (CI run 50144059345): one column that never grows past the main
+      // (minmax(0, 1fr)), so a wide table in a card scrolls inside its own region and the page never scrolls sideways.
+      className="grid grid-cols-[minmax(0,1fr)] content-start gap-4"
     >
       {children}
     </AppShell>

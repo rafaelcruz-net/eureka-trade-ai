@@ -17,6 +17,20 @@ describe('BotModeFilter', () => {
     radios.forEach((radio) => expect(radio).toHaveAttribute('name', 'bot-mode-filter'));
   });
 
+  it('lays each radio over its whole pill, never sr-only, so check() and a click reach the input', async () => {
+    const onChange = jest.fn();
+    render(<BotModeFilter value="ALL" onChange={onChange} autoFocus={false} />);
+
+    for (const radio of screen.getAllByRole('radio')) {
+      // CI run 50144059345: an sr-only radio left the <label> over it and check() never reached the input.
+      expect(radio).not.toHaveClass('sr-only');
+      expect(radio).toHaveClass('absolute', 'inset-0', 'opacity-0');
+      expect(radio.closest('label')).toHaveClass('relative');
+    }
+    await userEvent.click(screen.getByTestId('bots-mode-filter-PAPER'));
+    expect(onChange).toHaveBeenCalledWith('PAPER');
+  });
+
   it('puts the initial focus on the checked radio', () => {
     render(<BotModeFilter value="REAL" onChange={jest.fn()} />);
 

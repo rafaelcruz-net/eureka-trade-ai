@@ -425,8 +425,11 @@ export function BotDetail({ timeZone, now }: { timeZone?: string; now?: () => Da
           onRetryOrders={() => void fetchTrades()}
         />
       )}
-      {/* "Filtros em uso" (300 px) beside "Tokens do último ciclo" (the rest) from 1280 px, one below the other below. */}
-      <div className="flex flex-wrap items-start gap-5">
+      {/* "Filtros em uso" (300 px) beside "Tokens do último ciclo" (the rest) from 1280 px, one below the other below.
+          min-w-0: the row is an item of the grid of the screen, whose min-content holds the 480 px table of the last
+          cycle; without it the column grew past 360 px and the page scrolled 180 px sideways (CI run 50144059345). The
+          table scrolls inside its own TableScroll region instead. */}
+      <div className="flex min-w-0 flex-wrap items-start gap-5" data-testid="bot-detail-cards-row">
         <CanvasCard
           as="section"
           aria-labelledby="bot-filters-title"

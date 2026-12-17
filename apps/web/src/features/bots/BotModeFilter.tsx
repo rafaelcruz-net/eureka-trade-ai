@@ -2,7 +2,10 @@
 
 import { useEffect, useRef } from 'react';
 import { canvasLabelClasses } from '@/components/ui/canvas/field';
-import { segmentedRadioOptionClasses } from '@/components/ui/canvas/segmented-radio-group';
+import {
+  segmentedRadioInputClasses,
+  segmentedRadioOptionClasses,
+} from '@/components/ui/canvas/segmented-radio-group';
 import { botListModeMessages as text } from '@/features/bots/mode-messages';
 
 export type BotModeFilterValue = 'ALL' | 'PAPER' | 'REAL';
@@ -49,8 +52,9 @@ export function BotModeFilter({
   return (
     <div className="grid gap-1.5" data-testid="bots-mode-filter">
       {/* 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1, D3-5): the same native radios under the segmented look of the
-          canvas (SegmentedRadioGroup): hidden to the eye and focusable, the chosen one on the active segment; the
-          legend reads as the label "Filtrar por estado" beside it. */}
+          canvas (SegmentedRadioGroup): transparent over their whole pill (so check() reaches the input, never the
+          label) and focusable, the chosen one on the active segment; the legend reads as the label "Filtrar por
+          estado" beside it. */}
       <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
         <legend className={`${canvasLabelClasses} mb-1.5 p-0`}>{text.filter.legend}</legend>
         <div className="inline-flex w-fit gap-1 rounded-full bg-muted p-1">
@@ -63,7 +67,7 @@ export function BotModeFilter({
                 value={option}
                 checked={option === value}
                 data-testid={`bots-mode-filter-${option}`}
-                className="sr-only"
+                className={segmentedRadioInputClasses}
                 onChange={() => onChange(option)}
               />
               {text.filter[option]}

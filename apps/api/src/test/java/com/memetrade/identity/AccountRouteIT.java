@@ -146,10 +146,18 @@ class AccountRouteIT extends AbstractU3IT {
         assertThat(response.getContentAsString()).doesNotContain(wallet.address());
         JsonNode account = json.readTree(response.getContentAsString());
         assertThat(account.get("realMode").asText()).isEqualTo("UNAVAILABLE");
+        // 261216-web-canvas-fidelity U3 (BR3.9): the account also carries the date it was created; still a closed list,
+        // so a field that would carry the full address can never appear unnoticed.
         assertThat(account.fieldNames())
                 .toIterable()
                 .containsExactlyInAnyOrder(
-                        "walletAddressMasked", "provider", "sessionExpiresAt", "acceptedTerms", "realMode", "terms");
+                        "walletAddressMasked",
+                        "provider",
+                        "sessionExpiresAt",
+                        "acceptedTerms",
+                        "realMode",
+                        "terms",
+                        "createdAt");
         assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
         assertThat(response.getHeader("Referrer-Policy")).isEqualTo("no-referrer");
     }

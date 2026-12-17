@@ -806,6 +806,40 @@ describe('BotDetail in the layout of WebBot', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
+  it('at 360 px the wide table of the last cycle scrolls in its region and never widens the page', async () => {
+    renderBot(
+      fakeApi({
+        getBot: jest.fn(async () => PAUSED_WITH_TRADES),
+        getBotLastCycle: jest.fn(async () => ({
+          filterKind: 'DEFAULT' as const,
+          filterVersion: 1,
+          cycleAt: '2026-10-28T14:55:00Z',
+          outcome: 'SELECTED' as const,
+          tokens: [
+            {
+              chain: 'solana',
+              mint: 'So11111111111111111111111111111111111111112',
+              fields: [{ field: 'HOLDERS' as const, status: 'UNKNOWN' as const }],
+            },
+          ],
+        })),
+      }),
+    );
+
+    const table = await screen.findByTestId('bot-last-cycle-table');
+    // CI run 50144059345: the 480 px table grew the column of the screen and the page scrolled 180 px sideways.
+    const region = screen.getByTestId('bot-last-cycle-scroll');
+    expect(region).toContainElement(table);
+    expect(region).toHaveAttribute('role', 'region');
+    expect(region).toHaveClass('overflow-x-auto', 'max-w-full');
+    // The column of the screen never grows past the main, and neither the row nor its cards hold their min-content.
+    expect(screen.getByRole('main')).toHaveClass('grid-cols-[minmax(0,1fr)]');
+    expect(screen.getByTestId('bot-detail-cards-row')).toHaveClass('min-w-0', 'flex-wrap');
+    expect(screen.getByTestId('bot-filters-card')).toHaveClass('min-w-0');
+    expect(screen.getByTestId('bot-last-cycle')).toHaveClass('min-w-0');
+    expect(screen.getByTestId('bot-controls')).toHaveClass('flex-wrap');
+  });
+
   it('a draft shows the filters without the last cycle', async () => {
     renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
 

@@ -7,9 +7,14 @@ import { cn } from '@/lib/utils';
  * over NATIVE radio inputs, a file of apps/web only. A <fieldset> with its legend for screen readers only; the chip
  * surface, a pill with 4 px around and between the options; each option 36 px high, 0 16 px, a pill, 14 px 600; the
  * chosen one on the active segment of the theme with the text color and the shadow of the theme, the others in the
- * support color. The radios stay in the page, visually hidden and focusable (the arrows move the choice, as in every
+ * support color. The radios stay in the page, transparent and focusable (the arrows move the choice, as in every
  * group of native radios), so a spec still drives them with `check()` by their role and name and the choice is never
  * told by color alone (the radio is checked).
+ *
+ * Each radio covers its whole pill (`segmentedRadioInputClasses`: absolute over the relative label, no native
+ * appearance, opacity 0), so the pointer lands on the input itself: an `sr-only` radio (1 px, clipped) left the label
+ * over it and Playwright's `check()` waited forever on "<label> intercepts pointer events" (CI run 50144059345). The
+ * focus ring stays on the pill through `has-[input:focus-visible]`.
  *
  * The texts come from the screen (the legend and each label); no text of its own, no inline style.
  */
@@ -32,6 +37,10 @@ export type SegmentedRadioGroupProps<T extends string> = {
 
 export const segmentedRadioOptionClasses =
   'relative inline-flex min-h-9 cursor-pointer items-center rounded-full px-4 text-sm font-semibold text-text-secondary has-[input:checked]:bg-segment-active has-[input:checked]:text-foreground has-[input:checked]:shadow-(--shadow-segment) has-[input:focus-visible]:ring-2 has-[input:focus-visible]:ring-ring';
+
+/** The native radio of an option: over the whole pill, transparent, so a click (or `check()`) reaches it directly. */
+export const segmentedRadioInputClasses =
+  'absolute inset-0 m-0 h-full w-full cursor-pointer appearance-none rounded-full opacity-0';
 
 export function SegmentedRadioGroup<T extends string>({
   legend,
@@ -57,7 +66,7 @@ export function SegmentedRadioGroup<T extends string>({
             value={option.value}
             checked={option.value === value}
             data-testid={option.testId}
-            className="sr-only"
+            className={segmentedRadioInputClasses}
             onChange={() => onChange(option.value)}
           />
           {option.label}

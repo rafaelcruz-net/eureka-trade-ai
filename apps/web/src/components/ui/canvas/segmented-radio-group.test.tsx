@@ -57,13 +57,25 @@ describe('SegmentedRadioGroup', () => {
     expect(onChange).toHaveBeenCalledWith('all');
   });
 
-  it('keeps the radios focusable while hidden to the eye, and the data-testid of an option', () => {
+  it('keeps the radios focusable while transparent, and the data-testid of an option', () => {
     renderGroup();
 
     const today = screen.getByTestId('period-today');
     today.focus();
     expect(today).toHaveFocus();
-    expect(today).toHaveClass('sr-only');
+    expect(today).toHaveClass('opacity-0', 'appearance-none');
+  });
+
+  it('lays each radio over its whole pill, never sr-only, so the pointer of check() lands on the input', () => {
+    renderGroup();
+
+    for (const radio of screen.getAllByRole('radio')) {
+      // An sr-only radio (1 px, clipped) left the <label> over it: "<label> intercepts pointer events" (CI 50144059345).
+      expect(radio).not.toHaveClass('sr-only');
+      expect(radio).toHaveClass('absolute', 'inset-0', 'h-full', 'w-full', 'cursor-pointer');
+      // The pill is the containing block of the radio and keeps the focus ring of the input.
+      expect(radio.closest('label')).toHaveClass('relative', 'has-[input:focus-visible]:ring-2');
+    }
   });
 
   it('draws the chosen option on the active segment, by the checked input', () => {
