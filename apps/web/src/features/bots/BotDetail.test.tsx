@@ -5,18 +5,10 @@ import { tokenStore } from '@/lib/auth/token-store';
 import type { GuestApi, PnlReport } from '@/lib/api/guest-api';
 import { fakeApi, Providers } from '@/features/auth/test-support';
 import { BotDetail } from '@/features/bots/BotDetail';
-import {
-  BOT_ID,
-  decision,
-  detail,
-  LIMITS,
-  MINT,
-  OTHER_MINT,
-  summary,
-} from '@/features/bots/fixtures';
+import { BOT_ID, detail, LIMITS, MINT, OTHER_MINT, summary } from '@/features/bots/fixtures';
 import { resetDeletionState, takePendingUndo } from '@/features/bots/deletion-state';
 import { botMessages } from '@/features/bots/messages';
-import { LINES_PAGE_2, PAPER_BLOCK, REAL_BLOCK } from '@/features/pnl/fixtures';
+import { PAPER_BLOCK, REAL_BLOCK } from '@/features/pnl/fixtures';
 import BotPage from '@/app/bots/[botId]/page';
 
 const replace = jest.fn();
@@ -99,7 +91,9 @@ beforeEach(() => {
 });
 
 describe('S5 bot screen /bots/{botId}', () => {
-  it('shows state, limits with version, day usage and the empty trades sentence with the rules in use', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.12; Q4): the limits with their version, the use of the day and the rules of the
+  // empty trades left the screen (the cards "Limites e uso" and Atividade); the state, the title and the commands stay.
+  it('shows the state, the title with the badge of the mode and only the valid commands', async () => {
     const api = renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE) }));
 
     expect(await screen.findByTestId('bot-state')).toHaveTextContent('Ativo');
@@ -109,15 +103,9 @@ describe('S5 bot screen /bots/{botId}', () => {
     // 261213-canvas-fidelity U1 (BR2.1, BR2.7): the h1 is in the top bar, with the badge of the bot inside it.
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bot-title'));
     expect(screen.getByTestId('bot-title')).toContainElement(screen.getByTestId('bot-mode-badge'));
-    expect(screen.getByText(text.limitsVersion(2))).toBeInTheDocument();
-    expect(screen.getByTestId('bot-limit-maxOrderSize')).toHaveTextContent('100,000000 USDC');
-    expect(await screen.findByTestId('bot-day-loss')).toHaveTextContent(
-      'Perda do dia: 0,000000 de 50,000000 USDC',
-    );
-    expect(await screen.findByTestId('bot-no-trades')).toHaveTextContent(text.noTrades);
-    expect(screen.getByTestId('bot-rules')).toHaveTextContent(
-      'Liquidez (USDC) maior ou igual a 10.000',
-    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.queryByText(text.limitsVersion(2))).toBeNull();
+    expect(screen.queryByTestId('bot-day-usage')).toBeNull();
     expect(screen.getByTestId('bot-pause')).toBeInTheDocument();
     expect(screen.queryByTestId('bot-resume')).toBeNull();
     expect(api.getPnl).toHaveBeenCalledWith({
@@ -127,19 +115,21 @@ describe('S5 bot screen /bots/{botId}', () => {
     });
   });
 
-  // 261210-restyle-v2 U2 (BR1.1, BR1.2): after "Estado:", only the text of the state in the badge of its variant, with
-  // bot-state; the header is a card of the theme and the reasons stay outside the badge.
-  it('shows the state in the highlighted badge with bot-state, inside the bot-header card', async () => {
+  // 261210-restyle-v2 U2 (BR1.1, BR1.2): only the text of the state in the badge of its variant, with bot-state; the
+  // reasons stay outside the badge. 261216-web-canvas-fidelity U3 (BR3.12; WebBot): the badge of the board (12 px) opens
+  // the card "Estado do bot" of the canvas, without "Estado:" before it.
+  it('shows the state in its badge with bot-state, opening the card "Estado do bot"', async () => {
     renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE) }));
 
     const state = await screen.findByTestId('bot-state');
     expect(state).toHaveAttribute('data-slot', 'badge');
     expect(state.textContent).toBe('Ativo');
-    expect(state).toHaveClass('bg-badge-success-bg', 'text-base');
-    const header = screen.getByTestId('bot-header');
-    expect(header).toHaveAttribute('data-slot', 'card');
+    expect(state).toHaveClass('bg-badge-success-bg', 'text-xs');
+    const header = screen.getByRole('region', { name: 'Estado do bot' });
+    expect(header).toBe(screen.getByTestId('bot-header'));
+    expect(header).toHaveAttribute('data-slot', 'canvas-card');
     expect(header).toContainElement(state);
-    expect(header).toHaveTextContent(`${text.state}: Ativo`);
+    expect(header).not.toHaveTextContent(`${text.state}:`);
   });
 
   it('keeps the pause reasons outside the warning badge of a paused bot', async () => {
@@ -276,127 +266,11 @@ describe('S5 bot screen /bots/{botId}', () => {
     expect(screen.queryByTestId('bot-limits-dialog')).toBeNull();
   });
 
-  it('rejections: a 404 of C21 is "Nenhuma recusa."', async () => {
-    const listBotRejections = jest.fn().mockRejectedValueOnce(new ApiError(404, 'NOT_FOUND'));
-    const api = fakeApi({ getBot: jest.fn(async () => ACTIVE), listBotRejections });
-
-    renderBot(api);
-    await userEvent.click(await screen.findByTestId('bot-rejections-open'));
-    expect(await screen.findByTestId('bot-rejections-empty')).toHaveTextContent(text.noRejections);
-  });
-
-  it('a duplicate rejection is written as already evaluated, and a failure says so', async () => {
-    const listBotRejections = jest.fn().mockResolvedValueOnce({
-      items: [
-        {
-          decisionId: 'd-9',
-          evaluatedAt: '2026-10-28T12:00:00Z',
-          reasons: ['DUPLICATE'],
-          details: [],
-          limitsVersion: 1,
-          mode: 'PAPER',
-          pauseTriggers: [],
-        },
-      ],
-      nextCursor: null,
-      total: 1,
-    });
-    renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE), listBotRejections }));
-
-    await userEvent.click(await screen.findByTestId('bot-rejections-open'));
-    expect(await screen.findByTestId('bot-rejection-d-9')).toHaveTextContent(text.duplicate);
-  });
-
-  it('a rejection failure shows its own sentence', async () => {
-    renderBot(
-      fakeApi({
-        getBot: jest.fn(async () => ACTIVE),
-        listBotRejections: jest.fn(async () => {
-          throw new ApiError(503, 'SERVICE_UNAVAILABLE');
-        }),
-      }),
-    );
-
-    await userEvent.click(await screen.findByTestId('bot-rejections-open'));
-    expect(await screen.findByTestId('bot-rejections-error')).toHaveTextContent(
-      text.rejectionsError,
-    );
-  });
-
-  it('shows the stale-data notice with the last observation time, and the explained decisions with unknown', async () => {
-    const stale = decision({
-      decisionId: 'd-2',
-      action: 'NO_TRADE',
-      noTradeReason: 'STALE_DATA',
-      inputs: [
-        { status: 'KNOWN', value: '1', observedAt: '2026-10-28T11:50:00Z', stale: true },
-        { status: 'UNKNOWN', reason: 'SOURCE_UNAVAILABLE' },
-      ],
-    });
-    const listBotDecisions = jest
-      .fn()
-      .mockImplementation(
-        async (_bot: string, request: { cursor?: string | null; limit?: number }) => {
-          if (request.limit === 1) {
-            return { items: [stale], nextCursor: 'x' };
-          }
-          return request.cursor
-            ? { items: [decision({ decisionId: 'd-old' })], nextCursor: null }
-            : { items: [stale, decision()], nextCursor: 'next' };
-        },
-      );
-    renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE), listBotDecisions }));
-
-    expect(await screen.findByTestId('bot-stale')).toHaveTextContent('28/10/2026, 08:50:00');
-    const buy = await screen.findByTestId('bot-decision-d-1');
-    expect(buy).toHaveTextContent('Comprar');
-    expect(buy).toHaveTextContent('Variação de preço: 3,5 (2)');
-    // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing input is "desconhecido".
-    expect(buy).toHaveTextContent('volume: desconhecido');
-    expect(screen.getByTestId('bot-factor-d-1-1')).toHaveTextContent(text.notSatisfied);
-    expect(screen.getByTestId('bot-decision-d-2')).toHaveTextContent('Não operar');
-
-    await userEvent.click(screen.getByTestId('bot-decisions-more'));
-    expect(await screen.findByTestId('bot-decision-d-old')).toBeInTheDocument();
-    expect(screen.queryByTestId('bot-decisions-more')).toBeNull();
-  });
-
-  it('a stale decision without observation time still warns; decisions failure has its sentence', async () => {
-    const listBotDecisions = jest
-      .fn()
-      .mockImplementation(async (_bot: string, request: { limit?: number }) => {
-        if (request.limit === 1) {
-          return {
-            items: [decision({ noTradeReason: 'STALE_DATA', action: 'NO_TRADE' })],
-            nextCursor: null,
-          };
-        }
-        throw new ApiError(503, 'SERVICE_UNAVAILABLE');
-      });
-    renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE), listBotDecisions }));
-
-    expect(await screen.findByTestId('bot-stale')).toHaveTextContent(text.staleUnknownTime);
-    expect(await screen.findByTestId('bot-decisions-error')).toHaveTextContent(text.decisionsError);
-  });
-
-  it('with operations shows the trades table of U7; without day usage says when it appears', async () => {
-    renderBot(
-      fakeApi({
-        getBot: jest.fn(async () => ACTIVE),
-        listBotTrades: jest.fn(async () => {
-          throw new ApiError(503, 'SERVICE_UNAVAILABLE');
-        }),
-        getDayUsage: jest.fn(async () => {
-          throw new ApiError(404, 'NOT_FOUND');
-        }),
-      }),
-    );
-
-    expect(await screen.findByTestId('bot-trades')).toBeInTheDocument();
-    expect(await screen.findByTestId('bot-day-usage-unavailable')).toHaveTextContent(
-      text.dayUsageUnavailable,
-    );
-  });
+  // 261216-web-canvas-fidelity U3 (BR3.12; Q4, Q12): the card Atividade left the screen, with its refused orders, its
+  // stale-data notice, its explained decisions and its table of trades, and the card "Limites e uso" with the use of
+  // the day; their six cases were deleted ("rejections: a 404 of C21", "a duplicate rejection", "a rejection failure",
+  // "the stale-data notice with the decisions", "a stale decision without observation time", "the trades table of U7
+  // and the day usage"). The routes keep their own tests in the API.
 
   it('a validated bot links back to the wizard and offers no command here', async () => {
     renderBot(
@@ -473,8 +347,9 @@ describe('S5 bot screen with the selection of the bot', () => {
       }),
     );
 
+    // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): the line of the board.
     expect(await screen.findByTestId('bot-filter-default-version')).toHaveTextContent(
-      'Filtro padrão (versão 1)',
+      'Filtro padrão, versão 1',
     );
     expect(await screen.findByTestId('bot-last-cycle-empty')).toHaveTextContent(
       botMessages.discovery.emptyCycle,
@@ -545,39 +420,36 @@ describe('S5 bot screen with the P&L of its mode', () => {
     bots: PAPER_BLOCK.bots.map((bot) => ({ ...bot, botId: BOT_ID, name: 'Meu bot' })),
   };
 
-  it('a REAL bot: one getBot, one C4 with market REAL and one C5; its line, no disclaimer', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.12; Q4, Q12): the card Resultado (the P&L block of the bot and the lines of a
+  // REAL bot, C5) and the line of the mode left the screen; the P&L of the bot is the card "P&L" of the four numbers.
+  // The case "a 404 of C5 shows only Bot não encontrado" was deleted with C5 on this screen (the 404 of getBot keeps
+  // "a deleted bot opened by a link is Bot não encontrado").
+  it('a REAL bot: one getBot and one C4 with market REAL, its line in the card "P&L", no C5 and no disclaimer', async () => {
     const api = renderBot(
       fakeApi({
         getBot: jest.fn(async () => REAL_DETAIL),
         getPnlByMode: jest.fn(async () => ({ period: { kind: 'ALL' as const }, real: realBlock })),
-        listBotPnlLines: jest.fn(async () => LINES_PAGE_2),
       }),
     );
 
-    expect(await screen.findByTestId('bot-pnl-total')).toHaveTextContent('+0,0312 SOL');
+    await waitFor(() =>
+      expect(screen.getByTestId('bot-card-pnl')).toHaveTextContent('+0,0312 SOL'),
+    );
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Real B');
     expect(screen.getByTestId('bot-title')).toHaveTextContent('REAL');
     // 261213-canvas-fidelity U1 (BR2.7): the REAL badge of the bot sits inside the h1 of the top bar.
     expect(screen.getByTestId('bot-title')).toContainElement(screen.getByTestId('bot-mode-badge'));
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bot-title'));
-    expect(screen.getByTestId('bot-mode-line')).toHaveTextContent(
-      'Modo: Real · não pode ser trocado',
-    );
-    expect(screen.getByRole('heading', { level: 2, name: /P&L do bot/ })).toBeInTheDocument();
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Linhas do P&L' }),
-    ).toBeInTheDocument();
-    expect(await screen.findByTestId('bot-lines-row-0')).toBeInTheDocument();
+    expect(screen.queryByTestId('bot-mode-line')).toBeNull();
     expect(api.getBot).toHaveBeenCalledTimes(1);
     expect(api.getPnlByMode).toHaveBeenCalledTimes(1);
     expect(api.getPnlByMode).toHaveBeenCalledWith({ market: 'REAL' });
-    expect(api.listBotPnlLines).toHaveBeenCalledTimes(1);
+    expect(api.listBotPnlLines).not.toHaveBeenCalled();
     expect(api.getPnl).not.toHaveBeenCalled();
-    expect(screen.queryByTestId('bot-pnl-disclaimer')).toBeNull();
     expect(screen.queryByText('O resultado simulado não garante o resultado real.')).toBeNull();
   });
 
-  it('a PAPER bot: one C4 with market PAPER, the disclaimer and no request to C5', async () => {
+  it('a PAPER bot: one C4 with market PAPER, its line in US$ in the card "P&L" and no request to C5', async () => {
     const api = renderBot(
       fakeApi({
         getBot: jest.fn(async () => ACTIVE),
@@ -588,49 +460,25 @@ describe('S5 bot screen with the P&L of its mode', () => {
       }),
     );
 
-    expect(await screen.findByTestId('bot-pnl-total')).toHaveTextContent('+US$ 12,00');
-    expect(screen.getByTestId('bot-pnl-disclaimer')).toHaveTextContent(
-      'O resultado simulado não garante o resultado real.',
+    await waitFor(() =>
+      expect(screen.getByTestId('bot-card-pnl')).toHaveTextContent('▲ +US$ 12,00'),
     );
-    expect(screen.getByTestId('bot-mode-line')).toHaveTextContent(
-      'Modo: Simulado · não pode ser trocado',
-    );
+    expect(screen.queryByTestId('bot-mode-line')).toBeNull();
     expect(api.getPnlByMode).toHaveBeenCalledWith({ market: 'PAPER' });
     expect(api.listBotPnlLines).not.toHaveBeenCalled();
     expect(screen.queryByTestId('bot-lines')).toBeNull();
   });
 
-  it('a bot without a line in C4 shows "—"', async () => {
+  it('a bot without a line in C4 shows "—" in the card "P&L"', async () => {
     renderBot(fakeApi({ getBot: jest.fn(async () => ACTIVE) }));
 
-    expect(await screen.findByTestId('bot-pnl-none')).toHaveTextContent('—');
-  });
-
-  it('a 404 of C5 shows only "Bot não encontrado." with the way back, no name, mode, P&L nor code', async () => {
-    renderBot(
-      fakeApi({
-        getBot: jest.fn(async () => REAL_DETAIL),
-        getPnlByMode: jest.fn(async () => ({ period: { kind: 'ALL' as const }, real: realBlock })),
-        listBotPnlLines: jest.fn(async () => {
-          throw new ApiError(404, 'NOT_FOUND', undefined, 'corr-404');
-        }),
-      }),
+    await waitFor(() =>
+      expect(screen.getByTestId('bot-card-pnl')).toHaveAttribute('data-state', 'ready'),
     );
-
-    const notFound = await screen.findByTestId('bot-not-found');
-    expect(notFound).toHaveAttribute('role', 'alert');
-    expect(notFound).toHaveTextContent('Bot não encontrado.');
-    // 261201-bot-delete-discovery U2 (M11): the same screen for a deleted bot, with "Ver meus bots".
-    expect(screen.getByTestId('bot-not-found-back')).toHaveTextContent('Ver meus bots');
-    expect(screen.getByTestId('bot-not-found-back')).toHaveAttribute('href', '/bots');
-    const main = screen.getByRole('main');
-    expect(main).not.toHaveTextContent('Real B');
-    expect(main).not.toHaveTextContent('SOL');
-    expect(main).not.toHaveTextContent('corr-404');
-    expect(main).not.toHaveTextContent(/Modo:/);
+    expect(screen.getByTestId('bot-card-pnl')).toHaveTextContent('—');
   });
 
-  it('an unavailable block of C4 is an error of the P&L of the bot with its code', async () => {
+  it('an unavailable block of C4 is an error of the card "P&L", never zero', async () => {
     renderBot(
       fakeApi({
         getBot: jest.fn(async () => ACTIVE),
@@ -647,7 +495,8 @@ describe('S5 bot screen with the P&L of its mode', () => {
       }),
     );
 
-    expect(await screen.findByTestId('bot-pnl-code')).toHaveTextContent('corr-11');
+    expect(await screen.findByTestId('bot-card-pnl-error')).toBeInTheDocument();
+    expect(screen.getByTestId('bot-card-pnl')).not.toHaveTextContent('US$ 0,00');
   });
 });
 
@@ -801,7 +650,7 @@ describe('S5 bot screen in the layout of the canvas', () => {
     );
   });
 
-  it('keeps bot-mode-line, bot-notice and bot-paused-positions inside the section "Estado do bot"', async () => {
+  it('keeps bot-notice and bot-paused-positions inside the section "Estado do bot", without bot-mode-line', async () => {
     renderBot(
       fakeApi({
         getBot: jest.fn(async () => PAUSED_WITH_TRADES),
@@ -816,9 +665,8 @@ describe('S5 bot screen in the layout of the canvas', () => {
     expect(await within(header).findByTestId('bot-paused-positions')).toHaveTextContent(
       text.pausedPositions,
     );
-    expect(within(header).getByTestId('bot-mode-line')).toHaveTextContent(
-      'Modo: Simulado · não pode ser trocado',
-    );
+    // 261216-web-canvas-fidelity U3 (Q4): the line of the mode left the screen; the badge of the title says the mode.
+    expect(within(header).queryByTestId('bot-mode-line')).toBeNull();
     await userEvent.click(within(header).getByTestId('bot-resume'));
     expect(await within(header).findByTestId('bot-notice')).toBeInTheDocument();
   });
@@ -919,34 +767,34 @@ describe('S5 bot screen in the layout of the canvas', () => {
   });
 });
 
-const parts = botMessages.detailParts;
-
 /**
  * 261213-canvas-fidelity U3 (BR4.8; Q7): the cases of DetailShortcuts.test.tsx, which left with the bar of shortcuts.
- * Each one now checks, on the bot screen, what the bar guaranteed: every part has its h2 with the id bot-part-*, in
- * the order of the screen, reachable by the keyboard, and no nav of shortcuts exists.
+ *
+ * 261216-web-canvas-fidelity U3 (BR3.12; Q4, Q12; board WebBot): the parts Resultado, "Limites e uso" and Atividade
+ * left the screen; their eleven cases (the h2 of a part as a region, its tabIndex, its unique ids, no empty part card,
+ * the global focus outline of its h2, the parts of a DRAFT, of a VALIDATED bot, of an active PAPER bot and of a REAL
+ * bot) were deleted or turned into the cases of the layout of the board below.
  */
-describe('BotDetail parts, after the shortcuts', () => {
-  it('has no nav of shortcuts; each part is a region named by its h2 with the id bot-part-<part>', async () => {
-    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+describe('BotDetail in the layout of WebBot', () => {
+  it('has no part card of before: no Resultado, no "Limites e uso", no Atividade', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
 
-    await screen.findByTestId('bot-header');
-    expect(screen.queryByRole('navigation', { name: 'Partes do bot' })).toBeNull();
-    expect(screen.queryByTestId('bot-shortcuts')).toBeNull();
-    const activity = screen.getByRole('region', { name: parts.activity });
-    expect(within(activity).getByRole('heading', { level: 2 })).toHaveAttribute(
-      'id',
-      'bot-part-activity',
-    );
+    await screen.findByTestId('bot-filters-card');
+    expect(document.querySelector('[data-testid^="bot-part-card-"]')).toBeNull();
+    expect(screen.queryByTestId('bot-limits')).toBeNull();
+    expect(screen.queryByTestId('bot-decisions')).toBeNull();
+    expect(screen.queryByTestId('bot-rejections')).toBeNull();
+    expect(screen.queryByTestId('bot-trades')).toBeNull();
   });
 
-  it('each h2 of a part keeps tabIndex -1, so a link to #bot-part-<part> still puts the focus on it', async () => {
-    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+  it('puts "Editar limites", "Editar seleção" and Excluir in the card "Estado do bot", Excluir in the color of an error', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
 
-    const heading = await screen.findByRole('heading', { level: 2, name: parts.activity });
-    expect(heading).toHaveAttribute('tabindex', '-1');
-    heading.focus();
-    expect(heading).toHaveFocus();
+    const header = await screen.findByTestId('bot-header');
+    expect(within(header).getByTestId('bot-edit-limits')).toBeInTheDocument();
+    expect(within(header).getByTestId('bot-edit-selection')).toBeInTheDocument();
+    expect(within(header).getByTestId('bot-delete')).toHaveClass('text-destructive');
+    expect(within(header).getByTestId('bot-resume')).toHaveAttribute('data-slot', 'canvas-button');
   });
 
   it('nothing scrolls the page when the screen opens', async () => {
@@ -958,21 +806,11 @@ describe('BotDetail parts, after the shortcuts', () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('the ids of the parts are unique on the page', async () => {
-    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
-
-    await screen.findByTestId('bot-part-card-limits');
-    const ids = Array.from(document.querySelectorAll('[id^="bot-part-"]')).map((node) => node.id);
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
-  it('a draft without limits has no empty part card', async () => {
+  it('a draft shows the filters without the last cycle', async () => {
     renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
 
-    await screen.findByTestId('bot-part-card-activity');
-    expect(screen.queryByTestId('bot-part-card-limits')).toBeNull();
-    expect(screen.queryByTestId('bot-part-card-summary')).toBeNull();
-    expect(screen.queryByTestId('bot-part-card-filters')).toBeNull();
+    expect(await screen.findByTestId('bot-filters-card')).toBeInTheDocument();
+    expect(screen.queryByTestId('bot-last-cycle')).toBeNull();
   });
 
   it('opens without matchMedia', async () => {
@@ -984,91 +822,30 @@ describe('BotDetail parts, after the shortcuts', () => {
     Object.defineProperty(window, 'matchMedia', { configurable: true, value: original });
   });
 
-  it('no h2 of a part removes the global focus outline', async () => {
-    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
+  it('no h2 of the screen removes the global focus outline', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
 
-    await screen.findByTestId('bot-part-card-activity');
+    await screen.findByTestId('bot-last-cycle');
     for (const heading of screen.getAllByRole('heading', { level: 2 })) {
       expect(heading.className).not.toMatch(/outline-none/);
     }
   });
 
-  it('a DRAFT without limits: the parts result and activity visible without a click, no limits', async () => {
-    renderBot(fakeApi({ getBot: jest.fn(async () => detail({ state: 'DRAFT' })) }));
-
-    for (const name of [parts.result, parts.activity]) {
-      expect(await screen.findByRole('heading', { level: 2, name })).toBeVisible();
-    }
-    expect(screen.queryByRole('heading', { level: 2, name: parts.limits })).toBeNull();
-    expect(screen.getByRole('heading', { level: 2, name: 'Filtros em uso' })).toBeVisible();
-    expect(screen.queryByRole('tablist')).toBeNull();
-  });
-
-  it('a VALIDATED bot with limits has the parts result, limits and activity', async () => {
-    renderBot(
-      fakeApi({
-        getBot: jest.fn(async () =>
-          detail({ state: 'VALIDATED', limits: LIMITS, limitsVersion: 1 }),
-        ),
-      }),
-    );
-
-    expect(await screen.findByTestId('bot-limits')).toBeInTheDocument();
-    for (const name of [parts.result, parts.limits, parts.activity]) {
-      expect(screen.getByRole('heading', { level: 2, name })).toBeInTheDocument();
-    }
-    expect(screen.queryByTestId('bot-day-usage')).toBeNull();
-  });
-
-  it('an active PAPER bot puts the use of the day in "Limites e uso" and the trades in "Atividade"', async () => {
-    renderBot(
-      fakeApi({
-        getBot: jest.fn(async () =>
-          detail({
-            state: 'ACTIVE',
-            limits: LIMITS,
-            limitsVersion: 2,
-            activatedAt: '2026-10-28T10:00:00Z',
-          }),
-        ),
-      }),
-    );
-
-    const limits = await screen.findByTestId('bot-part-card-limits');
-    expect(within(limits).getByTestId('bot-day-usage')).toBeInTheDocument();
-    const activity = screen.getByTestId('bot-part-card-activity');
-    expect(within(activity).getByTestId('bot-rejections')).toBeInTheDocument();
-    expect(within(activity).getByTestId('bot-decisions')).toBeInTheDocument();
-  });
-
-  it('a REAL bot without limits: no "Limites e uso" and no PAPER-only block in "Atividade"', async () => {
-    renderBot(
-      fakeApi({
-        getBot: jest.fn(async () =>
-          detail({
-            botId: BOT_ID,
-            market: 'REAL',
-            mode: 'REAL',
-            state: 'ACTIVE',
-            activatedAt: '2026-10-28T10:00:00Z',
-          }),
-        ),
-      }),
-    );
-
-    const activity = await screen.findByTestId('bot-part-card-activity');
-    expect(screen.queryByTestId('bot-part-card-limits')).toBeNull();
-    expect(within(activity).queryByTestId('bot-rejections')).toBeNull();
-    expect(within(activity).getByTestId('bot-decisions')).toBeInTheDocument();
-  });
-
-  it('the state section, the cards, the filters and the parts follow the order of the screen for the keyboard', async () => {
+  it('renders no style attribute', async () => {
     renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
 
-    await screen.findByTestId('bot-part-card-activity');
+    await screen.findByTestId('bot-last-cycle');
+    // The content of the screen (a dialog of an earlier case may leave the body with the pointer events of Radix).
+    expect(screen.getByRole('main').querySelector('[style]')).toBeNull();
+  });
+
+  it('the state section, the cards, the filters and the last cycle follow the order of the board for the keyboard', async () => {
+    renderBot(fakeApi({ getBot: jest.fn(async () => PAUSED_WITH_TRADES) }));
+
+    await screen.findByTestId('bot-last-cycle');
     const order = Array.from(
       document.querySelectorAll(
-        '[data-testid="bot-header"], [data-testid="bot-summary-cards"], [data-testid="bot-filters-card"], [data-testid="bot-last-cycle"], [data-testid^="bot-part-card-"]',
+        '[data-testid="bot-header"], [data-testid="bot-summary-cards"], [data-testid="bot-filters-card"], [data-testid="bot-last-cycle"]',
       ),
     ).map((node) => node.getAttribute('data-testid'));
     expect(order).toEqual([
@@ -1076,9 +853,6 @@ describe('BotDetail parts, after the shortcuts', () => {
       'bot-summary-cards',
       'bot-filters-card',
       'bot-last-cycle',
-      'bot-part-card-result',
-      'bot-part-card-limits',
-      'bot-part-card-activity',
     ]);
     // In the content of the screen, the first control the Tab reaches is inside the state section.
     const first = screen

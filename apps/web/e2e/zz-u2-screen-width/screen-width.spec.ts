@@ -126,7 +126,8 @@ test.describe.serial('the PAPER screens of U2 at 360 px, under the strict CSP', 
 
   test('W4 /bots, W8 /pnl and W9 /conta do not scroll sideways at 360 px', async () => {
     await measure('/bots', 'bots-counter');
-    await measure('/pnl', 'pnl-modes');
+    // 261216-web-canvas-fidelity U3 (BR3.14; WebPnl): the PAPER cards of the canvas are the ready sign of /pnl.
+    await measure('/pnl', 'pnl-block-PAPER-cards');
     await measure('/conta', 'account-details');
   });
 

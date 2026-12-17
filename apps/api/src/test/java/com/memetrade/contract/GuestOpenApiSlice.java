@@ -110,6 +110,10 @@ public abstract class GuestOpenApiSlice {
     @MockitoBean
     com.memetrade.pnl.application.PaperEquityQuery paperEquityQuery;
 
+    /** 261216-web-canvas-fidelity U3 (BR3.8): the symbols of the tokens of a page of the ledger. */
+    @MockitoBean
+    com.memetrade.ledger.application.LedgerTokenSymbols ledgerTokenSymbols;
+
     /** 261201-bot-delete-discovery U1 (C1, C6): the default filter in force. */
     @MockitoBean
     com.memetrade.discovery.api.DefaultFilterQuery defaultFilterQuery;

@@ -68,7 +68,13 @@ describe('new acceptance of the terms /novo-aceite', () => {
       expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     }
     expect(screen.getByRole('main')).toBeInTheDocument();
-    expect(screen.getByTestId('site-footer')).toBeInTheDocument();
+    // 261216-web-canvas-fidelity U3 (BR3.18; WebNovoAceite): a column of 720 px without an outer card nor a footer.
+    expect(screen.queryByTestId('site-footer')).toBeNull();
+    expect(screen.getByRole('main')).toHaveClass('max-w-[720px]');
+    expect(screen.getByRole('heading', { level: 1, name: text.title })).toHaveClass(
+      'text-[2rem]',
+      'font-bold',
+    );
     expect(screen.getByTestId('reacceptance-bots-note')).toHaveTextContent(text.botsKeepRunning);
   });
 
@@ -278,7 +284,8 @@ describe('new acceptance of the terms /novo-aceite', () => {
     const heading = screen.getByRole('heading', { level: 1, name: text.title });
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
     expect(toggle.compareDocumentPosition(heading) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(heading.closest('[data-slot="card"]')).not.toContainElement(toggle);
+    // 261216-web-canvas-fidelity U3 (BR3.18): there is no outer card any more; the toggle stays outside the column.
+    expect(screen.getByTestId('reacceptance-column')).not.toContainElement(toggle);
     expect(screen.getByRole('main')).toHaveTextContent('MemeTrade Analytics');
     expect(heading).toHaveFocus();
   });

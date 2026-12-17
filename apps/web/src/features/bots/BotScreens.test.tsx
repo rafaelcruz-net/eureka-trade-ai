@@ -59,21 +59,20 @@ describe('bot list /bots', () => {
   it('shows loading, then the empty state with the way to create the first bot', async () => {
     renderWith(<BotsPage />, fakeApi());
 
-    // 261121-paper-real-unico U1 (BR4.2): one list for both modes, without a mode label; 261213-canvas-fidelity U3
-    // (BR1.1): titled "Bots PAPER", as the canvas.
-    expect(screen.getByTestId('bots-title')).toHaveTextContent('Bots PAPER');
-    // 261216-web-canvas-fidelity U1 (adjusted, BR1.11; board WebBots): the h1 of the list carries the badge of the
-    // board, "MODO PAPER (simulado)", once; the account badge of the frame is never drawn here.
-    expect(screen.getByTestId('bots-title')).toHaveTextContent(`Bots PAPER${text.paperLabel}`);
+    // 261121-paper-real-unico U1 (BR4.2): one list for both modes, without a mode label. 261216-web-canvas-fidelity U3
+    // (BR3.10; Q1, D3-1): the list keeps both modes, so the h1 is "Bots", without the badge of one mode; the account
+    // badge of the frame is never drawn here.
+    expect(screen.getByTestId('bots-title')).toHaveTextContent(/^Bots$/);
     expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('bots-title'));
-    expect(within(screen.getByTestId('bots-title')).getAllByText(text.paperLabel)).toHaveLength(1);
+    expect(within(screen.getByTestId('bots-title')).queryByText(text.paperLabel)).toBeNull();
     expect(screen.queryByTestId('app-simulated-badge')).toBeNull();
     expect(screen.getByTestId('bots-loading')).toBeInTheDocument();
     expect(await screen.findByTestId('bots-empty')).toHaveTextContent(text.empty);
     expect(screen.getByTestId('bots-counter')).toHaveTextContent('0 de 3 bots ativos');
   });
 
-  it('writes state, reasons and the restart time, and offers only the valid actions', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.10; Q1): the line has only "Abrir" or "Retomar"; the quick commands left it.
+  it('writes state, reasons and the restart time, and offers only "Abrir" or "Retomar"', async () => {
     const api = fakeApi({
       listBots: jest.fn(async () => ({
         items: [
@@ -98,35 +97,17 @@ describe('bot list /bots', () => {
     expect(screen.getByTestId(`bots-restart-${BOT_ID}`)).toHaveTextContent(
       'volta a operar às 21:00, horário de Brasília',
     );
-    expect(screen.getByTestId(`bots-resume-${BOT_ID}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`bots-resume-${BOT_ID}`)).toBeNull();
     expect(screen.queryByTestId(`bots-pause-${BOT_ID}`)).toBeNull();
+    expect(screen.getByTestId(`bots-open-${BOT_ID}`)).toHaveTextContent(text.open);
     expect(screen.getByTestId('bots-open-draft-1')).toHaveAttribute('href', '/bots/new/draft-1');
     expect(screen.getByTestId('bots-open-draft-1')).toHaveTextContent(text.resumeDraft);
     expect(screen.getByTestId('bots-counter')).toHaveTextContent('2 de 3 bots ativos');
   });
 
-  it('a refused resume says why and reloads the confirmed state', async () => {
-    const api = fakeApi({
-      listBots: jest.fn(async () => ({
-        items: [summary({ state: 'PAUSED', pauseReasons: ['PERSON'] })],
-        nextCursor: null,
-        activeCount: 3,
-        activeLimit: 3,
-        matchingCount: 1,
-        totalCount: 1,
-      })),
-      runBotCommand: jest.fn(async () => {
-        throw new ApiError(409, 'ACTIVE_BOT_LIMIT');
-      }),
-    });
-    renderWith(<BotList timeZone="UTC" />, api);
-
-    await user.click(await screen.findByTestId(`bots-resume-${BOT_ID}`));
-
-    expect(await screen.findByTestId('bots-notice')).toHaveTextContent(text.detail.resumeLimit);
-    expect(api.runBotCommand).toHaveBeenCalledWith(BOT_ID, 'resume');
-    await waitFor(() => expect(api.listBots).toHaveBeenCalledTimes(2));
-  });
+  // 261216-web-canvas-fidelity U3 (BR3.10; Q1, Q12): the case "a refused resume says why and reloads the confirmed
+  // state" left with the quick Retomar of the line; the screen of the bot keeps "a refused command keeps the last
+  // confirmed state and says so" (BotDetail.test.tsx).
 
   it('filters by state and shows the error with a retry', async () => {
     const listBots = jest

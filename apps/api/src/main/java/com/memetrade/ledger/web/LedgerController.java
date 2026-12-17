@@ -7,11 +7,13 @@ import com.memetrade.ledger.api.LedgerReadModel.EntryPage;
 import com.memetrade.ledger.api.LedgerReadModel.TradeKey;
 import com.memetrade.ledger.api.LedgerReadModel.TradePage;
 import com.memetrade.ledger.application.LedgerQueries;
+import com.memetrade.ledger.application.LedgerTokenSymbols;
 import com.memetrade.ledger.web.LedgerDtos.DayUsageDto;
 import com.memetrade.ledger.web.LedgerDtos.LedgerEntryDto;
 import com.memetrade.ledger.web.LedgerDtos.LedgerEntryPageDto;
 import com.memetrade.ledger.web.LedgerDtos.PaperTradeDto;
 import com.memetrade.ledger.web.LedgerDtos.PaperTradePageDto;
+import com.memetrade.marketdata.api.TokenId;
 import com.memetrade.shared.error.ProblemResponse;
 import com.memetrade.shared.web.KeysetCursor;
 import com.memetrade.shared.web.ProblemWriter;
@@ -22,6 +24,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -45,10 +48,12 @@ public class LedgerController {
 
     private final LedgerQueries queries;
     private final AuthContext auth;
+    private final LedgerTokenSymbols symbols;
 
-    public LedgerController(LedgerQueries queries, AuthContext auth) {
+    public LedgerController(LedgerQueries queries, AuthContext auth, LedgerTokenSymbols symbols) {
         this.queries = queries;
         this.auth = auth;
+        this.symbols = symbols;
     }
 
     @Operation(
@@ -162,8 +167,12 @@ public class LedgerController {
                 .map(text -> KeysetCursor.decode(text, scope))
                 .map(c -> new EntryKey(c.at(), c.id()));
         EntryPage page = queries.entries(person, bot, after, size);
+        // 261216-web-canvas-fidelity U3 (BR3.8; NFR8.20): ONE read of the symbols for the whole page.
+        Optional<Map<TokenId, String>> symbols = this.symbols.of(page.items());
         return new LedgerEntryPageDto(
-                page.items().stream().map(LedgerEntryDto::of).toList(),
+                page.items().stream()
+                        .map(entry -> LedgerEntryDto.of(entry, symbols))
+                        .toList(),
                 page.next()
                         .map(k -> new KeysetCursor(k.createdAt(), k.entryId()).encode(scope))
                         .orElse(null),

@@ -37,6 +37,8 @@ export const dataRequestMessages = {
   retry: 'Tentar de novo',
   none: 'Nenhum pedido ainda',
   columns: { type: 'Tipo', receivedAt: 'Recebido em', status: 'Situação', dueAt: 'Prazo' },
+  // 261216-web-canvas-fidelity U3 (BR3.16; WebConta): the line of a request, "Recebido em 03/12/2026".
+  receivedOn: (date: string) => `Recebido em ${date}`,
   status: {
     RECEIVED: 'Recebido',
     AWAITING_VERIFICATION: 'Aguardando verificação',

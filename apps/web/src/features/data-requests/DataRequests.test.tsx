@@ -215,16 +215,18 @@ describe('form of a new request (T5, BR4.1, BR4.2)', () => {
     expect(JSON.stringify(api.createDataRequest.mock.calls[0])).toContain('"OTHER"');
   });
 
-  it('keeps the deadline of 15 days and the warning about secrets', () => {
+  // 261216-web-canvas-fidelity U3 (BR3.16; Q9, Q12; WebConta): the introduction (the deadline of 15 days) and the help
+  // of the text (the warning about secrets) left the section by decision of the founder; the deadline of each request
+  // is read in its detail. The case "keeps the deadline of 15 days and the warning about secrets" became this one.
+  it('is the card of the board with its h2, without the introduction and the help', () => {
     renderSection();
 
     expect(
       screen.getByRole('heading', { level: 2, name: 'Pedidos sobre os seus dados (LGPD)' }),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Respondemos em até 15 dias corridos\./)).toBeInTheDocument();
-    expect(
-      screen.getByText(/Não inclua frase secreta, chave privada nem senha\./),
-    ).toBeInTheDocument();
+    expect(screen.getByTestId('data-requests-section')).toHaveAttribute('data-slot', 'canvas-card');
+    expect(screen.queryByText(/Respondemos em até 15 dias corridos\./)).toBeNull();
+    expect(screen.getByTestId('data-request-submit')).toHaveTextContent('Fazer um pedido');
   });
 
   it('refuses an empty text', async () => {
@@ -373,7 +375,8 @@ describe('list and detail of the requests (T5, BR4.4)', () => {
     expect(statuses[1]?.textContent).toBe(text.status.REFUSED);
     expect(statuses[2]).toHaveClass('bg-badge-success-bg');
     expect(statuses[3]).toHaveClass('bg-badge-warning-bg');
-    expect(statuses[0]?.closest('td')).not.toBeNull();
+    // 261216-web-canvas-fidelity U3 (BR3.16; WebConta): each request is an item of the list of the board.
+    expect(statuses[0]?.closest('li')).toHaveAttribute('data-testid', 'data-requests-row');
   });
 
   it('shows the situation of the detail in the badge, keeping its test id on the dd', () => {
@@ -407,9 +410,11 @@ describe('list and detail of the requests (T5, BR4.4)', () => {
     expect(
       within(rows[1] as HTMLElement).getByTestId('data-requests-row-status'),
     ).toHaveTextContent(text.status.REFUSED ?? '');
-    expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toContain(
-      text.columns.dueAt,
-    );
+    // 261216-web-canvas-fidelity U3 (BR3.16; Q9; WebConta): the list of the board, "Tipo · Recebido em data ·
+    // Situação"; the due date is read in the detail of the request.
+    expect(screen.getByRole('list', { name: text.listTitle })).toBeInTheDocument();
+    expect(rows[0]).toHaveTextContent(/Recebido em \d{2}\/\d{2}\/\d{4}/);
+    expect(rows[0]).not.toHaveTextContent(text.columns.dueAt);
   });
 
   it('renders a response with a script tag literally, never as HTML', () => {

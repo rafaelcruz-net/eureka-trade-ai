@@ -65,7 +65,7 @@ describe('the steps of the wizard (W6)', () => {
     expect(step).toHaveAttribute('data-testid', 'wizard-step');
     expect(step).toHaveAttribute('tabindex', '-1');
     expect(step).toHaveClass('sr-only');
-    expect(step.closest('[data-slot="card"]')).toContainElement(
+    expect(step.closest('[data-slot="canvas-card"]')).toContainElement(
       screen.getByTestId('wizard-step-1'),
     );
     expect(screen.getByTestId('wizard-title')).toHaveFocus();
@@ -170,7 +170,7 @@ describe('the first step of the creation (W5)', () => {
     const step = screen.getByRole('heading', { level: 2, name: 'Etapa 1 de 5: Estratégia' });
     expect(step).toHaveClass('sr-only');
     expect(step).toHaveAttribute('data-testid', 'bot-create-step');
-    expect(step.closest('[data-slot="card"]')).toContainElement(
+    expect(step.closest('[data-slot="canvas-card"]')).toContainElement(
       screen.getByTestId('bot-create-form'),
     );
     const paper = screen.getByTestId('mode-PAPER');

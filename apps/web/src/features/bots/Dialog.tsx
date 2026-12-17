@@ -1,7 +1,11 @@
 'use client';
 
 import { useEffect, type ReactNode } from 'react';
-import { Dialog as DialogRoot, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  CanvasDialog as DialogRoot,
+  CanvasDialogContent as DialogContent,
+  CanvasDialogTitle as DialogTitle,
+} from '@/components/ui/canvas-dialog';
 
 /**
  * Modal dialog of the bot screens (NFR11.1, logical-components.md "Diálogos"): the focus enters the dialog and stays

@@ -1,9 +1,14 @@
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
-import { mutedText, subTitleClasses, textLinkClasses } from '@/components/screen-classes';
+import { mutedText } from '@/components/screen-classes';
+import { canvasTextLinkClasses as textLinkClasses } from '@/components/ui/canvas/button';
+import { canvasCardTitleClasses, canvasCardVariants } from '@/components/ui/canvas/card';
 import { cn } from '@/lib/utils';
 
 const text = reacceptanceMessages.summary;
+
+/** 261216-web-canvas-fidelity U3: one summary in a card of the canvas (radius 20, 24 px, gap 12 px). */
+const SUMMARY_CARD = cn(canvasCardVariants(), 'gap-3');
 
 /** The summary items as plain text: the documents are never rendered as HTML. */
 function SummaryList({ items, testId }: { items: string[] | null; testId: string }) {
@@ -37,15 +42,13 @@ export function LegalSummary({
 }) {
   return (
     // 261206-frontend-redesign U2 (W11, W12; BR2.9): the summary as a reading block, at most about 70 characters wide.
-    <section
-      aria-label={text.label}
-      data-testid={`${idPrefix}-summary`}
-      className="grid max-w-[70ch] gap-2 rounded-lg border border-border bg-muted/40 p-4"
-    >
+    <section aria-label={text.label} data-testid={`${idPrefix}-summary`} className="grid gap-4">
       {/* 261213-canvas-fidelity U3 (BR7.4, BR7.5; deviation 30; WebNovoAceite): each summary in its own article with
-          its h2 and the link to the full document, in another tab. The texts come from the API, as text. */}
-      <article aria-labelledby={`${idPrefix}-terms-summary-heading`} className="grid gap-2">
-        <h2 id={`${idPrefix}-terms-summary-heading`} className={subTitleClasses}>
+          its h2 and the link to the full document, in another tab. The texts come from the API, as text.
+          261216-web-canvas-fidelity U3 (BR3.17, BR3.18; Q10; WebNovoAceite, WebConvite): each article is a card of the
+          canvas (h2 17 px 700, the list and the text link). */}
+      <article aria-labelledby={`${idPrefix}-terms-summary-heading`} className={SUMMARY_CARD}>
+        <h2 id={`${idPrefix}-terms-summary-heading`} className={canvasCardTitleClasses}>
           {text.termsHeading}
         </h2>
         <SummaryList items={documents.terms.summary ?? null} testId={`${idPrefix}-terms-summary`} />
@@ -59,8 +62,8 @@ export function LegalSummary({
           {text.readTerms} <span className="sr-only">{text.newTab}</span>
         </a>
       </article>
-      <article aria-labelledby={`${idPrefix}-privacy-summary-heading`} className="mt-2 grid gap-2">
-        <h2 id={`${idPrefix}-privacy-summary-heading`} className={cn(subTitleClasses)}>
+      <article aria-labelledby={`${idPrefix}-privacy-summary-heading`} className={SUMMARY_CARD}>
+        <h2 id={`${idPrefix}-privacy-summary-heading`} className={canvasCardTitleClasses}>
           {text.privacyHeading}
         </h2>
         {documents.privacy ? (

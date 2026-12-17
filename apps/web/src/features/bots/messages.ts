@@ -140,6 +140,8 @@ export const botMessages = {
       AGE_MINUTES: 'minutos',
       RISK_SCORE: 'de 0 a 100',
     } as Record<string, string>,
+    // 261216-web-canvas-fidelity U3 (BR3.7, BR3.12; Q13, D3-12; WebBot): the columns of "Tokens do último ciclo".
+    lastCycleColumns: ['LIQUIDITY', 'HOLDERS'] as readonly string[],
     rule: (field: string, operator: string, value: string, unit: string) =>
       `${field} ${operator === 'LTE' ? 'menor ou igual a' : 'maior ou igual a'} ${value} ${unit}`,
     defaultFilter: (version: number) => `Filtro padrão (versão ${version})`,
@@ -355,8 +357,12 @@ export const botMessages = {
     cycleEvery: 'ciclo a cada 5 min',
     selectionLine: (kind: string, cycle: string) => `${kind} · ${cycle}`,
     filtersInUse: 'Filtros em uso',
+    // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): the line of the default filter on the screen of the bot.
+    defaultFilterLine: (version: number) => `Filtro padrão, versão ${version}`,
     cyclePromise: 'no máximo 10 por ciclo, nunca com dado desconhecido',
     cycleLine: (at: string, promise: string) => `${at} · ${promise}`,
+    // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): "Ciclo das 21:10", the time in the zone of the person.
+    cycleOf: (time: string) => `Ciclo das ${time}`,
   },
   summaryCards: {
     region: 'Resumo do bot',

@@ -1,18 +1,11 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@/lib/api/client';
+import type { GuestApi } from '@/lib/api/guest-api';
 import { tokenStore } from '@/lib/auth/token-store';
-import { messages } from '@/lib/i18n/messages';
 import { fakeApi, Providers } from '@/features/auth/test-support';
 import { PnlScreen } from '@/features/pnl/PnlScreen';
-import {
-  BY_MODE,
-  DIVERGENT,
-  MINT_A,
-  MINT_B,
-  PARTIAL_REPORT,
-  REPORT,
-} from '@/features/pnl/fixtures';
+import { PAPER_BLOCK, PAPER_BOT_ID } from '@/features/pnl/fixtures';
 import PnlPage from '@/app/pnl/page';
 
 const replace = jest.fn();
@@ -23,17 +16,25 @@ jest.mock('next/navigation', () => ({
   useSearchParams: () => search,
 }));
 
-const text = messages.pnl;
+/** 2026-10-28 12:00 in São Paulo (UTC-3, no daylight saving). */
 const NOW = new Date('2026-10-28T15:00:00Z');
 
-/**
- * 261121-paper-real-unico U3 (conflict 2 of the plan, decision of the founder on BR2.1 and BR2.9): /pnl opens on
- * "Desde o início" and reads the table by token only with a concrete period. The cases of the U1 about that table now
- * open with the last 7 days in the address, which was the old default; none was deleted.
- */
-const LAST_7 = 'periodo=7d';
+const BLOCK = {
+  ...PAPER_BLOCK,
+  realized: '401.120000',
+  unrealized: { status: 'KNOWN' as const, value: '81.040000' },
+  total: { status: 'KNOWN' as const, value: '482.160000' },
+  paperOrders: { kind: 'KNOWN' as const, count: 38 },
+};
 
-function renderPnl(api = fakeApi(), timeZone = 'America/Sao_Paulo') {
+function byMode(paper: unknown = BLOCK) {
+  return jest.fn(async () => ({
+    period: { kind: 'ALL' as const },
+    paper,
+  })) as unknown as GuestApi['getPnlByMode'];
+}
+
+function renderPnl(api = fakeApi({ getPnlByMode: byMode() }), timeZone = 'America/Sao_Paulo') {
   tokenStore.set('access-token-value');
   render(
     <Providers api={api}>
@@ -43,329 +44,399 @@ function renderPnl(api = fakeApi(), timeZone = 'America/Sao_Paulo') {
   return api;
 }
 
-describe('S6 P&L screen /pnl', () => {
+function report(comparison?: unknown) {
+  return jest.fn(async () => ({
+    from: 'a',
+    to: 'b',
+    realized: '0.000000',
+    unrealized: { status: 'KNOWN' as const, value: '0.000000' },
+    fees: '0.000000',
+    partial: false,
+    empty: true,
+    unrealizedAsOf: '2026-10-28T12:00:00Z',
+    byToken: [],
+    comparison,
+  })) as unknown as GuestApi['getPnl'];
+}
+
+/**
+ * 261216-web-canvas-fidelity U3, Step 20 (test after the layer; F1, F8; BR3.4, BR3.5, BR3.14, BR3.15, BR3.20, BR3.23;
+ * Q5 to Q8; board WebPnl): the screen /pnl rebuilt from its board, PAPER only.
+ */
+describe('S6 P&L PAPER /pnl', () => {
   beforeEach(() => {
     replace.mockReset();
     tokenStore.clear();
-    search = new URLSearchParams(LAST_7);
+    search = new URLSearchParams();
   });
 
-  it('the PAPER table by token sits in the block Simulado and the period of the last 7 local days goes in UTC', async () => {
-    const api = renderPnl();
-
-    // 261121-paper-real-unico U1 (BR9.2): the h1 is "Resultado". U3 (BR2.9): the table by token is "Ver por token"
-    // inside the block Simulado, read with the applied pair and without the automatic repetition.
-    // 261213-canvas-fidelity U3 (BR5.1): the h1 of the canvas is "P&L PAPER".
-    expect(screen.getByTestId('pnl-title')).toHaveTextContent('P&L PAPER');
-    // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 is in the top bar and keeps tabIndex=-1, without the focus.
-    expect(screen.getByRole('banner')).toContainElement(screen.getByTestId('pnl-title'));
-    expect(screen.getByTestId('pnl-title')).toHaveAttribute('tabindex', '-1');
-    expect(screen.getByTestId('pnl-title')).not.toHaveFocus();
-    expect(screen.getByTestId('pnl-paper-section')).toHaveTextContent('Ver por token');
-    await waitFor(() =>
-      expect(api.getPnl).toHaveBeenCalledWith(
-        { from: '2026-10-22T03:00:00Z', to: '2026-10-29T03:00:00Z' },
-        expect.objectContaining({ retry: false }),
-      ),
-    );
-    expect(screen.getByTestId('pnl-period-showing')).toHaveTextContent(
-      'Mostrando: 22/10/2026 a 28/10/2026',
-    );
-  });
-
-  // 261213-canvas-fidelity U3 (BR5.4, BR5.8; deviation 27; WebPnl): the PAPER block ends with "Ver por token" and
-  // "Ledger e conciliação"; no box "Comparar com o período anterior" and no read of the period before.
-  it('puts the cards, "P&L por bot", "Ver por token" and "Ledger e conciliação" in this order inside the PAPER block', async () => {
-    const api = renderPnl();
-
-    const block = screen.getByTestId('pnl-block-PAPER');
-    await waitFor(() => expect(within(block).getByTestId('ledger')).toBeInTheDocument());
-    expect(within(block).getByTestId('reconciliation')).toBeInTheDocument();
-    const order = Array.from(
-      block.querySelectorAll(
-        '[data-testid="pnl-paper-section"], [data-testid="pnl-ledger-section"], [data-testid="pnl-block-PAPER-cards"], [data-testid="pnl-block-PAPER-by-bot"]',
-      ),
-    ).map((node) => node.getAttribute('data-testid'));
-    expect(order.indexOf('pnl-paper-section')).toBeLessThan(order.indexOf('pnl-ledger-section'));
-    expect(screen.queryByText('Comparar com o período anterior')).toBeNull();
-    expect(screen.getByTestId('pnl-modes')).not.toHaveTextContent(/total geral/i);
-    expect(api.getPnlByMode).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows loading, then the empty state with its sentence and no number', async () => {
+  it('has one h1 "P&L PAPER" in the top bar and the four periods as native radios, Tudo by default', async () => {
     renderPnl();
 
-    expect(screen.getByTestId('pnl-loading')).toHaveTextContent(text.loading);
-    expect(await screen.findByTestId('pnl-empty')).toHaveTextContent(text.empty);
-    expect(screen.queryByTestId('pnl-report')).toBeNull();
-  });
-
-  it('shows realized, unrealized and fees separated, each with sign and word', async () => {
-    renderPnl(fakeApi({ getPnl: jest.fn(async () => REPORT) }));
-
-    expect(await screen.findByTestId('pnl-total-realized')).toHaveTextContent('+48,425000 (ganho)');
-    expect(screen.getByTestId('pnl-total-unrealized')).toHaveTextContent('+18,298232 (ganho)');
-    expect(screen.getByTestId('pnl-total-fees')).toHaveTextContent('1,050675 (pagas)');
-    expect(screen.getByTestId('pnl-unrealized-now')).toHaveTextContent(text.unrealizedNow('09:00'));
-    expect(screen.queryByTestId('pnl-partial')).toBeNull();
-    const line = screen.getByTestId(`pnl-line-${MINT_B}`);
-    expect(within(line).getByTestId(`pnl-line-unrealized-${MINT_B}`)).toHaveTextContent(
-      '+18,298232',
-    );
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByTestId('pnl-title')).toHaveTextContent('P&L PAPER');
+    expect(screen.getByRole('group', { name: 'Período' })).toBeInTheDocument();
     expect(
-      within(screen.getByTestId(`pnl-line-${MINT_A}`)).getByText('Mint…1111'),
-    ).toBeInTheDocument();
+      screen.getAllByRole('radio').map((radio) => radio.closest('label')?.textContent),
+    ).toEqual(['Hoje', '7 dias', '30 dias', 'Tudo']);
+    expect(screen.getByTestId('pnl-period-ALL')).toBeChecked();
+    await screen.findByTestId('pnl-block-PAPER-cards');
   });
 
-  it('the table by token scrolls inside its own named, focusable region, never the page (NFR6.1)', async () => {
-    renderPnl(fakeApi({ getPnl: jest.fn(async () => REPORT) }));
+  it('shows the four numbers of the board from the PAPER block, Ordens PAPER instead of the fees', async () => {
+    renderPnl();
 
-    const table = await screen.findByTestId('pnl-lines');
-    // 261206-frontend-redesign U3: the region is marked by data-slot (the old class name left with legacy.css).
-    const region = table.closest('[data-slot="table-scroll"]');
-    expect(region).not.toBeNull();
-    expect(region).toHaveAttribute('tabindex', '0');
-    expect(screen.getByRole('region', { name: text.byTokenCaption })).toBe(region);
-    // The full mint stays reachable behind its abbreviation.
-    expect(within(screen.getByTestId(`pnl-line-${MINT_A}`)).getByText('Mint…1111')).toHaveAttribute(
-      'title',
-      MINT_A,
-    );
+    expect(await screen.findByTestId('pnl-block-PAPER-realized')).toHaveTextContent('+US$ 401,12');
+    expect(screen.getByTestId('pnl-block-PAPER-realized')).toHaveClass('text-gain');
+    expect(screen.getByTestId('pnl-block-PAPER-unrealized')).toHaveTextContent('+US$ 81,04');
+    expect(screen.getByTestId('pnl-block-PAPER-total')).toHaveTextContent('+US$ 482,16');
+    expect(screen.getByTestId('pnl-block-PAPER-orders')).toHaveTextContent('38');
+    expect(screen.getByTestId('pnl-block-PAPER-cards')).toHaveTextContent('Ordens PAPER');
+    expect(screen.getByTestId('pnl-block-PAPER-cards')).not.toHaveTextContent('Taxas');
   });
 
-  // 261210-restyle-v2 U2 (BR6.4, BR4.1): "parcial" and "sem liquidez" are warning badges and the unknown total is the
-  // neutral badge, with the texts and test ids of today.
-  it('shows "parcial" and "sem liquidez" in warning badges and the unknown total in the neutral badge', async () => {
-    renderPnl(fakeApi({ getPnl: jest.fn(async () => PARTIAL_REPORT) }));
-
-    await screen.findByTestId('pnl-partial');
-    expect(screen.getByTestId('pnl-partial-tag')).toHaveClass('bg-badge-warning-bg');
-    const mark = screen.getByTestId(`pnl-line-mark-${MINT_A}`);
-    expect(within(mark).getByText(text.noLiquidity)).toHaveClass('bg-badge-warning-bg');
-    const unrealized = screen.getByTestId('pnl-total-unrealized');
-    expect(unrealized).toHaveAttribute('data-status', 'UNKNOWN');
-    expect(unrealized).toHaveClass('bg-badge-neutral-bg');
-  });
-
-  it('never shows a partial total as complete: unknown with reason, "parcial" and the notice', async () => {
-    renderPnl(fakeApi({ getPnl: jest.fn(async () => PARTIAL_REPORT) }));
-
-    expect(await screen.findByTestId('pnl-partial')).toHaveTextContent(text.partial);
-    expect(screen.getByTestId('pnl-total-unrealized')).toHaveTextContent(
-      `${text.unknown} (sem liquidez)`,
-    );
-    expect(screen.getByTestId('pnl-total-unrealized')).not.toHaveTextContent('0,000000');
-    expect(screen.getByTestId('pnl-partial-tag')).toHaveTextContent(text.partialTag);
-    expect(screen.getByTestId('pnl-total-realized')).toHaveTextContent('−21,064000 (perda)');
-    const mark = screen.getByTestId(`pnl-line-mark-${MINT_A}`);
-    expect(mark).toHaveTextContent(text.noLiquidity);
-    expect(mark).toHaveTextContent('0,800000 (Simulado A), 08:58');
-  });
-
-  it('a failure shows the error sentence without numbers and retries on request', async () => {
-    const getPnl = jest
-      .fn()
-      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE'))
-      .mockResolvedValueOnce(REPORT);
-    renderPnl(fakeApi({ getPnl }));
-
-    expect(await screen.findByTestId('pnl-error')).toHaveTextContent(text.error);
-    expect(screen.queryByTestId('pnl-total-realized')).toBeNull();
-    await userEvent.click(screen.getByTestId('pnl-retry'));
-    expect(await screen.findByTestId('pnl-total-realized')).toBeInTheDocument();
-  });
-
-  it('applies a chosen period converted from the person time zone', async () => {
-    const api = renderPnl(fakeApi(), 'Asia/Tokyo');
-    await screen.findByTestId('pnl-empty');
-
-    // U3 (BR2.1): the interval is the fifth option of the PeriodSelector, applied with "Aplicar".
-    await userEvent.click(screen.getByTestId('pnl-period-RANGE'));
-    await userEvent.type(screen.getByTestId('pnl-from'), '2026-10-01');
-    await userEvent.type(screen.getByTestId('pnl-to'), '2026-10-01');
-    await userEvent.click(screen.getByTestId('pnl-apply'));
-
-    await waitFor(() =>
-      expect(api.getPnl).toHaveBeenLastCalledWith(
-        { from: '2026-09-30T15:00:00Z', to: '2026-10-01T15:00:00Z' },
-        expect.anything(),
-      ),
-    );
-  });
-
-  it('a reversed period is explained and not sent', async () => {
-    const api = renderPnl();
-    await screen.findByTestId('pnl-empty');
-    const calls = api.getPnl.mock.calls.length;
-
-    await userEvent.click(screen.getByTestId('pnl-period-RANGE'));
-    await userEvent.type(screen.getByTestId('pnl-from'), '2026-10-30');
-    await userEvent.type(screen.getByTestId('pnl-to'), '2026-10-28');
-    await userEvent.click(screen.getByTestId('pnl-apply'));
-
-    // U3 (BR2.3): the message sits on its field "Até" and nothing is sent.
-    expect(await screen.findByTestId('pnl-to-error')).toHaveTextContent(
-      'A data final vem antes da inicial. Corrija o campo "Até".',
-    );
-    expect(api.getPnl).toHaveBeenCalledTimes(calls);
-  });
-
-  it('an expired session goes to the entry with the screen of origin', async () => {
-    renderPnl(
-      fakeApi({
-        getPnl: jest.fn(async () => Promise.reject(new ApiError(401, 'UNAUTHENTICATED'))),
-      }),
-    );
-
-    await waitFor(() =>
-      expect(replace).toHaveBeenCalledWith(expect.stringContaining('origem=%2Fpnl')),
-    );
-  });
-
-  it('shows "Reconciliado" with the time, and "verificar agora" runs the check', async () => {
+  it('reads only the PAPER block and nothing REAL: no REAL block, no general total, no comparison of bots', async () => {
     const api = renderPnl();
 
-    expect(await screen.findByTestId('reconciliation-ok')).toHaveTextContent(
-      text.reconciledNoAccount,
+    await screen.findByTestId('pnl-block-PAPER-cards');
+    expect(api.getPnlByMode).toHaveBeenCalledWith(
+      { market: 'PAPER', period: { kind: 'ALL' } },
+      expect.objectContaining({ signal: expect.anything() }),
     );
-    await userEvent.click(screen.getByTestId('reconciliation-check-now'));
-    expect(api.runReconciliation).toHaveBeenCalledTimes(1);
-    expect(await screen.findByTestId('reconciliation-ok')).toHaveTextContent(
-      text.reconciled('09:00'),
-    );
+    expect(screen.queryByTestId('pnl-block-REAL')).toBeNull();
+    expect(screen.queryByText(/SOL/)).toBeNull();
+    expect(document.body).not.toHaveTextContent(/total geral/i);
+    expect(api.comparePnl).not.toHaveBeenCalled();
+    expect(screen.queryByText('Intervalo')).toBeNull();
+    expect(screen.queryByText('Ver por token')).toBeNull();
   });
 
-  it('never hides a divergence: fixed warning with the count and the list', async () => {
-    renderPnl(fakeApi({ getReconciliation: jest.fn(async () => DIVERGENT) }));
-
-    const warning = await screen.findByTestId('reconciliation-divergent');
-    expect(warning).toHaveAttribute('role', 'alert');
-    expect(warning).toHaveTextContent(text.divergent(2));
-    expect(within(warning).getAllByRole('listitem')).toHaveLength(2);
-    expect(warning).toHaveTextContent(
-      'Valor diferente: esperado -100,901800, encontrado -100,901801',
-    );
-  });
-
-  it('the check-now limit tells when to try again, and the pending state is explained', async () => {
+  it('shows an unknown count of the orders and an unknown unrealized as "desconhecido", never zero', async () => {
     renderPnl(
       fakeApi({
-        getReconciliation: jest.fn(async () => ({
-          status: 'PENDING' as const,
-          divergenceCount: 0,
-          divergences: [],
-        })),
-        runReconciliation: jest.fn(async () =>
-          Promise.reject(new ApiError(429, 'RATE_LIMITED', undefined, undefined, [], [], 42)),
-        ),
-      }),
-    );
-
-    expect(await screen.findByTestId('reconciliation-pending')).toHaveTextContent(
-      text.reconciliationPending,
-    );
-    await userEvent.click(screen.getByTestId('reconciliation-check-now'));
-    expect(await screen.findByTestId('reconciliation-check-message')).toHaveTextContent(
-      text.checkLimited(42),
-    );
-  });
-
-  it('basic accessibility: labelled date fields, a focusable title and keyboard operable buttons', async () => {
-    // U3: the date fields belong to the option "Intervalo".
-    search = new URLSearchParams('periodo=intervalo&de=2026-10-22&ate=2026-10-28');
-    renderPnl(fakeApi({ getPnl: jest.fn(async () => REPORT) }));
-    await screen.findByTestId('pnl-report');
-
-    expect(screen.getByLabelText(text.from)).toHaveAttribute('type', 'date');
-    expect(screen.getByLabelText(text.to)).toHaveAttribute('type', 'date');
-    // 261121-paper-real-unico U1 (BR9.2): the first focus is on the h2 of the block Simulado.
-    expect(screen.getByRole('heading', { level: 2, name: /Simulado, em dólares/ })).toHaveFocus();
-    expect(screen.getByRole('table', { name: text.byTokenCaption })).toBeInTheDocument();
-    screen.getAllByRole('button').forEach((button) => expect(button.tagName).toBe('BUTTON'));
-    await userEvent.tab();
-    expect(document.activeElement).not.toBe(document.body);
-  });
-
-  it('the page renders the screen', async () => {
-    tokenStore.set('access-token-value');
-    render(
-      <Providers api={fakeApi()}>
-        <PnlPage />
-      </Providers>,
-    );
-
-    expect(await screen.findByTestId('pnl-title')).toHaveTextContent('P&L PAPER');
-    expect(screen.getByTestId('pnl-paper-section')).toHaveTextContent('Ver por token');
-  });
-
-  // 261121-paper-real-unico U1 (BR5.1, BR5.3, BR6.1, BR9.2; AC4.1.x, AC4.2.1): the two blocks by mode, never added.
-  it('shows the two blocks by mode side by side, each in its currency, and no general total', async () => {
-    renderPnl(fakeApi({ getPnlByMode: jest.fn(async () => BY_MODE) }));
-
-    const paper = await screen.findByTestId('pnl-block-PAPER-total');
-    const real = screen.getByTestId('pnl-block-REAL-total');
-    expect(paper).toHaveTextContent('+US$ 12,00');
-    expect(real).toHaveTextContent('+0,0312 SOL');
-    expect(screen.getByTestId('pnl-block-PAPER-disclaimer')).toHaveTextContent(
-      'O resultado simulado não garante o resultado real.',
-    );
-    expect(screen.queryByTestId('pnl-block-REAL-disclaimer')).toBeNull();
-    // 261121-paper-real-unico U2 (BR10.4): the fixed note of the U1 left the REAL block.
-    expect(screen.queryByTestId('pnl-block-REAL-note')).toBeNull();
-    expect(screen.getByTestId('pnl-modes')).not.toHaveTextContent(/total geral/i);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('P&L PAPER');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(
-      expect.arrayContaining([
-        expect.stringContaining('Simulado, em dólares'),
-        expect.stringContaining('Real, em SOL'),
-      ]),
-    );
-  });
-
-  it('"Tentar de novo" of an unavailable block reads the route again and updates only that block', async () => {
-    const getPnlByMode = jest
-      .fn()
-      .mockResolvedValueOnce({
-        ...BY_MODE,
-        real: {
-          status: 'UNAVAILABLE',
-          market: 'REAL',
-          currency: 'SOL',
-          code: 'SERVICE_UNAVAILABLE',
-          correlationId: 'corr-1',
-        },
-      })
-      .mockResolvedValueOnce({
-        ...BY_MODE,
-        paper: {
-          status: 'UNAVAILABLE',
-          market: 'PAPER',
-          currency: 'USD',
-          code: 'SERVICE_UNAVAILABLE',
-          correlationId: 'corr-2',
-        },
-      });
-    renderPnl(fakeApi({ getPnlByMode }));
-
-    expect(await screen.findByTestId('pnl-block-REAL-error')).toHaveTextContent('corr-1');
-    expect(screen.getByTestId('pnl-block-PAPER-total')).toHaveTextContent('+US$ 12,00');
-    await userEvent.click(screen.getByTestId('pnl-block-REAL-retry'));
-
-    expect(await screen.findByTestId('pnl-block-REAL-total')).toHaveTextContent('+0,0312 SOL');
-    expect(screen.getByTestId('pnl-block-PAPER-total')).toHaveTextContent('+US$ 12,00');
-    expect(getPnlByMode).toHaveBeenCalledTimes(2);
-  });
-
-  it('a failed route leaves both blocks in error with the code for the support', async () => {
-    renderPnl(
-      fakeApi({
-        getPnlByMode: jest.fn(async () => {
-          throw new ApiError(503, 'SERVICE_UNAVAILABLE', undefined, 'corr-9');
+        getPnlByMode: byMode({
+          ...BLOCK,
+          unrealized: { status: 'UNKNOWN', reason: 'PRICE_UNKNOWN' },
+          total: { status: 'UNKNOWN', reason: 'PRICE_UNKNOWN' },
+          paperOrders: { kind: 'UNKNOWN' },
         }),
       }),
     );
 
-    expect(await screen.findByTestId('pnl-block-PAPER-error')).toHaveTextContent('corr-9');
-    expect(screen.getByTestId('pnl-block-REAL-error')).toHaveTextContent('corr-9');
+    expect(await screen.findByTestId('pnl-block-PAPER-orders')).toHaveTextContent('desconhecido');
+    expect(screen.getByTestId('pnl-block-PAPER-unrealized')).toHaveTextContent('desconhecido');
+    expect(screen.getByTestId('pnl-block-PAPER-total')).toHaveTextContent('desconhecido');
+    expect(screen.getByTestId('pnl-block-PAPER-total')).not.toHaveTextContent('0,00');
+  });
+
+  it('lists "P&L por bot" with the note of the board and the deleted bot marked', async () => {
+    renderPnl(
+      fakeApi({
+        getPnlByMode: byMode({
+          ...BLOCK,
+          bots: [
+            ...BLOCK.bots,
+            {
+              ...BLOCK.bots[0],
+              botId: 'b0700000-0000-4000-8000-0000000000d9',
+              name: 'Primeiro bot',
+              deletedAt: '2026-10-20T10:00:00Z',
+              linkable: false,
+            },
+          ],
+        }),
+      }),
+    );
+
+    const section = await screen.findByTestId('pnl-block-PAPER-by-bot');
+    expect(within(section).getByRole('heading', { level: 2 })).toHaveTextContent('P&L por bot');
+    expect(section).toHaveTextContent('Simulado: não é dinheiro real.');
+    expect(
+      within(section)
+        .getAllByRole('columnheader')
+        .map((cell) => cell.textContent),
+    ).toEqual(['Bot', 'Realizado', 'Não realizado', 'Total']);
+    expect(screen.getByTestId(`pnl-block-PAPER-bot-total-${PAPER_BOT_ID}`)).toHaveTextContent(
+      '+US$ 12,00',
+    );
+    expect(
+      screen.getByTestId('pnl-block-PAPER-bot-name-b0700000-0000-4000-8000-0000000000d9'),
+    ).toHaveAttribute('data-deleted', 'true');
+  });
+
+  it('keeps the box of the comparison disabled with its explanation in Tudo and 30 dias, and reads no comparison', async () => {
+    const api = renderPnl();
+
+    await screen.findByTestId('pnl-block-PAPER-cards');
+    expect(
+      screen.getByRole('checkbox', { name: 'Comparar com o período anterior' }),
+    ).toBeDisabled();
+    expect(screen.getByTestId('pnl-compare-note')).toHaveTextContent(
+      'A comparação vale para Hoje e 7 dias.',
+    );
+    await userEvent.click(screen.getByRole('radio', { name: '30 dias' }));
+    expect(
+      screen.getByRole('checkbox', { name: 'Comparar com o período anterior' }),
+    ).toBeDisabled();
+    expect(api.getPnl).not.toHaveBeenCalled();
+    expect(replace).toHaveBeenLastCalledWith('/pnl?periodo=30d');
+  });
+
+  it('asks the comparison of 7 dias with the 168 hours before, and shows it only on the card of the total', async () => {
+    search = new URLSearchParams('periodo=7d&comparar=1');
+    const api = renderPnl(
+      fakeApi({
+        getPnlByMode: byMode(),
+        getPnl: report({
+          current: { kind: 'KNOWN', amount: '10.000000' },
+          previous: { kind: 'KNOWN', amount: '-12.500000' },
+        }),
+      }),
+    );
+
+    expect(await screen.findByTestId('pnl-previous')).toHaveTextContent(
+      'Período anterior (até a última hora cheia): −US$ 12,50',
+    );
+    expect(api.getPnl).toHaveBeenCalledWith(
+      {
+        from: '2026-10-21T15:00:00.000Z',
+        to: '2026-10-28T15:00:00.000Z',
+        previous: { from: '2026-10-14T15:00:00.000Z', to: '2026-10-21T15:00:00.000Z' },
+      },
+      expect.objectContaining({ retry: false }),
+    );
+    expect(screen.getAllByText(/Período anterior/)).toHaveLength(1);
+    expect(screen.getByTestId('pnl-compare')).toBeChecked();
+  });
+
+  it('asks the comparison of Hoje from the midnight of the zone of the person, the same stretch of yesterday', async () => {
+    search = new URLSearchParams('periodo=hoje&comparar=1');
+    const api = renderPnl(
+      fakeApi({
+        getPnlByMode: byMode(),
+        getPnl: report({
+          current: { kind: 'UNKNOWN', reason: 'BEFORE_HISTORY' },
+          previous: { kind: 'UNKNOWN', reason: 'MISSING_SNAPSHOT' },
+        }),
+      }),
+    );
+
+    expect(await screen.findByTestId('pnl-previous')).toHaveTextContent(
+      'Período anterior (até a última hora cheia): desconhecido',
+    );
+    expect(api.getPnl).toHaveBeenCalledWith(
+      {
+        from: '2026-10-28T03:00:00.000Z',
+        to: '2026-10-28T15:00:00.000Z',
+        previous: { from: '2026-10-27T03:00:00Z', to: '2026-10-27T15:00:00.000Z' },
+      },
+      expect.anything(),
+    );
+  });
+
+  it('on a day of a change of the clock sends the previous window of Hoje with its 23 hours, as it is', async () => {
+    search = new URLSearchParams('periodo=hoje&comparar=1');
+    tokenStore.set('access-token-value');
+    const api = fakeApi({
+      getPnlByMode: byMode(),
+      getPnl: report({
+        current: { kind: 'KNOWN', amount: '1' },
+        previous: { kind: 'KNOWN', amount: '2' },
+      }),
+    });
+    // 2026-03-09 10:00 in New York (EDT); yesterday, 2026-03-08, had 23 hours.
+    render(
+      <Providers api={api}>
+        <PnlScreen timeZone="America/New_York" now={new Date('2026-03-09T14:00:00Z')} />
+      </Providers>,
+    );
+
+    await waitFor(() => expect(api.getPnl).toHaveBeenCalled());
+    const call = (api.getPnl as jest.Mock).mock.calls[0][0];
+    expect(call.previous).toEqual({ from: '2026-03-08T05:00:00Z', to: '2026-03-08T14:00:00.000Z' });
+    expect(call.from).toBe('2026-03-09T04:00:00.000Z');
+  });
+
+  it('cancels the reads in progress when the period or the box changes', async () => {
+    const signals: AbortSignal[] = [];
+    search = new URLSearchParams('periodo=7d&comparar=1');
+    const pending = jest.fn(
+      (_request: unknown, options: { signal?: AbortSignal } = {}) =>
+        new Promise((_resolve, reject) => {
+          if (options.signal) {
+            signals.push(options.signal);
+            options.signal.addEventListener('abort', () =>
+              reject(new DOMException('aborted', 'AbortError')),
+            );
+          }
+        }),
+    );
+    renderPnl(fakeApi({ getPnlByMode: pending as never, getPnl: pending as never }));
+
+    await waitFor(() => expect(signals.length).toBeGreaterThanOrEqual(2));
+    const first = [...signals];
+    await userEvent.click(screen.getByRole('radio', { name: 'Hoje' }));
+
+    first.forEach((signal) => expect(signal.aborted).toBe(true));
+    await userEvent.click(
+      screen.getByRole('checkbox', { name: 'Comparar com o período anterior' }),
+    );
+    expect(signals.slice(first.length).some((signal) => signal.aborted)).toBe(true);
+  });
+
+  it('opens an old address with periodo=intervalo on Tudo', async () => {
+    search = new URLSearchParams('periodo=intervalo&de=2026-10-01&ate=2026-10-10');
+    renderPnl();
+
+    expect(screen.getByTestId('pnl-period-ALL')).toBeChecked();
+    await screen.findByTestId('pnl-block-PAPER-cards');
+  });
+
+  it('shows the loading card, then the empty card with "Criar bot"', async () => {
+    renderPnl(fakeApi());
+
+    expect(screen.getByTestId('pnl-block-PAPER-loading')).toHaveTextContent(
+      'Carregando o resultado simulado…',
+    );
+    const empty = await screen.findByTestId('pnl-block-PAPER-empty');
+    expect(empty).toHaveTextContent('Nenhuma operação simulada neste período.');
+    expect(within(empty).getByRole('link', { name: 'Criar bot' })).toHaveAttribute(
+      'href',
+      '/bots/new',
+    );
+  });
+
+  it('shows the error notice with the code and "Tentar de novo", which reads the block again', async () => {
+    const getPnlByMode = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(503, 'SERVICE_UNAVAILABLE', undefined, 'corr-1'))
+      .mockResolvedValue({ period: { kind: 'ALL' }, paper: BLOCK });
+    renderPnl(fakeApi({ getPnlByMode }));
+
+    expect(await screen.findByTestId('pnl-block-PAPER-error')).toHaveTextContent('corr-1');
+    await userEvent.click(screen.getByTestId('pnl-block-PAPER-retry'));
+    expect(await screen.findByTestId('pnl-block-PAPER-orders')).toHaveTextContent('38');
+    expect(getPnlByMode).toHaveBeenCalledTimes(2);
+  });
+
+  it('lists the ledger as "quando · o que · valor" with the symbol, the bot and "desconhecido", and "Ver mais"', async () => {
+    const listLedger = jest
+      .fn()
+      .mockResolvedValueOnce({
+        items: [
+          {
+            entryId: 'e1',
+            mode: 'PAPER',
+            botId: PAPER_BOT_ID,
+            type: 'TRADE_COST',
+            amount: '-120.000000',
+            asset: 'USDC',
+            referenceId: 'o1',
+            createdAt: '2026-10-28T14:10:00Z',
+            tokenSymbol: { kind: 'KNOWN', symbol: 'TOKEN A' },
+          },
+          {
+            entryId: 'e2',
+            mode: 'PAPER',
+            botId: 'gone',
+            type: 'TRADE_PROCEEDS',
+            amount: '186.300000',
+            asset: 'USDC',
+            referenceId: 'o2',
+            createdAt: '2026-10-27T22:15:00Z',
+            tokenSymbol: { kind: 'UNKNOWN' },
+          },
+        ],
+        nextCursor: 'next',
+        total: 3,
+      })
+      .mockResolvedValueOnce({
+        items: [
+          {
+            entryId: 'e3',
+            mode: 'PAPER',
+            botId: PAPER_BOT_ID,
+            type: 'FUNDING',
+            amount: '1000.000000',
+            asset: 'USDC',
+            referenceId: 'f',
+            createdAt: '2026-10-01T10:00:00Z',
+          },
+        ],
+        nextCursor: null,
+        total: 3,
+      });
+    renderPnl(fakeApi({ getPnlByMode: byMode(), listLedger }));
+
+    expect(await screen.findByTestId('ledger-what-e1')).toHaveTextContent(
+      'Compra PAPER · TOKEN A · Simulado A',
+    );
+    expect(screen.getByTestId('ledger-entry-e1')).toHaveTextContent('hoje 11:10');
+    expect(screen.getByTestId('ledger-amount-e1')).toHaveTextContent('−US$ 120,00');
+    expect(screen.getByTestId('ledger-what-e2')).toHaveTextContent(
+      'Venda PAPER · desconhecido · Bot excluído',
+    );
+    expect(screen.getByTestId('ledger-entry-e2')).toHaveTextContent('ontem 19:15');
+    expect(screen.getByTestId('ledger-amount-e2')).toHaveClass('text-gain');
+    await userEvent.click(screen.getByTestId('ledger-more'));
+    expect(await screen.findByTestId('ledger-what-e3')).toHaveTextContent(
+      'Saldo virtual inicial · Simulado A',
+    );
+    expect(screen.queryByTestId('ledger-more')).toBeNull();
+    expect(screen.queryByText('Verificar agora')).toBeNull();
+  });
+
+  it('shows the state of the reconciliation in text, and "desconhecido" when it could not be read', async () => {
+    renderPnl(
+      fakeApi({
+        getPnlByMode: byMode(),
+        getReconciliation: jest.fn(async () => {
+          throw new Error('down');
+        }),
+      }),
+    );
+
+    expect(await screen.findByTestId('reconciliation-unknown')).toHaveTextContent(
+      'Conciliação: desconhecido',
+    );
+    expect(screen.queryByTestId('reconciliation-ok')).toBeNull();
+  });
+
+  it('shows "Conciliado" and "Divergente" from the last reconciliation', async () => {
+    renderPnl();
+    expect(await screen.findByTestId('reconciliation-ok')).toHaveTextContent('Conciliado');
+  });
+
+  it('shows "Divergente" when the last reconciliation found a divergence', async () => {
+    renderPnl(
+      fakeApi({
+        getPnlByMode: byMode(),
+        getReconciliation: jest.fn(async () => ({
+          status: 'DIVERGENT' as const,
+          divergenceCount: 1,
+          divergences: [],
+        })),
+      }),
+    );
+    expect(await screen.findByTestId('reconciliation-divergent')).toHaveTextContent('Divergente');
+  });
+
+  it('renders no style attribute', async () => {
+    renderPnl();
+
+    await screen.findByTestId('pnl-block-PAPER-cards');
+    expect(document.querySelector('[style]')).toBeNull();
+  });
+
+  it('is the page /pnl', async () => {
+    tokenStore.set('access-token-value');
+    await act(async () => {
+      render(
+        <Providers api={fakeApi({ getPnlByMode: byMode() })}>
+          <PnlPage />
+        </Providers>,
+      );
+    });
+    expect(screen.getByTestId('pnl-title')).toHaveTextContent('P&L PAPER');
   });
 });

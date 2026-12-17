@@ -13,13 +13,20 @@ import {
   textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
+import { optionCardClasses } from '@/components/ui/canvas/option-card';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { cn } from '@/lib/utils';
 
-/** 261206-frontend-redesign U2 (W5): one option of the mode; an unavailable REAL keeps its place, dimmed. */
-const MODE_CARD =
-  'grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-2 gap-y-1 rounded-md border border-border p-3 [&>div]:col-start-2 [&>p]:col-start-2 aria-disabled:[&>label]:opacity-80';
-const MODE_LABEL = 'inline-flex flex-wrap items-center gap-2 text-sm font-medium';
+/**
+ * 261206-frontend-redesign U2 (W5): one option of the mode; an unavailable REAL keeps its place, dimmed.
+ * 261216-web-canvas-fidelity U3 (BR3.11; Q2, D3-2; WebBotNovo): the option card of the canvas (radius 16, 16 px, the
+ * chosen one with the border of the accent and the selected background), the radio still native.
+ */
+const MODE_CARD = cn(
+  optionCardClasses,
+  'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-0.5 [&>div]:col-start-2 [&>p]:col-start-2 [&>p]:text-sm [&>p]:text-text-secondary aria-disabled:[&>label]:opacity-80',
+);
+const MODE_LABEL = 'inline-flex flex-wrap items-center gap-2 font-bold';
 
 /** The REAL eligibility as the screen loads it (C2). */
 export type EligibilityLoad =

@@ -5,7 +5,8 @@ import type { LamportsAmount, PnlAmount } from '@/lib/api/guest-api';
 import { cn } from '@/lib/utils';
 import { signColorClasses, unknownBadgeClasses } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { CanvasButton } from '@/components/ui/canvas/button';
+import { statGridClasses } from '@/components/ui/canvas/stat-card';
 import { botMessages } from '@/features/bots/messages';
 import { modeMessages } from '@/features/pnl/mode-messages';
 import {
@@ -58,7 +59,8 @@ export function BotSummaryCards(props: PaperCards | RealCards) {
     <section
       aria-label={text.region}
       data-testid="bot-summary-cards"
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
+      // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): the grid of the cards of a number (auto-fit of 220 px, 16 px).
+      className={statGridClasses}
     >
       {props.market === 'PAPER' && (
         <SummaryCard label={text.virtualBalance} testId="bot-card-balance">
@@ -103,7 +105,8 @@ export function BotSummaryCards(props: PaperCards | RealCards) {
   );
 }
 
-const VALUE_CLASSES = 'font-mono text-xl font-medium tabular-nums';
+/** 261216-web-canvas-fidelity U3 (BR3.12; WebBot): the value of a card of a number, 26 px 700, tabular numbers. */
+const VALUE_CLASSES = 'text-[1.625rem] font-bold tracking-title tabular-nums';
 
 function SummaryCard({
   label,
@@ -122,9 +125,11 @@ function SummaryCard({
     <div
       data-testid={testId}
       data-state={load?.kind ?? 'ready'}
-      className="grid content-start gap-1 rounded-lg border border-border bg-card p-4 text-card-foreground"
+      // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): the card of a number of the canvas (StatCard): radius 20, 20 px.
+      data-slot="stat-card"
+      className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-border bg-card p-5 text-card-foreground [overflow-wrap:anywhere]"
     >
-      <span className="text-sm text-muted-foreground">{label}</span>
+      <span className="text-support text-muted-foreground">{label}</span>
       {load?.kind === 'loading' && (
         <span role="status" className="text-sm" data-testid={`${testId}-loading`}>
           {text.loading}
@@ -133,15 +138,15 @@ function SummaryCard({
       {load?.kind === 'error' && (
         <span className="grid justify-items-start gap-2" data-testid={`${testId}-error`}>
           <span className="text-sm">{text.error}</span>
-          <Button
+          <CanvasButton
             type="button"
-            variant="outline"
+            variant="secondary"
             size="sm"
             data-testid={`${testId}-retry`}
             onClick={onRetry}
           >
             {text.retry(label)}
-          </Button>
+          </CanvasButton>
         </span>
       )}
       {(load === undefined || load.kind === 'ready') && children}
@@ -164,18 +169,13 @@ function PnlValue({ value }: { value: BotPnlValue }) {
   }
   const amount = value.amount.value;
   const sign = value.market === 'PAPER' ? usdSign(amount) : solSign(amount);
+  // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): "▲ +US$ 169,76": the arrow and the sign in the text, never the color
+  // alone; the arrow is decorative (the sign says it).
+  const arrow = sign === 'gain' ? '▲' : sign === 'loss' ? '▼' : null;
   return (
     <span className={cn(VALUE_CLASSES, signColorClasses(sign))} data-sign={sign}>
-      {value.market === 'PAPER' ? formatUsd(amount) : formatSol(amount)}{' '}
-      <span className="font-sans text-sm text-muted-foreground">
-        (
-        {sign === 'gain'
-          ? modeMessages.gain
-          : sign === 'loss'
-            ? modeMessages.loss
-            : modeMessages.zero}
-        )
-      </span>
+      {arrow && <span aria-hidden="true">{arrow} </span>}
+      {value.market === 'PAPER' ? formatUsd(amount) : formatSol(amount)}
     </span>
   );
 }

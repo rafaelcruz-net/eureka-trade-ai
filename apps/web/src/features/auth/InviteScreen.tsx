@@ -23,23 +23,27 @@ import { Logo } from '@/components/shell/Logo';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import {
   mutedText,
-  noticeClasses,
   pageTitleClasses,
   sectionTitleClasses,
-  subTitleClasses,
   textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { CanvasCard } from '@/components/ui/canvas/card';
+import { canvasNoticeVariants } from '@/components/ui/canvas/notice';
+import { SimpleHeader } from '@/components/ui/canvas/simple-header';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { cn } from '@/lib/utils';
+import { LegalSummary } from '@/features/reacceptance/LegalSummary';
 
 const text = messages.invite;
 const legalText = reacceptanceMessages.invite;
-/** 261206-frontend-redesign U2 (W11): a block of reading text inside the card, with its paragraphs spaced. */
-const READING_CLASSES =
-  'grid gap-2 text-sm leading-relaxed [&_[data-testid]]:grid [&_[data-testid]]:gap-2';
+/**
+ * 261216-web-canvas-fidelity U3 (BR3.17; WebConvite): the states of error, of limit and of the wallet missing in the
+ * notice of the canvas (the text says the state; the roles of today stay on the elements).
+ */
+const ALERT_NOTICE = cn(canvasNoticeVariants({ variant: 'warning' }), 'flex-col items-start');
+const INFO_NOTICE = cn(canvasNoticeVariants({ variant: 'default' }), 'flex-col');
 
 /** 261210-restyle-v2 U2 (W10, W11): the title of the central card, as the one of the sign-in (bold, 28 px). */
 const CENTRAL_TITLE_CLASSES = 'text-[1.75rem] leading-9 font-bold tracking-tight';
@@ -67,21 +71,6 @@ type Flow =
   | { kind: 'signing' }
   | { kind: 'rejected'; key: string }
   | { kind: 'linked' };
-
-/** Plain-text paragraphs: the terms are never rendered as HTML (tech-stack-decisions.md). */
-function Paragraphs({ value, testId }: { value: string; testId: string }) {
-  return (
-    <div data-testid={testId}>
-      {value
-        .split(/\n\s*\n/)
-        .map((paragraph) => paragraph.trim())
-        .filter((paragraph) => paragraph.length > 0)
-        .map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-    </div>
-  );
-}
 
 /**
  * Entry with an invitation (US1.1; BR3.1, BR6.1, BR6.2; F4, F5). Shows the terms and the risk notice, keeps the two
@@ -222,114 +211,111 @@ export function InviteScreen({
   return (
     // 261206-frontend-redesign U2 (W10, W11; BR2.9): a centered card like the one of the sign-in, with the same texts,
     // states, roles and test ids; the code field has a visible label.
-    <main
-      id="conteudo"
-      aria-labelledby="invite-title"
-      className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-2xl flex-col justify-center px-4 py-10"
-    >
-      {/* 261210-restyle-v2 U1 (BR2.4): the header of the screens without a session, with the "Tema escuro" button
-          before the h1 (the Tab order from the title is unchanged). */}
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        {/* 261213-canvas-fidelity U3 (BR7.1; deviation 7): the brand of the canvas, "MemeTrade". */}
-        <Logo name={text.brand} />
-        <ThemeToggle />
-      </div>
-      {/* 261210-restyle-v2 U2 (W10, W11; BR2.1, BR2.2): the central card of WebConvite (radius of 24 px, as the one of
-          the sign-in), with the same texts, states, roles and test ids. */}
-      <Card className="gap-5 rounded-xl p-6 md:p-9 [&_p]:my-0">
-        <h1
-          id="invite-title"
-          ref={heading}
-          tabIndex={-1}
-          className={cn(pageTitleClasses, CENTRAL_TITLE_CLASSES)}
-        >
-          {text.title}
-        </h1>
-        {load.kind === 'missing' && (
-          <p className={mutedText} data-testid="invite-no-code">
-            {text.noCode}
-          </p>
-        )}
-        {load.kind === 'loading' && (
-          <p role="status" className="text-sm" data-testid="invite-loading">
-            {text.loading}
-          </p>
-        )}
-        {load.kind === 'missing' && (
-          <form onSubmit={submitCode} data-testid="invite-code-form" className="grid gap-2">
-            <Label htmlFor="invite-code">{text.codeLabel}</Label>
-            <p className={mutedText} id="invite-code-help">
-              {text.codeHelp}
+    // 261216-web-canvas-fidelity U3 (F10; BR3.17; Q10, D3-8; board WebConvite): the simple header of the canvas (the
+    // brand and "Tema escuro", with its border below) and the central card of 480 px (radius 24, the shadow of the
+    // card of the entry), with the same states, roles and test ids.
+    <div className="flex min-h-screen flex-col">
+      <SimpleHeader brand={<Logo name={text.brand} />} actions={<ThemeToggle />} />
+      <main
+        id="conteudo"
+        aria-labelledby="invite-title"
+        className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col justify-center px-4 py-10"
+      >
+        <CanvasCard size="large" className="w-full p-6 md:p-9 [&_p]:my-0">
+          <h1
+            id="invite-title"
+            ref={heading}
+            tabIndex={-1}
+            className={cn(pageTitleClasses, CENTRAL_TITLE_CLASSES)}
+          >
+            {text.title}
+          </h1>
+          {load.kind === 'missing' && (
+            <p className={mutedText} data-testid="invite-no-code">
+              {text.noCode}
             </p>
-            <Input
-              id="invite-code"
-              type="text"
-              autoComplete="off"
-              aria-describedby="invite-code-help"
-              data-testid="invite-code-input"
-              value={typed}
-              onChange={(event) => setTyped(event.target.value)}
+          )}
+          {load.kind === 'loading' && (
+            <p role="status" className="text-sm" data-testid="invite-loading">
+              {text.loading}
+            </p>
+          )}
+          {load.kind === 'missing' && (
+            <form onSubmit={submitCode} data-testid="invite-code-form" className="grid gap-2">
+              <Label htmlFor="invite-code">{text.codeLabel}</Label>
+              <p className={mutedText} id="invite-code-help">
+                {text.codeHelp}
+              </p>
+              <Input
+                id="invite-code"
+                type="text"
+                autoComplete="off"
+                aria-describedby="invite-code-help"
+                data-testid="invite-code-input"
+                value={typed}
+                onChange={(event) => setTyped(event.target.value)}
+              />
+              <button
+                type="submit"
+                data-testid="invite-code-submit"
+                className={cn(buttonVariants(), 'justify-self-start')}
+              >
+                {text.codeSubmit}
+              </button>
+            </form>
+          )}
+          {load.kind === 'notFound' && (
+            <p role="alert" className={ALERT_NOTICE} data-testid="invite-not-found">
+              {text.notFound}
+            </p>
+          )}
+          {load.kind === 'rateLimited' && (
+            <p role="alert" className={ALERT_NOTICE} data-testid="invite-rate-limited">
+              {load.seconds ? text.rateLimited(load.seconds) : text.rateLimitedNoWait}
+            </p>
+          )}
+          {load.kind === 'error' && (
+            <div role="alert" className={ALERT_NOTICE} data-testid="invite-error">
+              <h2 className={sectionTitleClasses}>{text.errorTitle}</h2>
+              <p>{text.errorBody}</p>
+              <button
+                type="button"
+                className={buttonVariants({ variant: 'outline' })}
+                data-testid="invite-retry"
+                onClick={() => void fetchInvite()}
+              >
+                {text.retry}
+              </button>
+            </div>
+          )}
+          {load.kind === 'invalid' && (
+            <div role="alert" className={ALERT_NOTICE} data-testid="invite-status">
+              <p>{text.status[load.status] ?? text.status.USED}</p>
+              <p>{text.askAnother}</p>
+            </div>
+          )}
+          {load.kind === 'ready' && (
+            <ReadyInvite
+              invite={load.invite}
+              legal={legal}
+              onRetryLegal={() => void fetchLegal()}
+              acceptance={acceptance}
+              wallets={wallets}
+              flow={flow}
+              termsChanged={termsChanged}
+              timeZone={timeZone}
+              onMark={mark}
+              onConnect={(wallet) => void connect(wallet)}
+              onRetry={() => setFlow({ kind: 'idle' })}
             />
-            <button
-              type="submit"
-              data-testid="invite-code-submit"
-              className={cn(buttonVariants(), 'justify-self-start')}
-            >
-              {text.codeSubmit}
-            </button>
-          </form>
-        )}
-        {load.kind === 'notFound' && (
-          <p role="alert" className={noticeClasses('destructive')} data-testid="invite-not-found">
-            {text.notFound}
+          )}
+          {/* BR7.3: the sentence about secrets closes the card. */}
+          <p className="text-support text-muted-foreground" data-testid="invite-never-ask-secret">
+            {text.neverAskSecret}
           </p>
-        )}
-        {load.kind === 'rateLimited' && (
-          <p role="alert" className={noticeClasses('warning')} data-testid="invite-rate-limited">
-            {load.seconds ? text.rateLimited(load.seconds) : text.rateLimitedNoWait}
-          </p>
-        )}
-        {load.kind === 'error' && (
-          <div role="alert" className={noticeClasses('destructive')} data-testid="invite-error">
-            <h2 className={sectionTitleClasses}>{text.errorTitle}</h2>
-            <p>{text.errorBody}</p>
-            <button
-              type="button"
-              className={buttonVariants({ variant: 'outline' })}
-              data-testid="invite-retry"
-              onClick={() => void fetchInvite()}
-            >
-              {text.retry}
-            </button>
-          </div>
-        )}
-        {load.kind === 'invalid' && (
-          <div role="alert" className={noticeClasses('warning')} data-testid="invite-status">
-            <p>{text.status[load.status] ?? text.status.USED}</p>
-            <p>{text.askAnother}</p>
-          </div>
-        )}
-        {load.kind === 'ready' && (
-          <ReadyInvite
-            invite={load.invite}
-            legal={legal}
-            onRetryLegal={() => void fetchLegal()}
-            acceptance={acceptance}
-            wallets={wallets}
-            flow={flow}
-            termsChanged={termsChanged}
-            timeZone={timeZone}
-            onMark={mark}
-            onConnect={(wallet) => void connect(wallet)}
-            onRetry={() => setFlow({ kind: 'idle' })}
-          />
-        )}
-        {/* BR7.3: the sentence about secrets closes the card. */}
-        <p className={mutedText} data-testid="invite-never-ask-secret">
-          {text.neverAskSecret}
-        </p>
-      </Card>
-    </main>
+        </CanvasCard>
+      </main>
+    </div>
   );
 }
 
@@ -397,7 +383,7 @@ function InviteLegal({
           {legalText.loading}
         </p>
       ) : (
-        <div className={noticeClasses('destructive')} data-testid="invite-legal-error">
+        <div className={ALERT_NOTICE} data-testid="invite-legal-error">
           <p>{legalText.error}</p>
           <button
             type="button"
@@ -452,23 +438,15 @@ function ReadyInvite({
         {text.validUntil(formatInstant(invite.expiresAt, timeZone))}
       </p>
       {termsChanged && (
-        <p role="alert" className={noticeClasses('warning')} data-testid="invite-terms-changed">
+        <p role="alert" className={ALERT_NOTICE} data-testid="invite-terms-changed">
           {text.termsChanged}
         </p>
       )}
       <InviteLegal legal={legal} termsVersion={invite.termsVersion} onRetry={onRetryLegal} />
-      <section aria-labelledby="invite-terms-heading" className={READING_CLASSES}>
-        <h2 id="invite-terms-heading" className={subTitleClasses}>
-          {text.termsHeading(invite.termsVersion)}
-        </h2>
-        <Paragraphs value={invite.termsText} testId="invite-terms" />
-      </section>
-      <section aria-labelledby="invite-risk-heading" className={READING_CLASSES}>
-        <h2 id="invite-risk-heading" className={subTitleClasses}>
-          {text.riskHeading}
-        </h2>
-        <Paragraphs value={invite.riskNoticeText} testId="invite-risk" />
-      </section>
+      {/* 261216-web-canvas-fidelity U3 (BR3.17; Q10, D3-8): the texts in full left the invitation; the links above and
+          the summary of the current version (as on the new acceptance) take their place. The acceptance and its record
+          do not change. */}
+      {legal.kind === 'ready' && <LegalSummary documents={legal.documents} idPrefix="invite-doc" />}
       <TermsConsentBoxes
         idPrefix="invite"
         consent={acceptance}
@@ -479,7 +457,7 @@ function ReadyInvite({
       />
 
       {wallets.length === 0 ? (
-        <section role="status" className={noticeClasses()} data-testid="invite-no-wallet">
+        <section role="status" className={INFO_NOTICE} data-testid="invite-no-wallet">
           <p>{text.noWallet}</p>
           <p>
             <a
@@ -545,7 +523,7 @@ function ReadyInvite({
         </p>
       )}
       {flow.kind === 'linked' && (
-        <div role="alert" className={noticeClasses('warning')} data-testid="invite-wallet-linked">
+        <div role="alert" className={ALERT_NOTICE} data-testid="invite-wallet-linked">
           <p>{text.walletLinked}</p>
           <a href="/entrar" className={textLinkClasses} data-testid="invite-go-to-entry">
             {text.goToEntry}
@@ -553,7 +531,7 @@ function ReadyInvite({
         </div>
       )}
       {flow.kind === 'rejected' && (
-        <div role="alert" className={noticeClasses('destructive')} data-testid="invite-rejected">
+        <div role="alert" className={ALERT_NOTICE} data-testid="invite-rejected">
           <h2 className={sectionTitleClasses}>{text.rejectedTitle}</h2>
           <p data-testid="invite-rejected-reason">
             {text.rejected[flow.key] ?? text.rejected.GENERIC}

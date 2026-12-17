@@ -2,6 +2,7 @@ package com.memetrade.ledger.infra;
 
 import com.memetrade.ledger.api.LastOrderRead;
 import com.memetrade.ledger.api.LedgerReadModel;
+import com.memetrade.ledger.api.PaperCountRead;
 import com.memetrade.ledger.api.PaperEnums.EntryType;
 import com.memetrade.ledger.api.PaperEnums.NotFilledReason;
 import com.memetrade.ledger.api.PaperEnums.OrderKind;
@@ -56,6 +57,14 @@ public class LedgerReadModelImpl implements LedgerReadModel {
               where f.bot_id = ids.bot_id and f.mode = 'PAPER'
                 and f.tenant_id = :tenant and f.owner_user_id = :user
               order by f.filled_at desc limit 1) latest""";
+
+    /**
+     * 261216-web-canvas-fidelity U3 (F2; BR3.6; NFR8.19): the PAPER executions of the person, one aggregate statement
+     * through {@code fill_owner_filled_idx (owner_user_id, filled_at)}; the tenant and the mode of the row are residual
+     * filters. The window of a RANGE ({@code [from, to)}) is appended by the caller.
+     */
+    public static final String PAPER_EXECUTION_COUNT_SQL = "select count(*) from fill f"
+            + " where f.owner_user_id = :user and f.tenant_id = :tenant and f.mode = 'PAPER'";
 
     /** The statement timeout of the batch read of the list of bots (performance-design.md, Q1 of the NFR Design). */
     static final long LAST_ORDER_TIMEOUT_MILLIS = 300;
@@ -169,7 +178,9 @@ public class LedgerReadModelImpl implements LedgerReadModel {
         var statement = jdbc.sql("""
                         select e.entry_id, e.bot_id, e.type, e.asset, e.amount, e.reference_id, e.compensates_entry_id,
                                e.created_at, coalesce(f.order_id, cf.order_id) as order_id,
-                               coalesce(f.simulation_policy_version, cf.simulation_policy_version) as policy
+                               coalesce(f.simulation_policy_version, cf.simulation_policy_version) as policy,
+                               coalesce(f.chain, cf.chain) as token_chain,
+                               coalesce(f.token_mint, cf.token_mint) as token_mint
                         from ledger_entry e
                         left join fill f on e.type <> 'COMPENSATION' and f.order_id::text = e.reference_id
                         left join ledger_entry orig on orig.entry_id = e.compensates_entry_id
@@ -271,6 +282,29 @@ public class LedgerReadModelImpl implements LedgerReadModel {
     }
 
     @Override
+    public PaperCountRead paperExecutionCount(
+            UUID tenantId, UUID ownerUserId, Optional<Instant> from, Optional<Instant> to) {
+        if (from.isPresent() != to.isPresent()) {
+            throw new IllegalArgumentException("a range has both ends, ALL has none");
+        }
+        String window = from.isPresent() ? " and f.filled_at >= :from and f.filled_at < :to" : "";
+        try {
+            return new PaperCountRead.Available(guarded.run(() -> {
+                var statement = jdbc.sql(PAPER_EXECUTION_COUNT_SQL + window)
+                        .param("tenant", tenantId)
+                        .param("user", ownerUserId);
+                if (from.isPresent()) {
+                    statement =
+                            statement.param("from", Timestamp.from(from.get())).param("to", Timestamp.from(to.get()));
+                }
+                return statement.query(Long.class).single();
+            }));
+        } catch (GuardedRead.Failed failure) {
+            return new PaperCountRead.Unavailable(failure.code());
+        }
+    }
+
+    @Override
     public Set<UUID> activePaperAccounts(UUID tenantId, UUID ownerUserId) {
         return Set.copyOf(jdbc.sql("select bot_id from paper_account where owner_user_id = :user"
                         + " and tenant_id = :tenant and mode = 'PAPER' and status in ('OPEN', 'CLOSING')")
@@ -366,7 +400,10 @@ public class LedgerReadModelImpl implements LedgerReadModel {
                 Optional.ofNullable(rs.getObject("compensates_entry_id", UUID.class)),
                 Optional.ofNullable(rs.getObject("order_id", UUID.class)),
                 Optional.ofNullable(rs.getString("policy")),
-                rs.getTimestamp("created_at").toInstant());
+                rs.getTimestamp("created_at").toInstant(),
+                rs.getString("token_mint") == null
+                        ? Optional.empty()
+                        : Optional.of(new EntryToken(rs.getString("token_chain"), rs.getString("token_mint"))));
     }
 
     private static TradeView trade(ResultSet rs) throws SQLException {

@@ -6,11 +6,9 @@ import { useApi } from '@/lib/api/ApiProvider';
 import type { DataRequestType, DataRequestView } from '@/lib/api/guest-api';
 import { formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
-import { fieldErrorText, mutedText, subTitleClasses } from '@/components/screen-classes';
-import { buttonVariants } from '@/components/ui/button';
-import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { nativeControlClasses } from '@/components/ui/native-controls';
+import { fieldErrorText, mutedText } from '@/components/screen-classes';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { canvasInputClasses, canvasLabelClasses } from '@/components/ui/canvas/field';
 import { cn } from '@/lib/utils';
 
 const text = messages.dataRequests;
@@ -102,12 +100,17 @@ export function DataRequestForm({
       noValidate
       onSubmit={(event) => void submit(event)}
       data-testid="data-request-form"
-      className="grid max-w-xl gap-2 [&_p]:my-0"
+      // 261216-web-canvas-fidelity U3 (BR3.16; Q9, D3-7; WebConta): the fields of the canvas ("Tipo de pedido", "Texto do
+      // pedido" with its counter) and "Fazer um pedido"; the title of the form stays for screen readers only and the
+      // help of the text is gone (Q9).
+      className="grid gap-1.5 [&_p]:my-0"
     >
-      <h3 className={subTitleClasses}>{text.formTitle}</h3>
-      <Label htmlFor="data-request-type">{text.typeLabel}</Label>
+      <h3 className="sr-only">{text.formTitle}</h3>
+      <label htmlFor="data-request-type" className={canvasLabelClasses}>
+        {text.typeLabel}
+      </label>
       <select
-        className={nativeControlClasses.select}
+        className={cn(canvasInputClasses, 'px-3')}
         id="data-request-type"
         value={type}
         aria-invalid={invalidField === 'type' || undefined}
@@ -120,18 +123,15 @@ export function DataRequestForm({
           </option>
         ))}
       </select>
-      <Label htmlFor="data-request-details" className="mt-2">
+      <label htmlFor="data-request-details" className={cn(canvasLabelClasses, 'mt-3')}>
         {text.detailsLabel}
-      </Label>
-      <p id="data-request-details-help" className={mutedText}>
-        {text.detailsHelp}
-      </p>
+      </label>
       <textarea
-        className={cn(fieldInputClasses, 'h-auto min-h-28 py-2')}
+        className={cn(canvasInputClasses, 'h-auto min-h-28 py-2.5')}
         id="data-request-details"
-        rows={5}
+        rows={4}
         value={details}
-        aria-describedby="data-request-details-help data-request-counter"
+        aria-describedby="data-request-counter"
         aria-invalid={invalidField === 'details' || tooLong || undefined}
         data-testid="data-request-details"
         onChange={(event) => setDetails(event.target.value)}
@@ -147,7 +147,7 @@ export function DataRequestForm({
         type="submit"
         disabled={submitting}
         data-testid="data-request-submit"
-        className={cn(buttonVariants(), 'justify-self-start')}
+        className={cn(canvasButtonVariants({ variant: 'primary' }), 'mt-3 justify-self-start')}
       >
         {submitting ? text.submitting : text.submit}
       </button>

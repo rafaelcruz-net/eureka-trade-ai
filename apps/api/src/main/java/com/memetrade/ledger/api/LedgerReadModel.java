@@ -65,6 +65,15 @@ public interface LedgerReadModel {
     LastOrderRead lastPaperExecutionByBot(UUID tenantId, UUID ownerUserId, Set<UUID> botIds);
 
     /**
+     * 261216-web-canvas-fidelity U3 (F2; BR3.6, BR3.5; NFR8.19, NFR8.21): the number of PAPER executions of the person
+     * with {@code filledAt} in {@code [from, to)}, or every one when both are empty (the period ALL); the executions of
+     * a deleted bot count. ONE aggregate statement over {@code fill} by {@code fill_owner_filled_idx}, filtered by
+     * tenant and person, in a savepoint of the caller's transaction with a statement timeout of 300 ms; a failure or the
+     * timeout rolls back only the savepoint and becomes {@link PaperCountRead.Unavailable}.
+     */
+    PaperCountRead paperExecutionCount(UUID tenantId, UUID ownerUserId, Optional<Instant> from, Optional<Instant> to);
+
+    /**
      * 261216-web-canvas-fidelity U2 (BR2.5; NFR8.5, NFR8.7): the bots of the PAPER accounts of the person that are OPEN
      * or CLOSING (the account of a deleted bot that did not close yet included; CLOSED out), in one statement by
      * {@code paper_account_owner_idx}, filtered by tenant and person. Read in the transaction of the caller.
@@ -140,7 +149,14 @@ public interface LedgerReadModel {
             Optional<UUID> compensatesEntryId,
             Optional<UUID> orderId,
             Optional<String> simulationPolicyVersion,
-            Instant createdAt) {}
+            Instant createdAt,
+            Optional<EntryToken> token) {}
+
+    /**
+     * 261216-web-canvas-fidelity U3 (F4; BR3.8): the token of the order of an entry (an entry of a trade, a fee or a
+     * close, and the compensation of one); empty for an entry without an order (FUNDING): the asset is US$.
+     */
+    record EntryToken(String chain, String mint) {}
 
     record EntryPage(List<EntryView> items, Optional<EntryKey> next, long total) {}
 

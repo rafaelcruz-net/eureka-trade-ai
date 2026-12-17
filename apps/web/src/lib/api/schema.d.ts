@@ -1188,6 +1188,11 @@ export interface components {
     Account: {
       /** @description Ausente só para conta criada sem convite (conta de smoke do perfil de teste) */
       acceptedTerms?: components['schemas']['AcceptedTerms'];
+      /**
+       * Format: date-time
+       * @description 261216-web-canvas-fidelity U3 (BR3.9): criação da conta da pessoa, em UTC
+       */
+      createdAt: string;
       /** @enum {string} */
       provider: 'PHANTOM' | 'SOLFLARE';
       /** @enum {string} */
@@ -2003,6 +2008,8 @@ export interface components {
       orderId?: string;
       referenceId: string;
       simulationPolicyVersion?: string;
+      /** @description 261216-web-canvas-fidelity U3 (BR3.8): o símbolo do token do lançamento; ausente quando o ativo é US$ (sem ordem); UNKNOWN quando a fonte de mercado não o conhece ou a leitura falhou, nunca vazio nem o mint no lugar */
+      tokenSymbol?: components['schemas']['LedgerTokenSymbol'];
       /** @enum {string} */
       type:
         | 'FUNDING'
@@ -2019,6 +2026,25 @@ export interface components {
       nextCursor: string | null;
       /** Format: int64 */
       total: number;
+    };
+    LedgerTokenSymbol:
+      | components['schemas']['LedgerTokenSymbolKnown']
+      | components['schemas']['LedgerTokenSymbolUnknown'];
+    LedgerTokenSymbolKnown: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'KNOWN';
+      /** @description Texto do fornecedor, nunca uma identidade */
+      symbol: string;
+    };
+    LedgerTokenSymbolUnknown: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'UNKNOWN';
     };
     /** @description Campos de implantação; nulo = a definir */
     LegalDeployment: {
@@ -2233,6 +2259,8 @@ export interface components {
       fees: string;
       /** @enum {string} */
       market: 'PAPER';
+      /** @description 261216-web-canvas-fidelity U3 (Q5): as execuções PAPER da conta no período; UNKNOWN quando a leitura falhou, nunca zero */
+      paperOrders?: components['schemas']['PaperOrders'];
       realized: string;
       /**
        * @description discriminator enum property added by openapi-typescript
@@ -2248,6 +2276,25 @@ export interface components {
     PaperModeBlockResult:
       | components['schemas']['PaperModeBlock']
       | components['schemas']['ModeBlockUnavailable'];
+    PaperOrders:
+      | components['schemas']['PaperOrdersKnown']
+      | components['schemas']['PaperOrdersUnknown'];
+    PaperOrdersKnown: {
+      /** Format: int64 */
+      count: number;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'KNOWN';
+    };
+    PaperOrdersUnknown: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'UNKNOWN';
+    };
     /** @description Sem parâmetro de conta; a conta vem do token de acesso (NFR4). Moeda sempre USD. */
     PaperPnlHistory: {
       /**
@@ -2364,9 +2411,16 @@ export interface components {
        */
       to?: string;
     };
+    /** @description Variação do P&L PAPER total na janela atual e na anterior, pelos retratos horários */
+    PnlPeriodComparison: {
+      current: components['schemas']['PnlSnapshotTotal'];
+      previous: components['schemas']['PnlSnapshotTotal'];
+    };
     /** @description P&L PAPER de um período [from, to) em UTC (FR10.3) */
     PnlReport: {
       byToken: components['schemas']['PnlTokenLine'][];
+      /** @description 261216-web-canvas-fidelity U3 (C2): só quando previousFrom e previousTo vieram; os dois totais pelos retratos horários, até a última hora cheia */
+      comparison?: components['schemas']['PnlPeriodComparison'];
       /** @description Nenhuma operação nem posição (BR6.6) */
       empty: boolean;
       fees: string;
@@ -2402,6 +2456,31 @@ export interface components {
       status: 'UNKNOWN';
     };
     PnlSeriesValue: components['schemas']['PnlKnown'] | components['schemas']['PnlSeriesUnknown'];
+    /** @description Variação do P&L PAPER total na janela, pelos retratos horários */
+    PnlSnapshotTotal:
+      | components['schemas']['PnlSnapshotTotalKnown']
+      | components['schemas']['PnlSnapshotTotalUnknown'];
+    PnlSnapshotTotalKnown: {
+      /** @description US$ exato, em texto */
+      amount: string;
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'KNOWN';
+    };
+    PnlSnapshotTotalUnknown: {
+      /**
+       * @description discriminator enum property added by openapi-typescript
+       * @enum {string}
+       */
+      kind: 'UNKNOWN';
+      /**
+       * @description MISSING_SNAPSHOT: falta o retrato de uma ponta; UNKNOWN_SNAPSHOT: o retrato de uma ponta é desconhecido; BEFORE_HISTORY: a janela começa antes do primeiro retrato; UNAVAILABLE: a leitura falhou
+       * @enum {string}
+       */
+      reason: 'MISSING_SNAPSHOT' | 'UNKNOWN_SNAPSHOT' | 'BEFORE_HISTORY' | 'UNAVAILABLE';
+    };
     PnlTokenLine: {
       chain: string;
       fees: string;
@@ -4451,6 +4530,10 @@ export interface operations {
         botId?: string;
         from: string;
         to: string;
+        /** @description 261216-web-canvas-fidelity U3 (C2): início da janela do período anterior, em UTC; vai junto com previousTo */
+        previousFrom?: string;
+        /** @description 261216-web-canvas-fidelity U3 (C2): fim da janela do período anterior, em UTC; vai junto com previousFrom */
+        previousTo?: string;
       };
       header?: never;
       path?: never;

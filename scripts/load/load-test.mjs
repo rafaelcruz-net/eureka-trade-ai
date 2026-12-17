@@ -28,11 +28,22 @@ import { u5DecisionsLine, u5Failures } from './u5-failures.mjs';
 import {
   U5_DASHBOARD_ROUTES,
   U5_DASHBOARD_SEED_COUNT_SQL,
+  U5_PAPER_FILLS_PER_BOT,
+  U5_PNL_SAMPLE_SQL,
+  U5_PNL_SEED_COUNT_SQL,
   U5_REAL_ORDERS_PER_BOT,
+  U5_SNAPSHOT_HOURS,
   u5DashboardCalls,
   u5DashboardSeedOf,
+  u5GcOf,
   u5MarkedAccountsSql,
+  u5PaperCountPlanSql,
+  u5PaperFillsSql,
+  u5PnlCalls,
+  u5PnlSampleOf,
+  u5PnlSeedOf,
   u5RealOrdersSql,
+  u5SnapshotsSql,
 } from './u5-dashboard.mjs';
 import {
   cyclesWithTokenSql,
@@ -1415,6 +1426,11 @@ async function u5User(index, deadline, person, state) {
         // order of each one, the PAPER equity and the P&L of the last 7 days, in parallel as the screen sends them.
         const calls = await Promise.all(u5DashboardCalls(Date.now()).map((path) => u5Call(person, 'GET', path)));
         state.errors += calls.filter((call) => call.status !== 200).length;
+        // 261216-web-canvas-fidelity U3 (Step 22; NFR8.25, NFR8.26): then the screen P&L of the canvas with "7 dias"
+        // and the comparison - the PAPER block with the count of the orders, the P&L with the previous window and the
+        // first page of the PAPER ledger with the symbols, in parallel as the screen sends them.
+        const pnl = await Promise.all(u5PnlCalls(Date.now()).map((path) => u5Call(person, 'GET', path)));
+        state.errors += pnl.filter((call) => call.status !== 200).length;
       } else if (kind === 1) {
         const screenStarted = Date.now();
         const calls = await Promise.all([
@@ -1534,6 +1550,13 @@ Gerado por \`scripts/load-test.sh\` (\`LOAD_SCENARIO=u5\`).
 - Pessoas: ${report.people} · bots ativos: ${report.people * 3} · duração: ${report.durationSeconds} s · fonte simulada no cenário de sinais frequentes
 - Preparação: ${report.seed.decisionsSeeded ?? 0} decisões semeadas em ${report.preparationSeconds} s
 - Painel: ${report.dashboardSeed.markedAccounts} contas PAPER marcadas e ${report.dashboardSeed.confirmedOrders} ordens REAL \`CONFIRMED\` semeadas; cada abertura lê a lista dos bots, o patrimônio PAPER e o P&L dos últimos 7 dias
+- Tela P&L: ${report.pnlSeed?.paperFills ?? 'sem dado'} execuções PAPER e ${report.pnlSeed?.snapshots ?? 'sem dado'} retratos horários semeados; cada abertura do painel lê também o bloco PAPER com as ordens, o P&L com a janela anterior e a primeira página do ledger
+- GC da api (só registrado): ${report.gc?.pauses ?? 'sem dado'} pausas somando ${report.gc?.pauseSeconds ?? 'sem dado'} s; maior pausa ${report.gc?.maxPauseSeconds ?? 'sem dado'} s; maior heap em uso ${report.gc ? Math.round(report.gc.maxHeapMb) : 'sem dado'} MB
+- Plano da contagem das ordens PAPER (só registrado):
+
+\`\`\`
+${report.paperCountPlan ?? 'sem dado'}
+\`\`\`
 - Resultado: **${report.passed ? 'aprovado' : 'reprovado'}**
 
 ## Ciclo (worker)
@@ -1615,6 +1638,11 @@ async function runU5() {
   await psql(u5MarkedAccountsSql());
   for (const statement of u5RealOrdersSql(U5_REAL_ORDERS_PER_BOT).split('\n')) await psql(statement);
   const dashboardSeed = u5DashboardSeedOf(await psql(U5_DASHBOARD_SEED_COUNT_SQL));
+  // 261216-web-canvas-fidelity U3 (Step 22): the filled PAPER orders of the bots of the run (the count of "Ordens
+  // PAPER") and 14 days of hourly snapshots per person (the comparison with the previous 7 days).
+  for (const statement of u5PaperFillsSql(U5_PAPER_FILLS_PER_BOT).split('\n')) await psql(statement);
+  await psql(u5SnapshotsSql(U5_SNAPSHOT_HOURS));
+  const pnlSeed = u5PnlSeedOf(await psql(U5_PNL_SEED_COUNT_SQL));
   const seed = await waitForBots();
   const preparationSeconds = Math.round((Date.now() - preparationStarted) / 1_000);
   for (const person of people) await signIn(person);
@@ -1631,6 +1659,7 @@ async function runU5() {
   const pool = { maxPending: 0, longestPendingSeconds: 0, poolReadErrors: 0 };
   const workerPool = { maxActive: 0, maxPending: 0, maxAcquireS: 0, readErrors: 0 };
   const memory = { maxMemoryMb: {} };
+  const jvm = { gcPauseMaxSeconds: 0, maxHeapMb: 0 };
   const apiBefore = await prometheus();
   const before = Object.fromEntries(U5_ROUTES.map((route) => [route, routeBuckets(apiBefore, route)]));
   await Promise.all([
@@ -1639,8 +1668,14 @@ async function runU5() {
     watchPool(deadline, pool),
     watchWorkerPool(deadline, workerPool),
     watchMemory(deadline, memory),
+    watchJvm(deadline, jvm),
   ]);
   const apiAfter = await prometheus();
+  // 261216-web-canvas-fidelity U3 (Step 22; project.md "Testing Posture"): the pauses of the collector and the heap in
+  // use, and the plan of the count of the PAPER orders of one person; only recorded, no gate.
+  const gcBefore = u5GcOf(apiBefore);
+  const gcAfter = u5GcOf(apiAfter);
+  const countPlan = await psql(u5PaperCountPlanSql(u5PnlSampleOf(await psql(U5_PNL_SAMPLE_SQL)), Date.now()));
   const worker = await (await fetch(`${WORKER_MANAGEMENT}/actuator/prometheus`)).text();
   const lines = await stopwatchLines();
   const report = {
@@ -1652,6 +1687,14 @@ async function runU5() {
     preparationSeconds,
     seed,
     dashboardSeed,
+    pnlSeed,
+    gc: {
+      pauses: gcAfter.pauses - gcBefore.pauses,
+      pauseSeconds: Number((gcAfter.seconds - gcBefore.seconds).toFixed(3)),
+      maxPauseSeconds: jvm.gcPauseMaxSeconds,
+      maxHeapMb: jvm.maxHeapMb,
+    },
+    paperCountPlan: countPlan,
     cycle: timerP95(worker, 'loadtest_bots_cycle_seconds'),
     gate: timerP95(worker, 'loadtest_bots_gate_seconds'),
     stopwatch: {

@@ -7,7 +7,8 @@ describe('BotModeFilter', () => {
   it('offers Todos, Simulado and Real as native radios of the fieldset "Modo", Todos by default', () => {
     render(<BotModeFilter value="ALL" onChange={jest.fn()} />);
 
-    const group = screen.getByRole('group', { name: 'Modo' });
+    // 261216-web-canvas-fidelity U3 (BR3.10; D3-1): the legend reads as the label "Filtrar por estado" beside it.
+    const group = screen.getByRole('group', { name: 'Filtrar por modo' });
     expect(group.tagName).toBe('FIELDSET');
     const radios = screen.getAllByRole('radio');
     expect(radios.map((radio) => radio.getAttribute('value'))).toEqual(['ALL', 'PAPER', 'REAL']);

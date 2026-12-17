@@ -51,7 +51,8 @@ public class AccountQueryService {
                 details.sessionAbsoluteExpiresAt(),
                 accepted,
                 status,
-                REAL_MODE_UNAVAILABLE);
+                REAL_MODE_UNAVAILABLE,
+                details.createdAt());
     }
 
     private TermsStatus status(AcceptedTerms latest, UUID userId, UUID tenantId) {
@@ -70,7 +71,9 @@ public class AccountQueryService {
             Instant sessionExpiresAt,
             Optional<AcceptedTerms> acceptedTerms,
             Optional<TermsStatus> terms,
-            String realMode) {}
+            String realMode,
+            // 261216-web-canvas-fidelity U3 (BR3.9): when the person was created, in UTC.
+            Instant createdAt) {}
 
     /** The accepted version, when (UTC) and its texts, so the screen shows what was accepted (BR5.2). */
     public record AcceptedTerms(String version, Instant acceptedAt, TermsDocument document) {}

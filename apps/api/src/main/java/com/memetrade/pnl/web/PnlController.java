@@ -19,6 +19,8 @@ import com.memetrade.pnl.application.BotLinesCursor;
 import com.memetrade.pnl.application.PnlQueryService;
 import com.memetrade.pnl.application.ReconciliationService;
 import com.memetrade.pnl.application.ReconciliationService.Trigger;
+import com.memetrade.pnl.domain.PeriodTotals;
+import com.memetrade.pnl.domain.PnlPeriodComparison;
 import com.memetrade.pnl.modeview.ModePnlStatement;
 import com.memetrade.pnl.modeview.ModePnlView;
 import com.memetrade.pnl.web.PnlDtos.PnlReportDto;
@@ -110,7 +112,13 @@ public class PnlController {
         this.json = json;
         this.repeatableRead = new TransactionTemplate(transactions);
         this.repeatableRead.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.comparisonReads = new TransactionTemplate(transactions);
+        this.comparisonReads.setIsolationLevel(TransactionDefinition.ISOLATION_REPEATABLE_READ);
+        this.comparisonReads.setReadOnly(true);
     }
+
+    /** 261216-web-canvas-fidelity U3 (C2): the read-only transaction of the comparison and the report that follows. */
+    private final TransactionTemplate comparisonReads;
 
     @Operation(
             operationId = "getPnl",
@@ -149,14 +157,39 @@ public class PnlController {
             @Parameter(required = true, schema = @Schema(type = "string", format = "date-time"))
                     @RequestParam(required = false)
                     String to,
+            @Parameter(
+                            description = "261216-web-canvas-fidelity U3 (C2): início da janela do período anterior, em"
+                                    + " UTC; vai junto com previousTo",
+                            schema = @Schema(type = "string", format = "date-time"))
+                    @RequestParam(required = false)
+                    String previousFrom,
+            @Parameter(
+                            description =
+                                    "261216-web-canvas-fidelity U3 (C2): fim da janela do período anterior, em UTC;"
+                                            + " vai junto com previousFrom",
+                            schema = @Schema(type = "string", format = "date-time"))
+                    @RequestParam(required = false)
+                    String previousTo,
             @Parameter(hidden = true) @RequestParam MultiValueMap<String, String> parameters) {
         Principal person = auth.current();
-        QueryParameters query = QueryParameters.of(parameters, Set.of("botId", "from", "to"));
+        QueryParameters query =
+                QueryParameters.of(parameters, Set.of("botId", "from", "to", "previousFrom", "previousTo"));
         Optional<UUID> bot = query.uuid("botId");
         Optional<Instant> start = query.requiredInstant("from");
         Optional<Instant> end = query.requiredInstant("to");
+        // 261216-web-canvas-fidelity U3 (C2; BR3.3; NFR8.22): the previous window, validated before any read.
+        Optional<PeriodTotals.Window> previous = PnlWindows.readPrevious(query, views.clock.instant());
         query.validate();
-        return PnlReportDto.of(pnl.report(person, start.orElseThrow(), end.orElseThrow(), bot));
+        if (previous.isEmpty()) {
+            return PnlReportDto.of(pnl.report(person, start.orElseThrow(), end.orElseThrow(), bot));
+        }
+        // The comparison and the report in ONE read-only transaction: a comparison that fails or runs out of time rolls
+        // back only its savepoint, and the report that follows still reads (never a 25P02).
+        PeriodTotals.Window current = new PeriodTotals.Window(start.orElseThrow(), end.orElseThrow());
+        return comparisonReads.execute(status -> {
+            PnlPeriodComparison comparison = views.periodComparison.compare(person, current, previous.get());
+            return PnlReportDto.of(pnl.report(person, current.from(), current.to(), bot), Optional.of(comparison));
+        });
     }
 
     @Operation(

@@ -14,8 +14,9 @@ const RUN = Date.now().toString(36);
 
 /**
  * 261201-bot-delete-discovery U2, Step 23 (US2.1, US2.2, US2.4, US3.2; M5, M7, M11): through the whole slice, the person
- * deletes a VALIDATED PAPER bot from the list, sees the notice "Desfazer", undoes it, deletes it again from the screen
- * of the bot (which goes to the list with the notice), really deletes a new draft ("Apagar o rascunho", no notice) and
+ * deletes a VALIDATED PAPER bot from its screen (since 261216-web-canvas-fidelity U3 the list has no deletion), sees the
+ * notice "Desfazer" on the list, undoes it, deletes it again from the screen of the bot (which goes to the list with the
+ * notice), really deletes a new draft from its screen ("Apagar o rascunho", no notice) and
  * opens the link of the deleted bot ("Bot não encontrado"); the list and the screen do not scroll sideways at 360 px.
  *
  * The spec deletes only bots it creates itself and never starts one, so it changes nothing that zz-discovery-paper
@@ -53,7 +54,9 @@ test.describe.serial('the deletion of a PAPER bot, with its undo', () => {
     await expect(page.getByTestId('bots-list')).toBeVisible({ timeout: 30_000 });
   }
 
-  test('a VALIDATED bot is deleted from the list, the notice appears and the undo brings it back', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.10, BR3.12; Q1; WebBots, WebBot): the deletion left the list and lives only on
+  // the screen of the bot, which goes to the list with the notice "Desfazer"; the undo stays on the list.
+  test('a VALIDATED bot is deleted from its screen, the list shows the notice and the undo brings it back', async () => {
     const name = `Excluir e2e ${RUN}`;
     validatedId = await newDraft(name);
     await page.getByTestId('wizard-next-1').click();
@@ -62,9 +65,12 @@ test.describe.serial('the deletion of a PAPER bot, with its undo', () => {
     await expect(page.getByTestId('wizard-start')).toBeVisible();
 
     await openList();
-    await page.getByRole('button', { name: `Excluir o bot ${name}` }).click();
+    await expect(page.getByRole('button', { name: `Excluir o bot ${name}` })).toHaveCount(0);
+    await page.goto(`/bots/${validatedId}`);
+    await page.getByTestId('bot-delete').click();
     await expect(page.getByRole('dialog', { name: 'Excluir o bot' })).toBeVisible();
     await page.getByTestId('bot-delete-confirm').click();
+    await page.waitForURL((url) => url.pathname === '/bots');
 
     const toast = page.getByTestId('bots-undo-toast');
     await expect(toast).toContainText(`“${name}” foi excluído.`);
@@ -84,6 +90,7 @@ test.describe.serial('the deletion of a PAPER bot, with its undo', () => {
   });
 
   test('deleted again from the screen of the bot, it goes to the list with the notice', async () => {
+    await openList();
     await page.goto(`/bots/${validatedId}`);
     await page.getByTestId('bot-delete').click();
     await page.getByTestId('bot-delete-confirm').click();
@@ -97,11 +104,14 @@ test.describe.serial('the deletion of a PAPER bot, with its undo', () => {
     const name = `Rascunho e2e ${RUN}`;
     const draftId = await newDraft(name);
 
-    await openList();
-    await page.getByRole('button', { name: `Excluir o bot ${name}` }).click();
+    // 261216-web-canvas-fidelity U3 (BR3.12; Q1): from the screen of the draft, as every deletion now.
+    await page.goto(`/bots/${draftId}`);
+    await page.getByTestId('bot-delete').click();
     await expect(page.getByRole('dialog', { name: 'Apagar o rascunho' })).toBeVisible();
     await page.getByRole('button', { name: 'Apagar rascunho' }).click();
+    await page.waitForURL((url) => url.pathname === '/bots');
 
+    await expect(page.getByTestId('bots-list')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId(`bots-row-${draftId}`)).toHaveCount(0);
     await expect(page.getByTestId('bots-undo-toast')).toHaveCount(0);
   });

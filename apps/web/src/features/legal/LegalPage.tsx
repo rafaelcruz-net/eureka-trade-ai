@@ -4,6 +4,8 @@ import { SessionSiteFooter } from '@/components/shell/SiteFooter';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { noticeClasses, pageTitleClasses, textLinkClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { SimpleHeader } from '@/components/ui/canvas/simple-header';
 import {
   loadLegalPage,
   type LegalFetchSettings,
@@ -46,21 +48,26 @@ export function LegalPageView({
     <div className="flex min-h-screen flex-col" data-testid={`legal-page-${kind}`}>
       {/* 261210-restyle-v2 U2 (W13, W14; BR5.1): the header of today with the mark of the canvas in the brand link and
           the "Tema escuro" button next to "Entrar", before the h1 (the Tab order from the title is unchanged). */}
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 md:px-6">
-        <Link href="/" className="text-foreground no-underline" data-testid="legal-brand-link">
-          <Logo />
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <ThemeToggle />
-          <Link
-            href="/entrar"
-            data-testid="legal-sign-in-link"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
-          >
-            {legalMessages.signIn}
+      {/* 261216-web-canvas-fidelity U3 (BR3.19; WebTermos): the simple header of the canvas with "Entrar". */}
+      <SimpleHeader
+        brand={
+          <Link href="/" className="text-foreground no-underline" data-testid="legal-brand-link">
+            <Logo />
           </Link>
-        </div>
-      </header>
+        }
+        actions={
+          <>
+            <ThemeToggle />
+            <Link
+              href="/entrar"
+              data-testid="legal-sign-in-link"
+              className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
+            >
+              {legalMessages.signIn}
+            </Link>
+          </>
+        }
+      />
       <main
         id="conteudo"
         aria-labelledby="legal-title"

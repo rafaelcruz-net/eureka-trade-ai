@@ -59,7 +59,20 @@ export interface PnlRequest {
   from: string;
   to: string;
   botId?: string;
+  /**
+   * 261216-web-canvas-fidelity U3 (C2, BR3.4): the previous window, in UTC; the screen sends it only when the box
+   * "Comparar com o período anterior" is checked, and always both ends together.
+   */
+  previous?: { from: string; to: string };
 }
+
+/** 261216-web-canvas-fidelity U3 (C2): the comparison of the P&L PAPER with the previous period. */
+export type PnlPeriodComparison = components['schemas']['PnlPeriodComparison'];
+export type PnlSnapshotTotal = components['schemas']['PnlSnapshotTotal'];
+/** 261216-web-canvas-fidelity U3 (F2): the count of the PAPER orders of the period, or unknown. */
+export type PaperOrders = components['schemas']['PaperOrders'];
+/** 261216-web-canvas-fidelity U3 (BR3.8): the symbol of the token of a ledger entry, or unknown. */
+export type LedgerTokenSymbol = components['schemas']['LedgerTokenSymbol'];
 
 /** Query string with only the parameters that have a value. */
 function query(values: Record<string, string | number | null | undefined>): string {
@@ -357,18 +370,28 @@ export function guestApi(
     getPnl(request: PnlRequest, options: { signal?: AbortSignal; retry?: boolean } = {}) {
       return withRenewal(() =>
         client.request<PnlReport>(
-          `/api/v1/pnl${query({ from: request.from, to: request.to, botId: request.botId })}`,
+          `/api/v1/pnl${query({
+            from: request.from,
+            to: request.to,
+            botId: request.botId,
+            previousFrom: request.previous?.from,
+            previousTo: request.previous?.to,
+          })}`,
           // 261121-paper-real-unico U3 (alignment A8): the table by token of /pnl passes retry false and its signal.
           { authenticated: true, signal: options.signal, retry: options.retry },
         ),
       );
     },
     /** U7 (C5): the entries of the person, newest first, by cursor. */
-    listLedger(request: { botId?: string; cursor?: string | null; limit?: number } = {}) {
+    listLedger(
+      request: { botId?: string; cursor?: string | null; limit?: number } = {},
+      options: { signal?: AbortSignal } = {},
+    ) {
       return withRenewal(() =>
         client.request<LedgerEntryPage>(
           `/api/v1/ledger${query({ botId: request.botId, cursor: request.cursor, limit: request.limit })}`,
-          { authenticated: true },
+          // 261216-web-canvas-fidelity U3 (performance-design.md): /pnl cancels it when the period changes.
+          { authenticated: true, signal: options.signal },
         ),
       );
     },

@@ -22,6 +22,7 @@ public final class QueryParameters {
 
     private final MultiValueMap<String, String> values;
     private final List<FieldViolation> violations = new ArrayList<>();
+    private String reason;
 
     private QueryParameters(MultiValueMap<String, String> values) {
         this.values = values;
@@ -83,11 +84,22 @@ public final class QueryParameters {
         violations.add(new FieldViolation(field, message));
     }
 
-    /** Throws {@code 400 VALIDATION_FAILED} with every violation found so far. */
+    /**
+     * 261216-web-canvas-fidelity U3 (C2; NFR8.22): a violation with a machine-readable {@code reason} for the problem;
+     * the first reason recorded is the one of the answer.
+     */
+    public void violation(String field, String message, String reason) {
+        violations.add(new FieldViolation(field, message));
+        if (this.reason == null) {
+            this.reason = reason;
+        }
+    }
+
+    /** Throws {@code 400 VALIDATION_FAILED} with every violation found so far (and the first reason, when any). */
     public void validate() {
         if (!violations.isEmpty()) {
             throw new ApiException(
-                    ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.", violations, null, Map.of());
+                    ErrorCode.VALIDATION_FAILED, "One or more fields are invalid.", violations, reason, Map.of());
         }
     }
 

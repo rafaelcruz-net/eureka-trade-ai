@@ -35,6 +35,7 @@ export const ACCOUNT: Account = {
   walletAddressMasked: 'TestW…1111',
   provider: 'SOLFLARE',
   sessionExpiresAt: '2026-10-29T00:00:00Z',
+  createdAt: '2026-10-12T14:30:00Z',
   acceptedTerms: {
     version: 'v1',
     acceptedAt: '2026-10-28T12:00:00Z',

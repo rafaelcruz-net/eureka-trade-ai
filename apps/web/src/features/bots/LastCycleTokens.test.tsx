@@ -81,47 +81,61 @@ describe('LastCycleTokens (261201-bot-delete-discovery U1, US1.2)', () => {
     expect(screen.getByTestId('bot-last-cycle-only-exits')).toHaveTextContent(
       text.onlyExits.LISTING_UNAVAILABLE as string,
     );
-    expect(screen.getByTestId('bot-last-cycle-at')).toHaveTextContent('28/10/2026');
+    // 261216-web-canvas-fidelity U3 (BR3.12; WebBot): "Ciclo das HH:MM" in the zone of the person (15:05 UTC is 12:05).
+    expect(screen.getByTestId('bot-last-cycle-at')).toHaveTextContent('Ciclo das 12:05');
   });
 
-  it('shows the tokens with the five fields in the fixed order, source and time in the zone of the person', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.7, BR3.12; Q4, Q13, D3-12; WebBot): Token, Liquidez and Holders; the columns
+  // Volume 24 h, Idade and Risco left the screen and there is no column "Decisão".
+  it('shows the tokens with Token, Liquidez and Holders, source and time in the zone of the person', async () => {
     renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
 
     const table = await screen.findByTestId('bot-last-cycle-table');
     const heads = within(table)
       .getAllByRole('columnheader')
       .map((head) => head.textContent);
-    expect(heads).toEqual([
-      text.token,
-      'Liquidez (US$)',
-      'Volume 24 h (US$)',
-      'Holders (holders)',
-      'Idade (minutos)',
-      'Risco (de 0 a 100)',
-    ]);
+    expect(heads).toEqual([text.token, 'Liquidez', 'Holders']);
+    expect(table).not.toHaveTextContent('Decisão');
+    expect(table).toHaveClass('min-w-[480px]');
     expect(screen.getAllByTestId('bot-last-cycle-row')).toHaveLength(2);
+    expect(screen.getAllByTestId('bot-last-cycle-row')[0]).toHaveTextContent(/^DISC/);
     const liquidity = screen.getByTestId(`bot-last-cycle-${MINT}-LIQUIDITY`);
     expect(liquidity).toHaveTextContent('80.000,5');
     expect(liquidity).toHaveTextContent('Simulada');
+    expect(liquidity).toHaveClass('text-right');
     // 15:04 UTC is 12:04 in São Paulo.
     expect(liquidity).toHaveTextContent('12:04');
-    expect(screen.getByTestId(`bot-last-cycle-${MINT}-AGE_MINUTES`)).toHaveTextContent('90');
-    expect(screen.getByTestId(`bot-last-cycle-${MINT}-RISK_SCORE`)).toHaveTextContent('40');
+    expect(screen.queryByTestId(`bot-last-cycle-${MINT}-AGE_MINUTES`)).toBeNull();
+    expect(screen.queryByTestId(`bot-last-cycle-${MINT}-RISK_SCORE`)).toBeNull();
   });
 
   it('writes unknown, never 0, for a missing field', async () => {
-    renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
+    renderWith(
+      fakeApi({
+        getBotLastCycle: jest.fn(async () => ({
+          ...CYCLE,
+          tokens: [
+            {
+              chain: 'solana',
+              mint: OTHER_MINT,
+              fields: [{ field: 'HOLDERS' as const, status: 'UNKNOWN' as const }],
+            },
+          ],
+        })),
+      }),
+    );
 
     const holders = await screen.findByTestId(`bot-last-cycle-${OTHER_MINT}-HOLDERS`);
     expect(holders).toHaveTextContent(text.unknown);
     expect(holders).not.toHaveTextContent('0');
     // A field absent from the answer is unknown too.
-    expect(screen.getByTestId(`bot-last-cycle-${OTHER_MINT}-VOLUME_24H`)).toHaveTextContent(
+    expect(screen.getByTestId(`bot-last-cycle-${OTHER_MINT}-LIQUIDITY`)).toHaveTextContent(
       text.unknown,
     );
   });
 
-  // 261210-restyle-v2 U2 (BR4.1): "? unknown" in the neutral badge; the test id stays on the cell, no data-status.
+  // 261210-restyle-v2 U2 (BR4.1): the unknown in the neutral badge; the test id stays on the cell, no data-status.
+  // 261216-web-canvas-fidelity U3: the text of the board, "desconhecido", without the "?".
   it('shows an unknown field in the neutral badge, with the test id on the cell and no data-status', async () => {
     renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
 
@@ -129,7 +143,7 @@ describe('LastCycleTokens (261201-bot-delete-discovery U1, US1.2)', () => {
     expect(cell.tagName).toBe('TD');
     const badge = cell.querySelector('[data-slot="badge"]');
     expect(badge).not.toBeNull();
-    expect(badge?.textContent).toBe(`? ${text.unknown}`);
+    expect(badge?.textContent).toBe(text.unknown);
     expect(badge).toHaveClass(
       'bg-badge-neutral-bg',
       'whitespace-normal',
@@ -142,7 +156,11 @@ describe('LastCycleTokens (261201-bot-delete-discovery U1, US1.2)', () => {
   it('keeps the wide table in its own region reachable by the keyboard', async () => {
     renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
 
-    const region = await screen.findByRole('region', { name: text.tableLabel });
+    // 261216-web-canvas-fidelity U3 (WebBot): the region is named "Tokens do último ciclo", as on the board (the card
+    // carries the same name by its h2).
+    const region = await screen.findByTestId('bot-last-cycle-scroll');
+    expect(region).toHaveAttribute('role', 'region');
+    expect(region).toHaveAccessibleName(text.lastCycleTitle);
     expect(region).toHaveAttribute('tabindex', '0');
   });
 
@@ -173,19 +191,19 @@ describe('LastCycleTokens (261201-bot-delete-discovery U1, US1.2)', () => {
 
     const at = await screen.findByTestId('bot-last-cycle-at');
     expect(at).toHaveTextContent(
-      /^Ciclo de .+ · no máximo 10 por ciclo, nunca com dado desconhecido$/,
+      /^Ciclo das \d{2}:\d{2} · no máximo 10 por ciclo, nunca com dado desconhecido$/,
     );
     expect(
       screen.getByRole('heading', { level: 2, name: text.lastCycleTitle }),
     ).toBeInTheDocument();
     expect(
       within(screen.getByTestId('bot-last-cycle-table')).getAllByRole('columnheader'),
-    ).toHaveLength(6);
+    ).toHaveLength(3);
     unmount();
 
     renderWith(fakeApi({ getBotLastCycle: jest.fn(async () => CYCLE) }));
     const plain = await screen.findByTestId('bot-last-cycle-at');
-    expect(plain).toHaveTextContent(/^Ciclo de /);
+    expect(plain).toHaveTextContent(/^Ciclo das /);
     expect(plain).not.toHaveTextContent('no máximo 10');
   });
 });

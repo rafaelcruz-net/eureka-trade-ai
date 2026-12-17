@@ -12,6 +12,7 @@ import {
   noticeClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
+import { RuleChip, ruleChipListClasses } from '@/components/ui/canvas/rule-chip';
 import { fieldClasses as fieldInputClasses } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
@@ -99,17 +100,18 @@ export function FilterRuleList({
   const ordered = [...rules].sort(
     (a, b) => text.fieldOrder.indexOf(a.field) - text.fieldOrder.indexOf(b.field),
   );
+  // 261216-web-canvas-fidelity U3 (BR3.12; WebBot "Filtros em uso"; D3-3): every rule in a chip of the canvas.
   return (
-    <ul className="my-0 grid list-disc gap-1 pl-5 text-sm" data-testid={testId}>
+    <ul className={ruleChipListClasses} data-testid={testId}>
       {ordered.map((rule) => (
-        <li key={`${rule.field}-${rule.operator}`} data-testid={`${testId}-${rule.field}`}>
+        <RuleChip key={`${rule.field}-${rule.operator}`} data-testid={`${testId}-${rule.field}`}>
           {text.rule(
             text.fields[rule.field] ?? rule.field,
             rule.operator,
             formatDecimal(rule.value),
             text.units[rule.field] ?? '',
           )}
-        </li>
+        </RuleChip>
       ))}
     </ul>
   );
@@ -120,10 +122,13 @@ export function DefaultFilterView({
   load,
   onRetry,
   testId,
+  versionLine = text.defaultFilter,
 }: {
   load: FilterLoad;
   onRetry: () => void;
   testId: string;
+  /** 261216-web-canvas-fidelity U3 (WebBot): the screen of the bot writes "Filtro padrão, versão N", as its board. */
+  versionLine?: (version: number) => string;
 }) {
   if (load.kind === 'loading') {
     return (
@@ -148,8 +153,10 @@ export function DefaultFilterView({
     );
   }
   return (
-    <div data-testid={testId}>
-      <p data-testid={`${testId}-version`}>{text.defaultFilter(load.filter.version)}</p>
+    <div className="grid gap-3" data-testid={testId}>
+      <p className="my-0 text-support text-muted-foreground" data-testid={`${testId}-version`}>
+        {versionLine(load.filter.version)}
+      </p>
       <FilterRuleList rules={load.filter.rules as DefaultFilterRule[]} testId={`${testId}-rules`} />
     </div>
   );

@@ -250,11 +250,12 @@ test.describe.serial('a stopped REAL bot closes its positions and is deleted', (
     expect(BigInt(line?.feesLamports ?? '0'), 'in lamports (SOL)').toBeGreaterThan(0n);
     expect(body.paper.bots?.some((bot) => bot.botId === botId) ?? false).toBe(false);
 
+    // 261216-web-canvas-fidelity U3 (BR3.14; Q5; WebPnl): the screen of the P&L is the PAPER one only, so the deleted
+    // REAL bot keeps its line in the REAL block of C4 (above) and never shows on it.
     await page.goto('/pnl');
-    await expect(page.locator('[data-deleted="true"]', { hasText: botName })).toContainText(
-      'Excluído',
-      { timeout: 30_000 },
-    );
+    await expect(page.getByTestId('pnl-block-PAPER-cards')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('pnl-block-PAPER')).not.toContainText(botName);
+    await expect(page.getByTestId('pnl-block-REAL')).toHaveCount(0);
     await page.setViewportSize({ width: 360, height: 800 });
     expect(await sideScroll(page), '/pnl scrolls sideways at 360 px').toBeLessThanOrEqual(0);
   });

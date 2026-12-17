@@ -173,6 +173,71 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
     }
 
     /**
+     * 261216-web-canvas-fidelity U3 (C2, F2, F4; BR3.1 to BR3.3, BR3.6, BR3.8, BR3.9; NFR8.23): every change of the U3 is
+     * additive: the two optional parameters of the previous window, the optional comparison with its union by kind, the
+     * optional count of the PAPER orders in the PAPER block, the optional symbol of the token of a ledger entry and the
+     * required creation of the account. No account parameter and no value of another mode in the new shapes.
+     */
+    @Test
+    void theU3AdditionsAreOptionalExceptTheCreationOfTheAccount() {
+        Map<String, Object> pnl = operation("/api/v1/pnl", "get");
+        String parameters = String.valueOf(pnl.get("parameters"));
+        assertThat(parameters).contains("previousFrom", "previousTo").doesNotContain("userId", "tenantId");
+        for (Object parameter : (List<?>) pnl.get("parameters")) {
+            Map<String, Object> each = map(parameter);
+            if (List.of("previousFrom", "previousTo").contains(each.get("name"))) {
+                assertThat(each.get("required")).as(each.get("name").toString()).isNotEqualTo(true);
+            }
+        }
+        assertThat(keys(schema("PnlReport").get("properties"))).contains("comparison");
+        assertThat(strings(schema("PnlReport").get("required"))).doesNotContain("comparison");
+        assertThat(strings(schema("PnlPeriodComparison").get("required")))
+                .containsExactlyInAnyOrder("current", "previous");
+        assertThat(schema("PnlPeriodComparison").get("additionalProperties")).isEqualTo(false);
+        Map<String, Object> total = schema("PnlSnapshotTotal");
+        assertThat(map(total.get("discriminator")).get("propertyName")).isEqualTo("kind");
+        assertThat(keys(map(total.get("discriminator")).get("mapping"))).containsExactlyInAnyOrder("KNOWN", "UNKNOWN");
+        assertThat(strings(schema("PnlSnapshotTotalKnown").get("required")))
+                .containsExactlyInAnyOrder("kind", "amount");
+        assertThat(String.valueOf(
+                        map(schema("PnlSnapshotTotalKnown").get("properties")).get("amount")))
+                .contains("pattern");
+        assertThat(strings(schema("PnlSnapshotTotalUnknown").get("required")))
+                .containsExactlyInAnyOrder("kind", "reason");
+        assertThat(String.valueOf(schema("PnlSnapshotTotalUnknown").get("properties")))
+                .contains("MISSING_SNAPSHOT", "UNKNOWN_SNAPSHOT", "BEFORE_HISTORY", "UNAVAILABLE");
+
+        assertThat(keys(schema("PaperModeBlock").get("properties"))).contains("paperOrders");
+        assertThat(strings(schema("PaperModeBlock").get("required"))).doesNotContain("paperOrders");
+        assertThat(keys(map(schema("PaperOrders").get("discriminator")).get("mapping")))
+                .containsExactlyInAnyOrder("KNOWN", "UNKNOWN");
+        assertThat(strings(schema("PaperOrdersKnown").get("required"))).containsExactlyInAnyOrder("kind", "count");
+        assertThat(strings(schema("PaperOrdersUnknown").get("required"))).containsExactly("kind");
+        assertThat(keys(schema("RealModeBlock").get("properties"))).doesNotContain("paperOrders");
+
+        assertThat(keys(schema("LedgerEntry").get("properties"))).contains("tokenSymbol");
+        assertThat(strings(schema("LedgerEntry").get("required"))).doesNotContain("tokenSymbol");
+        assertThat(keys(map(schema("LedgerTokenSymbol").get("discriminator")).get("mapping")))
+                .containsExactlyInAnyOrder("KNOWN", "UNKNOWN");
+        assertThat(strings(schema("LedgerTokenSymbolKnown").get("required")))
+                .containsExactlyInAnyOrder("kind", "symbol");
+        assertThat(strings(schema("LedgerTokenSymbolUnknown").get("required"))).containsExactly("kind");
+        for (String variant : List.of(
+                "PnlSnapshotTotalKnown",
+                "PnlSnapshotTotalUnknown",
+                "PaperOrdersKnown",
+                "PaperOrdersUnknown",
+                "LedgerTokenSymbolKnown",
+                "LedgerTokenSymbolUnknown")) {
+            assertThat(schema(variant).get("additionalProperties")).as(variant).isEqualTo(false);
+        }
+
+        assertThat(strings(schema("Account").get("required"))).contains("createdAt");
+        assertThat(String.valueOf(map(schema("Account").get("properties")).get("createdAt")))
+                .contains("date-time");
+    }
+
+    /**
      * 261216-web-canvas-fidelity U2 (F2; BR2.5, BR2.6; NFR8.8, NFR8.9): the PAPER equity of the person of the token, a
      * GET without any parameter, its amount as an exact decimal in US$ and its unknown with the four reasons; no account
      * and no value of another mode in the shape.
@@ -460,7 +525,9 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 .contains("accessToken");
         Map<String, Object> account = schema("Account");
         assertThat(strings(account.get("required")))
-                .containsExactlyInAnyOrder("walletAddressMasked", "provider", "sessionExpiresAt", "realMode");
+                // 261216-web-canvas-fidelity U3 (BR3.9): createdAt is required since the U3.
+                .containsExactlyInAnyOrder(
+                        "walletAddressMasked", "provider", "sessionExpiresAt", "realMode", "createdAt");
         assertThat(String.valueOf(account.get("properties")))
                 .contains("UNAVAILABLE")
                 .contains("acceptedTerms");

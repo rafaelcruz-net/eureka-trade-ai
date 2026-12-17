@@ -91,6 +91,12 @@ public final class ControllableMarketData implements MarketDataQuery {
         return script == null ? real.liquidity(token) : script.liquidity();
     }
 
+    /** 261216-web-canvas-fidelity U3 (BR3.8): the symbols of the ledger come from the real U4 query. */
+    @Override
+    public Map<TokenId, String> symbolsOfOrFail(java.util.Set<TokenId> tokens) {
+        return real.symbolsOfOrFail(tokens);
+    }
+
     @Override
     public MarketValue decimals(TokenId token) {
         Script script = scripts.get(token);

@@ -41,7 +41,13 @@ public final class AccountDtos {
                     description = "u3-reacceptance (L2, BR3.10): situação diante da versão vigente; ausente só para"
                             + " conta sem nenhum aceite (conta semeada por teste)")
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            TermsStatusDto terms) {
+            TermsStatusDto terms,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    format = "date-time",
+                    description = "261216-web-canvas-fidelity U3 (BR3.9): criação da conta da pessoa, em UTC")
+            Instant createdAt) {
 
         static AccountResponse of(AccountView view) {
             return new AccountResponse(
@@ -50,7 +56,8 @@ public final class AccountDtos {
                     view.sessionExpiresAt(),
                     view.acceptedTerms().map(AcceptedTermsDto::of).orElse(null),
                     view.realMode(),
-                    view.terms().map(TermsStatusDto::of).orElse(null));
+                    view.terms().map(TermsStatusDto::of).orElse(null),
+                    view.createdAt());
         }
     }
 

@@ -72,8 +72,9 @@ test.describe
     await expect(page.getByTestId('bot-state')).toHaveText('Ativo');
 
     // US1.2 (BR1.5): the bot screen shows the filter in use; before the first cycle, "Ainda procurando tokens.".
+    // 261216-web-canvas-fidelity U3 (BR3.12; Q4; WebBot): "Filtro padrão, versão N" over the chips of the rules.
     await expect(page.getByTestId('bot-filter-default-version')).toContainText(
-      'Filtro padrão (versão',
+      'Filtro padrão, versão',
     );
     await expect(page.getByTestId('bot-filter-default-rules').getByRole('listitem')).toHaveCount(5);
     await expect(page.getByTestId('bot-edit-selection')).toBeDisabled();
@@ -99,13 +100,11 @@ test.describe
       // 261213-canvas-fidelity U1 (BR3.3): the negation follows the screen text of a missing value, "desconhecido".
       await expect(page.getByTestId('bot-last-cycle-table')).not.toContainText('desconhecido');
       await expect(page.getByTestId('bot-last-cycle-table')).not.toContainText('unknown');
+      // 261216-web-canvas-fidelity U3 (BR3.12; Q4; WebBot): the three columns of the board.
       await expect(page.getByTestId('bot-last-cycle-table').getByRole('columnheader')).toHaveText([
         'Token',
-        'Liquidez (US$)',
-        'Volume 24 h (US$)',
-        'Holders (holders)',
-        'Idade (minutos)',
-        'Risco (de 0 a 100)',
+        'Liquidez',
+        'Holders',
       ]);
     }
   });

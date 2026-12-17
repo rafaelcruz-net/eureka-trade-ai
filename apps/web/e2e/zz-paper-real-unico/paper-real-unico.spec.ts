@@ -13,7 +13,6 @@ import {
   signInWithinLoginLimit,
 } from '../support/login-limit';
 import { LAMPORTS_PER_SOL, airdrop, encode, transfer } from '../real-bot-wallet/local-validator';
-import { mountedByMode, mountedLines } from './mounted-pnl-fixtures';
 
 const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
 const PAPER_NAME = 'Simulado e2e U1';
@@ -308,39 +307,31 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     expect(JSON.stringify(body)).not.toMatch(/grandTotal|overallTotal|totalGeral/i);
   });
 
-  test('/pnl shows each bot and its result only in the block of its mode and currency, and no general total', async () => {
+  // 261216-web-canvas-fidelity U3 (F8; BR3.14; Q5; board WebPnl): the screen of the P&L is the PAPER one only; the REAL
+  // block left it (the P&L REAL by bot stays in C4, checked above, and in the card of the REAL bot below).
+  test('/pnl shows the PAPER bot and its result only in US$, never the REAL bot, and no general total', async () => {
     await page.goto('/pnl');
-    // 261213-canvas-fidelity U1 (BR2.7): the h1 in the top bar carries the mode badge inside it, after the title.
     // 261213-canvas-fidelity U3 (BR5.1): the title of the canvas, "P&L PAPER".
     await expect(page.getByTestId('pnl-title')).toHaveText(/^P&L PAPER/);
     const paper = page.getByTestId('pnl-block-PAPER');
-    const real = page.getByTestId('pnl-block-REAL');
     const paperRow = paper.getByTestId(`pnl-block-PAPER-bot-${paperBotId}`);
-    const realRow = real.getByTestId(`pnl-block-REAL-bot-${realBotId}`);
     await expect(paperRow).toContainText(PAPER_NAME, { timeout: 30_000 });
-    await expect(realRow).toContainText(REAL_NAME);
-    // The result of each bought bot is shown in the currency of its own mode.
     await expect(paperRow.getByTestId(`pnl-block-PAPER-bot-total-${paperBotId}`)).toContainText(
       /US\$|desconhecido/i,
     );
-    await expect(realRow.getByTestId(`pnl-block-REAL-bot-total-${realBotId}`)).toContainText(
-      /SOL|desconhecido/i,
-    );
     await expect(paper).not.toContainText(REAL_NAME);
-    await expect(real).not.toContainText(PAPER_NAME);
+    await expect(page.getByTestId('pnl-block-REAL')).toHaveCount(0);
     await expect(paper.getByTestId('pnl-block-PAPER-disclaimer')).toHaveText(
       'O resultado simulado não garante o resultado real.',
     );
-    await expect(real.getByTestId('pnl-block-REAL-disclaimer')).toHaveCount(0);
     await expect(paper).not.toContainText('SOL');
-    await expect(real).not.toContainText('US$');
-    await expect(page.getByTestId('pnl-modes')).not.toContainText(/total geral/i);
+    await expect(page.getByRole('main')).not.toContainText(/total geral/i);
   });
 
   test('/bots lists both bots together, each with its mode in text', async () => {
     await page.goto('/bots');
-    // 261213-canvas-fidelity U3 (BR1.1): the h1 of the canvas, "Bots PAPER".
-    await expect(page.getByTestId('bots-title')).toContainText('Bots PAPER');
+    // 261216-web-canvas-fidelity U3 (BR3.10; Q1): the h1 of the canvas, "Bots", without the badge of a mode.
+    await expect(page.getByTestId('bots-title')).toHaveText('Bots');
     await expect(page.getByTestId(`bots-mode-badge-${paperBotId}`)).toHaveText(/SIMULADO/, {
       timeout: 30_000,
     });
@@ -352,9 +343,11 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     await page.setViewportSize({ width: 360, height: 800 });
     for (const path of ['/pnl', '/bots']) {
       await page.goto(path);
-      await expect(page.getByTestId(path === '/pnl' ? 'pnl-modes' : 'bots-list')).toBeVisible({
-        timeout: 30_000,
-      });
+      await expect(page.getByTestId(path === '/pnl' ? 'pnl-block-PAPER' : 'bots-list')).toBeVisible(
+        {
+          timeout: 30_000,
+        },
+      );
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
       );
@@ -423,28 +416,21 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     await expect(page.getByTestId('bots-disclaimer')).toHaveCount(0);
   });
 
-  test('U3 3. the screen of the REAL bot lists its lines with the origin, the buy with "Bot" and "—", dates dd/mm HH:MM', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.12; Q4, Q12; board WebBot): the lines of the REAL bot, the line "Modo:" and the
+  // disclaimer of the block of the bot left the screen; the card "P&L" keeps the result of the bot in its own unit.
+  test('U3 3. the screen of each bot shows its P&L only in the unit of its own mode', async () => {
     await wide();
     await page.goto(`/bots/${realBotId}`);
-    const table = page.getByTestId('bot-lines-table');
-    await expect(table).toBeVisible({ timeout: 30_000 });
-    await expect(table.getByRole('columnheader', { name: 'Origem' })).toBeVisible();
-    const buy = table.locator('tbody tr').filter({ hasText: 'Compra' }).first();
-    await expect(buy).toContainText('Bot');
-    await expect(buy).toContainText('—');
-    await expect(buy.locator('td').first()).toHaveText(/^\d{2}\/\d{2} \d{2}:\d{2}$/);
-    await expect(page.getByTestId('bot-pnl-disclaimer')).toHaveCount(0);
-    await expect(page.getByTestId('bot-mode-line')).toContainText('Modo: Real');
-  });
+    const realCard = page.getByTestId('bot-card-pnl');
+    await expect(realCard).toContainText(/SOL|desconhecido|—/, { timeout: 30_000 });
+    await expect(realCard).not.toContainText('US$');
+    await expect(page.getByTestId('bot-mode-badge')).toContainText('REAL');
 
-  test('U3 4. the screen of the PAPER bot shows the disclaimer of the simulated mode', async () => {
-    await wide();
     await page.goto(`/bots/${paperBotId}`);
-    await expect(page.getByTestId('bot-pnl-disclaimer')).toHaveText(
-      'O resultado simulado não garante o resultado real.',
-      { timeout: 30_000 },
-    );
-    await expect(page.getByTestId('bot-lines')).toHaveCount(0);
+    const paperCard = page.getByTestId('bot-card-pnl');
+    await expect(paperCard).toContainText(/US\$|desconhecido|—/, { timeout: 30_000 });
+    await expect(paperCard).not.toContainText('SOL');
+    await expect(page.getByTestId('bot-mode-badge')).toContainText('SIMULADO');
   });
 
   test('U3 5. a bot id that does not exist shows only "Bot não encontrado." and no data', async () => {
@@ -457,10 +443,11 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     await expect(main).not.toContainText(/US\$|SOL|Modo:/);
   });
 
-  test('U3 6. "Últimos 7 dias" goes to the address and reads C4 with RANGE in UTC; two blocks, no general total', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.14; Q5; WebPnl): the period of the canvas reads only the PAPER block of C4.
+  test('U3 6. "7 dias" goes to the address and reads the PAPER block of C4 with RANGE in UTC; no general total', async () => {
     await wide();
     await page.goto('/pnl');
-    await expect(page.getByTestId('pnl-block-PAPER-title')).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId('pnl-block-PAPER-cards')).toBeVisible({ timeout: 30_000 });
     const ranged = page.waitForRequest(
       (request) =>
         request.url().includes('/api/v1/pnl/by-mode') && request.url().includes('period=RANGE'),
@@ -471,30 +458,11 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     const url = new URL((await ranged).url());
     expect(url.searchParams.get('from')).toMatch(/Z$/);
     expect(url.searchParams.get('to')).toMatch(/Z$/);
-    expect(url.searchParams.has('market')).toBe(false);
+    expect(url.searchParams.get('market')).toBe('PAPER');
     await page.waitForURL((current) => current.searchParams.get('periodo') === '7d');
-    await expect(page.getByTestId('pnl-block-PAPER')).toBeVisible();
-    await expect(page.getByTestId('pnl-block-REAL')).toBeVisible();
-    await expect(page.getByTestId('pnl-modes')).not.toContainText(/total geral/i);
-  });
-
-  test('U3 7. the comparison puts the two bots of the same strategy side by side, each in its currency', async () => {
-    await wide();
-    await page.goto('/pnl');
-    await page.getByTestId('compare-toggle').click();
-    await expect(page.getByTestId('compare-paper-select')).toBeFocused();
-    await page.getByTestId('compare-paper-select').selectOption(paperBotId);
-    await page.getByTestId('compare-real-select').selectOption(realBotId);
-
-    await expect(page.getByTestId('compare-PAPER-total')).toContainText(/US\$|desconhecido/, {
-      timeout: 30_000,
-    });
-    await expect(page.getByTestId('compare-REAL-total')).toContainText(/SOL|desconhecido/);
-    await expect(page.getByTestId('compare-PAPER-disclaimer')).toBeVisible();
-    await expect(page.getByTestId('compare-REAL-disclaimer')).toHaveCount(0);
-    await expect(page.getByTestId('compare-REAL')).not.toContainText('US$');
-    await expect(page.getByTestId('compare-sides')).not.toContainText(/total geral|diferença/i);
-    expect(new URL(page.url()).searchParams.get('comparar')).toBe(`${paperBotId},${realBotId}`);
+    await expect(page.getByTestId('pnl-block-PAPER-cards')).toBeVisible();
+    await expect(page.getByTestId('pnl-block-REAL')).toHaveCount(0);
+    await expect(page.getByRole('main')).not.toContainText(/total geral/i);
   });
 
   test('U3 8. at 360 px no new screen scrolls sideways', async () => {
@@ -502,9 +470,9 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     const screens: [string, string][] = [
       ['/', 'dashboard-balance-cards'],
       ['/bots?mode=REAL', 'bots-mode-filter'],
-      [`/bots/${realBotId}`, 'bot-lines'],
-      [`/bots/${paperBotId}`, 'bot-pnl'],
-      [`/pnl?comparar=${paperBotId},${realBotId}`, 'compare-sides'],
+      [`/bots/${realBotId}`, 'bot-summary-cards'],
+      [`/bots/${paperBotId}`, 'bot-summary-cards'],
+      ['/pnl?periodo=7d&comparar=1', 'pnl-block-PAPER-cards'],
     ];
     for (const [path, ready] of screens) {
       await page.goto(path);
@@ -513,65 +481,10 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
     }
   });
 
-  test('U3 9. at 360 px with mounted data: 12 shares, "Sem bot" and two pages of lines become cards', async () => {
-    await page.setViewportSize({ width: 360, height: 800 });
-    const paper = { botId: paperBotId, name: PAPER_NAME };
-    const real = { botId: realBotId, name: REAL_NAME };
-    // Synthetic answers only (mounted-pnl-fixtures.ts): the screens never know they were mounted.
-    await page.route('**/api/v1/pnl/by-mode**', async (route) => {
-      const market = new URL(route.request().url()).searchParams.get('market');
-      const body = mountedByMode(paper, real);
-      await route.fulfill({
-        json:
-          market === 'REAL'
-            ? { period: body.period, real: body.real }
-            : market === 'PAPER'
-              ? { period: body.period, paper: body.paper }
-              : body,
-      });
-    });
-    await page.route(`**/api/v1/bots/${realBotId}/pnl/lines**`, async (route) => {
-      const cursor = new URL(route.request().url()).searchParams.get('cursor');
-      await route.fulfill({ json: mountedLines(cursor) });
-    });
-    try {
-      await page.goto('/pnl');
-      const toggle = page.getByTestId(`prorated-${realBotId}-toggle`);
-      await expect(toggle).toContainText('Ver 12 linhas rateadas', { timeout: 30_000 });
-      await expect(page.getByTestId('pnl-block-REAL-nobot')).toContainText('Sem bot');
-      expect(await sideScroll(), '/pnl before the shares').toBeLessThanOrEqual(0);
-      await toggle.click();
-      await expect(page.getByTestId(`prorated-${realBotId}-cards`)).toBeVisible();
-      await expect(page.getByTestId(`prorated-${realBotId}-table`)).toBeHidden();
-      expect(await sideScroll(), '/pnl with the shares open').toBeLessThanOrEqual(0);
-
-      await page.goto(`/bots/${realBotId}`);
-      await expect(page.getByTestId('bot-lines-card-49')).toBeVisible({ timeout: 30_000 });
-      await expect(page.getByTestId('bot-lines-table')).toBeHidden();
-      expect(await sideScroll(), '/bots/{id} with 50 lines').toBeLessThanOrEqual(0);
-      await page.getByTestId('bot-lines-more').click();
-      await expect(page.getByTestId('bot-lines-card-52')).toBeVisible();
-      expect(await sideScroll(), '/bots/{id} with 53 lines').toBeLessThanOrEqual(0);
-    } finally {
-      await page.unrouteAll({ behavior: 'ignoreErrors' });
-    }
-  });
-
-  test('U3 10. "Desde o início" shows the note instead of the table by token; "Hoje" shows the table', async () => {
-    await wide();
-    await page.goto('/pnl');
-    await expect(page.getByTestId('pnl-by-token-note')).toHaveText(
-      'Escolha um período para ver o resultado por token',
-      { timeout: 30_000 },
-    );
-    await expect(page.getByTestId('pnl-report')).toHaveCount(0);
-
-    await page.getByTestId('pnl-period-TODAY').check();
-
-    await page.waitForURL((url) => url.searchParams.get('periodo') === 'hoje');
-    await expect(page.getByTestId('pnl-report')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('pnl-by-token-note')).toHaveCount(0);
-  });
+  // 261216-web-canvas-fidelity U3 (Q5, Q6, Q12): the cases "U3 7" (the comparison of two bots side by side), "U3 9" (the
+  // REAL shares, "Sem bot" and the lines of the REAL bot at 360 px) and "U3 10" (the note of the table by token) were
+  // deleted with the functions they checked; the separation of the modes stays covered by C4 above, by "U3 3" and by
+  // the NeverSumModesArchitectureTest of the API.
 
   // ---------------- 261121-paper-real-unico U4, Etapa 21: the notice of the own quantity (FR6.2) ----------------
 

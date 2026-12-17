@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { canvasNoticeClasses } from '@/components/ui/canvas/notice';
+import { cn } from '@/lib/utils';
 import { deletionMessages as text } from '@/features/bots/deletion-messages';
 
 /** BR7.2: the notice stays 10 s (the server keeps 5 s more of slack for the latency). */
@@ -70,8 +72,9 @@ export function UndoToast({
     <div
       role="status"
       aria-live="polite"
-      // 261206-frontend-redesign U2 (BR2.6): the same notice with Tailwind classes only, in the flow of the list.
-      className="flex flex-wrap items-center gap-3 rounded-lg border border-border border-l-4 border-l-primary bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg [&_p]:my-0"
+      // 261216-web-canvas-fidelity U3 (BR3.10; Q1): the notice of the canvas (CanvasNotice), in the flow of the list,
+      // with the same behaviour, texts and data-testid; no shadow (the canvas puts one only on dialogs).
+      className={cn(canvasNoticeClasses, 'flex-wrap items-center')}
       data-testid="bots-undo-toast"
       data-paused={paused ? 'true' : 'false'}
       onMouseEnter={() => setPaused(true)}
@@ -88,7 +91,7 @@ export function UndoToast({
           <p data-testid="bots-undo-message">{phase.message}</p>
           <button
             type="button"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
             data-testid="bots-undo-close"
             onClick={onDismiss}
           >
@@ -101,7 +104,7 @@ export function UndoToast({
           <button
             ref={button}
             type="button"
-            className={buttonVariants({ size: 'sm' })}
+            className={canvasButtonVariants({ variant: 'primary', size: 'sm' })}
             data-testid="bots-undo"
             disabled={phase.kind === 'undoing'}
             onClick={() => void undo()}

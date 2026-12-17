@@ -32,21 +32,39 @@ describe('Account screen /conta', () => {
     tokenStore.clear();
   });
 
-  it('shows the loading state and then the abbreviated wallet, the provider and the session end', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.9, BR3.16; Q9; WebConta): the provider and the session left the account; the
+  // three boxes are Carteira, "Conta criada em" and "Termos aceitos". The cases "the provider and the session end" and
+  // "converts the session end to the browser time zone" became the two cases below.
+  it('shows the loading state and then the three boxes: the wallet, the creation of the account and the terms', async () => {
     renderAccount();
 
     expect(screen.getByTestId('account-loading')).toHaveTextContent(text.loading);
     expect(await screen.findByTestId('account-wallet')).toHaveTextContent('TestW…1111');
-    expect(screen.getByTestId('account-provider')).toHaveTextContent('Solflare');
-    // 2026-10-29T00:00:00Z is 21:00 of the day before in São Paulo (UTC-3).
-    expect(screen.getByTestId('account-session')).toHaveTextContent(text.sessionEnds('21:00'));
+    const details = screen.getByTestId('account-details');
+    expect(
+      within(details)
+        .getAllByRole('term')
+        .map((term) => term.textContent),
+    ).toEqual(['Carteira', 'Conta criada em', 'Termos aceitos']);
+    // 2026-10-12T14:30:00Z is 12/10/2026 in São Paulo.
+    expect(screen.getByTestId('account-created-at')).toHaveTextContent('12/10/2026');
+    expect(screen.queryByTestId('account-provider')).toBeNull();
+    expect(screen.queryByTestId('account-session')).toBeNull();
   });
 
-  it('converts the session end to the browser time zone', async () => {
-    renderAccount(fakeApi(), 'UTC');
+  it('converts the creation of the account to the day of the browser time zone', async () => {
+    renderAccount(
+      fakeApi({
+        getAccount: jest.fn(async () => ({ ...ACCOUNT, createdAt: '2026-10-12T01:30:00Z' })),
+      }),
+      'America/Sao_Paulo',
+    );
 
-    expect(await screen.findByTestId('account-session')).toHaveTextContent(
-      text.sessionEnds('00:00'),
+    // 01:30 UTC is still the 11th in São Paulo (UTC-3).
+    expect(await screen.findByTestId('account-created-at')).toHaveTextContent('11/10/2026');
+    expect(screen.getByTestId('account-created-at')).toHaveAttribute(
+      'dateTime',
+      '2026-10-12T01:30:00Z',
     );
   });
 
@@ -63,29 +81,26 @@ describe('Account screen /conta', () => {
       screen.getByTestId('data-requests-section').querySelectorAll('input, textarea, select'),
     ).toHaveLength(2);
     expect(screen.queryByRole('button', { name: /desvincular|desconectar|trocar/i })).toBeNull();
-    expect(screen.getByText(text.walletHelp)).toBeInTheDocument();
+    // 261216-web-canvas-fidelity U3 (Q9): the help of the wallet is gone.
+    expect(screen.queryByText(text.walletHelp)).toBeNull();
   });
 
-  it('"ver" shows the version, the acceptance date in the browser time zone and the text of that version', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.16; Q9; WebConta): "Versão N, em data" in the box; "ver/ocultar" the accepted texts
+  // left the account (the case "ver shows the text of that version" became this one), and the sentence of the board
+  // links both documents.
+  it('shows "Versão N, em data" of the acceptance in the zone of the person and the sentence with the two links', async () => {
     renderAccount();
 
     expect(await screen.findByTestId('account-terms-version')).toHaveTextContent(
-      text.termsVersion('v1'),
+      'Versão v1, em 28/10/2026',
     );
-    // 261213-canvas-fidelity U3 (BR6.3): the date of the acceptance sits next to the version, before "ver".
-    expect(screen.getByTestId('account-terms-accepted-at')).toHaveTextContent(
-      text.acceptedAt('28/10/2026, 09:00:00'),
+    expect(screen.queryByTestId('account-terms-toggle')).toBeNull();
+    expect(screen.getByTestId('account-documents')).toHaveTextContent(
+      'Leia os Termos de uso e a Política de privacidade.',
     );
-    await userEvent.click(screen.getByTestId('account-terms-toggle'));
-
-    const detail = screen.getByTestId('account-terms-detail');
-    expect(within(detail).getByTestId('account-terms-text').querySelectorAll('p')).toHaveLength(2);
-    expect(within(detail).getByTestId('account-risk-text')).toHaveTextContent(
-      'Texto do aviso de risco v1.',
-    );
-    expect(screen.getByTestId('account-terms-toggle')).toHaveAttribute('aria-expanded', 'true');
-    await userEvent.click(screen.getByTestId('account-terms-toggle'));
-    expect(screen.queryByTestId('account-terms-detail')).toBeNull();
+    expect(screen.getByTestId('account-terms-link')).toHaveAttribute('href', '/termos');
+    expect(screen.getByTestId('account-privacy-link')).toHaveAttribute('href', '/privacidade');
+    expect(screen.getByTestId('account-terms-link')).toHaveClass('text-link', 'underline');
   });
 
   // 261213-canvas-fidelity U3 (BR6.2; deviation 11): the line of the REAL left the account; still no control for REAL.
@@ -159,24 +174,14 @@ describe('Account screen /conta', () => {
     expect(screen.queryByTestId('account-terms-toggle')).toBeNull();
   });
 
-  it('a version whose text is not available says so instead of showing nothing', async () => {
-    renderAccount(
-      fakeApi({
-        getAccount: jest.fn(async () => ({
-          ...ACCOUNT,
-          acceptedTerms: {
-            version: 'v0',
-            acceptedAt: ACCOUNT.sessionExpiresAt,
-            termsText: null,
-            riskNoticeText: null,
-          },
-        })),
-      }),
-    );
+  // 261216-web-canvas-fidelity U3 (Q9, Q12): the case "a version whose text is not available says so" was deleted with
+  // "ver/ocultar" the accepted texts.
+  it('renders no style attribute in the content of the account', async () => {
+    renderAccount();
 
-    await userEvent.click(await screen.findByTestId('account-terms-toggle'));
-
-    expect(screen.getAllByText(text.textUnavailable)).toHaveLength(2);
+    await screen.findByTestId('account-wallet');
+    expect(screen.getByRole('main').querySelector('[style]')).toBeNull();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   it('a technical error is a distinct state with a retry', async () => {
@@ -267,33 +272,31 @@ describe('Account screen in the layout of the canvas', () => {
     );
   });
 
-  it('lists the wallet, the terms, the links, the situation, the provider and the session, in this order', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.16; Q9; WebConta): the boxes, the sentence with the links and the situation of
+  // the terms, in this order; the provider and the session left the card.
+  it('lists the wallet, the creation, the terms, the links and the situation, in this order', async () => {
     renderAccount();
 
     const card = (await screen.findByRole('region', { name: 'Seus dados' })) as HTMLElement;
     const order = Array.from(
       card.querySelectorAll(
-        '[data-testid="account-wallet"], [data-testid="account-terms-version"], [data-testid="account-terms-link"], [data-testid^="terms-status"], [data-testid="account-provider"], [data-testid="account-session"]',
+        '[data-testid="account-wallet"], [data-testid="account-created-at"], [data-testid="account-terms-version"], [data-testid="account-terms-link"], [data-testid^="terms-status"]',
       ),
     ).map((node) => node.getAttribute('data-testid') ?? '');
     const first = (id: string) => order.findIndex((value) => value.startsWith(id));
-    expect(first('account-wallet')).toBeLessThan(first('account-terms-version'));
+    expect(first('account-wallet')).toBeLessThan(first('account-created-at'));
+    expect(first('account-created-at')).toBeLessThan(first('account-terms-version'));
     expect(first('account-terms-version')).toBeLessThan(first('account-terms-link'));
     expect(first('account-terms-link')).toBeLessThan(first('terms-status'));
-    expect(first('terms-status')).toBeLessThan(first('account-provider'));
-    expect(first('account-provider')).toBeLessThan(first('account-session'));
-    expect(within(card).getByTestId('account-terms-link')).toHaveAttribute('href', '/termos');
-    expect(within(card).getByTestId('account-privacy-link')).toHaveAttribute(
-      'href',
-      '/privacidade',
-    );
+    expect(within(card).queryByTestId('account-provider')).toBeNull();
   });
 
-  it('never says "Conta criada em" and has no button with "real" in its name', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.9): "Conta criada em" is on the account now; still no button of the REAL.
+  it('says "Conta criada em" and has no button with "real" in its name', async () => {
     renderAccount();
 
     await screen.findByTestId('account-details');
-    expect(screen.queryByText(/Conta criada em/)).toBeNull();
+    expect(screen.getByText('Conta criada em')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /real/i })).toBeNull();
   });
 });

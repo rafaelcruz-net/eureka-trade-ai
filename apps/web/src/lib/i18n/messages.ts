@@ -83,6 +83,12 @@ export const messages = {
       GENERIC: 'Algo deu errado ao criar a conta. Tente de novo.',
     } as Record<string, string>,
   },
+  // 261216-web-canvas-fidelity U3 (F10; BR3.17; FR8.3; WebConvite): the page of a route that does not exist.
+  notFound: {
+    title: 'Página não encontrada',
+    body: 'O endereço que você abriu não existe ou mudou.',
+    toEntry: 'Ir para a entrada',
+  },
   account: {
     title: 'Conta',
     loading: 'Carregando sua conta…',
@@ -112,6 +118,12 @@ export const messages = {
     documents: 'Documentos',
     termsLink: 'Termos de uso',
     privacyLink: 'Política de privacidade',
+    // 261216-web-canvas-fidelity U3 (BR3.9, BR3.16; Q9; WebConta): the three boxes and the sentence with the links.
+    createdAt: 'Conta criada em',
+    termsAccepted: (version: string, date: string) => `Versão ${version}, em ${date}`,
+    readBefore: 'Leia os ',
+    readBetween: ' e a ',
+    readAfter: '.',
   },
   login: {
     title: 'Entrar',

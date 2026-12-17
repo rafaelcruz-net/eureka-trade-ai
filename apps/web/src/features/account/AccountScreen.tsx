@@ -1,24 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Account } from '@/lib/api/guest-api';
-import { formatClock, formatInstant } from '@/lib/format/format';
 import { messages } from '@/lib/i18n/messages';
 import { AppShell } from '@/components/shell/AppShell';
-import {
-  definitionListClasses,
-  mutedText,
-  noticeClasses,
-  sectionTitleClasses,
-  subTitleClasses,
-  textLinkClasses,
-} from '@/components/screen-classes';
-import { buttonVariants } from '@/components/ui/button';
-import { CardSection } from '@/components/ui/card';
-import { Skeleton } from '@/components/ui/skeleton';
+import { CanvasButton, canvasTextLinkClasses } from '@/components/ui/canvas/button';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { TermsStatusPanel } from '@/features/reacceptance/TermsStatusPanel';
@@ -28,31 +19,27 @@ const text = messages.account;
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; account: Account };
 
-function Paragraphs({ value, testId }: { value: string; testId: string }) {
-  return (
-    <div data-testid={testId}>
-      {value
-        .split(/\n\s*\n/)
-        .map((paragraph) => paragraph.trim())
-        .filter((paragraph) => paragraph.length > 0)
-        .map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
-    </div>
-  );
+/** A calendar day in the time zone of the person ("02/12/2026"); the instant travels in UTC. */
+export function dayOf(iso: string, timeZone?: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone }).format(new Date(iso));
 }
 
 /**
  * S-Conta (US1.5; BR5.1 to BR5.4, BR4.4). The wallet is shown abbreviated as read-only text (there is no unlink or
- * change in the beta), with the provider, the absolute end of the session in the browser's time zone and the accepted
- * terms with their version, date and text. REAL mode is a line of text, never a control. "Sair" ends the session.
+ * change in the beta) and the accepted terms with their version and date. "Sair" ends the session (in the frame).
+ *
+ * 261216-web-canvas-fidelity U3 (F9; BR3.9, BR3.16, BR3.20; Q9, D3-7; board WebConta): rebuilt from its board, in a
+ * column of 960 px. "Seus dados" has three boxes side by side (Carteira in Mono, "Conta criada em" from `createdAt` in the
+ * zone of the person, "Termos aceitos" with the version and the date) and the sentence "Leia os Termos de uso e a
+ * Política de privacidade." with the two text links; the situation before the current version of the terms (the way to
+ * the new acceptance) stays below them. Then "Pedidos sobre os seus dados (LGPD)". Gone (Q9): the provider, the session,
+ * "ver/ocultar" the accepted texts, the introduction and the help.
  */
 export function AccountScreen({ timeZone }: { timeZone?: string }) {
   const status = useRequireSession('/conta');
   const api = useApi();
   const { expire } = useSession();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
-  const [showTerms, setShowTerms] = useState(false);
 
   const fetchAccount = useCallback(async () => {
     setLoad({ kind: 'loading' });
@@ -74,8 +61,6 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
   }, [status, fetchAccount]);
 
   return (
-    // 261206-frontend-redesign U2 (W9; BR2.9, BR2.13): the same account in Cards of the theme; the forms of the data
-    // requests use Label and Input.
     // 261213-canvas-fidelity U1 (BR2.1, BR2.11): the h1 is drawn by the frame and takes the focus when the screen opens.
     <AppShell
       current="account"
@@ -84,135 +69,94 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
       // 261216-web-canvas-fidelity U1 (BR1.11; board WebConta): no badge in the top bar.
       badge="none"
       focusTitleKey="account"
-      className="grid content-start gap-4"
+      className="flex max-w-account flex-col gap-6"
     >
       {load.kind === 'loading' && (
-        <div className="grid gap-2">
-          <p role="status" className="my-0 text-sm" data-testid="account-loading">
+        <CanvasCard>
+          <p role="status" aria-busy="true" className="my-0 text-sm" data-testid="account-loading">
             {text.loading}
           </p>
-          <Skeleton className="h-32 w-full max-w-3xl" />
-        </div>
+        </CanvasCard>
       )}
       {load.kind === 'error' && (
-        <div role="alert" className={noticeClasses('destructive')} data-testid="account-error">
-          <h2 className={sectionTitleClasses}>{text.errorTitle}</h2>
+        <CanvasNotice role="alert" variant="warning" data-testid="account-error">
+          <h2 className="my-0 text-base font-bold">{text.errorTitle}</h2>
           <p>{text.errorBody}</p>
-          <button
+          <CanvasButton
             type="button"
-            className={buttonVariants({ variant: 'outline' })}
+            variant="secondary"
+            size="sm"
+            className="mt-2"
             data-testid="account-retry"
             onClick={() => void fetchAccount()}
           >
             {text.retry}
-          </button>
-        </div>
+          </CanvasButton>
+        </CanvasNotice>
       )}
-      {/* 261213-canvas-fidelity U3 (BR6.1 to BR6.3; deviation 28; WebConta): the card "Seus dados" with the wallet, the
-          terms accepted (version, date and the text accepted), the two legal links, the situation of the terms, the
-          provider and the session; no line nor action of the REAL. */}
       {load.kind === 'ready' && (
-        <CardSection aria-labelledby="account-data-title" className="max-w-3xl">
-          <h2 id="account-data-title" className={sectionTitleClasses}>
+        <CanvasCard as="section" aria-labelledby="account-data-title">
+          <h2 id="account-data-title" className={canvasCardTitleClasses}>
             {text.yourData}
           </h2>
-          <dl data-testid="account-details" className={definitionListClasses}>
-            <dt>{text.wallet}</dt>
-            <dd>
+          <dl
+            data-testid="account-details"
+            className="m-0 grid grid-cols-[repeat(auto-fit,minmax(220px,1fr))] gap-3"
+          >
+            <DataBox label={text.wallet}>
               <span data-testid="account-wallet" className="font-mono">
                 {load.account.walletAddressMasked}
               </span>
-              <p className={mutedText}>{text.walletHelp}</p>
-            </dd>
-            <dt>{text.terms}</dt>
-            <dd>
+            </DataBox>
+            <DataBox label={text.createdAt}>
+              <time dateTime={load.account.createdAt} data-testid="account-created-at">
+                {dayOf(load.account.createdAt, timeZone)}
+              </time>
+            </DataBox>
+            <DataBox label={text.terms}>
               {load.account.acceptedTerms ? (
-                <>
-                  <span data-testid="account-terms-version">
-                    {text.termsVersion(load.account.acceptedTerms.version)}
-                  </span>{' '}
-                  <span data-testid="account-terms-accepted-at" className={mutedText}>
-                    {text.acceptedAt(
-                      formatInstant(load.account.acceptedTerms.acceptedAt, timeZone),
-                    )}
-                  </span>{' '}
-                  <button
-                    type="button"
-                    className={buttonVariants({ variant: 'outline', size: 'sm' })}
-                    aria-expanded={showTerms}
-                    aria-controls="account-terms-detail"
-                    data-testid="account-terms-toggle"
-                    onClick={() => setShowTerms((shown) => !shown)}
-                  >
-                    {showTerms ? text.hideTerms : text.viewTerms}
-                  </button>
-                  {showTerms && (
-                    <div
-                      id="account-terms-detail"
-                      data-testid="account-terms-detail"
-                      className="mt-3 grid max-w-[70ch] gap-2 text-sm [&_p]:my-0"
-                    >
-                      <h2 className={subTitleClasses}>{text.termsTextHeading}</h2>
-                      {load.account.acceptedTerms.termsText ? (
-                        <Paragraphs
-                          value={load.account.acceptedTerms.termsText}
-                          testId="account-terms-text"
-                        />
-                      ) : (
-                        <p>{text.textUnavailable}</p>
-                      )}
-                      <h2 className={subTitleClasses}>{text.riskTextHeading}</h2>
-                      {load.account.acceptedTerms.riskNoticeText ? (
-                        <Paragraphs
-                          value={load.account.acceptedTerms.riskNoticeText}
-                          testId="account-risk-text"
-                        />
-                      ) : (
-                        <p>{text.textUnavailable}</p>
-                      )}
-                    </div>
+                <span data-testid="account-terms-version">
+                  {text.termsAccepted(
+                    load.account.acceptedTerms.version,
+                    dayOf(load.account.acceptedTerms.acceptedAt, timeZone),
                   )}
-                </>
+                </span>
               ) : (
                 <span data-testid="account-no-terms">{text.noTerms}</span>
               )}
-            </dd>
-            <dt>{text.documents}</dt>
-            <dd>
-              <ul className="my-0 flex list-none flex-wrap gap-x-4 gap-y-1 p-0">
-                <li>
-                  <Link href="/termos" className={textLinkClasses} data-testid="account-terms-link">
-                    {text.termsLink}
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/privacidade"
-                    className={textLinkClasses}
-                    data-testid="account-privacy-link"
-                  >
-                    {text.privacyLink}
-                  </Link>
-                </li>
-              </ul>
-            </dd>
+            </DataBox>
           </dl>
+          <p className="my-0 text-text-secondary" data-testid="account-documents">
+            {text.readBefore}
+            <Link href="/termos" className={canvasTextLinkClasses} data-testid="account-terms-link">
+              {text.termsLink}
+            </Link>
+            {text.readBetween}
+            <Link
+              href="/privacidade"
+              className={canvasTextLinkClasses}
+              data-testid="account-privacy-link"
+            >
+              {text.privacyLink}
+            </Link>
+            {text.readAfter}
+          </p>
           {/* u3-reacceptance (BR3.10): the situation before the current version and the way to the new acceptance. */}
           <TermsStatusPanel terms={load.account.terms} timeZone={timeZone} />
-          <dl className={definitionListClasses}>
-            <dt>{text.provider}</dt>
-            <dd data-testid="account-provider">
-              {text.providers[load.account.provider] ?? load.account.provider}
-            </dd>
-            <dt>{text.session}</dt>
-            <dd data-testid="account-session">
-              {text.sessionEnds(formatClock(new Date(load.account.sessionExpiresAt), timeZone))}
-            </dd>
-          </dl>
-        </CardSection>
+        </CanvasCard>
       )}
       {/* u4-data-requests (T5): the requests of the person as a data subject (LGPD). */}
       {load.kind === 'ready' && <DataRequestsSection timeZone={timeZone} onSessionEnded={expire} />}
     </AppShell>
+  );
+}
+
+/** One box of "Seus dados": the chip surface, radius 14, 14 px 16 px; the label 13 px muted, the value 15 px 600. */
+function DataBox({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-1 rounded-inner bg-muted px-4 py-3.5 [overflow-wrap:anywhere]">
+      <dt className="text-support text-muted-foreground">{label}</dt>
+      <dd className="m-0 font-semibold">{children}</dd>
+    </div>
   );
 }

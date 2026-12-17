@@ -192,7 +192,8 @@ class PnlNoThirdNumberTest {
                 usdAmount(random),
                 Instant.ofEpochSecond(1_800_000_000L),
                 usd(random),
-                lines));
+                lines,
+                new ModePnlDtos.PaperOrdersKnownDto("KNOWN", random.nextInt(1_000))));
     }
 
     private static BlockResult<ModePnlDtos.RealModeBlockDto> realResult(Random random) {

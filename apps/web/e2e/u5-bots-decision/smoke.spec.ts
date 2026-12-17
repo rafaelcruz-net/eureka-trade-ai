@@ -20,8 +20,8 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
   await page.getByTestId('app-nav-bots-link').click();
   await page.waitForURL((url) => url.pathname === '/bots');
   // 261121-paper-real-unico U1 (BR4.2): one list for both modes, each bot with its mode in text.
-  // 261213-canvas-fidelity U3 (BR1.1): the h1 of the canvas, "Bots PAPER".
-  await expect(page.getByTestId('bots-title')).toContainText('Bots PAPER');
+  // 261216-web-canvas-fidelity U3 (BR3.10; Q1; WebBots): the h1 of the canvas, "Bots", without the badge of a mode.
+  await expect(page.getByTestId('bots-title')).toHaveText('Bots');
   await expect(page.getByTestId('bots-counter')).toContainText('de 3 bots ativos');
 
   // Step 0: template and name.
@@ -70,8 +70,9 @@ test('U5: wizard, start, pause, resume and stop of a PAPER bot', async ({ page }
   await expect(page.getByTestId('bot-state')).toHaveText('Ativo');
   expect(Date.now() - started).toBeLessThan(SCREEN_BUDGET_MS);
   // 261121-paper-real-unico U3 (BR9.3): the badge of the mode replaces "MODO PAPER (simulado)" next to the name.
+  // 261216-web-canvas-fidelity U3 (BR3.12; Q4; WebBot): the line "Modo: Simulado" left the detail; the badge says it.
   await expect(page.getByTestId('bot-title')).toContainText('SIMULADO');
-  await expect(page.getByTestId('bot-mode-line')).toContainText('Modo: Simulado');
+  await expect(page.getByTestId('bot-mode-badge')).toBeVisible();
 
   await page.getByTestId('bot-pause').click();
   await expect(page.getByTestId('bot-state')).toHaveText('Pausado');

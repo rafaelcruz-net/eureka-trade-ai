@@ -3,17 +3,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { LastCycleField, LastCycleSelection } from '@/lib/api/guest-api';
-import { abbreviateMint, formatDecimal, formatInstant } from '@/lib/format/format';
+import { abbreviateMint, formatClock, formatDecimal, formatInstant } from '@/lib/format/format';
 import { TableScroll } from '@/components/TableScroll';
-import {
-  mutedText,
-  noticeClasses,
-  sectionTitleClasses,
-  unknownBadgeClasses,
-} from '@/components/screen-classes';
+import { unknownBadgeClasses } from '@/components/screen-classes';
 import { Badge } from '@/components/ui/badge';
-import { buttonVariants } from '@/components/ui/button';
-import { CardSection } from '@/components/ui/card';
+import { CanvasButton } from '@/components/ui/canvas/button';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 import {
   Table,
   TableBody,
@@ -22,30 +18,41 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 import { useSession } from '@/features/auth/SessionProvider';
 import { isUnauthenticated } from '@/features/bots/errors';
 import { botMessages } from '@/features/bots/messages';
 
 const text = botMessages.discovery;
+const LINE = 'my-0 text-support text-muted-foreground';
 
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'ready'; cycle: LastCycleSelection };
 
 /**
  * The tokens of the last cycle of a bot (261201-bot-delete-discovery U1; US1.2; BR2.8, BR5.1, BR5.3, BR5.4): before
  * the first cycle "Ainda procurando tokens."; an empty cycle "Nenhum token passou no filtro no último ciclo." (with the
- * reason when the cycle only evaluated exits); otherwise up to 10 tokens with the five fields in the fixed order, each
- * with its source and the time of the data in the person's time zone. UNKNOWN is the written word, never 0. Loading,
- * error with "Tentar de novo" and the data are distinct states; the wide table scrolls inside its own region.
+ * reason when the cycle only evaluated exits); otherwise up to 10 tokens. UNKNOWN is the written word, never 0.
+ * Loading, error with "Tentar de novo" and the data are distinct states; the table scrolls inside its own region.
+ *
+ * 261216-web-canvas-fidelity U3 (BR3.7, BR3.12; Q4, Q13, D3-12; board WebBot): the card of the board, beside "Filtros
+ * em uso" from 1280 px: the line "Ciclo das HH:MM · no máximo 10 por ciclo, nunca com dado desconhecido" (the promise
+ * only in the automatic discovery, whose rule it is) and the table of at least 480 px with Token, Liquidez and Holders
+ * (Mono, at the end of the cell; "desconhecido" in the neutral badge). The columns Volume 24 h, Idade and Risco left the
+ * screen (Q4) and there is no column "Decisão": the system has one decision per cycle, not one per token (Q13). Each
+ * value keeps its source and its time in a muted line (the mandated rule of the project: the source and the time of a
+ * market data).
  */
 export function LastCycleTokens({
   botId,
   timeZone,
   discovery = false,
+  className,
 }: {
   botId: string;
   timeZone: string;
   /** 261213-canvas-fidelity U3 (BR4.6): the bot is in the automatic discovery. */
   discovery?: boolean;
+  className?: string;
 }) {
   const api = useApi();
   const { expire } = useSession();
@@ -69,14 +76,13 @@ export function LastCycleTokens({
   }, [fetchCycle]);
 
   return (
-    // 261213-canvas-fidelity U3 (BR4.6, BR4.8; WebBot): a section of the bot screen in its own card, next to "Filtros em
-    // uso" from 1280 px, so its title is an h2.
-    <CardSection
+    <CanvasCard
+      as="section"
       aria-labelledby="bot-last-cycle-title"
       data-testid="bot-last-cycle"
-      className="min-w-0 gap-3"
+      className={cn('gap-3', className)}
     >
-      <h2 id="bot-last-cycle-title" className={sectionTitleClasses}>
+      <h2 id="bot-last-cycle-title" className={canvasCardTitleClasses}>
         {text.lastCycleTitle}
       </h2>
       {load.kind === 'loading' && (
@@ -85,26 +91,24 @@ export function LastCycleTokens({
         </p>
       )}
       {load.kind === 'error' && (
-        <div
-          role="alert"
-          className={noticeClasses('destructive')}
-          data-testid="bot-last-cycle-error"
-        >
+        <CanvasNotice role="alert" variant="warning" data-testid="bot-last-cycle-error">
           <p>{text.lastCycleError}</p>
-          <button
+          <CanvasButton
             type="button"
-            className={buttonVariants({ variant: 'outline' })}
+            variant="secondary"
+            size="sm"
+            className="mt-2"
             data-testid="bot-last-cycle-retry"
             onClick={() => void fetchCycle()}
           >
             {botMessages.retry}
-          </button>
-        </div>
+          </CanvasButton>
+        </CanvasNotice>
       )}
       {load.kind === 'ready' && (
         <Cycle cycle={load.cycle} timeZone={timeZone} discovery={discovery} />
       )}
-    </CardSection>
+    </CanvasCard>
   );
 }
 
@@ -118,39 +122,46 @@ function Cycle({
   discovery: boolean;
 }) {
   if (!cycle.cycleAt) {
-    return <p data-testid="bot-last-cycle-searching">{text.searching}</p>;
+    return (
+      <p className={LINE} data-testid="bot-last-cycle-searching">
+        {text.searching}
+      </p>
+    );
   }
   const onlyExits =
     cycle.outcome && cycle.outcome !== 'SELECTED' ? text.onlyExits[cycle.outcome] : null;
+  const at = botMessages.detailCanvas.cycleOf(formatClock(new Date(cycle.cycleAt), timeZone));
   return (
     <>
       {/* BR4.6: the limit of the cycle is a tested rule only of the automatic discovery, so only it says it. */}
-      <p className={mutedText} data-testid="bot-last-cycle-at">
+      <p className={LINE} data-testid="bot-last-cycle-at">
         {discovery
-          ? botMessages.detailCanvas.cycleLine(
-              text.cycleAt(formatInstant(cycle.cycleAt, timeZone)),
-              botMessages.detailCanvas.cyclePromise,
-            )
-          : text.cycleAt(formatInstant(cycle.cycleAt, timeZone))}
+          ? botMessages.detailCanvas.cycleLine(at, botMessages.detailCanvas.cyclePromise)
+          : at}
       </p>
       {onlyExits && (
-        <p className={noticeClasses()} data-testid="bot-last-cycle-only-exits">
-          {onlyExits}
-        </p>
+        <CanvasNotice data-testid="bot-last-cycle-only-exits">
+          <p>{onlyExits}</p>
+        </CanvasNotice>
       )}
       {cycle.tokens.length === 0 ? (
         <p className="my-0 text-sm" data-testid="bot-last-cycle-empty">
           {text.emptyCycle}
         </p>
       ) : (
-        <TableScroll label={text.tableLabel} testId="bot-last-cycle-scroll">
-          <Table data-testid="bot-last-cycle-table" className="min-w-[44rem]">
+        <TableScroll label={text.lastCycleTitle} testId="bot-last-cycle-scroll">
+          <Table data-testid="bot-last-cycle-table" className="min-w-[480px]">
             <TableHeader>
               <TableRow>
                 <TableHead scope="col">{text.token}</TableHead>
-                {text.fieldOrder.map((field) => (
-                  <TableHead key={field} scope="col" data-testid={`bot-last-cycle-head-${field}`}>
-                    {text.fields[field]} ({text.units[field]})
+                {text.lastCycleColumns.map((field) => (
+                  <TableHead
+                    key={field}
+                    scope="col"
+                    className="text-right"
+                    data-testid={`bot-last-cycle-head-${field}`}
+                  >
+                    {text.fields[field]}
                   </TableHead>
                 ))}
               </TableRow>
@@ -158,11 +169,14 @@ function Cycle({
             <TableBody>
               {cycle.tokens.slice(0, 10).map((token) => (
                 <TableRow key={`${token.chain}:${token.mint}`} data-testid="bot-last-cycle-row">
-                  <th scope="row" title={token.mint} className="px-3 py-2 text-left font-medium">
-                    {token.symbol ? `${token.symbol} · ` : ''}
-                    {abbreviateMint(token.mint)}
+                  <th
+                    scope="row"
+                    title={token.mint}
+                    className="px-3 py-3 text-left font-semibold [overflow-wrap:anywhere]"
+                  >
+                    {token.symbol ?? abbreviateMint(token.mint)}
                   </th>
-                  {text.fieldOrder.map((name) => (
+                  {text.lastCycleColumns.map((name) => (
                     <FieldCell
                       key={name}
                       field={token.fields.find((candidate) => candidate.field === name)}
@@ -180,7 +194,7 @@ function Cycle({
   );
 }
 
-/** One of the five fields: the value with its source and time, or the word "unknown" (never 0, never empty). */
+/** A field: the value with its source and time below, or the word "desconhecido" (never 0, never empty). */
 function FieldCell({
   field,
   timeZone,
@@ -192,11 +206,9 @@ function FieldCell({
 }) {
   if (!field || field.status === 'UNKNOWN' || field.value === undefined) {
     return (
-      // 261210-restyle-v2 U2 (BR4.1): the unknown in the neutral badge with the text of today ("? unknown"); the test id
-      // stays on the cell and no data-status is created.
-      <TableCell data-testid={testId}>
+      <TableCell className="py-3 text-right" data-testid={testId}>
         <Badge variant="neutral" className={unknownBadgeClasses}>
-          ? {text.unknown}
+          {text.unknown}
         </Badge>
       </TableCell>
     );
@@ -208,9 +220,9 @@ function FieldCell({
     .filter((part): part is string => Boolean(part))
     .join(' · ');
   return (
-    <TableCell data-testid={testId}>
-      <span className="font-mono tabular-nums">{formatDecimal(field.value)}</span>
-      {origin && <span className="text-xs text-muted-foreground"> ({origin})</span>}
+    <TableCell className="py-3 text-right" data-testid={testId}>
+      <span className="font-mono text-support tabular-nums">{formatDecimal(field.value)}</span>
+      {origin && <span className="block text-xs text-muted-foreground">{origin}</span>}
     </TableCell>
   );
 }

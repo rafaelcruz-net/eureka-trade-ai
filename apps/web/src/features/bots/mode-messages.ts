@@ -68,8 +68,8 @@ export const realLimitsMessages = {
 };
 
 export const botListModeMessages = {
-  // 261213-canvas-fidelity U3 (BR1.1, WebBots): the h1 of the canvas.
-  title: 'Bots PAPER',
+  // 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1): the list keeps the bots of both modes, so the h1 is "Bots".
+  title: 'Bots',
   modeColumn: 'Modo',
   pnlColumn: 'P&L',
   draftPnl: '—',
@@ -77,7 +77,7 @@ export const botListModeMessages = {
   disclaimer: 'O resultado simulado não garante o resultado real.',
   // 261121-paper-real-unico U3 (BR1.1 to BR1.5): the filter by mode of /bots.
   filter: {
-    legend: 'Modo',
+    legend: 'Filtrar por modo',
     ALL: 'Todos',
     PAPER: 'Simulado',
     REAL: 'Real',

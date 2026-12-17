@@ -112,9 +112,9 @@ describe('the bot list as a table (W4)', () => {
     expect(
       within(cells[5] as HTMLElement).getByTestId(`bots-open-${REAL_BOT_ID}`),
     ).toBeInTheDocument();
-    expect(
-      within(cells[5] as HTMLElement).getByTestId(`bots-delete-${REAL_BOT_ID}`),
-    ).toBeInTheDocument();
+    // 261216-web-canvas-fidelity U3 (BR3.10; Q1): the cell Ações has only "Abrir" (or "Retomar" on a draft).
+    expect(within(cells[5] as HTMLElement).getAllByRole('link')).toHaveLength(1);
+    expect(within(cells[5] as HTMLElement).queryByRole('button')).toBeNull();
   });
 
   // 261213-canvas-fidelity U3 (BR1.4, BR1.8): the cell "Seleção" reads the optional selectionKind of the item.
@@ -153,7 +153,9 @@ describe('the bot list as a table (W4)', () => {
     }
   });
 
-  it('"Retomar" takes a draft to the wizard, "Abrir" any other bot to its screen, with the quick buttons', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.10; Q1): Pausar, the quick Retomar and Excluir left the line; they live on the
+  // screen of the bot (BotDetail.test.tsx keeps their cases).
+  it('"Retomar" takes a draft to the wizard, "Abrir" any other bot to its screen, without the quick buttons', async () => {
     renderList({
       listBots: jest.fn(async () => ({
         ...bots(),
@@ -172,9 +174,9 @@ describe('the bot list as a table (W4)', () => {
     expect(screen.getByTestId('bots-open-draft-9')).toHaveTextContent(botMessages.resumeDraft);
     expect(screen.getByTestId('bots-open-valid-9')).toHaveAttribute('href', '/bots/valid-9');
     expect(screen.getByTestId('bots-open-valid-9')).toHaveTextContent(botMessages.open);
-    expect(screen.getByTestId(`bots-resume-${REAL_BOT_ID}`)).toBeInTheDocument();
-    expect(screen.getByTestId(`bots-pause-${PAPER_BOT_ID}`)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Excluir o bot Real B' })).toBeInTheDocument();
+    expect(screen.queryByTestId(`bots-resume-${REAL_BOT_ID}`)).toBeNull();
+    expect(screen.queryByTestId(`bots-pause-${PAPER_BOT_ID}`)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Excluir o bot Real B' })).toBeNull();
   });
 
   it('the card "Lista de bots" holds the region, and no element of the list carries a style attribute', async () => {
@@ -186,14 +188,16 @@ describe('the bot list as a table (W4)', () => {
     expect(document.querySelector('[style]')).toBeNull();
   });
 
-  it('the P&L cell keeps data-sign with the sign and the word in text', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.10; WebBots): the value of the board, Mono 13 px at the end of the cell, with the
+  // sign in the text (never the color alone).
+  it('the P&L cell keeps data-sign with the sign in text, in Mono 13 px at the end of the cell', async () => {
     renderList();
 
     const pnl = await screen.findByTestId(`bots-pnl-${PAPER_BOT_ID}`);
-    expect(pnl.closest('td')).not.toBeNull();
+    expect(pnl.closest('td')).toHaveClass('text-right');
     expect(pnl).toHaveAttribute('data-sign', 'gain');
-    expect(pnl).toHaveTextContent(/^\+US\$ 12,00 \(.+\)$/);
-    expect(pnl).toHaveClass('text-gain');
+    expect(pnl).toHaveTextContent(/^\+US\$ 12,00$/);
+    expect(pnl).toHaveClass('text-gain', 'font-mono', 'text-support');
   });
 
   it('the filter of the mode keeps three native radios', async () => {
@@ -230,15 +234,12 @@ describe('the bot list as a table (W4)', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
-  it('while it loads, the status of today sits next to a decorative Skeleton', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.20): while it loads, the status sits in the card of the board.
+  it('while it loads, the status of today sits in the card of the canvas', async () => {
     renderList({ listBots: jest.fn(() => new Promise<never>(() => undefined)) });
 
     const loading = await screen.findByTestId('bots-loading');
     expect(loading).toHaveAttribute('role', 'status');
-    const skeletons = loading.parentElement?.querySelectorAll('[data-slot="skeleton"]') ?? [];
-    expect(skeletons.length).toBeGreaterThan(0);
-    for (const skeleton of skeletons) {
-      expect(skeleton).toHaveAttribute('aria-hidden', 'true');
-    }
+    expect(loading.closest('[data-slot="canvas-card"]')).not.toBeNull();
   });
 });

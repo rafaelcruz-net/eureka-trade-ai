@@ -6,6 +6,8 @@ import com.memetrade.pnl.api.PnlWindow;
 import com.memetrade.pnl.application.PaperBotPnlLine;
 import com.memetrade.pnl.application.PaperModeBlock;
 import com.memetrade.pnl.application.PaperModeBlockReader;
+import com.memetrade.pnl.application.PaperOrders;
+import com.memetrade.pnl.application.PaperOrdersQuery;
 import com.memetrade.pnl.web.PnlDtos.PnlAmountDto;
 import com.memetrade.shared.config.ProcessRole;
 import org.springframework.stereotype.Component;
@@ -20,17 +22,24 @@ import org.springframework.stereotype.Component;
 public class PaperBlockSource {
 
     private final PaperModeBlockReader reader;
+    private final PaperOrdersQuery orders;
 
-    public PaperBlockSource(PaperModeBlockReader reader) {
+    public PaperBlockSource(PaperModeBlockReader reader, PaperOrdersQuery orders) {
         this.reader = reader;
+        this.orders = orders;
     }
 
     public ModePnlDtos.PaperModeBlockDto block(Principal person) {
         return block(person, PnlWindow.all());
     }
 
-    /** 261121-paper-real-unico U3 (BR2.4): the PAPER block of the window ALL or RANGE. */
+    /**
+     * 261121-paper-real-unico U3 (BR2.4): the PAPER block of the window ALL or RANGE. Since 261216-web-canvas-fidelity
+     * U3 (F2, BR3.6) it carries the count of the PAPER executions of the window, read first in a savepoint of the
+     * transaction of the block: a failure of the count is {@code UNKNOWN} and the reads of the block that follow go on.
+     */
     public ModePnlDtos.PaperModeBlockDto block(Principal person, PnlWindow window) {
+        PaperOrders count = orders.count(person, window);
         PaperModeBlock block = reader.block(person, window);
         return new ModePnlDtos.PaperModeBlockDto(
                 "AVAILABLE",
@@ -43,7 +52,8 @@ public class PaperBlockSource {
                 PnlAmountDto.of(block.unrealized()),
                 block.unrealizedAsOf(),
                 block.fees().toPlainString(),
-                block.bots().stream().map(PaperBlockSource::line).toList());
+                block.bots().stream().map(PaperBlockSource::line).toList(),
+                ModePnlDtos.PaperOrdersDto.of(count));
     }
 
     /**

@@ -177,8 +177,48 @@ public final class ModePnlDtos {
             String fees,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Ordem de criação, nunca por valor")
-            List<PaperBotPnlLineDto> bots)
+            List<PaperBotPnlLineDto> bots,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(
+                    requiredMode = RequiredMode.NOT_REQUIRED,
+                    description = "261216-web-canvas-fidelity U3 (Q5): as execuções PAPER da conta no período;"
+                            + " UNKNOWN quando a leitura falhou, nunca zero")
+            PaperOrdersDto paperOrders)
             implements PaperModeBlockResultDto {}
+
+    /** 261216-web-canvas-fidelity U3 (F2; BR3.6): the count of the PAPER executions of the period, or unknown. */
+    @Schema(
+            name = "PaperOrders",
+            oneOf = {PaperOrdersKnownDto.class, PaperOrdersUnknownDto.class},
+            discriminatorProperty = "kind",
+            discriminatorMapping = {
+                @DiscriminatorMapping(value = "KNOWN", schema = PaperOrdersKnownDto.class),
+                @DiscriminatorMapping(value = "UNKNOWN", schema = PaperOrdersUnknownDto.class)
+            })
+    public sealed interface PaperOrdersDto permits PaperOrdersKnownDto, PaperOrdersUnknownDto {
+        static PaperOrdersDto of(com.memetrade.pnl.application.PaperOrders orders) {
+            return switch (orders) {
+                case com.memetrade.pnl.application.PaperOrders.Known known ->
+                    new PaperOrdersKnownDto("KNOWN", known.count());
+                case com.memetrade.pnl.application.PaperOrders.Unknown unknown -> new PaperOrdersUnknownDto("UNKNOWN");
+            };
+        }
+    }
+
+    @Schema(name = "PaperOrdersKnown", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    public record PaperOrdersKnownDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "KNOWN")
+            String kind,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, minimum = "0")
+            long count)
+            implements PaperOrdersDto {}
+
+    @Schema(name = "PaperOrdersUnknown", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    public record PaperOrdersUnknownDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "UNKNOWN")
+            String kind) implements PaperOrdersDto {}
 
     @Schema(name = "PaperBotPnlLine")
     public record PaperBotPnlLineDto(

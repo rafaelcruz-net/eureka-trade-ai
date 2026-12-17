@@ -164,3 +164,50 @@ describe('guest api call of 261211-canvas-charts U1 (C1)', () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 });
+
+/** 261216-web-canvas-fidelity U3, Step 9 (C2, BR3.4): the previous window goes only when the screen asks for it. */
+describe('guest api calls of 261216-web-canvas-fidelity U3 (C2)', () => {
+  it('sends previousFrom and previousTo only with the previous window, and the ledger takes the signal', async () => {
+    const calls: Array<[string, RequestInit]> = [];
+    const fetchImpl = jest.fn(async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      return { ok: true, status: 200, json: async () => ({}) } as unknown as Response;
+    });
+    const api = guestApi(
+      createApiClient({ baseUrl: 'http://api', fetchImpl: fetchImpl as unknown as typeof fetch }),
+    );
+    const controller = new AbortController();
+
+    await api.getPnl({ from: 'a', to: 'b' });
+    await api.getPnl({ from: 'a', to: 'b', previous: { from: 'c', to: 'd' } });
+    await api.listLedger({ limit: 20 }, { signal: controller.signal });
+
+    expect(calls.map(([url]) => url)).toEqual([
+      'http://api/api/v1/pnl?from=a&to=b',
+      'http://api/api/v1/pnl?from=a&to=b&previousFrom=c&previousTo=d',
+      'http://api/api/v1/ledger?limit=20',
+    ]);
+    expect(calls[0]?.[0]).not.toContain('previous');
+  });
+
+  it('stops a read of the ledger at once when the screen aborts it', async () => {
+    const fetchImpl = jest.fn(
+      (_url: string, init: RequestInit) =>
+        new Promise<Response>((_resolve, reject) => {
+          init.signal?.addEventListener('abort', () =>
+            reject(new DOMException('aborted', 'AbortError')),
+          );
+        }),
+    );
+    const api = guestApi(
+      createApiClient({ baseUrl: 'http://api', fetchImpl: fetchImpl as unknown as typeof fetch }),
+    );
+    const controller = new AbortController();
+
+    const pending = api.listLedger({ limit: 20 }, { signal: controller.signal });
+    controller.abort();
+
+    await expect(pending).rejects.toBeDefined();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+});

@@ -14,19 +14,15 @@ import type {
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import {
-  actionsClasses,
-  fieldClasses,
   fieldErrorText,
   fieldsetClasses,
   legendClasses,
   mutedText,
   noticeClasses,
-  optionCardClasses,
 } from '@/components/screen-classes';
-import { buttonVariants } from '@/components/ui/button';
-import { CardSection } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasCard } from '@/components/ui/canvas/card';
+import { canvasInputClasses, canvasLabelClasses } from '@/components/ui/canvas/field';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { cn } from '@/lib/utils';
 import { BotsShell } from '@/features/bots/BotsShell';
@@ -35,7 +31,7 @@ import { botMessages } from '@/features/bots/messages';
 import { modeStepMessages } from '@/features/bots/mode-messages';
 import { ModeStep, reasonText, type EligibilityLoad } from '@/features/bots/ModeStep';
 import { RealConfirmDialog, type RealCreateOutcome } from '@/features/bots/RealConfirmDialog';
-import { SelectionKindField } from '@/features/bots/SelectionKindField';
+import { kindCardClasses, SelectionKindField } from '@/features/bots/SelectionKindField';
 import { WizardStepList } from '@/features/bots/WizardStepList';
 
 const text = botMessages.create_;
@@ -213,11 +209,18 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
         current={1}
         label={botMessages.wizard.stepListLabel}
       />
-      <CardSection aria-labelledby="bot-create-step" className="max-w-3xl">
+      {/* 261216-web-canvas-fidelity U3 (BR3.11; Q2, D3-2; WebBotNovo): the card of the board, at most 880 px, 28 px of
+          padding and 24 px between the parts: the mode, the strategy, "Como o bot escolhe os tokens", the name with its
+          help, then "Voltar" and "Criar rascunho" at the end. */}
+      <CanvasCard
+        as="section"
+        aria-labelledby="bot-create-step"
+        className="max-w-form gap-6 md:p-7"
+      >
         <h2 id="bot-create-step" tabIndex={-1} className="sr-only" data-testid="bot-create-step">
           {modeStepMessages.stepIndicator}
         </h2>
-        <form onSubmit={submit} data-testid="bot-create-form" className="grid gap-4">
+        <form onSubmit={submit} data-testid="bot-create-form" className="grid gap-6">
           <ModeStep
             value={market}
             onChange={(next) => {
@@ -244,7 +247,8 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
             <legend className={legendClasses}>{text.strategy}</legend>
             {templates.map((template) => (
               // 261210-restyle-v2 U2 (W5; BR2.1): each strategy in an option card of WebBotNovo, the radio still native.
-              <div key={template.templateId} className={optionCardClasses}>
+              // 261216-web-canvas-fidelity U3 (BR3.11; D3-2): the option card of the canvas.
+              <div key={template.templateId} className={kindCardClasses}>
                 <input
                   type="radio"
                   id={`bot-create-${template.templateId}`}
@@ -252,32 +256,35 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
                   value={template.templateId}
                   checked={templateId === template.templateId}
                   data-testid={`bot-create-${template.templateId}`}
-                  className={nativeControlClasses.radio}
+                  className={cn(nativeControlClasses.radio, 'mt-1 accent-primary')}
                   onChange={() => setTemplateId(template.templateId)}
                 />
                 <label
                   htmlFor={`bot-create-${template.templateId}`}
-                  className="text-sm font-medium"
+                  className="cursor-pointer font-bold"
                 >
                   {template.name}
                 </label>
-                <p className={mutedText}>{template.description}</p>
+                <p>{template.description}</p>
               </div>
             ))}
           </fieldset>
           <SelectionKindField value={kind} onChange={setKind} idPrefix="bot-create" />
-          <div className={cn(fieldClasses, 'max-w-md')}>
-            <Label htmlFor="bot-create-name">{text.name}</Label>
-            <Input
+          <div className="grid min-w-0 gap-1.5">
+            <label htmlFor="bot-create-name" className={canvasLabelClasses}>
+              {text.name}
+            </label>
+            <input
               id="bot-create-name"
               value={name}
               maxLength={60}
+              className={canvasInputClasses}
               aria-invalid={error === text.nameRequired ? true : undefined}
               aria-describedby={`bot-create-name-help${error ? ' bot-create-error' : ''}`}
               data-testid="bot-create-name"
               onChange={(event) => setName(event.target.value)}
             />
-            <p id="bot-create-name-help" className={mutedText}>
+            <p id="bot-create-name-help" className="my-0 text-support text-muted-foreground">
               {text.nameHelp}
             </p>
             {error && (
@@ -291,11 +298,11 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
               </p>
             )}
           </div>
-          <div className={actionsClasses}>
+          <div className="flex flex-wrap justify-end gap-3">
             <Link
               href="/bots"
               data-testid="bot-create-back"
-              className={buttonVariants({ variant: 'outline' })}
+              className={canvasButtonVariants({ variant: 'secondary' })}
             >
               {botMessages.wizard.back}
             </Link>
@@ -304,7 +311,7 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
               type="submit"
               disabled={sending}
               data-testid="bot-create-submit"
-              className={buttonVariants()}
+              className={canvasButtonVariants({ variant: 'primary' })}
             >
               {sending
                 ? text.creating
@@ -314,7 +321,7 @@ export function BotCreate({ timeZone }: { timeZone?: string } = {}) {
             </button>
           </div>
         </form>
-      </CardSection>
+      </CanvasCard>
       {confirming && (
         <RealConfirmDialog
           draft={{ name: name.trim(), templateName }}

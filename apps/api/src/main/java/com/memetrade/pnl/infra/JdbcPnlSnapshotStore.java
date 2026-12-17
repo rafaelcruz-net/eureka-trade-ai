@@ -90,6 +90,30 @@ public class JdbcPnlSnapshotStore {
                 .list();
     }
 
+    /**
+     * 261216-web-canvas-fidelity U3 (C2; NFR8.18): only the snapshots of the given whole hours of the account (the ends
+     * of the two windows of the comparison, at most 4), by the primary key; an hour without a snapshot is absent.
+     */
+    public java.util.Map<Instant, PnlSnapshot> pointsAt(UUID tenantId, UUID userId, java.util.Set<Instant> hours) {
+        java.util.Map<Instant, PnlSnapshot> points = new java.util.HashMap<>();
+        if (hours.isEmpty()) {
+            return points;
+        }
+        jdbc.sql("""
+                        select tenant_id, user_id, hour_start, status, amount, unknown_reason, recorded_at
+                        from pnl_snapshot
+                        where tenant_id = :tenant and user_id = :user
+                          and hour_start = any(cast(:hours as timestamptz[]))""")
+                .param("tenant", tenantId)
+                .param("user", userId)
+                // ISO 8601 instants with their Z offset: the cast never depends on the zone of the session.
+                .param("hours", hours.stream().map(Instant::toString).toArray(String[]::new))
+                .query((rs, row) -> snapshot(rs))
+                .list()
+                .forEach(point -> points.put(point.hourStart(), point));
+        return points;
+    }
+
     /** The hour of the first snapshot of the account; empty when it has none. */
     public Optional<Instant> firstSnapshotAt(UUID tenantId, UUID userId) {
         return jdbc.sql("""

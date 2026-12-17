@@ -8,6 +8,8 @@ import com.memetrade.pnl.application.ReconciliationService.Divergence;
 import com.memetrade.pnl.application.ReconciliationService.Result;
 import com.memetrade.pnl.domain.PnlCalculator;
 import com.memetrade.pnl.domain.PnlCalculator.Amount;
+import com.memetrade.pnl.domain.PnlPeriodComparison;
+import com.memetrade.pnl.domain.PnlSnapshotTotal;
 import com.memetrade.scanner.web.ScannerDtos.MarketValueDto;
 import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -114,9 +116,20 @@ public final class PnlDtos {
                     description = "Instante da marcação: o não realizado é das posições abertas agora")
             Instant unrealizedAsOf,
 
-            @Schema(requiredMode = RequiredMode.REQUIRED) List<PnlTokenLineDto> byToken) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<PnlTokenLineDto> byToken,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(
+                    requiredMode = RequiredMode.NOT_REQUIRED,
+                    description = "261216-web-canvas-fidelity U3 (C2): só quando previousFrom e previousTo vieram; os"
+                            + " dois totais pelos retratos horários, até a última hora cheia")
+            PnlPeriodComparisonDto comparison) {
 
         static PnlReportDto of(PnlView view) {
+            return of(view, Optional.empty());
+        }
+
+        static PnlReportDto of(PnlView view, Optional<PnlPeriodComparison> comparison) {
             PnlCalculator.Report report = view.report();
             return new PnlReportDto(
                     view.from(),
@@ -138,9 +151,69 @@ public final class PnlDtos {
                                             .orElse(new MarketValue.Unknown(
                                                     UnknownReason.NOT_YET_OBSERVED, Optional.empty()))),
                                     line.noLiquidity()))
-                            .toList());
+                            .toList(),
+                    comparison.map(PnlPeriodComparisonDto::of).orElse(null));
         }
     }
+
+    /** 261216-web-canvas-fidelity U3 (C2; BR3.1, BR3.2): the two totals of the comparison; PAPER only. */
+    @Schema(
+            name = "PnlPeriodComparison",
+            additionalProperties = Schema.AdditionalPropertiesValue.FALSE,
+            description = "Variação do P&L PAPER total na janela atual e na anterior, pelos retratos horários")
+    public record PnlPeriodComparisonDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED) PnlSnapshotTotalDto current,
+            @Schema(requiredMode = RequiredMode.REQUIRED) PnlSnapshotTotalDto previous) {
+
+        static PnlPeriodComparisonDto of(PnlPeriodComparison comparison) {
+            return new PnlPeriodComparisonDto(
+                    PnlSnapshotTotalDto.of(comparison.current()), PnlSnapshotTotalDto.of(comparison.previous()));
+        }
+    }
+
+    /** 261216-web-canvas-fidelity U3 (C2; BR3.2): KNOWN with the exact amount, or UNKNOWN with its reason. */
+    @Schema(
+            name = "PnlSnapshotTotal",
+            description = "Variação do P&L PAPER total na janela, pelos retratos horários",
+            oneOf = {PnlSnapshotTotalKnownDto.class, PnlSnapshotTotalUnknownDto.class},
+            discriminatorProperty = "kind",
+            discriminatorMapping = {
+                @DiscriminatorMapping(value = "KNOWN", schema = PnlSnapshotTotalKnownDto.class),
+                @DiscriminatorMapping(value = "UNKNOWN", schema = PnlSnapshotTotalUnknownDto.class)
+            })
+    public sealed interface PnlSnapshotTotalDto permits PnlSnapshotTotalKnownDto, PnlSnapshotTotalUnknownDto {
+        static PnlSnapshotTotalDto of(PnlSnapshotTotal total) {
+            return switch (total) {
+                case PnlSnapshotTotal.Known known ->
+                    new PnlSnapshotTotalKnownDto("KNOWN", known.amount().toPlainString());
+                case PnlSnapshotTotal.Unknown unknown ->
+                    new PnlSnapshotTotalUnknownDto("UNKNOWN", unknown.reason().name());
+            };
+        }
+    }
+
+    @Schema(name = "PnlSnapshotTotalKnown", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    public record PnlSnapshotTotalKnownDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "KNOWN")
+            String kind,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, pattern = DECIMAL, description = "US$ exato, em texto")
+            String amount)
+            implements PnlSnapshotTotalDto {}
+
+    @Schema(name = "PnlSnapshotTotalUnknown", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    public record PnlSnapshotTotalUnknownDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "UNKNOWN")
+            String kind,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    allowableValues = {"MISSING_SNAPSHOT", "UNKNOWN_SNAPSHOT", "BEFORE_HISTORY", "UNAVAILABLE"},
+                    description = "MISSING_SNAPSHOT: falta o retrato de uma ponta; UNKNOWN_SNAPSHOT: o retrato de uma"
+                            + " ponta é desconhecido; BEFORE_HISTORY: a janela começa antes do primeiro retrato;"
+                            + " UNAVAILABLE: a leitura falhou")
+            String reason)
+            implements PnlSnapshotTotalDto {}
 
     @Schema(name = "ReconciliationDivergence")
     @JsonInclude(JsonInclude.Include.NON_NULL)

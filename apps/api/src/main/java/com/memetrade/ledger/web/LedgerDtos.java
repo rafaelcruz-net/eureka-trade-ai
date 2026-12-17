@@ -5,12 +5,17 @@ import com.memetrade.ledger.api.LedgerReadModel.EntryView;
 import com.memetrade.ledger.api.LedgerReadModel.TradeView;
 import com.memetrade.ledger.api.PaperEnums;
 import com.memetrade.ledger.api.PaperExecution.FillDetails;
+import com.memetrade.ledger.application.LedgerTokenSymbols;
+import com.memetrade.marketdata.api.TokenId;
+import io.swagger.v3.oas.annotations.media.DiscriminatorMapping;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -186,9 +191,23 @@ public final class LedgerDtos {
             UUID compensatesEntryId,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, format = "date-time")
-            Instant createdAt) {
+            Instant createdAt,
+
+            @Schema(
+                    requiredMode = RequiredMode.NOT_REQUIRED,
+                    description = "261216-web-canvas-fidelity U3 (BR3.8): o símbolo do token do lançamento; ausente"
+                            + " quando o ativo é US$ (sem ordem); UNKNOWN quando a fonte de mercado não o conhece ou a"
+                            + " leitura falhou, nunca vazio nem o mint no lugar")
+            LedgerTokenSymbolDto tokenSymbol) {
 
         static LedgerEntryDto of(EntryView entry) {
+            return of(entry, Optional.of(Map.of()));
+        }
+
+        /**
+         * @param symbols the symbols of the tokens of the page; empty when their read failed (every symbol unknown)
+         */
+        static LedgerEntryDto of(EntryView entry, Optional<Map<TokenId, String>> symbols) {
             return new LedgerEntryDto(
                     entry.entryId(),
                     PaperEnums.MODE,
@@ -200,9 +219,43 @@ public final class LedgerDtos {
                     entry.orderId().orElse(null),
                     entry.simulationPolicyVersion().orElse(null),
                     entry.compensatesEntryId().orElse(null),
-                    entry.createdAt());
+                    entry.createdAt(),
+                    entry.token()
+                            .map(token -> LedgerTokenSymbolDto.of(symbols.flatMap(
+                                    found -> Optional.ofNullable(found.get(LedgerTokenSymbols.id(token))))))
+                            .orElse(null));
         }
     }
+
+    /** 261216-web-canvas-fidelity U3 (BR3.8): the symbol of the token of an entry, or unknown. */
+    @Schema(
+            name = "LedgerTokenSymbol",
+            oneOf = {LedgerTokenSymbolKnownDto.class, LedgerTokenSymbolUnknownDto.class},
+            discriminatorProperty = "kind",
+            discriminatorMapping = {
+                @DiscriminatorMapping(value = "KNOWN", schema = LedgerTokenSymbolKnownDto.class),
+                @DiscriminatorMapping(value = "UNKNOWN", schema = LedgerTokenSymbolUnknownDto.class)
+            })
+    public sealed interface LedgerTokenSymbolDto permits LedgerTokenSymbolKnownDto, LedgerTokenSymbolUnknownDto {
+        static LedgerTokenSymbolDto of(Optional<String> symbol) {
+            return symbol.<LedgerTokenSymbolDto>map(known -> new LedgerTokenSymbolKnownDto("KNOWN", known))
+                    .orElseGet(() -> new LedgerTokenSymbolUnknownDto("UNKNOWN"));
+        }
+    }
+
+    @Schema(name = "LedgerTokenSymbolKnown", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    public record LedgerTokenSymbolKnownDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "KNOWN")
+            String kind,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Texto do fornecedor, nunca uma identidade")
+            String symbol)
+            implements LedgerTokenSymbolDto {}
+
+    @Schema(name = "LedgerTokenSymbolUnknown", additionalProperties = Schema.AdditionalPropertiesValue.FALSE)
+    public record LedgerTokenSymbolUnknownDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED, allowableValues = "UNKNOWN")
+            String kind) implements LedgerTokenSymbolDto {}
 
     @Schema(name = "LedgerEntryPage")
     @JsonInclude(JsonInclude.Include.ALWAYS)

@@ -13,8 +13,8 @@ import {
   noticeClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
-import { buttonVariants } from '@/components/ui/button';
-import { CardSection } from '@/components/ui/card';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasCard } from '@/components/ui/canvas/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -386,7 +386,7 @@ export function BotWizard() {
             <p>{text.loadError}</p>
             <button
               type="button"
-              className={buttonVariants({ variant: 'outline' })}
+              className={canvasButtonVariants({ variant: 'secondary' })}
               data-testid="wizard-retry"
               onClick={() => void fetchDraft()}
             >
@@ -406,7 +406,7 @@ export function BotWizard() {
   const startButton = (
     <button
       type="button"
-      className={buttonVariants()}
+      className={canvasButtonVariants({ variant: 'primary' })}
       disabled={busy}
       data-testid="wizard-start"
       data-step-focus={realBot ? true : undefined}
@@ -472,7 +472,9 @@ export function BotWizard() {
         </p>
       )}
       {/* 261213-canvas-fidelity U3 (BR2.2): the step in a Card whose h2 is the progress, only for screen readers. */}
-      <CardSection aria-labelledby="wizard-step" className="max-w-3xl">
+      {/* 261216-web-canvas-fidelity U3 (BR3.11; Q2, D3-2; WebBotNovo): the steps 2 to 5 in the card of the board, at most
+          880 px, with the buttons of the canvas; the fields and the rules of each step do not change. */}
+      <CanvasCard as="section" aria-labelledby="wizard-step" className="max-w-form gap-6 md:p-7">
         <h2 id="wizard-step" tabIndex={-1} className="sr-only" data-testid="wizard-step">
           {text.stepIndicator(step, steps[step - 1] as string)}
         </h2>
@@ -509,7 +511,7 @@ export function BotWizard() {
               {/* BR2.7: no "Voltar" here; going back to step 1 would create another draft. */}
               <button
                 type="button"
-                className={cn(buttonVariants(), 'justify-self-start')}
+                className={cn(canvasButtonVariants({ variant: 'primary' }), 'justify-self-start')}
                 disabled={busy || !ready}
                 data-testid="wizard-next-1"
                 onClick={() => void saveSelection(template)}
@@ -556,7 +558,7 @@ export function BotWizard() {
               <div className={actionsClasses}>
                 <button
                   type="button"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={canvasButtonVariants({ variant: 'secondary' })}
                   data-testid="wizard-back-2"
                   onClick={() => setStep(2)}
                 >
@@ -564,7 +566,7 @@ export function BotWizard() {
                 </button>
                 <button
                   type="button"
-                  className={buttonVariants()}
+                  className={canvasButtonVariants({ variant: 'primary' })}
                   disabled={busy}
                   data-testid="wizard-next-2"
                   onClick={checkBalance}
@@ -594,7 +596,7 @@ export function BotWizard() {
               <div className={actionsClasses}>
                 <button
                   type="button"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={canvasButtonVariants({ variant: 'secondary' })}
                   data-testid="wizard-back-limits"
                   onClick={() => setStep(3)}
                 >
@@ -602,7 +604,7 @@ export function BotWizard() {
                 </button>
                 <button
                   type="button"
-                  className={buttonVariants()}
+                  className={canvasButtonVariants({ variant: 'primary' })}
                   disabled={busy}
                   data-testid="wizard-next-3"
                   onClick={() => void saveLimitsAndValidate()}
@@ -618,7 +620,7 @@ export function BotWizard() {
               <div className={actionsClasses}>
                 <button
                   type="button"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={canvasButtonVariants({ variant: 'secondary' })}
                   data-testid="wizard-back-3"
                   onClick={() => setStep(4)}
                 >
@@ -641,7 +643,7 @@ export function BotWizard() {
               <div className={actionsClasses}>
                 <button
                   type="button"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={canvasButtonVariants({ variant: 'secondary' })}
                   data-testid="wizard-back-3"
                   onClick={() => setStep(3)}
                 >
@@ -649,7 +651,7 @@ export function BotWizard() {
                 </button>
                 <button
                   type="button"
-                  className={buttonVariants()}
+                  className={canvasButtonVariants({ variant: 'primary' })}
                   disabled={busy || (asksAcceptance && !accepted)}
                   aria-describedby={
                     asksAcceptance && !accepted ? acceptanceReasonId('wizard') : undefined
@@ -674,7 +676,7 @@ export function BotWizard() {
               <div className={actionsClasses}>
                 <button
                   type="button"
-                  className={buttonVariants({ variant: 'outline' })}
+                  className={canvasButtonVariants({ variant: 'secondary' })}
                   data-testid="wizard-back-4"
                   onClick={() => setStep(4)}
                 >
@@ -685,7 +687,7 @@ export function BotWizard() {
             </section>
           )}
         </div>
-      </CardSection>
+      </CanvasCard>
     </BotsShell>
   );
 }

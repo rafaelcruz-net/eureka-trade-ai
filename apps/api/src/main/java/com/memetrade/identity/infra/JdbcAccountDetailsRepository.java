@@ -21,7 +21,8 @@ public class JdbcAccountDetailsRepository implements AccountDetailsRepository {
     @Override
     public Optional<AccountDetails> find(UUID userId, UUID tenantId, UUID sessionId) {
         return jdbc.sql("""
-                        select w.address, w.provider, s.absolute_expires_at, a.terms_version, a.accepted_at
+                        select w.address, w.provider, s.absolute_expires_at, a.terms_version, a.accepted_at,
+                               u.created_at
                         from app_user u
                         join wallet w on w.user_id = u.user_id
                         join user_session s on s.user_id = u.user_id and s.tenant_id = u.tenant_id
@@ -41,7 +42,8 @@ public class JdbcAccountDetailsRepository implements AccountDetailsRepository {
                         rs.getString("provider"),
                         rs.getTimestamp("absolute_expires_at").toInstant(),
                         rs.getString("terms_version"),
-                        instant(rs.getTimestamp("accepted_at"))))
+                        instant(rs.getTimestamp("accepted_at")),
+                        rs.getTimestamp("created_at").toInstant()))
                 .optional();
     }
 

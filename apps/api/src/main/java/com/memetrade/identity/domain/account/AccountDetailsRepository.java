@@ -21,7 +21,9 @@ public interface AccountDetailsRepository {
             String provider,
             Instant sessionAbsoluteExpiresAt,
             String termsVersion,
-            Instant acceptedAt) {
+            Instant acceptedAt,
+            // 261216-web-canvas-fidelity U3 (BR3.9): app_user.created_at of the person, in UTC.
+            Instant createdAt) {
 
         @Override
         public String toString() {

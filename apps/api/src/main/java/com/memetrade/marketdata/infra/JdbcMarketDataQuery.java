@@ -222,21 +222,34 @@ public class JdbcMarketDataQuery implements MarketDataQuery, MarketRiskInputs, S
 
     @Override
     public Map<TokenId, String> symbolsOf(Set<TokenId> tokens) {
+        try {
+            return symbolsOfOrFail(tokens);
+        } catch (DataAccessException failure) {
+            logFailure("symbolsOf", failure);
+            return new LinkedHashMap<>();
+        }
+    }
+
+    /**
+     * 261216-web-canvas-fidelity U3 (BR3.8; NFR8.20): the query of {@link #symbolsOf}, whose failure goes up. A token
+     * observed without a symbol (null or blank) has no entry: never an empty symbol nor the mint in its place.
+     */
+    @Override
+    public Map<TokenId, String> symbolsOfOrFail(Set<TokenId> tokens) {
         Map<TokenId, String> symbols = new LinkedHashMap<>();
         if (tokens.isEmpty()) {
             return symbols;
         }
-        try {
-            keys(jdbc.sql("""
-                                    select t.chain, t.mint, t.symbol from token t
-                                    join unnest(string_to_array(:chains, ','), string_to_array(:mints, ','))
-                                      as k(chain, mint) on k.chain = t.chain and k.mint = t.mint
-                                    """), tokens).query(rs -> {
-                symbols.put(new TokenId(rs.getString("chain"), rs.getString("mint")), rs.getString("symbol"));
-            });
-        } catch (DataAccessException failure) {
-            logFailure("symbolsOf", failure);
-        }
+        keys(jdbc.sql("""
+                                select t.chain, t.mint, t.symbol from token t
+                                join unnest(string_to_array(:chains, ','), string_to_array(:mints, ','))
+                                  as k(chain, mint) on k.chain = t.chain and k.mint = t.mint
+                                """), tokens).query(rs -> {
+            String symbol = rs.getString("symbol");
+            if (symbol != null && !symbol.isBlank()) {
+                symbols.put(new TokenId(rs.getString("chain"), rs.getString("mint")), symbol);
+            }
+        });
         return symbols;
     }
 

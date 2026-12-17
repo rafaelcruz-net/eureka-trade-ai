@@ -90,8 +90,10 @@ describe('BotList with the mode', () => {
 
     expect(await screen.findByTestId(`bots-mode-badge-${REAL_BOT_ID}`)).toHaveTextContent('REAL');
     expect(screen.getByTestId(`bots-mode-badge-${PAPER_BOT_ID}`)).toHaveTextContent('SIMULADO');
-    // 261213-canvas-fidelity U3 (BR1.1): the h1 of the canvas.
-    expect(screen.getByTestId('bots-title')).toHaveTextContent('Bots PAPER');
+    // 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1): the list keeps both modes, so the h1 is "Bots".
+    expect(screen.getByTestId('bots-title')).toHaveTextContent(/^Bots/);
+    expect(screen.getByTestId('bots-title')).not.toHaveTextContent('Bots PAPER');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
   // 261213-canvas-fidelity U3 (BR1.4, BR1.9, NFR13.2): the column "Seleção" comes from the list item; no read per bot.
@@ -114,7 +116,8 @@ describe('BotList with the mode', () => {
     expect(screen.getByTestId('bots-disclaimer')).toBeInTheDocument();
   });
 
-  // 261213-canvas-fidelity U3 (BR1.2): the controls in one row, "Criar bot" last.
+  // 261213-canvas-fidelity U3 (BR1.2): the controls in one row, "Criar bot" last. 261216-web-canvas-fidelity U3 (WebBots):
+  // the filter by state first, as on the board, then the filter by mode (D3-1).
   it('puts the filters, the counter and "Criar bot" in one row of controls, in that order', async () => {
     renderList();
 
@@ -125,7 +128,7 @@ describe('BotList with the mode', () => {
         '[data-testid="bots-mode-filter"], [data-testid="bots-filter"], [data-testid="bots-counter"], [data-testid="bots-create"]',
       ),
     ).map((element) => element.getAttribute('data-testid'));
-    expect(order).toEqual(['bots-mode-filter', 'bots-filter', 'bots-counter', 'bots-create']);
+    expect(order).toEqual(['bots-filter', 'bots-mode-filter', 'bots-counter', 'bots-create']);
   });
 
   // 261213-canvas-fidelity U3 (BR1.6): a draft shows "—" and a P&L without price "desconhecido", never 0; no line
@@ -268,11 +271,13 @@ describe('BotList with the mode', () => {
     expect(paper).toHaveClass('bg-badge-success-bg');
   });
 
-  it('keeps the table inside a card of the theme', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.10; WebBots): the card of the canvas, 8 px 12 px around the region.
+  it('keeps the table inside a card of the canvas', async () => {
     renderList();
 
     const region = await screen.findByTestId('bots-list-scroll');
-    expect(region.parentElement).toHaveAttribute('data-slot', 'card');
+    expect(region.parentElement).toHaveAttribute('data-slot', 'canvas-card');
+    expect(region.parentElement).toHaveClass('px-3', 'py-2');
   });
 
   it('a list with only REAL bots shows no simulated disclaimer', async () => {
@@ -599,86 +604,22 @@ describe('BotList with the deletion', () => {
     return jest.fn(async () => ({ ...page(), items })) as unknown as GuestApi['listBots'];
   }
 
-  it('"Excluir" opens the dialog; MARKED shows the notice with the name and reloads the list', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.10; Q1, Q12): the deletion left the line of the list (it is made on the screen
+  // of the bot, BotDetail.test.tsx); the cases "Excluir opens the dialog", "a new deletion replaces the notice" and "a
+  // draft really deleted has no notice" were deleted with it. "Desfazer" stays on the list.
+  it('has no "Excluir" on the line, and "Desfazer" of a deletion made on the screen of the bot undoes it', async () => {
     const user = userEvent.setup();
-    const listBots = listOf([stopped, other]);
-    const api = renderList({
-      listBots,
-      deleteBot: jest.fn(async () => ({
-        outcome: 'MARKED' as const,
-        undoDeadline: '2026-12-03T12:00:15Z',
-      })),
-    });
+    handOverUndo({ botId: PAPER_BOT_ID, name: 'Simulado A' });
+    const listBots = listOf([other]);
+    const api = renderList({ listBots, undoBotDeletion: jest.fn(async () => stopped) });
 
-    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Simulado A' }));
-    await user.click(screen.getByTestId('bot-delete-confirm'));
-
-    expect(await screen.findByTestId('bots-undo-toast')).toHaveTextContent(
-      '“Simulado A” foi excluído.',
-    );
-    expect(api.deleteBot).toHaveBeenCalledWith(PAPER_BOT_ID, expect.any(String));
-    await waitFor(() => expect(listBots).toHaveBeenCalledTimes(2));
-  });
-
-  it('a new deletion replaces the notice of the previous one', async () => {
-    const user = userEvent.setup();
-    renderList({
-      listBots: listOf([stopped, other]),
-      deleteBot: jest.fn(async () => ({
-        outcome: 'MARKED' as const,
-        undoDeadline: '2026-12-03T12:00:15Z',
-      })),
-    });
-
-    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Simulado A' }));
-    await user.click(screen.getByTestId('bot-delete-confirm'));
-    await screen.findByText('“Simulado A” foi excluído.');
-    await user.click(screen.getByRole('button', { name: 'Excluir o bot Simulado B' }));
-    await user.click(screen.getByTestId('bot-delete-confirm'));
-
-    expect(await screen.findByText('“Simulado B” foi excluído.')).toBeInTheDocument();
-    expect(screen.getAllByTestId('bots-undo-toast')).toHaveLength(1);
-  });
-
-  it('"Desfazer" undoes the deletion and reloads the list', async () => {
-    const user = userEvent.setup();
-    const listBots = listOf([stopped]);
-    const api = renderList({
-      listBots,
-      deleteBot: jest.fn(async () => ({
-        outcome: 'MARKED' as const,
-        undoDeadline: '2026-12-03T12:00:15Z',
-      })),
-      undoBotDeletion: jest.fn(async () => stopped),
-    });
-
-    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Simulado A' }));
-    await user.click(screen.getByTestId('bot-delete-confirm'));
     await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
 
     expect(await screen.findByText('“Simulado A” voltou para a sua lista.')).toBeInTheDocument();
     expect(api.undoBotDeletion).toHaveBeenCalledWith(PAPER_BOT_ID, expect.any(String));
-    await waitFor(() => expect(listBots).toHaveBeenCalledTimes(3));
-  });
-
-  it('a draft really deleted has no notice "Desfazer"', async () => {
-    const user = userEvent.setup();
-    const draft = summary({
-      botId: DRAFT_ID,
-      name: 'Rascunho',
-      state: 'DRAFT',
-      deletionKind: 'HARD_DELETE',
-    });
-    renderList({
-      listBots: listOf([draft]),
-      deleteBot: jest.fn(async () => ({ outcome: 'HARD_DELETED' as const, undoDeadline: null })),
-    });
-
-    await user.click(await screen.findByRole('button', { name: 'Excluir o bot Rascunho' }));
-    await user.click(screen.getByRole('button', { name: 'Apagar rascunho' }));
-
-    await waitFor(() => expect(screen.queryByTestId('bot-delete-dialog')).toBeNull());
-    expect(screen.queryByTestId('bots-undo-toast')).toBeNull();
+    await waitFor(() => expect(listBots).toHaveBeenCalledTimes(2));
+    expect(screen.queryByRole('button', { name: /^Excluir o bot/ })).toBeNull();
+    expect(screen.getByTestId('bots-undo-toast')).toHaveAttribute('role', 'status');
   });
 
   it('a deletion made on the screen of the bot shows its notice on the list, once', async () => {

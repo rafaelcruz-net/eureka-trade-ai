@@ -92,4 +92,17 @@ public interface MarketDataQuery {
     default java.util.Map<TokenId, String> symbolsOf(java.util.Set<TokenId> tokens) {
         return java.util.Map.of();
     }
+
+    /**
+     * 261216-web-canvas-fidelity U3 (F4; BR3.8; NFR8.20; performance-design.md "Símbolo no ledger"): the same read as
+     * {@link #symbolsOf}, in ONE query for the whole set, but a technical failure is NOT swallowed: it goes up to the
+     * caller (a guarded read of the ledger, whose savepoint must see it to roll back). A token never observed, or
+     * observed without a symbol, has no entry. {@link #symbolsOf} of the fiscal export is unchanged. The default, for
+     * the doubles of other modules, is {@link #symbolsOf}.
+     *
+     * @throws org.springframework.dao.DataAccessException when the read fails
+     */
+    default java.util.Map<TokenId, String> symbolsOfOrFail(java.util.Set<TokenId> tokens) {
+        return symbolsOf(tokens);
+    }
 }

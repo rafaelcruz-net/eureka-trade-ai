@@ -19,6 +19,7 @@ import {
   textLinkClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
+import { canvasCardVariants } from '@/components/ui/canvas/card';
 import { cn } from '@/lib/utils';
 
 /**
@@ -29,8 +30,13 @@ import { cn } from '@/lib/utils';
 const ARTICLE_CLASSES =
   // 261213-canvas-fidelity U3 (BR8.2; WebTermos): from 1280 px the contents are the LEFT column and the text the right
   // one, as in the canvas, by the grid only (the HTML order stays: the h1 first).
-  'grid min-w-0 max-w-[70ch] gap-x-12 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:mb-5 [&_p]:my-0 [&_section]:grid [&_section]:gap-3 xl:max-w-none xl:grid-cols-[16rem_minmax(0,70ch)] xl:[&>:not(nav)]:col-start-2';
-const SECTION_TITLE = cn(sectionTitleClasses, 'mt-4');
+  // 261216-web-canvas-fidelity U3 (F10; BR3.19; Q11, D3-9; board WebTermos): the index "Nesta página" of 220 px beside
+  // the article of 760 px from 1280 px; every section of the article in a box of the canvas (radius 20, 24 px).
+  'grid min-w-0 max-w-[760px] gap-x-10 text-base leading-relaxed [overflow-wrap:anywhere] [&>*]:mb-4 [&_p]:my-0 xl:max-w-none xl:grid-cols-[220px_minmax(0,760px)] xl:[&>:not(nav)]:col-start-2';
+/** 261216-web-canvas-fidelity U3 (BR3.19; WebTermos): the h2 of a section box, 20 px 700. */
+const SECTION_TITLE = cn(sectionTitleClasses, 'm-0 text-[1.25rem] font-bold');
+/** 261216-web-canvas-fidelity U3 (BR3.19; WebTermos): one section of the document in a box of the canvas. */
+const SECTION_BOX = cn(canvasCardVariants(), 'grid gap-3');
 
 /**
  * One legal page (T1 and T2 of the mockups, BR1.13 to BR1.15): title, version and effective date, the banner of an old
@@ -57,7 +63,14 @@ export function LegalDocument({
     // contents sit in a side column that stays in view while the text scrolls, and below it they stay above the
     // sections, in the same place of the reading order as today (the DOM order does not change).
     <article className={ARTICLE_CLASSES} data-testid="legal-document">
-      <h1 id="legal-title" data-testid="legal-title" className={pageTitleClasses}>
+      <h1
+        id="legal-title"
+        data-testid="legal-title"
+        className={cn(
+          pageTitleClasses,
+          'm-0 text-[2.25rem] leading-tight font-bold tracking-title',
+        )}
+      >
         {legalMessages.title[kind]}
       </h1>
       <p data-testid="legal-version" className={mutedText}>
@@ -81,24 +94,32 @@ export function LegalDocument({
           {legalMessages.notPublishable}
         </p>
       )}
-      <p className={noticeClasses()} role="note" data-testid="legal-paper-notice">
+      {/* 261216-web-canvas-fidelity U3 (Q11, D3-9): the notice of the PAPER mode is the first box. */}
+      <p className={cn(SECTION_BOX, 'block')} role="note" data-testid="legal-paper-notice">
         {legalMessages.paperNotice}
       </p>
       {text ? (
-        <LegalTextBody text={text} />
+        <LegalTextBody
+          text={text}
+          afterSummary={kind === 'terms' ? <RiskNotice text={document.riskNotice} /> : null}
+        />
       ) : (
         <MissingPolicy dpoEmail={document.deployment.dpoEmail} />
       )}
-      {kind === 'terms' && <RiskNotice text={document.riskNotice} />}
+      {kind === 'terms' && !text && <RiskNotice text={document.riskNotice} />}
       {kind === 'privacy' && text && (
         <>
-          <section aria-labelledby="legal-retention-heading" data-testid="legal-retention">
+          <section
+            aria-labelledby="legal-retention-heading"
+            data-testid="legal-retention"
+            className={SECTION_BOX}
+          >
             <h2 id="legal-retention-heading" className={SECTION_TITLE}>
               {legalMessages.retentionHeading}
             </h2>
             <RetentionTable items={document.retention} />
           </section>
-          <section aria-labelledby="legal-deployment-heading">
+          <section aria-labelledby="legal-deployment-heading" className={SECTION_BOX}>
             <h2 id="legal-deployment-heading" className={SECTION_TITLE}>
               {legalMessages.deploymentHeading}
             </h2>
@@ -111,7 +132,7 @@ export function LegalDocument({
         </>
       )}
       {kind === 'privacy' && requestSlot && (
-        <section aria-labelledby="legal-request-heading">
+        <section aria-labelledby="legal-request-heading" className={SECTION_BOX}>
           <h2 id="legal-request-heading" className={SECTION_TITLE}>
             {legalMessages.requestHeading}
           </h2>
@@ -123,12 +144,19 @@ export function LegalDocument({
   );
 }
 
-/** Summary, contents and sections of one text. */
-function LegalTextBody({ text }: { text: LegalText }) {
+/**
+ * Summary, contents and sections of one text. 261216-web-canvas-fidelity U3 (BR3.19; Q11; WebTermos): each one in a
+ * box of the canvas, the risk notice of the terms right after the summary.
+ */
+function LegalTextBody({ text, afterSummary }: { text: LegalText; afterSummary?: ReactNode }) {
   return (
     <>
       {text.summary && text.summary.length > 0 && (
-        <section aria-labelledby="legal-summary-heading" data-testid="legal-summary">
+        <section
+          aria-labelledby="legal-summary-heading"
+          data-testid="legal-summary"
+          className={SECTION_BOX}
+        >
           <h2 id="legal-summary-heading" className={SECTION_TITLE}>
             {legalMessages.summaryHeading}
           </h2>
@@ -139,9 +167,15 @@ function LegalTextBody({ text }: { text: LegalText }) {
           </ul>
         </section>
       )}
+      {afterSummary}
       {text.sections.length > 1 && <TableOfContents text={text} />}
       {text.sections.map((section) => (
-        <section key={section.id} aria-labelledby={section.id} data-testid="legal-section">
+        <section
+          key={section.id}
+          aria-labelledby={section.id}
+          data-testid="legal-section"
+          className={SECTION_BOX}
+        >
           <h2
             id={section.id}
             tabIndex={-1}
@@ -225,7 +259,11 @@ function TableOfContents({ text }: { text: LegalText }) {
 /** The risk notice of the version, after the terms. */
 function RiskNotice({ text }: { text: LegalText }) {
   return (
-    <section aria-labelledby="legal-risk-heading" data-testid="legal-risk-notice">
+    <section
+      aria-labelledby="legal-risk-heading"
+      data-testid="legal-risk-notice"
+      className={SECTION_BOX}
+    >
       <h2 id="legal-risk-heading" className={SECTION_TITLE}>
         {legalMessages.riskNoticeHeading}
       </h2>

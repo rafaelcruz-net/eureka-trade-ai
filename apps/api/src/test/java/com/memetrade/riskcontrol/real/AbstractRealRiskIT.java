@@ -245,6 +245,12 @@ public abstract class AbstractRealRiskIT extends AbstractRealIT {
             return stored.decimalsOf(tokens);
         }
 
+        /** 261216-web-canvas-fidelity U3 (BR3.8): the symbols of the ledger come from the stored tokens. */
+        @Override
+        public Map<TokenId, String> symbolsOfOrFail(Set<TokenId> tokens) {
+            return stored.symbolsOfOrFail(tokens);
+        }
+
         @Override
         public PriceVolumeWindow window(TokenId token, Duration length) {
             return stored.window(token, length);

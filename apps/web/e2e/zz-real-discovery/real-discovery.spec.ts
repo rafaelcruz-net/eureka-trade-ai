@@ -214,8 +214,9 @@ test.describe
     await page.waitForURL((url) => /^\/bots\/[0-9a-f-]{36}$/.test(url.pathname), {
       timeout: 30_000,
     });
+    // 261216-web-canvas-fidelity U3 (BR3.12; Q4; WebBot): "Filtro padrão, versão N" on the screen of the bot.
     await expect(page.getByTestId('bot-filter-default-version')).toContainText(
-      'Filtro padrão (versão',
+      'Filtro padrão, versão',
     );
 
     await expect(async () => {

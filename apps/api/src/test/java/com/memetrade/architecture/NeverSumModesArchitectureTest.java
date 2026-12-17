@@ -77,7 +77,17 @@ class NeverSumModesArchitectureTest {
             com.memetrade.pnl.domain.PaperEquity.At.class,
             com.memetrade.pnl.domain.PaperEquity.Unknown.class,
             com.memetrade.pnl.domain.PaperEquityUnknownReason.class,
-            com.memetrade.pnl.domain.PaperEquityMarks.class);
+            com.memetrade.pnl.domain.PaperEquityMarks.class,
+            // 261216-web-canvas-fidelity U3 (C2, F2; Q14 of the Functional Design, decision of the founder): the
+            // comparison with the previous period and the count of the PAPER orders.
+            com.memetrade.pnl.domain.PnlPeriodComparison.class,
+            com.memetrade.pnl.domain.PnlSnapshotTotal.class,
+            com.memetrade.pnl.domain.PnlSnapshotTotal.Known.class,
+            com.memetrade.pnl.domain.PnlSnapshotTotal.Unknown.class,
+            com.memetrade.pnl.domain.PnlSnapshotTotal.Reason.class,
+            com.memetrade.pnl.application.PaperOrders.class,
+            com.memetrade.pnl.application.PaperOrders.Known.class,
+            com.memetrade.pnl.application.PaperOrders.Unknown.class);
 
     static final Set<Class<?>> REAL_DOMAIN = Set.of(
             RealModePnl.class,
@@ -140,7 +150,16 @@ class NeverSumModesArchitectureTest {
             // 261216-web-canvas-fidelity U2 (C1 of the U2, NFR8.11): the PAPER equity on the wire.
             com.memetrade.pnl.web.PaperEquityDtos.PaperEquityDto.class,
             com.memetrade.pnl.web.PaperEquityDtos.PaperEquityAtDto.class,
-            com.memetrade.pnl.web.PaperEquityDtos.PaperEquityUnknownDto.class);
+            com.memetrade.pnl.web.PaperEquityDtos.PaperEquityUnknownDto.class,
+            // 261216-web-canvas-fidelity U3 (C2, F2; Q14 of the Functional Design, decision of the founder): the
+            // comparison with the previous period and the union of paperOrders on the wire.
+            PnlDtos.PnlPeriodComparisonDto.class,
+            PnlDtos.PnlSnapshotTotalDto.class,
+            PnlDtos.PnlSnapshotTotalKnownDto.class,
+            PnlDtos.PnlSnapshotTotalUnknownDto.class,
+            ModePnlDtos.PaperOrdersDto.class,
+            ModePnlDtos.PaperOrdersKnownDto.class,
+            ModePnlDtos.PaperOrdersUnknownDto.class);
 
     /** The REAL block on the wire, with its lamport amount shapes. */
     static final Set<Class<?>> REAL_DTOS = Set.of(

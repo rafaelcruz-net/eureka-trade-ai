@@ -1314,6 +1314,22 @@ paths:
         schema:
           type: string
           format: date-time
+      - description: "261216-web-canvas-fidelity U3 (C2): início da janela do perí\
+          odo anterior, em UTC; vai junto com previousTo"
+        in: query
+        name: previousFrom
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - description: "261216-web-canvas-fidelity U3 (C2): fim da janela do período\
+          \ anterior, em UTC; vai junto com previousFrom"
+        in: query
+        name: previousTo
+        required: false
+        schema:
+          type: string
+          format: date-time
       responses:
         "200":
           content:
@@ -2814,6 +2830,11 @@ components:
           $ref: "#/components/schemas/AcceptedTerms"
           description: Ausente só para conta criada sem convite (conta de smoke do
             perfil de teste)
+        createdAt:
+          type: string
+          format: date-time
+          description: "261216-web-canvas-fidelity U3 (BR3.9): criação da conta da\
+            \ pessoa, em UTC"
         provider:
           type: string
           enum:
@@ -2836,6 +2857,7 @@ components:
           type: string
           description: 4 primeiros e 4 últimos caracteres
       required:
+      - createdAt
       - provider
       - realMode
       - sessionExpiresAt
@@ -4518,6 +4540,12 @@ components:
           type: string
         simulationPolicyVersion:
           type: string
+        tokenSymbol:
+          $ref: "#/components/schemas/LedgerTokenSymbol"
+          description: "261216-web-canvas-fidelity U3 (BR3.8): o símbolo do token\
+            \ do lançamento; ausente quando o ativo é US$ (sem ordem); UNKNOWN quando\
+            \ a fonte de mercado não o conhece ou a leitura falhou, nunca vazio nem\
+            \ o mint no lugar"
         type:
           type: string
           enum:
@@ -4557,6 +4585,39 @@ components:
       - items
       - nextCursor
       - total
+    LedgerTokenSymbol:
+      discriminator:
+        mapping:
+          KNOWN: "#/components/schemas/LedgerTokenSymbolKnown"
+          UNKNOWN: "#/components/schemas/LedgerTokenSymbolUnknown"
+        propertyName: kind
+      oneOf:
+      - $ref: "#/components/schemas/LedgerTokenSymbolKnown"
+      - $ref: "#/components/schemas/LedgerTokenSymbolUnknown"
+    LedgerTokenSymbolKnown:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - KNOWN
+        symbol:
+          type: string
+          description: "Texto do fornecedor, nunca uma identidade"
+      required:
+      - kind
+      - symbol
+    LedgerTokenSymbolUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - UNKNOWN
+      required:
+      - kind
     LegalDeployment:
       type: object
       additionalProperties: false
@@ -5038,6 +5099,10 @@ components:
           type: string
           enum:
           - PAPER
+        paperOrders:
+          $ref: "#/components/schemas/PaperOrders"
+          description: "261216-web-canvas-fidelity U3 (Q5): as execuções PAPER da\
+            \ conta no período; UNKNOWN quando a leitura falhou, nunca zero"
         realized:
           type: string
           pattern: ^-?\d+(\.\d+)?$
@@ -5074,6 +5139,40 @@ components:
       oneOf:
       - $ref: "#/components/schemas/PaperModeBlock"
       - $ref: "#/components/schemas/ModeBlockUnavailable"
+    PaperOrders:
+      discriminator:
+        mapping:
+          KNOWN: "#/components/schemas/PaperOrdersKnown"
+          UNKNOWN: "#/components/schemas/PaperOrdersUnknown"
+        propertyName: kind
+      oneOf:
+      - $ref: "#/components/schemas/PaperOrdersKnown"
+      - $ref: "#/components/schemas/PaperOrdersUnknown"
+    PaperOrdersKnown:
+      type: object
+      additionalProperties: false
+      properties:
+        count:
+          type: integer
+          format: int64
+          minimum: 0
+        kind:
+          type: string
+          enum:
+          - KNOWN
+      required:
+      - count
+      - kind
+    PaperOrdersUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - UNKNOWN
+      required:
+      - kind
     PaperPnlHistory:
       type: object
       additionalProperties: false
@@ -5324,6 +5423,19 @@ components:
           description: Só em RANGE
       required:
       - kind
+    PnlPeriodComparison:
+      type: object
+      additionalProperties: false
+      description: "Variação do P&L PAPER total na janela atual e na anterior, pelos\
+        \ retratos horários"
+      properties:
+        current:
+          $ref: "#/components/schemas/PnlSnapshotTotal"
+        previous:
+          $ref: "#/components/schemas/PnlSnapshotTotal"
+      required:
+      - current
+      - previous
     PnlReport:
       type: object
       additionalProperties: false
@@ -5333,6 +5445,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/PnlTokenLine"
+        comparison:
+          $ref: "#/components/schemas/PnlPeriodComparison"
+          description: "261216-web-canvas-fidelity U3 (C2): só quando previousFrom\
+            \ e previousTo vieram; os dois totais pelos retratos horários, até a ú\
+            ltima hora cheia"
         empty:
           type: boolean
           description: Nenhuma operação nem posição (BR6.6)
@@ -5409,6 +5526,52 @@ components:
       oneOf:
       - $ref: "#/components/schemas/PnlKnown"
       - $ref: "#/components/schemas/PnlSeriesUnknown"
+    PnlSnapshotTotal:
+      description: "Variação do P&L PAPER total na janela, pelos retratos horários"
+      discriminator:
+        mapping:
+          KNOWN: "#/components/schemas/PnlSnapshotTotalKnown"
+          UNKNOWN: "#/components/schemas/PnlSnapshotTotalUnknown"
+        propertyName: kind
+      oneOf:
+      - $ref: "#/components/schemas/PnlSnapshotTotalKnown"
+      - $ref: "#/components/schemas/PnlSnapshotTotalUnknown"
+    PnlSnapshotTotalKnown:
+      type: object
+      additionalProperties: false
+      properties:
+        amount:
+          type: string
+          description: "US$ exato, em texto"
+          pattern: ^-?\d+(\.\d+)?$
+        kind:
+          type: string
+          enum:
+          - KNOWN
+      required:
+      - amount
+      - kind
+    PnlSnapshotTotalUnknown:
+      type: object
+      additionalProperties: false
+      properties:
+        kind:
+          type: string
+          enum:
+          - UNKNOWN
+        reason:
+          type: string
+          description: "MISSING_SNAPSHOT: falta o retrato de uma ponta; UNKNOWN_SNAPSHOT:\
+            \ o retrato de uma ponta é desconhecido; BEFORE_HISTORY: a janela começ\
+            a antes do primeiro retrato; UNAVAILABLE: a leitura falhou"
+          enum:
+          - MISSING_SNAPSHOT
+          - UNKNOWN_SNAPSHOT
+          - BEFORE_HISTORY
+          - UNAVAILABLE
+      required:
+      - kind
+      - reason
     PnlTokenLine:
       type: object
       additionalProperties: false

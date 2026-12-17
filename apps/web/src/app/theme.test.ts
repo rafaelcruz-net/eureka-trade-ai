@@ -365,7 +365,8 @@ describe('the theme file (C1)', () => {
       'components/ui/dialog.tsx',
       'components/ui/sheet.tsx',
       'features/bots/Dialog.tsx',
-      'features/bots/UndoToast.tsx',
+      // 261216-web-canvas-fidelity U3 (BR3.10): features/bots/UndoToast.tsx left the list: the notice of the canvas has
+      // no shadow.
       'features/scanner/MarketValueCell.tsx',
     ];
     const DEFAULT_OR_LOOSE_SHADOW =

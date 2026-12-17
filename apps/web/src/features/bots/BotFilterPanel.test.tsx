@@ -20,7 +20,9 @@ const FILTER: DefaultFilter = {
 };
 
 describe('BotFilterPanel (261201-bot-delete-discovery U1, BR1.5)', () => {
-  it('shows "Filtro padrão (versão N)" and its five rules for a bot in the discovery', () => {
+  // 261216-web-canvas-fidelity U3 (BR3.12; Q4, D3-3; WebBot): the content of the card "Filtros em uso" (which carries
+  // the h2): the line "Filtro padrão, versão N" and every rule in a chip of the canvas.
+  it('shows "Filtro padrão, versão N" and its five rules in chips for a bot in the discovery', () => {
     render(
       <BotFilterPanel
         bot={detail()}
@@ -29,13 +31,13 @@ describe('BotFilterPanel (261201-bot-delete-discovery U1, BR1.5)', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: text.kinds.DISCOVERY })).toBeInTheDocument();
+    expect(screen.queryByRole('heading')).toBeNull();
     expect(screen.getByTestId('bot-filter-default-version')).toHaveTextContent(
-      'Filtro padrão (versão 3)',
+      'Filtro padrão, versão 3',
     );
-    expect(
-      within(screen.getByTestId('bot-filter-default-rules')).getAllByRole('listitem'),
-    ).toHaveLength(5);
+    const rules = within(screen.getByTestId('bot-filter-default-rules')).getAllByRole('listitem');
+    expect(rules).toHaveLength(5);
+    rules.forEach((rule) => expect(rule).toHaveAttribute('data-slot', 'rule-chip'));
   });
 
   it('loading and error with "Tentar de novo" are distinct states', async () => {
@@ -91,7 +93,7 @@ describe('BotFilterPanel (261201-bot-delete-discovery U1, BR1.5)', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: text.kinds.TOKENS })).toBeInTheDocument();
+    expect(screen.getByText(text.chosenTokens)).toBeInTheDocument();
     expect(screen.getByTestId('bot-filter-tokens')).toHaveTextContent('Test…1111');
     expect(screen.getByTestId('bot-filter-rules')).toHaveTextContent('Holders maior ou igual a 10');
   });

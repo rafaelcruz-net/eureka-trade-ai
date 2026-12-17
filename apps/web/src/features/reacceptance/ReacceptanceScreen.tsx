@@ -6,8 +6,8 @@ import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { Logo } from '@/components/shell/Logo';
-import { SessionSiteFooter } from '@/components/shell/SiteFooter';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import {
   mutedText,
   noticeClasses,
@@ -15,7 +15,6 @@ import {
   sectionTitleClasses,
 } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
@@ -132,11 +131,14 @@ export function ReacceptanceScreen({
   return (
     // 261206-frontend-redesign U2 (W12; BR2.9, BR2.11): a reading card with the summary, the two native boxes and the
     // button at the end of the content; the order of the keyboard is today's (links, boxes, button).
+    // 261216-web-canvas-fidelity U3 (F10; BR3.18; Q10, D3-8; board WebNovoAceite): a column of 720 px without an outer
+    // card nor a footer: the h1 of 32 px 700 and its sentence, the two summary cards with their links, the two boxes of
+    // today (the version stays single), the sentence of the block and "Aceitar e continuar".
     <div className="flex min-h-screen flex-col" data-testid="reacceptance-page">
       <main
         id="conteudo"
         aria-labelledby="reacceptance-title"
-        className="mx-auto w-full max-w-3xl flex-1 px-4 py-10"
+        className="mx-auto w-full max-w-[720px] flex-1 px-4 py-10"
       >
         {/* 261210-restyle-v2 U2 (W12; BR5.1): the header of the screens without a session, with the mark and the "Tema
             escuro" button before the h1 (the Tab order from the title is unchanged), then the card of WebNovoAceite. */}
@@ -144,20 +146,16 @@ export function ReacceptanceScreen({
           <Logo />
           <ThemeToggle />
         </div>
-        <Card className="gap-5 rounded-xl p-6 md:p-9 [&_p]:my-0">
+        <div className="flex flex-col gap-5 [&_p]:my-0" data-testid="reacceptance-column">
           <h1
             id="reacceptance-title"
             ref={heading}
             tabIndex={-1}
-            className={cn(
-              pageTitleClasses,
-              // 261210-restyle-v2 U2 (W12): the title of the central card, as the one of the sign-in.
-              'text-[1.75rem] leading-9 font-bold tracking-tight',
-            )}
+            className={cn(pageTitleClasses, 'text-[2rem] leading-tight font-bold tracking-title')}
           >
             {text.title}
           </h1>
-          <p className="max-w-[70ch] text-sm leading-relaxed">{text.intro}</p>
+          <p className="text-text-secondary">{text.intro}</p>
           <p className={mutedText} data-testid="reacceptance-bots-note">
             {text.botsKeepRunning}
           </p>
@@ -208,7 +206,7 @@ export function ReacceptanceScreen({
             data-testid="reacceptance-accept"
             disabled={!canAccept}
             aria-describedby={canAccept ? undefined : 'reacceptance-accept-reason'}
-            className={cn(buttonVariants({ size: 'lg' }), 'justify-self-start')}
+            className={cn(canvasButtonVariants({ variant: 'primary' }), 'self-start')}
             onClick={() => void accept()}
           >
             {text.accept}
@@ -217,14 +215,13 @@ export function ReacceptanceScreen({
             <p
               id="reacceptance-accept-reason"
               data-testid="reacceptance-accept-reason"
-              className={mutedText}
+              className="text-support text-muted-foreground"
             >
               {reason}
             </p>
           )}
-        </Card>
+        </div>
       </main>
-      <SessionSiteFooter />
     </div>
   );
 }

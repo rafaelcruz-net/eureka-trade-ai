@@ -27,6 +27,7 @@ class AccountQueryServiceTest {
 
     private static final Instant ACCEPTED = Instant.parse("2026-10-20T10:00:00Z");
     private static final Instant SESSION_END = Instant.parse("2026-11-10T22:00:00Z");
+    private static final Instant CREATED = Instant.parse("2026-10-19T08:00:00Z");
 
     private final UUID userId = UUID.randomUUID();
     private final UUID tenantId = UUID.randomUUID();
@@ -113,7 +114,7 @@ class AccountQueryServiceTest {
 
     private AccountDetailsRepository.AccountDetails details(String version) {
         return new AccountDetailsRepository.AccountDetails(
-                wallet, "PHANTOM", SESSION_END, version, version == null ? null : ACCEPTED);
+                wallet, "PHANTOM", SESSION_END, version, version == null ? null : ACCEPTED, CREATED);
     }
 
     static final class FakeAccounts implements AccountDetailsRepository {

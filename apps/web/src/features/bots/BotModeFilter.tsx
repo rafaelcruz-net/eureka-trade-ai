@@ -1,13 +1,8 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import {
-  fieldsetClasses,
-  legendClasses,
-  pillRadioClasses,
-  pillRailClasses,
-} from '@/components/screen-classes';
-import { nativeControlClasses } from '@/components/ui/native-controls';
+import { canvasLabelClasses } from '@/components/ui/canvas/field';
+import { segmentedRadioOptionClasses } from '@/components/ui/canvas/segmented-radio-group';
 import { botListModeMessages as text } from '@/features/bots/mode-messages';
 
 export type BotModeFilterValue = 'ALL' | 'PAPER' | 'REAL';
@@ -52,14 +47,15 @@ export function BotModeFilter({
   // 261206-frontend-redesign U2 (W4; BR2.11): the same three native radios with the look of native-controls; each
   // option is 44 px tall below 768 px (touch target) and they sit in one row from it.
   return (
-    <div className="grid gap-1" data-testid="bots-mode-filter">
-      <fieldset className={fieldsetClasses}>
-        <legend className={legendClasses}>{text.filter.legend}</legend>
-        {/* 261210-restyle-v2 U2 (W4; BR2.1): the same native radios, each in a pill of the canvas that wraps at 360 px;
-            the checked pill takes the accent surface (the radio itself still says which one is checked). */}
-        <div className={pillRailClasses}>
+    <div className="grid gap-1.5" data-testid="bots-mode-filter">
+      {/* 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1, D3-5): the same native radios under the segmented look of the
+          canvas (SegmentedRadioGroup): hidden to the eye and focusable, the chosen one on the active segment; the
+          legend reads as the label "Filtrar por estado" beside it. */}
+      <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
+        <legend className={`${canvasLabelClasses} mb-1.5 p-0`}>{text.filter.legend}</legend>
+        <div className="inline-flex w-fit gap-1 rounded-full bg-muted p-1">
           {BOT_MODE_FILTER_VALUES.map((option) => (
-            <label key={option} className={pillRadioClasses}>
+            <label key={option} className={segmentedRadioOptionClasses}>
               <input
                 ref={option === value ? checked : undefined}
                 type="radio"
@@ -67,9 +63,9 @@ export function BotModeFilter({
                 value={option}
                 checked={option === value}
                 data-testid={`bots-mode-filter-${option}`}
-                className={nativeControlClasses.radio}
+                className="sr-only"
                 onChange={() => onChange(option)}
-              />{' '}
+              />
               {text.filter[option]}
             </label>
           ))}

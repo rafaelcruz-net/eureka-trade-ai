@@ -204,7 +204,10 @@ describe('BotCreate, step 1 of 5', () => {
     // The field has maxLength 60; without it (an old browser, a paste by script) the screen still refuses 61.
     const name = await screen.findByTestId('bot-create-name');
     name.removeAttribute('maxlength');
-    await userEvent.type(name, 'b'.repeat(61));
+    // 261216-web-canvas-fidelity U3: pasted, not typed key by key; 61 key strokes passed the 5 s of Jest under the
+    // coverage run of the whole suite (the same refusal is checked).
+    await userEvent.click(name);
+    await userEvent.paste('b'.repeat(61));
     await userEvent.click(screen.getByTestId('bot-create-submit'));
 
     expect(screen.getByTestId('bot-create-error')).toHaveTextContent(

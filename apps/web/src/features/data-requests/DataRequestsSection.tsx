@@ -5,10 +5,9 @@ import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { DataRequestView } from '@/lib/api/guest-api';
 import { messages } from '@/lib/i18n/messages';
-import { noticeClasses, sectionTitleClasses, subTitleClasses } from '@/components/screen-classes';
+import { noticeClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
-import { cardClasses } from '@/components/ui/card';
-import { cn } from '@/lib/utils';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
 import { DataRequestDetail } from '@/features/data-requests/DataRequestDetail';
 import { DataRequestForm } from '@/features/data-requests/DataRequestForm';
 import { DataRequestList } from '@/features/data-requests/DataRequestList';
@@ -69,23 +68,24 @@ export function DataRequestsSection({
       : null;
 
   return (
-    // 261206-frontend-redesign U2 (W9; BR2.9): the section in a Card of the theme, its form and list inside it.
-    <section
+    // 261216-web-canvas-fidelity U3 (BR3.16, BR3.20; Q9; WebConta): the card "Pedidos sobre os seus dados (LGPD)" of the
+    // canvas, its form and list inside it; the introduction is gone (Q9) and the title of the list stays for screen
+    // readers only.
+    <CanvasCard
+      as="section"
       aria-labelledby="data-requests-title"
-      className={cn(cardClasses, 'max-w-3xl')}
       data-testid="data-requests-section"
     >
-      <h2 id="data-requests-title" className={sectionTitleClasses}>
+      <h2 id="data-requests-title" className={canvasCardTitleClasses}>
         {text.title}
       </h2>
-      <p className="my-0 text-sm">{text.intro}</p>
       <DataRequestForm
         timeZone={timeZone}
         onCreated={created}
         onSessionEnded={onSessionEnded}
         newKey={newKey}
       />
-      <h3 className={subTitleClasses}>{text.listTitle}</h3>
+      <h3 className="sr-only">{text.listTitle}</h3>
       {load.kind === 'loading' && (
         <p role="status" className="my-0 text-sm" data-testid="data-requests-loading">
           {text.loading}
@@ -128,6 +128,6 @@ export function DataRequestsSection({
           onClose={() => setSelectedId(null)}
         />
       )}
-    </section>
+    </CanvasCard>
   );
 }

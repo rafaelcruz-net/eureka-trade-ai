@@ -7,6 +7,7 @@ import type { BotDetail, BotState, BotTokenSelection } from '@/lib/api/guest-api
 import { useSession } from '@/features/auth/SessionProvider';
 import { dialogActionsClasses, mutedText, noticeClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import { Dialog } from '@/features/bots/Dialog';
 import { fieldErrorsOf, isUnauthenticated } from '@/features/bots/errors';
 import { botMessages } from '@/features/bots/messages';
@@ -50,7 +51,8 @@ export const EditSelectionButton = forwardRef<
       <button
         ref={ref}
         type="button"
-        className={buttonVariants({ variant: 'outline' })}
+        // 261216-web-canvas-fidelity U3 (BR3.12; D3-3): a border button of the card "Estado do bot".
+        className={canvasButtonVariants({ variant: 'secondary' })}
         disabled={busy || !editable}
         aria-describedby={editable ? undefined : 'bot-edit-selection-blocked'}
         data-testid="bot-edit-selection"

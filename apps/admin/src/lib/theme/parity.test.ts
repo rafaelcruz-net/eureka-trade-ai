@@ -66,6 +66,16 @@ const WEB_ONLY_KIT_FILES = [
   'canvas/segmented-control.tsx',
   'canvas/status-dot.tsx',
   'canvas/token-avatar.tsx',
+  // 261216-web-canvas-fidelity U3 (BR3.11 to BR3.14, BR3.17, BR3.19; NFR6.1): the option card, the pills of the steps,
+  // the segmented radios, the card of a big number, the chip of a rule, the header without a session and the dialog
+  // of the canvas (the shared dialog.tsx does not change).
+  'canvas-dialog.tsx',
+  'canvas/option-card.tsx',
+  'canvas/rule-chip.tsx',
+  'canvas/segmented-radio-group.tsx',
+  'canvas/simple-header.tsx',
+  'canvas/stat-card.tsx',
+  'canvas/step-pills.tsx',
 ];
 
 describe('the parity of the theme runtime and of the kit with apps/web', () => {

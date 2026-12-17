@@ -10,16 +10,25 @@ import { RetentionTable } from '@/features/legal/RetentionTable';
  * order of today (contents before the sections), the retention table stacked below 768 px inside its TableScroll.
  */
 describe('the reading page of the legal documents', () => {
-  it('keeps the text in a column of about 70 characters', () => {
+  // 261216-web-canvas-fidelity U3 (BR3.19; Q11; WebTermos): the article of 760 px beside the index of 220 px.
+  it('keeps the text in the article of 760 px beside the index of 220 px', () => {
     render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
 
     const article = screen.getByTestId('legal-document');
     // 261213-canvas-fidelity U3 (BR8.2): from 1280 px the contents are the first column and the text the second.
     expect(article).toHaveClass(
-      'max-w-[70ch]',
-      'xl:grid-cols-[16rem_minmax(0,70ch)]',
+      'max-w-[760px]',
+      'xl:grid-cols-[220px_minmax(0,760px)]',
       'xl:[&>:not(nav)]:col-start-2',
     );
+    expect(screen.getByTestId('legal-title')).toHaveClass('text-[2.25rem]', 'font-bold');
+    // The risk notice comes right after the summary, each section in a box of the canvas.
+    const summary = screen.queryByTestId('legal-summary');
+    const risk = screen.getByTestId('legal-risk-notice');
+    if (summary) {
+      expect(summary.compareDocumentPosition(risk) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    expect(risk).toHaveAttribute('class', expect.stringContaining('rounded-lg'));
   });
 
   it('from 1280 px the contents are the side column that stays in view while the text scrolls', () => {

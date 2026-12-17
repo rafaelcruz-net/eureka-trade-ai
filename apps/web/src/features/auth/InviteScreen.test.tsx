@@ -65,21 +65,19 @@ describe('invitation entry /convite/[codigo]', () => {
     window.sessionStorage.clear();
   });
 
-  it('shows the loading state, then the terms and the risk notice as plain-text paragraphs', async () => {
+  // 261216-web-canvas-fidelity U3 (BR3.17; Q10, D3-8; WebConvite): the texts in full left the invitation; the links of
+  // the documents and the summary of the current version, as on the new acceptance, take their place.
+  it('shows the loading state, then the links and the summary of the documents instead of the texts in full', async () => {
     renderInvite();
 
     expect(screen.getByTestId('invite-loading')).toHaveTextContent(text.loading);
-    const terms = await screen.findByTestId('invite-terms');
-    expect(terms.querySelectorAll('p')).toHaveLength(2);
-    expect(terms).toHaveTextContent('Versão provisória, pendente de revisão jurídica.');
-    expect(screen.getByTestId('invite-risk')).toHaveTextContent(
-      'O modo REAL está indisponível no beta.',
-    );
-    // 261213-canvas-fidelity U3 (BR7.3): the link of the terms carries the same words, so the heading is read by role.
-    expect(
-      screen.getByRole('heading', { level: 2, name: text.termsHeading('v1') }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('invite-doc-summary')).toBeInTheDocument();
+    expect(screen.getByTestId('invite-summary')).toBeInTheDocument();
+    expect(screen.queryByTestId('invite-terms')).toBeNull();
+    expect(screen.queryByTestId('invite-risk')).toBeNull();
+    expect(screen.queryByText('Versão provisória, pendente de revisão jurídica.')).toBeNull();
     expect(screen.getByTestId('invite-valid-until')).toHaveTextContent('29/10/2026');
+    expect(screen.getByRole('banner')).toHaveAttribute('data-slot', 'simple-header');
   });
 
   it('keeps "Conectar carteira" unavailable, with the reason written, until both marks are made', async () => {
@@ -205,7 +203,7 @@ describe('invitation entry /convite/[codigo]', () => {
     expect(await screen.findByTestId('invite-error')).toHaveTextContent(text.errorTitle);
 
     await userEvent.click(screen.getByTestId('invite-retry'));
-    expect(await screen.findByTestId('invite-terms')).toBeInTheDocument();
+    expect(await screen.findByTestId('invite-invited')).toBeInTheDocument();
   });
 
   it('a wallet that already has an account is sent to the normal entry', async () => {
@@ -281,9 +279,10 @@ describe('invitation entry /convite/[codigo]', () => {
     await userEvent.click(screen.getByTestId('invite-connect-phantom'));
 
     expect(await screen.findByTestId('invite-terms-changed')).toHaveTextContent(text.termsChanged);
-    expect(
-      await screen.findByRole('heading', { level: 2, name: text.termsHeading('v2') }),
-    ).toBeInTheDocument();
+    // 261216-web-canvas-fidelity U3 (Q10): the version of the reloaded terms is read on the link of the documents.
+    await waitFor(() =>
+      expect(screen.getByTestId('invite-terms-link')).toHaveTextContent(/versão v2/),
+    );
     expect(screen.getByTestId('invite-accept-terms')).not.toBeChecked();
   });
 
@@ -300,14 +299,22 @@ describe('invitation entry /convite/[codigo]', () => {
     expect(await screen.findByTestId('invite-not-found')).toBeInTheDocument();
   });
 
-  it('never interprets HTML in the terms and never asks for a secret phrase or key', async () => {
+  // 261216-web-canvas-fidelity U3 (Q10): the texts in full left the invitation; the summary of the documents is text.
+  it('never interprets HTML in the summary and never asks for a secret phrase or key', async () => {
     renderInvite(
-      fakeApi({ lookupInvite: jest.fn(async () => ({ ...INVITE, termsText: '<b>negrito</b>' })) }),
+      fakeApi({
+        lookupInvite: jest.fn(async () => ({ ...INVITE, termsText: '<b>negrito</b>' })),
+        getCurrentLegalDocuments: jest.fn(async () => ({
+          ...(await fakeApi().getCurrentLegalDocuments()),
+          terms: { summary: ['<b>negrito</b>'] },
+        })) as never,
+      }),
     );
 
-    const terms = await screen.findByTestId('invite-terms');
-    expect(terms).toHaveTextContent('<b>negrito</b>');
-    expect(terms.querySelector('b')).toBeNull();
+    const summary = await screen.findByTestId('invite-doc-terms-summary');
+    expect(summary).toHaveTextContent('<b>negrito</b>');
+    expect(summary.querySelector('b')).toBeNull();
+    expect(screen.queryByText('negrito', { selector: 'b' })).toBeNull();
     expect(screen.getByText(text.neverAskSecret)).toBeInTheDocument();
     expect(screen.queryAllByRole('textbox')).toHaveLength(0);
   });
@@ -324,6 +331,11 @@ describe('invitation entry /convite/[codigo]', () => {
     expect(screen.getByTestId('invite-terms-link')).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByTestId('invite-privacy-link')).toHaveFocus();
+    // 261216-web-canvas-fidelity U3 (Q10): the links of the summary follow, before the boxes.
+    await userEvent.tab();
+    expect(screen.getByTestId('invite-doc-terms-link')).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByTestId('invite-doc-privacy-link')).toHaveFocus();
     await userEvent.tab();
     expect(screen.getByTestId('invite-accept-terms')).toHaveFocus();
     await userEvent.keyboard(' ');
@@ -472,8 +484,8 @@ describe('invitation in the layout of the canvas', () => {
       invited,
       screen.getByTestId('invite-valid-until'),
       screen.getByTestId('invite-summary'),
-      screen.getByTestId('invite-terms'),
-      screen.getByTestId('invite-risk'),
+      // 261216-web-canvas-fidelity U3 (Q10): the summary of the documents instead of the texts in full.
+      await screen.findByTestId('invite-doc-summary'),
       screen.getByTestId('invite-accept-terms'),
     ];
     for (let index = 1; index < order.length; index += 1) {
