@@ -236,10 +236,11 @@ export const realMessages = {
     loading: 'Carregando as ordens…',
     error: 'Não foi possível carregar as ordens.',
     more: 'Carregar mais',
+    /** 261216-web-canvas-fidelity U4 (BR4.10): the order of the columns of WebRealOrdens, "Lado" before "Token". */
     columns: {
       date: 'Data e hora (seu fuso)',
-      token: 'Token',
       side: 'Lado',
+      token: 'Token',
       quantity: 'Quantidade',
       output: 'Saída',
       fee: 'Taxa',

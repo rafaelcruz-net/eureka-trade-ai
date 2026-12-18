@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import { CardSection } from '@/components/ui/card';
 import { mutedText, noticeClasses } from '@/components/screen-classes';
 import type { WalletPort } from '@/features/auth/wallets';
@@ -140,7 +140,9 @@ function ModeForm({
 
   return (
     // 261206-frontend-redesign U3 (BR3.1, BR3.8): the form in a Card of the theme, with the native radios.
-    <CardSection className={realPanelClasses} data-testid="real-mode-form">
+    // 261216-web-canvas-fidelity U4 (BR4.8): the large card of the canvas (28 px, gap 14); "Salvar modo" the primary
+    // pill with 24 px of padding, disabled with its reason while nothing changed (D4-8).
+    <CardSection className={cn(realPanelClasses, 'gap-3.5')} data-testid="real-mode-form">
       <ModeSelector
         current={wallet.mode}
         exitsEnabled={exitsEnabled}
@@ -158,7 +160,7 @@ function ModeForm({
       <button
         ref={opener}
         type="button"
-        className={cn(buttonVariants(), 'self-start')}
+        className={cn(canvasButtonVariants({ variant: 'primary' }), 'self-start px-6')}
         disabled={choice === wallet.mode}
         aria-describedby={choice === wallet.mode ? 'real-mode-unchanged' : undefined}
         onClick={() => setConfirming(true)}

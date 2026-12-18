@@ -1,13 +1,9 @@
 'use client';
 
 import { useRef } from 'react';
-import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
-import {
-  definitionListClasses,
-  dialogActionsClasses,
-  noticeClasses,
-} from '@/components/screen-classes';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasDialogFooter } from '@/components/ui/canvas-dialog';
+import { definitionListClasses, noticeClasses } from '@/components/screen-classes';
 import type { MoneyActionState } from '@/features/real/hooks/useMoneyAction';
 import { ModalDialog } from '@/features/real/components/ModalDialog';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
@@ -19,6 +15,10 @@ import { realMessages as text } from '@/features/real/messages';
  * It names the amount, the destination and the effect; the first focus is "Cancelar"; while sending, "Confirmar" is
  * disabled and says "Enviando…"; an error shows its text with "Tentar de novo", which resends the same body with the
  * same key. Closing it discards the key (the caller resets the action).
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.9; D4-13; WebRealModo): the dialog of the canvas (ModalDialog), the text in the
+ * support color, the buttons at the end with 10 px between them: "Cancelar" the secondary pill and "Confirmar" the
+ * primary one of the canvas. The pairs Valor, Destino and Efeito stay (data of money).
  */
 export function MoneyConfirmDialog({
   title,
@@ -66,7 +66,7 @@ export function MoneyConfirmDialog({
           261213-canvas-fidelity U4 (BR4.4; founder Q4): without an amount and a destination (the change of mode) the
           effect is a plain paragraph, with no "Efeito" label. */}
       {amount === undefined && destination === undefined ? (
-        <p className="my-0" data-testid={`${testId}-effect`}>
+        <p className="my-0 text-text-secondary" data-testid={`${testId}-effect`}>
           {effect}
         </p>
       ) : (
@@ -84,20 +84,20 @@ export function MoneyConfirmDialog({
           onRetry={onRetry ?? (() => void action.retry())}
         />
       )}
-      <p className={cn(dialogActionsClasses, 'mb-0')}>
+      <CanvasDialogFooter data-testid={`${testId}-actions`}>
         <button
           ref={cancel}
           type="button"
-          className={buttonVariants({ variant: 'outline' })}
+          className={canvasButtonVariants({ variant: 'secondary' })}
           disabled={sending}
           onClick={onClose}
           data-testid={`${testId}-cancel`}
         >
           {text.cancel}
-        </button>{' '}
+        </button>
         <button
           type="button"
-          className={buttonVariants()}
+          className={canvasButtonVariants({ variant: 'primary' })}
           disabled={sending}
           aria-busy={sending}
           onClick={onConfirm}
@@ -105,7 +105,7 @@ export function MoneyConfirmDialog({
         >
           {sending ? text.sending : text.confirm}
         </button>
-      </p>
+      </CanvasDialogFooter>
     </ModalDialog>
   );
 }

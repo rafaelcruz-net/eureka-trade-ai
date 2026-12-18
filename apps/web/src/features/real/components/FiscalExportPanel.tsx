@@ -3,16 +3,11 @@
 import { useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { CanvasInput, CanvasLabel } from '@/components/ui/canvas/field';
 import { CardSection } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import {
-  fieldErrorText,
-  mutedText,
-  noticeClasses,
-  sectionTitleClasses,
-} from '@/components/screen-classes';
+import { fieldErrorText, mutedText, noticeClasses } from '@/components/screen-classes';
 import { realCall, toRealError } from '@/features/real/api';
 import { realFieldClasses, realPanelClasses } from '@/features/real/components/real-classes';
 import { realMessages as text } from '@/features/real/messages';
@@ -48,6 +43,9 @@ function browserZone(): string | undefined {
  * person (at most 1 year), the CSV generated on demand by the API from the REAL ledger and downloaded with the name the
  * server gives. The file goes straight to the download of the browser: nothing is kept by the app nor in the browser
  * storage, and the object URL is revoked at once.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.10; D4-10): kept below the tabs, in the large card of the canvas, with the h2 of
+ * 17 px 700, the label and the field of the canvas and the button secondary of the canvas.
  */
 export function FiscalExportPanel({
   api,
@@ -94,14 +92,14 @@ export function FiscalExportPanel({
       className={realPanelClasses}
       data-testid="real-fiscal-export"
     >
-      <h2 id="real-fiscal-title" className={sectionTitleClasses}>
+      <h2 id="real-fiscal-title" className={canvasCardTitleClasses}>
         {copy.title}
       </h2>
       <p className={mutedText}>{copy.hint}</p>
       <p className="my-0 flex flex-wrap items-end gap-3">
         <span className={realFieldClasses}>
-          <Label htmlFor="real-fiscal-from">{copy.from}</Label>
-          <Input
+          <CanvasLabel htmlFor="real-fiscal-from">{copy.from}</CanvasLabel>
+          <CanvasInput
             id="real-fiscal-from"
             type="date"
             className="w-auto"
@@ -111,8 +109,8 @@ export function FiscalExportPanel({
           />
         </span>{' '}
         <span className={realFieldClasses}>
-          <Label htmlFor="real-fiscal-to">{copy.to}</Label>
-          <Input
+          <CanvasLabel htmlFor="real-fiscal-to">{copy.to}</CanvasLabel>
+          <CanvasInput
             id="real-fiscal-to"
             type="date"
             className="w-auto"
@@ -129,7 +127,7 @@ export function FiscalExportPanel({
       )}
       <button
         type="button"
-        className={cn(buttonVariants(), 'self-start')}
+        className={cn(canvasButtonVariants({ variant: 'secondary' }), 'self-start')}
         disabled={busy || problem !== null}
         onClick={() => void exportFile()}
         data-testid="real-fiscal-button"

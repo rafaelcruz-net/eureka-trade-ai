@@ -4,13 +4,15 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
 import { TableScroll } from '@/components/TableScroll';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import { Table } from '@/components/ui/table';
-import { plainTableClasses, textLinkClasses } from '@/components/screen-classes';
+import { textLinkClasses } from '@/components/screen-classes';
 import {
   realPanelCompactClasses,
   realSegmentRailClasses,
   realSegmentTabClasses,
+  realTableCardClasses,
+  realTableClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 import type { Order, RealError, RealReads } from '@/features/real/api';
@@ -35,12 +37,10 @@ const NUMERIC_COLUMNS: readonly string[] = [
 ];
 /**
  * 261213-canvas-fidelity U4 (BR5.3): the headers of WebRealOrdens: upper case, 12 px, 600, muted, spacing of 0.04em;
- * thin lines between the rows (the plain table of the theme).
+ * thin lines between the rows (the plain table of the theme). 261216-web-canvas-fidelity U4 (BR4.10, BR4.11): the same
+ * table of the REAL as the conditionals (`realTableClasses`).
  */
-const ordersTableClasses = cn(
-  plainTableClasses,
-  'my-0 [&_thead_th]:font-semibold [&_thead_th]:tracking-[0.04em] [&_thead_th]:uppercase',
-);
+const ordersTableClasses = realTableClasses;
 
 /**
  * BR8.5: the explorer of the configured network. Mainnet: `https://solscan.io/tx/<signature>`; devnet: the same with
@@ -120,7 +120,11 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
     //
     // 261210-restyle-v2 U3 (W20 WebRealOrdens; BR2.5): the tabs in the segmented rail of the canvas; the selected one
     // takes the card surface and a border, and says it in aria-selected.
-    <div className="grid gap-4">
+    //
+    // 261216-web-canvas-fidelity U4 (BR4.10): the rail of the canvas (segmentedGroupClasses) and the tabs of the board:
+    // 40 px, 0 18 px, the other one in the support color, the selected one on the active segment WITHOUT border nor
+    // shadow, still said by aria-selected; the roles, the arrows and the data-testid of today.
+    <div className="grid gap-5">
       <div
         role="tablist"
         aria-label={copy.tabsLabel}
@@ -133,7 +137,7 @@ function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals:
             id={`real-orders-tab-${id}`}
             type="button"
             role="tab"
-            className={cn(buttonVariants({ variant: 'ghost' }), realSegmentTabClasses)}
+            className={realSegmentTabClasses}
             aria-selected={tab === id}
             aria-controls={`real-orders-panel-${id}`}
             tabIndex={tab === id ? 0 : -1}
@@ -253,7 +257,7 @@ function OrdersList({
       <TableScroll
         label={copy.tableLabel}
         testId="real-orders-scroll"
-        className="hidden rounded-[1.25rem] bg-card px-3 py-2 md:block"
+        className={cn('hidden md:block', realTableCardClasses)}
       >
         <Table className={ordersTableClasses} data-testid="real-orders-table">
           <thead>
@@ -302,7 +306,7 @@ function OrdersList({
       {state.nextCursor && (
         <button
           type="button"
-          className={cn(buttonVariants({ variant: 'outline' }), 'justify-self-start')}
+          className={cn(canvasButtonVariants({ variant: 'secondary' }), 'justify-self-start')}
           disabled={state.loadingMore}
           onClick={more}
           data-testid="real-orders-more"
@@ -335,10 +339,17 @@ function OrderCells({
   const mono = (value: string) => (
     <span className={cn(realValueClasses, variant === 'row' && 'text-[0.8125rem]')}>{value}</span>
   );
+  // 261216-web-canvas-fidelity U4 (BR4.10; D4-9): the order of WebRealOrdens, "Lado" before "Token", in the header and
+  // in the cells of the row and of the card; the side in 600; the token still the mint 4 + 4 (no symbol in the API).
   const cells: Array<[string, React.ReactNode]> = [
     [copy.columns.date, formatInstant(order.createdAt, timeZone)],
+    [
+      copy.columns.side,
+      <span key="side" className="font-semibold">
+        {copy.sides[order.side] ?? order.side}
+      </span>,
+    ],
     [copy.columns.token, abbreviateMint(token.mint)],
-    [copy.columns.side, copy.sides[order.side] ?? order.side],
     [copy.columns.quantity, mono(amountText(order.input))],
     [copy.columns.output, order.output ? mono(amountText(order.output)) : text.noData],
     [copy.columns.fee, isUnknown(order.fee) ? text.noData : mono(formatSolAmount(order.fee))],

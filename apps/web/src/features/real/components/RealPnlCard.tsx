@@ -15,16 +15,14 @@ import { realMessages as text } from '@/features/real/messages';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 import { abbreviateMint } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
-import { CardSection } from '@/components/ui/card';
-import {
-  dividedListClasses,
-  sectionTitleClasses,
-  signColorClasses,
-} from '@/components/screen-classes';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { dividedListClasses, signColorClasses } from '@/components/screen-classes';
 import {
   realGridClasses,
   realInsetClasses,
-  realPanelClasses,
+  realInsetLabelClasses,
+  realInsetValueClasses,
+  realNoteClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 
@@ -36,6 +34,10 @@ import {
  * 261213-canvas-fidelity U4 (BR1.6; founder Q1 and Q7): the card of WebReal: the h2 "P&L REAL (com taxas)" without the
  * badge (the title already says REAL), "Separado do PAPER; os valores nunca são somados." on the same line from
  * 1280 px, no violet side, and the arrow of {@link realPnlArrow} before a gain or a loss.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.5; D4-4): the compact card of the canvas (24 px, gap 12), the h2 of 17 px 700,
+ * the note on the right from 768 px, the blocks with the label in 12 px and the value in JetBrains Mono with the weight
+ * of the text; the positions with "Definir stop e alvo" stay (D4-4).
  */
 export function RealPnlCard({
   load,
@@ -48,19 +50,19 @@ export function RealPnlCard({
   positionAction?: (mint: string) => ReactNode;
 }) {
   return (
-    <CardSection
-      className={realPanelClasses}
+    <CanvasCard
+      as="section"
+      data-slot="card"
+      className="gap-3"
       aria-labelledby="real-pnl-title"
       aria-busy={load.kind === 'loading'}
       data-testid="real-pnl-card"
     >
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h2 id="real-pnl-title" className={cn(sectionTitleClasses, 'text-[1.0625rem] font-bold')}>
+        <h2 id="real-pnl-title" className={canvasCardTitleClasses}>
           {text.pnl.title}
         </h2>
-        <p className="my-0 text-[0.8125rem] text-muted-foreground xl:ml-auto">
-          {text.pnl.separated}
-        </p>
+        <p className={cn(realNoteClasses, 'md:ml-auto')}>{text.pnl.separated}</p>
       </div>
       {load.kind === 'loading' && (
         <p role="status" className="my-0" data-testid="real-pnl-loading">
@@ -76,7 +78,7 @@ export function RealPnlCard({
         />
       )}
       {load.kind === 'ready' && <PnlValues pnl={load.data} positionAction={positionAction} />}
-    </CardSection>
+    </CanvasCard>
   );
 }
 
@@ -124,9 +126,9 @@ function PnlValues({
           Mono, the realized and the unrealized with the color of their sign. */}
       <dl className={realGridClasses}>
         <div className={realInsetClasses}>
-          <dt className="text-sm text-muted-foreground">{text.pnl.realized}</dt>
+          <dt className={realInsetLabelClasses}>{text.pnl.realized}</dt>
           <dd
-            className={cn(realValueClasses, 'm-0', realPnlColorClasses(pnl.realized))}
+            className={cn(realInsetValueClasses, realPnlColorClasses(pnl.realized))}
             data-testid="real-pnl-realized"
           >
             <PnlArrow value={pnl.realized} />
@@ -134,9 +136,9 @@ function PnlValues({
           </dd>
         </div>
         <div className={realInsetClasses}>
-          <dt className="text-sm text-muted-foreground">{text.pnl.unrealized}</dt>
+          <dt className={realInsetLabelClasses}>{text.pnl.unrealized}</dt>
           <dd
-            className={cn(realValueClasses, 'm-0', realPnlColorClasses(pnl.unrealized))}
+            className={cn(realInsetValueClasses, realPnlColorClasses(pnl.unrealized))}
             data-testid="real-pnl-unrealized"
           >
             <PnlArrow value={pnl.unrealized} />
@@ -144,8 +146,8 @@ function PnlValues({
           </dd>
         </div>
         <div className={realInsetClasses}>
-          <dt className="text-sm text-muted-foreground">{text.pnl.fees}</dt>
-          <dd className={cn(realValueClasses, 'm-0')} data-testid="real-pnl-fees">
+          <dt className={realInsetLabelClasses}>{text.pnl.fees}</dt>
+          <dd className={realInsetValueClasses} data-testid="real-pnl-fees">
             {formatSolAmount(pnl.fees)}
           </dd>
         </div>

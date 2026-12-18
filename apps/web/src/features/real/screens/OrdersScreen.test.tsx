@@ -5,7 +5,14 @@ import { settle } from '@/features/dashboard/test-support';
 import { explorerLink, ORDERS_PAGE, OrdersScreen } from '@/features/real/screens/OrdersScreen';
 import { realMessages as text } from '@/features/real/messages';
 import { resetSessionReal } from '@/features/real/session-real';
-import { orderDto, problem, RealProviders, realApi, walletDto } from '@/features/real/test-support';
+import {
+  ORDER_ID,
+  orderDto,
+  problem,
+  RealProviders,
+  realApi,
+  walletDto,
+} from '@/features/real/test-support';
 import RealOrdersPage from '@/app/real/ordens/page';
 
 /**
@@ -260,20 +267,30 @@ describe('W20 orders in the layout of WebRealOrdens (U4)', () => {
     );
   });
 
-  it('keeps the eight columns of today in their order, only the date says "Data e hora (seu fuso)"', async () => {
+  // 261216-web-canvas-fidelity U4 (BR4.10; D4-9): the same eight columns, in the order of WebRealOrdens ("Lado" before
+  // "Token"); the header and the cells of the row and of the card move together.
+  it('keeps the eight columns of today, "Lado" before "Token" as in WebRealOrdens, only the date says "Data e hora (seu fuso)"', async () => {
     await renderOrders(oneOrder());
 
     const headers = within(screen.getByTestId('real-orders-table')).getAllByRole('columnheader');
     expect(headers.map((header) => header.textContent)).toEqual([
       'Data e hora (seu fuso)',
-      'Token',
       'Lado',
+      'Token',
       'Quantidade',
       'Saída',
       'Taxa',
       'Estado',
       'Transação',
     ]);
+    const cells = within(screen.getByTestId(`real-order-row-${ORDER_ID}`)).getAllByRole('cell');
+    expect(cells[1]).toHaveTextContent(/^Compra$/);
+    expect(within(cells[1] as HTMLElement).getByText('Compra')).toHaveClass('font-semibold');
+    expect(cells[2]).toHaveTextContent(/^Test…1111$/);
+    const card = screen.getByTestId(`real-order-card-${ORDER_ID}`);
+    expect(Array.from(card.querySelectorAll('dt')).map((term) => term.textContent)).toEqual(
+      headers.map((header) => header.textContent),
+    );
   });
 
   it('opens with one read of the orders (20) and none of the conditionals; the tab reads them once', async () => {

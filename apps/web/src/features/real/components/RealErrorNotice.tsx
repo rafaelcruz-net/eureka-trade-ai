@@ -1,6 +1,6 @@
 import { CircleAlert } from 'lucide-react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import { mutedText } from '@/components/screen-classes';
 import type { RealError } from '@/features/real/api';
 import { realMessages as text } from '@/features/real/messages';
@@ -11,6 +11,8 @@ import { realMessages as text } from '@/features/real/messages';
  *
  * 261206-frontend-redesign U3 (BR3.3): the destructive Alert of the UI kit with the error icon; the element (div), the
  * role (alert), the texts and the data-testid are those of today.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.13): "Tentar de novo" is the secondary pill of the canvas.
  */
 export function RealErrorNotice({
   error,
@@ -40,7 +42,7 @@ export function RealErrorNotice({
         {onRetry && (
           <button
             type="button"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
             onClick={onRetry}
             data-testid={`${testId}-retry`}
           >

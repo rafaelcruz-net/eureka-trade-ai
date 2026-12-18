@@ -79,7 +79,7 @@ describe('the REAL badge and the notices (BR3.1, BR3.3)', () => {
     expect(badge.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 
-  it('PauseBanner and ReleaseStatus are warning Alerts with an icon, the text and role status', () => {
+  it('PauseBanner and ReleaseStatus are warning notices with an icon, the text and role status', () => {
     render(
       <>
         <PauseBanner reason="KILL_SWITCH" />
@@ -88,9 +88,13 @@ describe('the REAL badge and the notices (BR3.1, BR3.3)', () => {
     );
     for (const testId of ['real-pause-banner', 'real-release-status']) {
       const notice = screen.getByTestId(testId);
-      expect(notice).toHaveAttribute('data-slot', 'alert');
+      // 261216-web-canvas-fidelity U4 (BR4.12; NFR3.5): the warning notice of the canvas in place of the Alert of the
+      // shared kit (the warning surface and border of the theme in place of the left warning border); the same role,
+      // data-testid, decorative icon and text.
+      expect(notice).toHaveAttribute('data-slot', 'canvas-notice');
+      expect(notice).toHaveAttribute('data-variant', 'warning');
       expect(notice).toHaveAttribute('role', 'status');
-      expect(notice).toHaveClass('border-l-warning');
+      expect(notice).toHaveClass('bg-warning-background', 'border-warning-border', 'text-warning');
       expect(notice.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
       expect(notice.textContent?.trim()).not.toBe('');
     }
@@ -135,7 +139,8 @@ describe('the REAL screens with the look of the theme (BR3.1, BR3.4, BR3.7, BR3.
     // 261213-canvas-fidelity U4 (BR1.2, BR6.3, BR6.4; founder Q1): the parts of the balance on the muted blocks of 14 px
     // and every card without the violet side.
     const part = screen.getByTestId('real-overview-free').closest('div');
-    expect(part).toHaveClass('bg-muted', 'rounded-[0.875rem]');
+    // 261216-web-canvas-fidelity U4: the same radius of 14 px, now the token of the theme (rounded-inner).
+    expect(part).toHaveClass('bg-muted', 'rounded-inner');
     expect(part?.className).not.toMatch(/border-l-real/);
     expect(screen.getByTestId('real-cap')).toHaveAttribute('data-slot', 'card');
     for (const testId of ['real-overview-balance', 'real-cap', 'real-pnl-card']) {
@@ -152,11 +157,15 @@ describe('the REAL screens with the look of the theme (BR3.1, BR3.4, BR3.7, BR3.
     );
 
     const notice = screen.getByTestId('real-kill-switch');
-    expect(notice.tagName).toBe('P');
+    // 261216-web-canvas-fidelity U4 (BR4.12): the warning notice of the canvas (a div) in place of the <p> with the
+    // Alert classes; the "⛔" written in text became the icon, hidden, next to the same text.
+    expect(notice.tagName).toBe('DIV');
+    expect(notice).toHaveAttribute('data-slot', 'canvas-notice');
     expect(notice).toHaveAttribute('role', 'status');
-    expect(notice).toHaveClass('border-l-warning');
+    expect(notice).toHaveClass('bg-warning-background', 'border-warning-border');
     expect(notice).toHaveTextContent(text.depositWithdraw.killSwitch);
-    expect(notice.querySelector('[aria-hidden="true"]')).not.toBeNull();
+    expect(notice.textContent).not.toContain('⛔');
+    expect(notice.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
     const withdraw = screen.getByTestId('real-withdraw');
     expect(withdraw).toHaveAttribute('data-slot', 'card');
     expect(withdraw).toBeVisible();
@@ -217,7 +226,10 @@ describe('the REAL screens with the look of the theme (BR3.1, BR3.4, BR3.7, BR3.
       expect(tab).toHaveAttribute('role', 'tab');
       // 261210-restyle-v2 U3 (BR2.5): the selected tab of the segmented rail takes the card surface and a border (it
       // was underlined in the primary color); it still says it in aria-selected.
-      expect(tab).toHaveClass('aria-selected:bg-card', 'aria-selected:border-border');
+      // 261216-web-canvas-fidelity U4 (BR4.10; WebRealOrdens): the selected tab on the active segment of the theme,
+      // without border; it still says it in aria-selected (asserted below).
+      expect(tab).toHaveClass('aria-selected:bg-segment-active', 'aria-selected:text-foreground');
+      expect(tab).not.toHaveClass('aria-selected:border-border');
       expect(tab).toHaveClass('focus-visible:ring-2');
     }
     expect(orders).toHaveAttribute('aria-selected', 'true');
@@ -375,13 +387,16 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
       expect(radio).toBe(screen.getByTestId(`real-mode-option-${mode}`));
       expect(radio.tagName).toBe('INPUT');
       // 261213-canvas-fidelity U4 (BR6.4): the radius of 16 px of WebRealModo in place of rounded-md.
+      // 261216-web-canvas-fidelity U4 (BR4.8): the same 16 px as the token of the option card of the canvas, and the
+      // checked one on the surface of a selected option of the theme (it was the accent surface).
       expect(card).toHaveClass(
-        'rounded-2xl',
+        'rounded-option',
         'p-4',
         'border-border',
-        'has-[:checked]:border-primary',
-        'has-[:checked]:bg-accent',
+        'has-[input:checked]:border-primary',
+        'has-[input:checked]:bg-option-selected',
       );
+      expect(radio).toHaveClass('size-[18px]');
       expect(card.className).not.toMatch(/border-l-real/);
     }
     // The label keeps only the name and "(atual)": the specs find the radio by it.
@@ -412,7 +427,8 @@ describe('the REAL screens in the look of the canvas (U3)', () => {
     expect(rail).toHaveClass('rounded-full', 'bg-muted', 'flex-wrap');
     expect(within(rail).getAllByRole('tab')).toHaveLength(2);
     for (const tab of within(rail).getAllByRole('tab')) {
-      expect(tab).toHaveClass('rounded-full', 'aria-selected:bg-card');
+      // 261216-web-canvas-fidelity U4 (BR4.10): the active segment of the theme in place of the card surface.
+      expect(tab).toHaveClass('rounded-full', 'aria-selected:bg-segment-active');
     }
     // 261213-canvas-fidelity U4 (BR5.3, BR6.3; founder Q1): the table and the order cards on the card surface with the
     // line of the theme, and no card of the REAL with the violet side.

@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
-import { definitionListClasses, dialogActionsClasses } from '@/components/screen-classes';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasDialogFooter } from '@/components/ui/canvas-dialog';
+import { definitionListClasses } from '@/components/screen-classes';
 import type { WalletPort } from '@/features/auth/wallets';
 import { formatCountdown } from '@/lib/time/countdown';
 import { realReads, toRealError, type SigningSession } from '@/features/real/api';
@@ -221,27 +222,29 @@ export function SigningDialog({
           {text.signing.waiting}
         </p>
       )}
-      <p className={cn(dialogActionsClasses, 'mb-0')}>
+      {/* 261216-web-canvas-fidelity U4 (BR4.9): the buttons of the dialog of the canvas, at the end, 10 px apart; the
+          order and the first focus ("Assinar na carteira") of today. */}
+      <CanvasDialogFooter>
         <button
           ref={signButton}
           type="button"
-          className={buttonVariants()}
+          className={canvasButtonVariants({ variant: 'primary' })}
           disabled={!display || busy}
           onClick={() => void sign()}
           data-testid="real-signing-sign"
         >
           {text.signing.sign}
-        </button>{' '}
+        </button>
         <button
           type="button"
-          className={buttonVariants({ variant: 'outline' })}
+          className={canvasButtonVariants({ variant: 'secondary' })}
           disabled={busy}
           onClick={() => void reject('refused')}
           data-testid="real-signing-reject"
         >
           {text.signing.reject}
         </button>
-      </p>
+      </CanvasDialogFooter>
     </ModalDialog>
   );
 }

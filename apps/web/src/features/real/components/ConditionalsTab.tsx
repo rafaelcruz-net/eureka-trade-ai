@@ -5,11 +5,12 @@ import type { GuestApi } from '@/lib/api/guest-api';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
 import { TableScroll } from '@/components/TableScroll';
-import { buttonVariants } from '@/components/ui/button';
+import { Badge, type BadgeVariant } from '@/components/ui/badge';
 import { CardSection } from '@/components/ui/card';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
 import { Table } from '@/components/ui/table';
-import { noticeClasses, plainTableClasses } from '@/components/screen-classes';
-import { realPanelClasses } from '@/features/real/components/real-classes';
+import { noticeClasses } from '@/components/screen-classes';
+import { realTableCardClasses, realTableClasses } from '@/features/real/components/real-classes';
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import { realCall } from '@/features/real/api';
 import { showUsd, toConditional, type Conditional } from '@/features/real/conditionals';
@@ -21,12 +22,49 @@ import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 
 const copy = text.exits;
 
+/** The seven states of a conditional exit of the catalog (`realMessages.exits.states`). */
+export type ConditionalState =
+  | 'PENDING_SIGNATURE'
+  | 'OPEN'
+  | 'FILLED'
+  | 'CANCELLING'
+  | 'CANCELLED'
+  | 'EXPIRED'
+  | 'FAILED';
+
+/**
+ * 261216-web-canvas-fidelity U4 (BR4.11; Q11): one fixed variant of the badge per state of a conditional exit, with
+ * the meaning each color has in the whole site: waiting or in progress is `warning`, filled is `success`, failed is
+ * `error`, cancelled or expired is `neutral`. The text of the state is always written in the badge (never the color
+ * alone). A state of the union without an entry fails `tsc`; a value outside it is `neutral`.
+ */
+export const CONDITIONAL_STATE_VARIANTS: Record<ConditionalState, BadgeVariant> = {
+  PENDING_SIGNATURE: 'warning',
+  OPEN: 'warning',
+  CANCELLING: 'warning',
+  FILLED: 'success',
+  FAILED: 'error',
+  CANCELLED: 'neutral',
+  EXPIRED: 'neutral',
+};
+
+/** The variant of the badge of a state of a conditional exit; a value outside the map is `neutral`. */
+export function conditionalStateVariant(state: string): BadgeVariant {
+  return Object.hasOwn(CONDITIONAL_STATE_VARIANTS, state)
+    ? CONDITIONAL_STATE_VARIANTS[state as ConditionalState]
+    : 'neutral';
+}
+
 /**
  * 261113-trading-real-bot U7, the tab "Condicionais" of `/real/ordens` (BR8.3, BR6.7, S48): the conditional exits of the
  * person with their state in TEXT ("Aguardando assinatura", "Aberta", "Preenchida", "Cancelando", "Cancelada",
  * "Expirada", "Falhou"), the leg that filled, and the cancellation by the person with its confirmation. When the
  * automatic cancellation is stalled for 15 minutes the notice of BR6.7 says the support was told and the free SOL can
  * still be withdrawn. A change of state on the live channel ({@code real.conditional.state}) reads the list again.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.11; AC4.5.1): the same table as the orders: the card of radius 20 with 8 by 12 px,
+ * the header in upper case 12 px 600 muted, the thin lines between the rows, and the state in the badge of the kit with
+ * the text of today. The columns, "Cancelar saída" (secondary) and the data-testid stay.
  */
 export function ConditionalsTab({
   api,
@@ -70,7 +108,12 @@ export function ConditionalsTab({
     // 261210-restyle-v2 U3 (W20; BR2.5): the list in a REAL card of the canvas (the same section, role and test id).
     <CardSection
       aria-label={copy.tab}
-      className={cn(realPanelClasses, 'gap-3')}
+      className={cn(
+        'flex min-w-0 flex-col gap-3 border border-border text-card-foreground [overflow-wrap:anywhere]',
+        realTableCardClasses,
+        // The CardSection adds the 20/24 px of the shared card; the 8 by 12 px of the board win at every width.
+        'md:px-3 md:py-2',
+      )}
       data-testid="real-exits-list"
     >
       {items.some((item) => item.needsUserCancellation) && (
@@ -79,12 +122,12 @@ export function ConditionalsTab({
         </p>
       )}
       {items.length === 0 ? (
-        <p className="my-0" data-testid="real-exits-empty">
+        <p className="my-0 py-2" data-testid="real-exits-empty">
           {copy.empty}
         </p>
       ) : (
-        <TableScroll label={copy.tab} testId="real-exits-scroll">
-          <Table className={cn(plainTableClasses, 'my-0')}>
+        <TableScroll label={copy.tab} testId="real-exits-scroll" className="rounded-none border-0">
+          <Table className={realTableClasses}>
             <thead>
               <tr>
                 <th scope="col">{copy.columns.date}</th>
@@ -162,13 +205,21 @@ function ConditionalRow({
       <td>{abbreviateMint(item.mint)}</td>
       <td>{copy.kinds[item.kind] ?? item.kind}</td>
       <td>{prices}</td>
-      <td data-testid={`real-exits-state-${item.id}`}>{state}</td>
+      <td data-testid={`real-exits-state-${item.id}`}>
+        <Badge
+          variant={conditionalStateVariant(item.state)}
+          className="whitespace-normal"
+          data-testid={`real-exits-state-badge-${item.id}`}
+        >
+          {state}
+        </Badge>
+      </td>
       <td>
         {cancellable && (
           <button
             ref={opener}
             type="button"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
             onClick={() => setConfirming(true)}
             data-testid={`real-exits-cancel-${item.id}`}
           >

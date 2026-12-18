@@ -2,14 +2,19 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GuestApi } from '@/lib/api/guest-api';
-import { TriangleAlert } from 'lucide-react';
+import { OctagonX, TriangleAlert } from 'lucide-react';
 import { abbreviateMint } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
-import { actionsClasses, noticeClasses, sectionTitleClasses } from '@/components/screen-classes';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
+import { actionsClasses, noticeClasses } from '@/components/screen-classes';
 import {
   realInsetClasses,
+  realInsetLabelClasses,
+  realInsetValueClasses,
+  realLargeTitleClasses,
+  realNoteClasses,
   realPanelClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
@@ -35,9 +40,15 @@ import { SolAmountInput } from '@/features/real/components/SolAmountInput';
 
 const copy = text.depositWithdraw;
 /** The h2 of the cards Depositar and Sacar, in the size of WebRealSaque (22 px, 700). */
-const cardTitleClasses = cn(sectionTitleClasses, 'text-[1.375rem] font-bold');
+const cardTitleClasses = realLargeTitleClasses;
 /** 261213-canvas-fidelity U4 (BR3.2, BR3.3): the notes of the cards, in 13 px in the muted color. */
-const cardNoteClasses = 'my-0 text-[0.8125rem] text-muted-foreground';
+const cardNoteClasses = realNoteClasses;
+/**
+ * 261216-web-canvas-fidelity U4 (BR4.7; R-02 of the second review of the NFR design): the blocks of the withdrawal,
+ * one column until the card "Sacar" is 384 px wide inside (container query `@sm`, at least ~162 px of text per block)
+ * and two from it (WebRealSaque), 12 px of padding; the value never breaks in the middle.
+ */
+const withdrawBlockClasses = cn(realInsetClasses, 'p-3');
 const FINAL_WITHDRAWAL = ['CONFIRMED', 'FAILED'];
 /** BR6.4: with these pauses the server names the maximum it returns now ("Disponível para saque agora"). */
 const LIMITED_PAUSES = ['DIVERGENCE', 'RESTORE', 'RESTORE_CHECK_PENDING'];
@@ -219,25 +230,27 @@ function DepositWithdraw({
     <>
       {/* 261206-frontend-redesign U3 (BR3.3, BR3.4): the inline notices keep their <p role="status"> with the look of
           the Alert, an icon and the text; the withdrawal below stays shown and enabled with the kill switch on. */}
+      {/* 261216-web-canvas-fidelity U4 (BR4.12; NFR3.5): the warning notice of the canvas, the icon (aria-hidden) next
+          to the text; the "⛔" written in text became the icon OctagonX. The role and the data-testid stay. */}
       {termsPending && (
-        <p
+        <CanvasNotice
+          variant="warning"
+          icon={TriangleAlert}
           role="status"
-          className={noticeClasses('warning', 'flex items-start gap-2')}
           data-testid="real-terms-pending"
         >
-          <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warning" />
-          <span>{copy.termsPending}</span>
-        </p>
+          <p>{copy.termsPending}</p>
+        </CanvasNotice>
       )}
       {wallet.pausedReason === 'KILL_SWITCH' ? (
-        <p
+        <CanvasNotice
+          variant="warning"
+          icon={OctagonX}
           role="status"
-          className={noticeClasses('warning', 'flex items-start gap-2')}
           data-testid="real-kill-switch"
         >
-          <span aria-hidden="true">⛔ </span>
-          <span>{copy.killSwitch}</span>
-        </p>
+          <p>{copy.killSwitch}</p>
+        </CanvasNotice>
       ) : (
         <PauseBanner reason={wallet.pausedReason} />
       )}
@@ -245,22 +258,27 @@ function DepositWithdraw({
           fit, one below the other at 360 px; only their look changed, never when the withdrawal shows or is enabled.
           261213-canvas-fidelity U4 (BR3.1 to BR3.4): the cards of the artboard (base of 340 px, padding of 28 px, h2 of
           22 px); the sentence of the deposit (Q11), the destination with the short address in JetBrains Mono, and the
-          note "O saque … fica disponível a qualquer momento" (Q12) OUTSIDE any branch of the three buttons. */}
+          note "O saque … fica disponível a qualquer momento" (Q12) OUTSIDE any branch of the three buttons.
+          261216-web-canvas-fidelity U4 (BR4.1, BR4.2, BR4.7; D4-6, D4-7, D4-14): only classes and components of
+          presentation changed: the large cards of the canvas, the whole address of the deposit on a block of radius 12
+          with "Copiar" secondary, the blocks of the withdrawal in two columns only when the card is wide enough, the field
+          in the width of the card, "Sacar" the PRIMARY pill (the color of the board, never the variant money) and "Sacar
+          tudo" and "Vender tudo e sacar" secondary. No `disabled`, no condition, the same reads, body and destination. */}
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,21.25rem),1fr))] items-start gap-5">
         <CardSection
           aria-labelledby="real-deposit-heading"
-          className={realPanelClasses}
+          className={cn(realPanelClasses, 'gap-3.5')}
           data-testid="real-deposit"
         >
           <h2 id="real-deposit-heading" className={cardTitleClasses}>
             {copy.depositTitle}
           </h2>
           <p className="my-0 text-text-secondary">{copy.depositIntro}</p>
-          <p className={cn(actionsClasses, 'my-0')}>
+          <p className={cn(actionsClasses, 'my-0 gap-2.5')}>
             <span
               className={cn(
                 realValueClasses,
-                'min-w-0 flex-[1_1_12.5rem] rounded-[0.875rem] bg-muted px-3.5 py-3 text-sm break-all',
+                'min-w-0 flex-[1_1_12.5rem] rounded-md bg-muted px-3.5 py-3 text-sm break-all',
               )}
               data-testid="real-deposit-address"
             >
@@ -268,7 +286,7 @@ function DepositWithdraw({
             </span>{' '}
             <button
               type="button"
-              className={buttonVariants({ variant: 'outline' })}
+              className={canvasButtonVariants({ variant: 'secondary' })}
               onClick={() => void copyAddress()}
               data-testid="real-deposit-copy"
             >
@@ -284,7 +302,7 @@ function DepositWithdraw({
         </CardSection>
         <CardSection
           aria-labelledby="real-withdraw-heading"
-          className={realPanelClasses}
+          className={cn(realPanelClasses, 'gap-3.5 @container')}
           data-testid="real-withdraw"
         >
           <h2 id="real-withdraw-heading" className={cardTitleClasses}>
@@ -295,18 +313,21 @@ function DepositWithdraw({
             <span className={realValueClasses}>{main}</span>
             {copy.withdrawToAfter}
           </p>
-          <dl className="my-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.5rem),1fr))] gap-3">
-            <div className={realInsetClasses}>
-              <dt className="text-sm text-muted-foreground">
+          <dl
+            className="my-0 grid grid-cols-1 gap-3 @sm:grid-cols-2"
+            data-testid="real-withdraw-blocks"
+          >
+            <div className={withdrawBlockClasses}>
+              <dt className={realInsetLabelClasses}>
                 {limited ? copy.availableNow : copy.available}
               </dt>
-              <dd className={cn(realValueClasses, 'm-0')} data-testid="real-withdraw-available">
+              <dd className={realInsetValueClasses} data-testid="real-withdraw-available">
                 {free === undefined ? text.noData : formatSolAmount(free)}
               </dd>
             </div>
-            <div className={realInsetClasses}>
-              <dt className="text-sm text-muted-foreground">{copy.reserved}</dt>
-              <dd className={cn(realValueClasses, 'm-0')} data-testid="real-withdraw-reserved">
+            <div className={withdrawBlockClasses}>
+              <dt className={realInsetLabelClasses}>{copy.reserved}</dt>
+              <dd className={realInsetValueClasses} data-testid="real-withdraw-reserved">
                 {wallet.balance ? formatSolAmount(wallet.balance.reserved) : text.noData}
               </dd>
             </div>
@@ -319,10 +340,16 @@ function DepositWithdraw({
             error={amountError}
             testId="real-withdraw-amount"
           />
-          <p className={cn(actionsClasses, 'my-0')}>
+          <p className={cn(actionsClasses, 'my-0 gap-2.5')}>
+            {/* 261216-web-canvas-fidelity U4 (U6-NFR6.6; spec real-ui case 6): the pill of the canvas sets
+                `outline-none` (outline-style: none in Tailwind 4); "Sacar" keeps the outline of the visible focus of
+                the base (globals.css) on :focus-visible, next to the ring of the canvas. */}
             <button
               type="button"
-              className={buttonVariants()}
+              className={cn(
+                canvasButtonVariants({ variant: 'primary' }),
+                'px-[1.375rem] focus-visible:outline-solid',
+              )}
               onClick={(event) => {
                 setTouched(true);
                 if (parsed.ok) {
@@ -335,7 +362,7 @@ function DepositWithdraw({
             </button>{' '}
             <button
               type="button"
-              className={buttonVariants({ variant: 'outline' })}
+              className={canvasButtonVariants({ variant: 'secondary' })}
               onClick={(event) => open({ kind: 'all' }, event)}
               data-testid="real-withdraw-all"
             >
@@ -343,7 +370,7 @@ function DepositWithdraw({
             </button>{' '}
             <button
               type="button"
-              className={buttonVariants({ variant: 'outline' })}
+              className={canvasButtonVariants({ variant: 'secondary' })}
               onClick={(event) => open({ kind: 'sellAll' }, event)}
               data-testid="real-sell-all"
             >

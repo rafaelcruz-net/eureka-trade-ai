@@ -3,20 +3,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Info, ShieldCheck } from 'lucide-react';
+import { Info, Shield } from 'lucide-react';
 import { useQuietApi } from '@/lib/api/ApiProvider';
 import type { CurrentLegalDocuments } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import { cn } from '@/lib/utils';
 import { AppShell } from '@/components/shell/AppShell';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasCard } from '@/components/ui/canvas/card';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { CardSection } from '@/components/ui/card';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import {
   actionsClasses,
   mutedText,
   noticeClasses,
-  sectionTitleClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
 import { useRequireSession } from '@/features/auth/useRequireSession';
@@ -36,10 +37,10 @@ import { realMessages as text } from '@/features/real/messages';
 import { isRealUnavailable } from '@/features/real/components/RealArea';
 import {
   realChoiceClasses,
-  realInsetClasses,
+  realLargeTitleClasses,
   realNarrowMainClasses,
   realPanelClasses,
-  realPanelCompactClasses,
+  realNoteClasses,
   realValueClasses,
 } from '@/features/real/components/real-classes';
 import { ActivationSteps } from '@/features/real/components/ActivationSteps';
@@ -59,8 +60,8 @@ const TITLE_ID = 'real-activation-title';
  * canvas. 261213-canvas-fidelity U4 (BR2.2 to BR2.5; founder Q2): the rail "Etapas da ativação" above the card takes the
  * place of "Passo N de 3"; the h2 of the terms and of the consent in 22 px, the one of "Pronto" in 20 px.
  */
-const stepTitleClasses = cn(sectionTitleClasses, 'text-[1.375rem] font-bold');
-const doneTitleClasses = cn(sectionTitleClasses, 'text-xl font-bold');
+const stepTitleClasses = realLargeTitleClasses;
+const doneTitleClasses = 'my-0 text-xl leading-7 font-bold';
 
 /** The step of the rail of each step of the screen; the other states have no rail. */
 const RAIL_STEP: Partial<Record<Step['kind'], 1 | 2 | 3>> = { terms: 1, consent: 2, done: 3 };
@@ -250,7 +251,7 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
       {documents && (
         // A scroll box reachable by keyboard (Tab, then the arrows); the global outline shows its focus.
         <div
-          className="grid max-h-80 gap-3 overflow-y-auto rounded-md border border-border bg-background p-3 text-sm"
+          className="grid max-h-80 gap-3 overflow-y-auto rounded-inner bg-muted p-3.5 text-sm"
           tabIndex={0}
           data-testid="real-terms-text"
         >
@@ -295,7 +296,7 @@ function TermsStep({ onAccepted, newKey }: { onAccepted: () => void; newKey?: ()
       )}
       <button
         type="button"
-        className={cn(buttonVariants(), 'self-start')}
+        className={cn(canvasButtonVariants({ variant: 'primary' }), 'h-12 self-start px-6')}
         disabled={!checked || !documents || accept.sending}
         aria-describedby={checked ? undefined : 'real-terms-reason'}
         onClick={() => void submit()}
@@ -381,21 +382,21 @@ function ConsentStep({
       </h2>
       <p className="my-0 text-text-secondary">{copy.consentIntro}</p>
       {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao): the note of the consent on the muted surface, with the shield.
-          261213-canvas-fidelity U4 (BR2.4): on the muted block of 14 px of the artboard. */}
-      <p className={cn(realInsetClasses, 'my-0 flex items-start gap-3 text-sm font-medium')}>
-        <ShieldCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0" />
-        <span>{copy.consentNotLogin}</span>
-      </p>
-      <div className="max-w-80">
-        <SolAmountInput
-          id="real-activation-cap"
-          label={copy.capLabel}
-          value={cap}
-          onChange={setCap}
-          error={capError}
-          testId="real-activation-cap"
-        />
-      </div>
+          261213-canvas-fidelity U4 (BR2.4): on the muted block of 14 px of the artboard.
+          261216-web-canvas-fidelity U4 (BR4.6): the notice of the canvas (CanvasNotice) with the plain shield of the
+          board (Shield, not ShieldCheck) and the weight of the text. */}
+      <CanvasNotice icon={Shield} data-testid="real-activation-consent-notice">
+        <p>{copy.consentNotLogin}</p>
+      </CanvasNotice>
+      <SolAmountInput
+        id="real-activation-cap"
+        label={copy.capLabel}
+        value={cap}
+        onChange={setCap}
+        error={capError}
+        testId="real-activation-cap"
+        className="max-w-80"
+      />
       {problem && !confirming && (
         <p
           role="alert"
@@ -408,11 +409,11 @@ function ConsentStep({
       {/* 261213-canvas-fidelity U4 (BR2.4; founder Q9): "Assinar na carteira" as the primary pill of 48 px and, after it
           in the order of the HTML, "Cancelar": a plain link to "/" that calls nothing (no challenge, no activation, no
           wallet). It is not drawn while the confirmation is open. */}
-      <p className={cn(actionsClasses, 'my-0')}>
+      <p className={cn(actionsClasses, 'my-0 gap-3')}>
         <button
           ref={opener}
           type="button"
-          className={cn(buttonVariants(), 'h-12')}
+          className={cn(canvasButtonVariants({ variant: 'primary' }), 'h-12 px-6')}
           disabled={!parsed.ok}
           onClick={() => setConfirming(true)}
           data-testid="real-activation-sign"
@@ -422,7 +423,7 @@ function ConsentStep({
         {!confirming && (
           <Link
             href="/"
-            className={cn(buttonVariants({ variant: 'outline' }), 'h-12')}
+            className={cn(canvasButtonVariants({ variant: 'secondary' }), 'h-12')}
             data-testid="real-activation-cancel"
           >
             {text.cancel}
@@ -463,9 +464,13 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
     }
   }
   return (
-    <CardSection
+    // 261216-web-canvas-fidelity U4 (BR4.6; D4-5): the compact card of the canvas with the DASHED border of the canvas
+    // (border-btn-border), radius 20 and 24 px, shown only after the activation and without the overline of the board.
+    <CanvasCard
+      as="section"
+      data-slot="card"
       aria-labelledby="real-done-title"
-      className={realPanelCompactClasses}
+      className="gap-2.5 border-dashed border-btn-border"
       data-testid="real-activation-done"
     >
       <h2 id="real-done-title" className={doneTitleClasses}>
@@ -474,14 +479,16 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
       {/* 261210-restyle-v2 U3 (W16 WebRealAtivacao; BR2.1): the label, then the address in JetBrains Mono on the muted
           surface, wrapping inside the card, with "Copiar" next to it (below it at 360 px).
           261213-canvas-fidelity U4 (BR2.5; deviation no. 37): the label without the colon, the whole address in
-          JetBrains Mono of 14 px on a muted block of 12 px. */}
+          JetBrains Mono of 14 px on a muted block of 12 px.
+          261216-web-canvas-fidelity U4 (BR4.6; D4-5): the label in 13 px, the block of radius 12 with 10 by 12 px, the
+          whole address and "Copiar" (secondary). */}
       <div className="grid gap-2">
-        <p className="my-0 text-sm text-muted-foreground">{copy.address}</p>
-        <p className={cn(actionsClasses, 'my-0')}>
+        <p className={realNoteClasses}>{copy.address}</p>
+        <p className={cn(actionsClasses, 'my-0 gap-2.5')}>
           <span
             className={cn(
               realValueClasses,
-              'min-w-0 flex-[1_1_13rem] rounded-md bg-muted px-3.5 py-3 text-sm break-all',
+              'min-w-0 flex-[1_1_13rem] rounded-md bg-muted px-3 py-2.5 text-sm break-all',
             )}
             data-testid="real-activation-address"
           >
@@ -489,7 +496,7 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
           </span>{' '}
           <button
             type="button"
-            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+            className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
             onClick={() => void copyAddress()}
             data-testid="real-activation-copy"
           >
@@ -505,11 +512,11 @@ function DoneStep({ wallet }: { wallet: BotWallet }) {
       <p className="my-0 text-text-secondary">{copy.next}</p>
       <Link
         href="/real/deposito-saque"
-        className={cn(buttonVariants(), 'self-start')}
+        className={cn(canvasButtonVariants({ variant: 'primary' }), 'self-start')}
         data-testid="real-activation-deposit-link"
       >
         {copy.goDeposit}
       </Link>
-    </CardSection>
+    </CanvasCard>
   );
 }

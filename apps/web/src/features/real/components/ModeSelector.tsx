@@ -1,10 +1,10 @@
 'use client';
 
-import { nativeControlClasses } from '@/components/ui/native-controls';
 import { MODES, type Mode } from '@/features/real/api';
 import {
   realOptionCardClasses,
   realOptionGroupClasses,
+  realOptionRadioClasses,
 } from '@/features/real/components/real-classes';
 import { realMessages as text } from '@/features/real/messages';
 
@@ -41,6 +41,10 @@ export function ModeSelector({
     // 261210-restyle-v2 U3 (W19 WebRealModo; BR2.4): each mode is an option card of the REAL around its native radio:
     // the label keeps only the name and "(atual)" (the specs find the radio by that label), the description stays
     // linked by aria-describedby, and the card of the checked radio takes the border and the surface of the accent.
+    //
+    // 261216-web-canvas-fidelity U4 (BR4.8; NFR3.4; D4-8): the classes of the option card of the canvas over the same
+    // structure (the label only with the name, description by aria-describedby), the radio of 18 px, the legend 20 px 700
+    // and "Em breve" in the card at 60% when the exits are off.
     <fieldset
       data-testid="real-mode-selector"
       disabled={disabled}
@@ -60,7 +64,7 @@ export function ModeSelector({
               value={mode}
               checked={value === mode}
               disabled={soon}
-              className={nativeControlClasses.radio}
+              className={realOptionRadioClasses}
               aria-describedby={`${id}-description`}
               onChange={() => onChange(mode)}
               data-testid={`real-mode-option-${mode}`}

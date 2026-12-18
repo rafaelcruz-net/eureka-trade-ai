@@ -1,5 +1,5 @@
 import { Hourglass } from 'lucide-react';
-import { Alert, AlertDescription } from '@/components/ui/alert';
+import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { formatInstant } from '@/lib/format/format';
 import type { Release } from '@/features/real/api';
 import { realMessages as text } from '@/features/real/messages';
@@ -26,8 +26,11 @@ export function releaseText(release: Release | null, timeZone?: string): string 
  * 261113-trading-real-bot U6 (BR2.5, S2, S3): the state of the release instead of the steps of the activation. Dates
  * in the time zone of the browser (BR8.6).
  *
- * 261206-frontend-redesign U3 (BR3.3): the warning Alert of the UI kit with the hourglass icon; the element (div), the
- * role (status) and the text are those of today.
+ * 261206-frontend-redesign U3 (BR3.3): the hourglass icon; the element (div), the role (status) and the text are those
+ * of today.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.12; NFR3.5): the warning notice of the canvas (`CanvasNotice`), the icon
+ * decorative (aria-hidden) next to the text.
  */
 export function ReleaseStatus({
   release,
@@ -37,11 +40,13 @@ export function ReleaseStatus({
   timeZone?: string;
 }) {
   return (
-    <Alert variant="warning" role="status" data-testid="real-release-status">
-      <Hourglass aria-hidden="true" />
-      <AlertDescription className="text-card-foreground">
-        <p className="my-0">{releaseText(release, timeZone)}</p>
-      </AlertDescription>
-    </Alert>
+    <CanvasNotice
+      variant="warning"
+      icon={Hourglass}
+      role="status"
+      data-testid="real-release-status"
+    >
+      <p>{releaseText(release, timeZone)}</p>
+    </CanvasNotice>
   );
 }

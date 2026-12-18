@@ -7,7 +7,7 @@ import {
   DepositWithdrawScreen,
 } from '@/features/real/screens/DepositWithdrawScreen';
 import { realMessages as text } from '@/features/real/messages';
-import { resetSessionReal } from '@/features/real/session-real';
+import { resetSessionReal, updateSessionReal } from '@/features/real/session-real';
 import { TRACKING_INTERVAL_MS, TRACKING_LIMIT_MS } from '@/features/real/hooks/useTracking';
 import {
   BOT_ADDRESS,
@@ -489,4 +489,113 @@ describe('W18 deposit and withdrawal in the layout of WebRealSaque (U4)', () => 
       expect(screen.getByTestId('real-withdraw-always')).toBeInTheDocument();
     },
   );
+});
+
+/**
+ * 261216-web-canvas-fidelity U4, Step 3, written BEFORE any change to the screen (US4.3; BR4.1, BR4.2; NFR5.3, NFR8.28;
+ * team.md "saque só para a carteira principal registrada"): the guards of the withdrawal pass on the code of today and
+ * must keep passing after the canvas. The look may change; when the withdrawal shows, when it is enabled, what it reads,
+ * what it sends and where it sends never change.
+ */
+describe('U4 guards of the withdrawal, written before the canvas (BR4.1, NFR5.3)', () => {
+  it('with the kill switch the three actions stay enabled and "Sacar" keeps the primary color (BR4.2)', async () => {
+    await renderScreen(
+      realApi({ getBotWallet: jest.fn(async () => walletDto({ pausedReason: 'KILL_SWITCH' })) }),
+    );
+
+    expect(screen.getByTestId('real-kill-switch')).toBeInTheDocument();
+    for (const testId of ['real-withdraw-submit', 'real-withdraw-all', 'real-sell-all']) {
+      expect(screen.getByTestId(testId)).toBeEnabled();
+      expect(screen.getByTestId(testId)).not.toHaveAttribute('disabled');
+      expect(screen.getByTestId(testId)).not.toHaveAttribute('aria-disabled');
+    }
+    expect(screen.getByTestId('real-withdraw-submit')).toHaveClass('bg-primary');
+    expect(screen.getByTestId('real-withdraw-submit')).not.toHaveClass('bg-destructive');
+  });
+
+  it('without a balance in the wallet "Sacar" stays enabled and a positive amount opens the confirmation (the server decides)', async () => {
+    const requestRealWithdrawal = jest.fn(async () => withdrawalDto());
+    await renderScreen(
+      realApi({
+        getBotWallet: jest.fn(async () => walletDto({ balance: undefined })),
+        requestRealWithdrawal,
+      }),
+    );
+
+    expect(screen.getByTestId('real-withdraw-available')).toHaveTextContent(text.noData);
+    expect(screen.getByTestId('real-withdraw-submit')).toBeEnabled();
+    fireEvent.change(screen.getByLabelText(text.depositWithdraw.amountLabel), {
+      target: { value: '3' },
+    });
+    await click('real-withdraw-submit');
+
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+    expect(screen.getByTestId('real-withdraw-confirm-amount')).toHaveTextContent('3,000000000 SOL');
+    await click('real-withdraw-confirm-submit');
+    expect(requestRealWithdrawal).toHaveBeenCalledWith(
+      { amount: { lamports: '3000000000' } },
+      expect.any(String),
+    );
+  });
+
+  it('opens with the wallet and the probe of the terms only: the RealArea never reads the release (NFR8.28)', async () => {
+    // The shell already knows the REAL of the session, so its own reads stay out of the count.
+    updateSessionReal({ available: true, mode: 'SIGNED' });
+    // A release that never answers: a RealArea that waited for it would never show the withdrawal.
+    const getRealRelease = jest.fn(() => new Promise<never>(() => undefined));
+    const api = await renderScreen(realApi({ getRealRelease, listRealWithdrawals: jest.fn() }));
+
+    expect(screen.getByTestId('real-withdraw-submit')).toBeEnabled();
+    expect(api.getBotWallet).toHaveBeenCalledTimes(1);
+    // The one read of the release is the probe of the new acceptance of this screen.
+    expect(getRealRelease).toHaveBeenCalledTimes(1);
+    expect(api.getRealPnl).not.toHaveBeenCalled();
+    // The only read of the orders is the signing banner of the frame (mode SIGNED), never the list of the screen.
+    expect(api.listRealOrders).not.toHaveBeenCalledWith(expect.objectContaining({ limit: 20 }));
+    expect(api.listRealWithdrawals).not.toHaveBeenCalled();
+  });
+
+  it('every request goes without a destination, and the destination of the confirmation is the main wallet abbreviated (BR4.1)', async () => {
+    const requestRealWithdrawal = jest.fn(async () => withdrawalDto());
+    const startRealLiquidation = jest.fn(async () => ({
+      liquidationId: '0dde0000-0000-4000-8000-0000000000c1',
+    }));
+    await renderScreen(realApi({ requestRealWithdrawal, startRealLiquidation }));
+
+    fireEvent.change(screen.getByLabelText(text.depositWithdraw.amountLabel), {
+      target: { value: '0,25' },
+    });
+    await click('real-withdraw-submit');
+    expect(screen.getByTestId('real-withdraw-confirm-destination')).toHaveTextContent(
+      new RegExp(`^${MAIN_SHORT}$`),
+    );
+    await click('real-withdraw-confirm-submit');
+    expect(requestRealWithdrawal).toHaveBeenLastCalledWith(
+      { amount: { lamports: '250000000' } },
+      expect.any(String),
+    );
+
+    await click('real-withdraw-all');
+    expect(screen.getByTestId('real-withdraw-confirm-destination')).toHaveTextContent(
+      new RegExp(`^${MAIN_SHORT}$`),
+    );
+    await click('real-withdraw-confirm-submit');
+    expect(requestRealWithdrawal).toHaveBeenLastCalledWith(
+      { amount: { all: true } },
+      expect.any(String),
+    );
+
+    await click('real-sell-all');
+    expect(screen.getByTestId('real-withdraw-confirm-destination')).toHaveTextContent(
+      new RegExp(`^${MAIN_SHORT}$`),
+    );
+    await click('real-withdraw-confirm-submit');
+    // The liquidation has no body at all: only its Idempotency-Key.
+    expect(startRealLiquidation).toHaveBeenCalledWith(expect.any(String));
+    expect(startRealLiquidation.mock.calls[0]).toHaveLength(1);
+
+    for (const call of requestRealWithdrawal.mock.calls as unknown as [object, string][]) {
+      expect(JSON.stringify(call[0])).not.toMatch(/destination|address|Main/i);
+    }
+  });
 });

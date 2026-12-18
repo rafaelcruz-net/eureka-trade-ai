@@ -6,18 +6,16 @@ import type { GuestApi } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import { abbreviateMint, formatInstant } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
 import { CardSection } from '@/components/ui/card';
-import {
-  actionsClasses,
-  mutedText,
-  noticeClasses,
-  sectionTitleClasses,
-} from '@/components/screen-classes';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
+import { actionsClasses, noticeClasses } from '@/components/screen-classes';
 import {
   realInsetClasses,
+  realInsetLabelClasses,
+  realInsetValueClasses,
+  realNoteClasses,
   realPanelClasses,
-  realValueClasses,
 } from '@/features/real/components/real-classes';
 import type { WalletPort } from '@/features/auth/wallets';
 import { realCall, realReads, toBotWallet, toRealError, type BotWallet } from '@/features/real/api';
@@ -62,7 +60,7 @@ export function OverviewScreen({
           <BalanceGrid wallet={wallet} timeZone={timeZone} />
           {/* 261210-restyle-v2 U3 (W15; BR2.1): the cards of the mode and of the cap side by side when they fit, one
               below the other at 360 px. */}
-          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-6">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-5">
             <ModeCard mode={wallet.mode} />
             <CapSection
               wallet={wallet}
@@ -96,6 +94,11 @@ export function OverviewScreen({
  * 261213-canvas-fidelity U4 (BR1.2, BR1.3; deviation no. 34): the section "Saldo" of WebReal: the total in 44 px, 700,
  * in the font of the text with digits of the same width (no longer JetBrains Mono); the four parts on the muted blocks
  * of 14 px with a base of 180 px and the value in JetBrains Mono of 15 px; the time of the balance below, in 13 px.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.4, BR4.5; D4-1, D4-2): the large card of the canvas (28 px, gap 20), "Depósito e
+ * saque" the primary pill and "Ordens" the secondary pill of the canvas; the labels of the blocks in 12 px and the
+ * values in JetBrains Mono with the weight of the text, never broken in the middle; the 9 decimals and the time of the
+ * balance stay.
  */
 function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: string }) {
   const balance = wallet.balance;
@@ -108,7 +111,7 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
   return (
     <CardSection
       aria-label={copy.section}
-      className={realPanelClasses}
+      className={cn(realPanelClasses, 'gap-5')}
       data-testid="real-overview-balance"
     >
       <div className="flex flex-wrap items-end gap-4">
@@ -121,17 +124,17 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
             {balance ? formatSolAmount(balance.total) : text.noData}
           </span>
         </p>
-        <p className={cn(actionsClasses, 'my-0 md:ml-auto')}>
+        <p className={cn(actionsClasses, 'my-0 gap-2.5 md:ml-auto')}>
           <Link
             href="/real/deposito-saque"
-            className={buttonVariants()}
+            className={canvasButtonVariants({ variant: 'primary' })}
             data-testid="real-overview-deposit-link"
           >
             {copy.deposit}
           </Link>{' '}
           <Link
             href="/real/ordens"
-            className={buttonVariants({ variant: 'outline' })}
+            className={canvasButtonVariants({ variant: 'secondary' })}
             data-testid="real-overview-orders-link"
           >
             {copy.orders}
@@ -141,21 +144,15 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
       <dl className="my-0 grid grid-cols-[repeat(auto-fit,minmax(min(100%,11.25rem),1fr))] gap-3">
         {cells.map(([id, label, value]) => (
           <div key={id} className={realInsetClasses}>
-            <dt className="text-[0.8125rem] text-muted-foreground">{label}</dt>
-            <dd
-              className={cn(realValueClasses, 'm-0 text-[0.9375rem] font-medium')}
-              data-testid={`real-overview-${id}`}
-            >
+            <dt className={realInsetLabelClasses}>{label}</dt>
+            <dd className={realInsetValueClasses} data-testid={`real-overview-${id}`}>
               {value === undefined ? text.noData : formatSolAmount(value)}
             </dd>
           </div>
         ))}
       </dl>
       {balance?.asOf && (
-        <p
-          className="my-0 text-[0.8125rem] text-muted-foreground"
-          data-testid="real-overview-as-of"
-        >
+        <p className={realNoteClasses} data-testid="real-overview-as-of">
           {copy.lastReconciliation(formatInstant(balance.asOf, timeZone))}
         </p>
       )}
@@ -168,29 +165,34 @@ function BalanceGrid({ wallet, timeZone }: { wallet: BotWallet; timeZone?: strin
  * description of the mode from the catalog, and "Trocar modo" (the link of today) as an outline pill.
  *
  * 261213-canvas-fidelity U4 (BR1.4): the h2 "Modo" (17 px, 700) names the section; the name of the mode in 22 px, 700.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.4, BR4.5): the compact card of the canvas (24 px, gap 12), the description in the
+ * support color and "Trocar modo" the secondary pill of 40 px.
  */
 function ModeCard({ mode }: { mode: BotWallet['mode'] }) {
   const option = text.mode.options[mode];
   return (
-    <CardSection
+    <CanvasCard
+      as="section"
+      data-slot="card"
       aria-labelledby="real-overview-mode-title"
-      className={cn(realPanelClasses, 'gap-3')}
+      className="gap-3"
     >
-      <h2 id="real-overview-mode-title" className="my-0 text-[1.0625rem] leading-6 font-bold">
+      <h2 id="real-overview-mode-title" className={canvasCardTitleClasses}>
         {copy.mode}
       </h2>
       <p className="my-0 text-[1.375rem] leading-7 font-bold" data-testid="real-overview-mode">
         {option?.name ?? mode}
       </p>
-      {option && <p className={mutedText}>{option.description}</p>}
+      {option && <p className="my-0 text-sm text-text-secondary">{option.description}</p>}
       <Link
         href="/real/modo"
-        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'self-start')}
+        className={cn(canvasButtonVariants({ variant: 'secondary', size: 'sm' }), 'self-start')}
         data-testid="real-overview-mode-link"
       >
         {copy.changeMode}
       </Link>
-    </CardSection>
+    </CanvasCard>
   );
 }
 
@@ -233,7 +235,7 @@ function PnlPart({
           <span className="inline-flex flex-wrap items-center gap-2 align-middle">
             <button
               type="button"
-              className={buttonVariants({ variant: 'outline', size: 'sm' })}
+              className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
               disabled={reason !== null}
               aria-label={text.exits.defineLabel(abbreviateMint(mint))}
               aria-describedby={reason ? `real-exits-reason-${mint}` : undefined}
@@ -394,12 +396,18 @@ function CapSection({
     // 261206-frontend-redesign U3 (BR3.1): the cap in its own Card of the theme.
     // 261213-canvas-fidelity U4 (BR1.5; deviation no. 35): the card of WebReal; the current cap above, then the field and
     // "Salvar teto" on one line that wraps at 360 px, with the sentence of the path below the field.
-    <CardSection
+    // 261216-web-canvas-fidelity U4 (BR4.4, BR4.5; D4-3): the compact card of the canvas (24 px, gap 12); the field of
+    // the canvas and "Salvar teto" (primary) aligned by their base; below the form the FIXED note of WebReal with its two
+    // sentences, each in its own element (the tests and the spec real-ui find each one), in place of the hint that
+    // changed with the value. The line of the current cap stays (D4-3).
+    <CanvasCard
+      as="section"
+      data-slot="card"
       aria-labelledby="real-cap-title"
-      className={realPanelClasses}
+      className="gap-3"
       data-testid="real-cap"
     >
-      <h2 id="real-cap-title" className={cn(sectionTitleClasses, 'text-[1.0625rem] font-bold')}>
+      <h2 id="real-cap-title" className={canvasCardTitleClasses}>
         {text.cap.title}
       </h2>
       <p className="my-0 tabular-nums" data-testid="real-cap-current">
@@ -411,25 +419,24 @@ function CapSection({
           </>
         )}
       </p>
-      <div className="flex flex-wrap items-start gap-3">
-        <div className="min-w-0 flex-[1_1_10rem]">
-          <SolAmountInput
-            id="real-cap-input"
-            label={text.cap.label}
-            value={value}
-            onChange={(next) => {
-              setValue(next);
-              setNotice(null);
-            }}
-            hint={parsed.ok ? (raising ? text.cap.raisePath : text.cap.lowerPath) : undefined}
-            error={error}
-            testId="real-cap-input"
-          />
-        </div>
+      <div className="flex flex-wrap items-end gap-3">
+        <SolAmountInput
+          id="real-cap-input"
+          label={text.cap.label}
+          value={value}
+          onChange={(next) => {
+            setValue(next);
+            setNotice(null);
+          }}
+          describedBy="real-cap-note"
+          error={error}
+          testId="real-cap-input"
+          className="flex-[1_1_10rem]"
+        />
         <button
           ref={opener}
           type="button"
-          className={cn(buttonVariants(), 'sm:mt-6.5')}
+          className={canvasButtonVariants({ variant: 'primary' })}
           disabled={save.sending}
           onClick={onSubmit}
           data-testid="real-cap-save"
@@ -437,6 +444,9 @@ function CapSection({
           {save.sending && !confirming ? text.sending : text.cap.save}
         </button>
       </div>
+      <p id="real-cap-note" className={realNoteClasses} data-testid="real-cap-note">
+        <span>{text.cap.lowerPath}</span> <span>{text.cap.raisePath}</span>
+      </p>
       {notice && (
         <p role="status" className={noticeClasses()} data-testid="real-cap-notice">
           {notice}
@@ -472,6 +482,6 @@ function CapSection({
           testId="real-cap-confirm"
         />
       )}
-    </CardSection>
+    </CanvasCard>
   );
 }

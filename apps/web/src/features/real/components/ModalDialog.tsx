@@ -3,6 +3,10 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 import { AlertDialog, AlertDialogContent, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import {
+  canvasDialogContentClasses,
+  canvasDialogTitleClasses,
+} from '@/components/ui/canvas-dialog';
 
 /**
  * 261113-trading-real-bot U6 (U6-NFR6.2; interaction-spec.md): a modal dialog that traps the focus and closes with Esc.
@@ -12,6 +16,12 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
  * 261206-frontend-redesign U1 (contract C3; BR1.19, BR1.21): the same public props, title, role and data-testid; inside,
  * the Radix AlertDialog for `role="alertdialog"` and the Radix Dialog otherwise, in place of the native <dialog>. Their
  * scroll lock carries the nonce of the request (NonceProvider). As before, a click outside does not close it.
+ *
+ * 261216-web-canvas-fidelity U4 (BR4.9; NFR1.4, NFR5.5; WebRealModo): the look of the dialog of the canvas in BOTH
+ * branches, by className only (the classes of canvas-dialog.tsx over the shared content and title, merged by cn()):
+ * radius 24, 28 px, the shadow of the theme, the card surface, the title 20 px 700. The primitives, the roles
+ * (alertdialog and dialog), the first focus and the <style> with the nonce do not change; the shared kit of apps/admin
+ * is not touched.
  */
 export function ModalDialog({
   title,
@@ -63,8 +73,8 @@ export function ModalDialog({
   if (role === 'alertdialog') {
     return (
       <AlertDialog open>
-        <AlertDialogContent {...contentProps}>
-          <AlertDialogTitle>{title}</AlertDialogTitle>
+        <AlertDialogContent className={canvasDialogContentClasses} {...contentProps}>
+          <AlertDialogTitle className={canvasDialogTitleClasses}>{title}</AlertDialogTitle>
           {children}
         </AlertDialogContent>
       </AlertDialog>
@@ -72,8 +82,8 @@ export function ModalDialog({
   }
   return (
     <Dialog open>
-      <DialogContent {...contentProps}>
-        <DialogTitle>{title}</DialogTitle>
+      <DialogContent className={canvasDialogContentClasses} {...contentProps}>
+        <DialogTitle className={canvasDialogTitleClasses}>{title}</DialogTitle>
         {children}
       </DialogContent>
     </Dialog>

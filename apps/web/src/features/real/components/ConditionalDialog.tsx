@@ -5,12 +5,12 @@ import type { GuestApi } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import { formatInstant } from '@/lib/format/format';
 import { cn } from '@/lib/utils';
-import { buttonVariants } from '@/components/ui/button';
+import { canvasButtonVariants } from '@/components/ui/canvas/button';
+import { CanvasDialogFooter } from '@/components/ui/canvas-dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import {
-  dialogActionsClasses,
   fieldErrorText,
   fieldsetClasses,
   legendClasses,
@@ -104,17 +104,17 @@ export function ConditionalDialog({
           onCreated={onCreated}
         />
       )}
-      <p className={cn(dialogActionsClasses, 'mb-0')}>
+      <CanvasDialogFooter>
         <button
           ref={cancelRef}
           type="button"
-          className={buttonVariants({ variant: 'outline' })}
+          className={canvasButtonVariants({ variant: 'secondary' })}
           onClick={onClose}
           data-testid="real-exits-dialog-close"
         >
           {text.cancel}
         </button>
-      </p>
+      </CanvasDialogFooter>
     </ModalDialog>
   );
 }
@@ -299,7 +299,7 @@ function ConditionalForm({
       )}
       <button
         type="submit"
-        className={cn(buttonVariants(), 'justify-self-start')}
+        className={cn(canvasButtonVariants({ variant: 'primary' }), 'justify-self-start')}
         disabled={!ready}
         data-testid="real-exits-confirm"
       >
