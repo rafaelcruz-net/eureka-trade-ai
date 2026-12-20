@@ -32,7 +32,11 @@ test('U9: the dashboard shows a pause made in another tab without reloading', as
   // the two cards by mode became the two balance cards ("Simulado · PAPER" and "Real · carteira do bot").
   await expect(page.getByTestId('dashboard-bots-card')).toContainText('Seus bots');
   await expect(page.getByTestId('dashboard-balance-paper')).toContainText('Simulado · PAPER');
-  await expect(page.getByTestId('dashboard-data-notices')).toBeVisible();
+  // Manual validation of the founder (2026-12-20; adjusted): with every source up to date the band of the notices is
+  // empty (no "Dados: OK" and no notice of the simulated source), so it is attached but shows nothing.
+  await expect(page.getByTestId('dashboard-data-notices')).toBeAttached();
+  await expect(page.getByTestId('dashboard-simulated-notice')).toHaveCount(0);
+  await expect(page.getByTestId('dashboard-sources-ok')).toHaveCount(0);
   await expect(page.getByTestId('dashboard-balance-paper-value')).toBeVisible();
   await expect(page.getByTestId('app-wallet-badge')).toContainText(
     `${wallet.address.slice(0, 4)}…${wallet.address.slice(-4)}`,
