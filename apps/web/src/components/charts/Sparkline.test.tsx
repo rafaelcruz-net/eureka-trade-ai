@@ -43,7 +43,9 @@ describe('Sparkline', () => {
     expect(container.querySelector('path')).toHaveClass('stroke-muted-foreground');
   });
 
-  it('interrupts the line at an hour without a point', () => {
+  // 261216-web-canvas-fidelity, decision of the founder (2026-12-20; board Scanner; adjusted): was "interrupts the line
+  // at an hour without a point"; the line is continuous through the known hours, as in the board.
+  it('draws one continuous line through the known hours, without holes nor dots', () => {
     const { container } = render(
       <Sparkline
         {...props({
@@ -52,8 +54,9 @@ describe('Sparkline', () => {
       />,
     );
 
-    expect(container.querySelectorAll('path')).toHaveLength(2);
+    expect(container.querySelectorAll('path')).toHaveLength(1);
     expect(container.querySelectorAll('circle')).toHaveLength(0);
+    expect(container.querySelector('path')).toHaveAttribute('stroke-width', '1.8');
   });
 
   it('draws a single point as a small circle with attributes, in the muted color, and stays ready', () => {

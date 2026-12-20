@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { LineChart } from '@/components/charts/LineChart';
-import { Badge } from '@/components/ui/badge';
 import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card';
 import { SegmentedControl } from '@/components/ui/canvas/segmented-control';
 import { ApiError, RequestCancelled } from '@/lib/api/client';
@@ -40,7 +39,8 @@ export const INITIAL_PERIOD: PnlHistoryPeriod = INITIAL_DASHBOARD_PERIOD;
  * stays inside the card (CardError with "Tentar de novo") and never takes the dashboard down. PAPER only; the values
  * come as exact decimals and are only drawn. `now`, `random`, `setTimer` and `clearTimer` are injectable for the tests.
  *
- * 261216-web-canvas-fidelity U2 (BR2.14; board Main): the card of the canvas, flex `999 1 480px`, the h2 of 17 px 700
+ * 261216-web-canvas-fidelity U2 (BR2.14; board Main): the card of the canvas at the whole width of the main (manual
+ * validation of the founder; the board has it at flex `999 1 480px` beside "Do scanner"), the h2 of 17 px 700
  * without a description, the segmented control 1D/7D/30D at its right, the chart 220 px tall from 768 px and 160 px
  * below. The period is the one of the dashboard (DashboardProvider), so the line "P&L do período" of the two balance
  * cards follows the same choice.
@@ -130,7 +130,6 @@ export function PnlChartCard({
     [cancelTimer],
   );
 
-  const loaded = card.kind === 'loaded' ? card.view : null;
   return (
     <CanvasCard
       as="section"
@@ -150,15 +149,8 @@ export function PnlChartCard({
           className="ml-auto"
         />
       </div>
-      {loaded?.hasGap ? (
-        <p
-          data-testid="dashboard-pnl-chart-gap-legend"
-          className="m-0 flex items-center gap-2 text-sm text-muted-foreground"
-        >
-          <Badge variant="neutral">{text.unknown}</Badge>
-          <span>{text.gapLegend}</span>
-        </p>
-      ) : null}
+      {/* Manual validation of the founder (2026-12-20): no legend over the chart; the dashed bridge marks the hours
+          without data and the accessible name says "com horas sem dado". */}
       {card.kind === 'loading' ? (
         <LineChart
           state="loading"
@@ -190,6 +182,7 @@ export function PnlChartCard({
           label={card.view.label}
           zeroLine
           tickFormat={card.view.tickFormat}
+          tickStep={card.view.tickStep}
           emptyText={card.view.emptyText ?? text.loading}
           timeZone={timeZone}
           size="main"

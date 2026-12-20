@@ -336,7 +336,8 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
       timeout: 30_000,
     });
     await expect(page.getByTestId(`bots-mode-badge-${realBotId}`)).toHaveText(/REAL/);
-    await expect(page.getByTestId('bots-disclaimer')).toBeVisible();
+    // Manual validation of the founder (2026-12-20; adjusted): the disclaimer left /bots; the P&L screen keeps it.
+    await expect(page.getByTestId('bots-disclaimer')).toHaveCount(0);
   });
 
   test('at 360 px neither /pnl nor /bots scrolls sideways', async () => {
@@ -381,10 +382,11 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
       /US\$|desconhecido/,
       { timeout: 30_000 },
     );
-    await expect(paper).toContainText('Simulado: não é dinheiro real.');
-    await expect(page.getByTestId('dashboard-balance-real-value')).toContainText(
-      /SOL|desconhecido/,
-    );
+    // Manual validation of the founder (adjusted): no footer in the cards and no "desconhecido" in the REAL card,
+    // which shows 0 SOL without a bot wallet; the PAPER card is still "Simulado", in US$.
+    await expect(paper).not.toContainText('Simulado: não é dinheiro real.');
+    await expect(page.getByTestId('dashboard-balance-real-value')).toContainText(/SOL/);
+    await expect(real).not.toContainText('desconhecido');
     await expect(real).not.toContainText('Simulado: não é dinheiro real.');
     await expect(real).not.toContainText('US$');
     await expect(cards).not.toContainText(/total geral/i);

@@ -16,11 +16,9 @@ import type {
   PaperEquity,
   PaperModeBlock,
   PnlHistoryPeriod,
-  RealEligibility,
   RealModeBlock,
 } from '@/lib/api/guest-api';
 import { useSession } from '@/features/auth/SessionProvider';
-import { modeStepMessages } from '@/features/bots/mode-messages';
 import { CardError } from '@/features/dashboard/CardError';
 import {
   windowedRefresh,
@@ -55,12 +53,16 @@ export const BALANCE_WINDOW_MS = 30_000;
 
 type Market = 'PAPER' | 'REAL';
 
-/** The balance of the REAL card: the total of the bot wallet, or why it is unknown (never 0 SOL). */
+/**
+ * The balance of the REAL card: the total of the bot wallet. Without the REAL for the person or without an activated
+ * wallet there is no SOL in a bot wallet, so the total is 0 SOL; a read that fails is an error, never a made-up zero.
+ */
 export type WalletLoad =
   | { kind: 'loading' }
   | { kind: 'ready'; totalLamports: string }
-  | { kind: 'unknown'; reason: string }
   | { kind: 'error'; code: string };
+
+const NO_WALLET_LAMPORTS = '0';
 
 const DAY_MS = 24 * 60 * 60_000;
 const PERIOD_DAYS: Record<PnlHistoryPeriod, number> = { '1D': 1, '7D': 7, '30D': 30 };
@@ -84,16 +86,6 @@ function trend(sign: MoneySign): { arrow: string; className: string } {
   return { arrow: '', className: 'text-text-secondary' };
 }
 
-function realUnknownReason(eligibility: RealEligibility | null): string | null {
-  if (eligibility === null) {
-    return text.realUnknown;
-  }
-  if (eligibility.available) {
-    return null;
-  }
-  return (eligibility.reason && modeStepMessages.reasons[eligibility.reason]) ?? text.realUnknown;
-}
-
 /**
  * 261216-web-canvas-fidelity U2 (F2, F2a, F3; US2.1; BR2.5 to BR2.7, BR2.14; board Main): the two balance cards of the
  * dashboard, side by side and never added.
@@ -101,8 +93,10 @@ function realUnknownReason(eligibility: RealEligibility | null): string | null {
  * - "Simulado · PAPER": the PAPER equity of the person (`GET /api/v1/pnl/paper/equity`), "desconhecido" with its reason
  *   when it cannot be trusted, never zero;
  * - "Real · carteira do bot": the total balance of the bot wallet (`GET /api/v1/real/bot-wallet`); without the REAL for
- *   the person or without a wallet, "desconhecido" with the reason of the catalog, never 0 SOL; a failure shows its
- *   error with "Tentar de novo";
+ *   the person or without an activated wallet, 0 SOL (manual validation of the founder: no "desconhecido" in this
+ *   card); a failure, the read of the eligibility included, shows its error with "Tentar de novo", never a zero;
+ * - no footer in either card (manual validation of the founder: "Simulado: não é dinheiro real." and "Os dois modos
+ *   nunca são somados." left; the cards stay apart, each in its own unit, and nothing adds them);
  * - below each value, "P&L do período" of its mode, by C4 with the period RANGE of the selector of the chart (7D at the
  *   opening; a change of period cancels the read before it and reloads only this line), and "N bots ativos" of its
  *   mode from the list of the bots.
@@ -187,23 +181,20 @@ export function DashboardBalanceCards({
       if (showLoading) {
         setWallet({ kind: 'loading' });
       }
-      const eligibility = await api.getRealEligibility().catch(() => null);
-      const reason = realUnknownReason(eligibility);
-      if (reason !== null) {
-        setWallet({ kind: 'unknown', reason });
-        return;
-      }
       try {
+        const eligibility = await api.getRealEligibility();
+        if (!eligibility.available) {
+          setWallet({ kind: 'ready', totalLamports: NO_WALLET_LAMPORTS });
+          return;
+        }
         const answer = await api.getBotWallet();
-        const total = answer.balance?.totalLamports;
-        setWallet(
-          total === undefined
-            ? { kind: 'unknown', reason: text.realNoWallet }
-            : { kind: 'ready', totalLamports: total },
-        );
+        setWallet({
+          kind: 'ready',
+          totalLamports: answer.balance?.totalLamports ?? NO_WALLET_LAMPORTS,
+        });
       } catch (failure) {
         if (failure instanceof ApiError && failure.status === 404) {
-          setWallet({ kind: 'unknown', reason: text.realNoWallet });
+          setWallet({ kind: 'ready', totalLamports: NO_WALLET_LAMPORTS });
         } else if (!ignored(failure)) {
           setWallet({ kind: 'error', code: failureCode(failure) });
         }
@@ -303,7 +294,6 @@ export function DashboardBalanceCards({
         titleRef={titleRef}
         title={text.paperTitle}
         unit={text.usd}
-        footer={text.paperFooter}
         active={activeBotsOf(dashboard.bots, 'PAPER')}
         value={<PaperValue load={equity} onRetry={() => void loadEquity(true)} />}
         period={<PeriodLine load={periodPnl.PAPER.load} market="PAPER" />}
@@ -313,7 +303,6 @@ export function DashboardBalanceCards({
         titleId={realId}
         title={text.realTitle}
         unit={text.sol}
-        footer={text.neverAdded}
         active={activeBotsOf(dashboard.bots, 'REAL')}
         value={<RealValue load={wallet} onRetry={() => void loadWallet(true)} />}
         period={<PeriodLine load={periodPnl.REAL.load} market="REAL" />}
@@ -328,7 +317,6 @@ function BalanceCard({
   titleRef,
   title,
   unit,
-  footer,
   active,
   value,
   period,
@@ -338,7 +326,6 @@ function BalanceCard({
   titleRef?: Ref<HTMLHeadingElement>;
   title: string;
   unit: string;
-  footer: string;
   active: number;
   value: ReactNode;
   period: ReactNode;
@@ -366,9 +353,6 @@ function BalanceCard({
         </span>
         <span data-testid={`${testId}-active`}>{text.activeBots(active)}</span>
       </div>
-      <p className="my-0 border-t border-divider pt-3 text-support text-muted-foreground">
-        {footer}
-      </p>
     </CanvasCard>
   );
 }
@@ -439,9 +423,6 @@ function RealValue({ load, onRetry }: { load: WalletLoad; onRetry: () => void })
   }
   if (load.kind === 'error') {
     return <CardError card="balance-real" message={text.realError} onRetry={onRetry} />;
-  }
-  if (load.kind === 'unknown') {
-    return <UnknownValue testId={testId} reason={load.reason} />;
   }
   return (
     <p className={VALUE_CLASSES} data-testid={testId} data-status="KNOWN">

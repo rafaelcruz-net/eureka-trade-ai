@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from 'react';
 import { navMessages } from '@/features/dashboard/messages';
-import { cn } from '@/lib/utils';
 
 /**
  * The "Avisos" region of the shell (BR6.3, BR7.1 to BR7.3; CT-UX-8): a polite live region that announces what the
@@ -71,8 +70,11 @@ const NoticesContext = createContext('');
 
 /**
  * The region itself, placed by the shell between the header and the main content. 261206-frontend-redesign U1: it
- * stays in the accessibility tree even when empty (never display: none), so announcements are read; with a message it
- * shows as a framed notice.
+ * stays in the accessibility tree even when empty (never display: none), so announcements are read.
+ *
+ * 261216-web-canvas-fidelity, manual validation of the founder: the region is for screen readers only (`sr-only`,
+ * never `display: none`); on the screen it stood apart from the main, centred, in a style out of the canvas, and
+ * repeated what the screen already shows (the band of data notices, the table of the bots).
  */
 export function NoticesRegion() {
   const message = useContext(NoticesContext);
@@ -81,14 +83,10 @@ export function NoticesRegion() {
       role="region"
       aria-label={navMessages.notices}
       aria-live="polite"
-      className={cn('mx-auto w-full max-w-[75rem] px-4 text-sm md:px-6', message && 'pt-4')}
+      className="sr-only"
       data-testid="app-notices-region"
     >
-      {message ? (
-        <p className="m-0 rounded-lg border border-l-4 border-border border-l-primary bg-card px-4 py-2">
-          {message}
-        </p>
-      ) : null}
+      {message ? <p className="m-0">{message}</p> : null}
     </div>
   );
 }

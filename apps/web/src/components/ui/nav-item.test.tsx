@@ -49,7 +49,7 @@ describe('NavItem', () => {
       />,
     );
     expect(screen.getByRole('link')).toContainElement(screen.getByTestId('nav-badge'));
-    expect(screen.getByRole('link')).toHaveTextContent('Carteira do bot REAL');
+    expect(screen.getByRole('link')).toHaveTextContent('Carteira do bot');
     rerender(<NavItem href="/real" icon={Wallet} label="Carteira do bot" current={false} />);
     expect(screen.queryByTestId('nav-badge')).toBeNull();
     expect(screen.getByRole('link')).toHaveTextContent(/^Carteira do bot$/);

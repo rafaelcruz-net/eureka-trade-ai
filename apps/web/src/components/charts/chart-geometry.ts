@@ -6,8 +6,9 @@
  *
  * - one path per continuous run of two or more KNOWN points;
  * - an isolated KNOWN point (UNKNOWN on both sides, or alone) becomes a dot;
- * - each run of UNKNOWN points between two KNOWN points becomes a gap, drawn apart on the baseline, never a line that
- *   joins the neighbours; a leading or trailing UNKNOWN run (before the history, or not read yet) is no gap;
+ * - each run of UNKNOWN points between two KNOWN points becomes a gap, never crossed by the solid line; since the
+ *   decision of the founder of 2026-12-20 a dashed bridge joins its neighbours (see `bridges`); a leading or trailing
+ *   UNKNOWN run (before the history, or not read yet) is no gap;
  * - the zero line exists only when the KNOWN values cross or touch zero.
  *
  * Every coordinate lives in a fixed viewBox and is rounded to 2 decimals so the paths are stable.
@@ -28,6 +29,25 @@ export type ChartGap = { x1: number; x2: number; y: number };
 export type ChartGeometry = {
   /** One `d` per continuous run of KNOWN points. */
   segments: string[];
+  /**
+   * 261216-web-canvas-fidelity (boards Main and Scanner, manual validation of the founder): the area under the line,
+   * one closed `d` through every KNOWN point from the first to the last, down to the bottom of the viewBox; empty with
+   * fewer than two KNOWN points.
+   */
+  areas: string[];
+  /**
+   * 261216-web-canvas-fidelity, decision of the founder in the manual validation (2026-12-20), replacing "never a line
+   * joining the neighbours" of R-04: one `d` per interior unknown run, from the last KNOWN point before it to the first
+   * one after it, drawn dashed so the chart reads as one series and the hours without data stay apart from the solid
+   * line. An unknown point is never zero and never gets a value of its own.
+   */
+  bridges: string[];
+  /**
+   * 261216-web-canvas-fidelity, decision of the founder (2026-12-20; board Scanner): one `d` through every KNOWN point,
+   * each in its own place, for the sparkline of the scanner, drawn as one continuous line; null with fewer than two
+   * KNOWN points. The UNKNOWN points get no value of their own.
+   */
+  line: string | null;
   dots: ChartDot[];
   gaps: ChartGap[];
   /** The y of the zero line when the period crosses or touches zero; null otherwise. */
@@ -75,7 +95,16 @@ export function chartGeometry(
     values[index] = null;
   }
   if (known === 0) {
-    return { segments: [], dots: [], gaps: [], zeroY: null, known: 0 };
+    return {
+      segments: [],
+      areas: [],
+      bridges: [],
+      line: null,
+      dots: [],
+      gaps: [],
+      zeroY: null,
+      known: 0,
+    };
   }
   const touchesZero = min <= 0 && max >= 0;
   const low = min === max ? min - 1 : min;
@@ -85,11 +114,14 @@ export function chartGeometry(
   const baseline = round(height - padding / 2);
 
   const segments: string[] = [];
+  const bridges: string[] = [];
+  const knownPath: string[] = [];
   const dots: ChartDot[] = [];
   const gaps: ChartGap[] = [];
   let run: string[] = [];
   let runStart = -1;
   let lastKnown = -1;
+  let firstKnown = -1;
   const closeRun = (end: number) => {
     if (run.length >= 2) {
       segments.push(run.join(' '));
@@ -110,9 +142,18 @@ export function chartGeometry(
     }
     if (lastKnown >= 0 && lastKnown < index - 1) {
       gaps.push({ x1: xOf(lastKnown, count, width), x2: xOf(index, count, width), y: baseline });
+      bridges.push(
+        `M${xOf(lastKnown, count, width)} ${yOf(values[lastKnown] as number)} L${xOf(index, count, width)} ${yOf(value)}`,
+      );
     }
+    knownPath.push(
+      `${knownPath.length === 0 ? 'M' : 'L'}${xOf(index, count, width)} ${yOf(value)}`,
+    );
     if (runStart < 0) {
       runStart = index;
+    }
+    if (firstKnown < 0) {
+      firstKnown = index;
     }
     run.push(`${run.length === 0 ? 'M' : 'L'}${xOf(index, count, width)} ${yOf(value)}`);
     lastKnown = index;
@@ -120,7 +161,22 @@ export function chartGeometry(
   if (runStart >= 0) {
     closeRun(count - 1);
   }
-  return { segments, dots, gaps, zeroY: touchesZero ? yOf(0) : null, known };
+  const areas =
+    knownPath.length >= 2 && firstKnown >= 0
+      ? [
+          `${knownPath.join(' ')} L${xOf(lastKnown, count, width)} ${height} L${xOf(firstKnown, count, width)} ${height} Z`,
+        ]
+      : [];
+  return {
+    segments,
+    areas,
+    bridges,
+    line: knownPath.length >= 2 ? knownPath.join(' ') : null,
+    dots,
+    gaps,
+    zeroY: touchesZero ? yOf(0) : null,
+    known,
+  };
 }
 
 /** 261211-canvas-charts U2 (C7): a point of a trend, the last valid sample of one UTC hour. */

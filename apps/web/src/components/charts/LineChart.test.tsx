@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { LineChart, type LineChartProps } from '@/components/charts/LineChart';
-import type { ChartPoint } from '@/components/charts/chart-geometry';
+import { VIEW_HEIGHT, type ChartPoint } from '@/components/charts/chart-geometry';
 
 /** 261211-canvas-charts U1, Step 20 (C7; BR5.2, BR5.5, BR5.7 to BR5.9; NFR9.1, NFR9.4, NFR10.1, NFR11.1). */
 const hour = (index: number) => new Date(Date.UTC(2026, 11, 11, 12 + index)).toISOString();
@@ -42,8 +42,18 @@ describe('LineChart', () => {
     expect(container.querySelectorAll('[style]')).toHaveLength(0);
     expect(container.querySelectorAll('style')).toHaveLength(0);
     expect(screen.getByTestId('line-chart-line')).toHaveClass('stroke-primary');
+    expect(screen.getByTestId('line-chart-line')).toHaveAttribute('stroke-width', '2.5');
+    // 261216-web-canvas-fidelity (boards Main and Scanner): the area of the theme at 10% under the line.
+    const area = screen.getAllByTestId('line-chart-area')[0];
+    expect(area).toHaveClass('fill-primary', 'stroke-none');
+    expect(area).toHaveAttribute('fill-opacity', '0.1');
     expect(screen.getByTestId('line-chart-zero')).toHaveClass('stroke-muted-foreground');
-    expect(screen.getByTestId('line-chart-gap')).toHaveClass('stroke-unknown');
+    // 261216-web-canvas-fidelity (manual validation): the gap is empty space, a transparent marker with no band.
+    const gap = screen.getByTestId('line-chart-gap');
+    expect(gap.tagName.toLowerCase()).toBe('rect');
+    expect(gap).toHaveClass('fill-none', 'stroke-none');
+    expect(gap).not.toHaveAttribute('fill-opacity');
+    expect(gap).toHaveAttribute('height', String(VIEW_HEIGHT));
     expect(screen.getAllByTestId('line-chart-grid')[0]).toHaveClass('stroke-divider');
     expect(container.querySelector('svg')).toHaveClass('h-40', 'sm:h-56', 'w-full');
   });
@@ -57,7 +67,13 @@ describe('LineChart', () => {
 
     expect(screen.getAllByTestId('line-chart-gap')).toHaveLength(2);
     expect(screen.getAllByTestId('line-chart-dot')).toHaveLength(1);
+    expect(screen.getByTestId('line-chart-dot')).toHaveAttribute('stroke-width', '4');
     expect(screen.getAllByTestId('line-chart-line')).toHaveLength(2);
+    // Decision of the founder (2026-12-20): a dashed bridge over each gap and one continuous area.
+    expect(screen.getAllByTestId('line-chart-area')).toHaveLength(1);
+    const bridges = screen.getAllByTestId('line-chart-bridge');
+    expect(bridges).toHaveLength(2);
+    expect(bridges[0]).toHaveClass('fill-none', 'stroke-primary', '[stroke-dasharray:6_6]');
     expect(screen.getByTestId('line-chart')).toHaveAttribute('data-state', 'gap');
   });
 
@@ -147,5 +163,28 @@ describe('LineChart', () => {
     expect(screen.getByTestId('line-chart')).toHaveClass('h-36');
     rerender(<LineChart {...props({ state: 'empty', points: [] })} />);
     expect(screen.getByTestId('line-chart')).toHaveClass('h-40', 'sm:h-56');
+  });
+
+  it('labels the 7D with the day of the week only, without the dot, in the text font, as the board Main', () => {
+    const days = Array.from({ length: 7 }, (_, index) => ({
+      at: new Date(Date.UTC(2026, 11, 14 + index, 12)).toISOString(),
+      value: { status: 'KNOWN' as const, amount: String(index) },
+    }));
+    const { container } = render(
+      <LineChart {...props({ points: days, tickFormat: 'weekday', tickStep: 1 })} />,
+    );
+
+    const labels = container.querySelector('figure > div[aria-hidden="true"]');
+    expect(labels).not.toHaveClass('font-mono');
+    expect(labels).toHaveClass('text-xs', 'text-muted-foreground');
+    expect(
+      Array.from(labels?.querySelectorAll('span') ?? []).map((span) => span.textContent),
+    ).toEqual(['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']);
+  });
+
+  it('keeps 20% of the height free above the highest and below the lowest value', () => {
+    render(<LineChart {...props({ points: series(['1', '2']) })} />);
+
+    expect(screen.getByTestId('line-chart-line')).toHaveAttribute('d', 'M0 160 L600 40');
   });
 });

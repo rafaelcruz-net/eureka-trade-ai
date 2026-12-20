@@ -55,15 +55,26 @@ const TICK_STEP: Record<TickFormat, number> = { hour: 4, weekday: 24, date: 30 }
 /** BR5.8: 4 labels below 640 px. */
 const NARROW_TICKS = 4;
 
+/**
+ * The label of a point. 261216-web-canvas-fidelity (board Main, manual validation of the founder): the 7D says only the
+ * day of the week, without the dot of the abbreviation ("seg", "ter"), as the board.
+ */
 function tickLabel(at: string, format: TickFormat, timeZone: string | undefined): string {
   const options: Intl.DateTimeFormatOptions =
     format === 'hour'
       ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
       : format === 'weekday'
-        ? { weekday: 'short', day: '2-digit' }
+        ? { weekday: 'short' }
         : { day: '2-digit', month: '2-digit' };
-  return new Intl.DateTimeFormat('pt-BR', { ...options, timeZone }).format(new Date(at));
+  const label = new Intl.DateTimeFormat('pt-BR', { ...options, timeZone }).format(new Date(at));
+  return format === 'weekday' ? label.replace(/\.$/, '') : label;
 }
+
+/**
+ * 261216-web-canvas-fidelity (boards Main and Scanner, manual validation of the founder): the line keeps 20% of the
+ * height free above the highest and below the lowest value, so a small change never fills the whole chart.
+ */
+const CHART_PADDING = Math.round(VIEW_HEIGHT * 0.2);
 
 /** The ticks kept below 640 px: `wanted` (4 by default) spread over the list, always the first and the last one. */
 function narrowSet(count: number, wanted: number = NARROW_TICKS): Set<number> {
@@ -84,6 +95,13 @@ function narrowSet(count: number, wanted: number = NARROW_TICKS): Set<number> {
  * in both themes (line --primary, dashed zero line --muted-foreground, dotted gap --unknown, decorative grid
  * --divider). The SVG has `role="img"` with the accessible name and nothing inside it is focusable. It fills the width
  * of its card, 160 px tall below 640 px and 224 px from it.
+ *
+ * 261216-web-canvas-fidelity (boards Main and Scanner, manual validation of the founder): under each line, the area of
+ * the boards in --primary at 10% (`fill-opacity`, an attribute of the SVG, never `style`) down to the bottom, and the
+ * line 2.5 px wide. A gap has no band and no solid line: decision of the founder (2026-12-20, replacing "never a line
+ * joining the neighbours" of R-04), a dashed bridge in the same color joins its neighbours and the area runs on under
+ * it, so the chart reads as one series; the legend of the card says that there are hours without data, and the gap
+ * element stays as a transparent marker of where it is. An isolated known point is a small mark, 4 px.
  */
 export function LineChart({
   state,
@@ -121,7 +139,7 @@ export function LineChart({
       </div>
     );
   }
-  const geometry = chartGeometry(points);
+  const geometry = chartGeometry(points, { padding: CHART_PADDING });
   const ticks = tickIndexes(points.length, tickStep ?? TICK_STEP[tickFormat]);
   const narrow = narrowSet(ticks.length, narrowTicks);
   const grid = [0.25, 0.5, 0.75].map((share) => Math.round(VIEW_HEIGHT * share));
@@ -160,16 +178,34 @@ export function LineChart({
             vectorEffect="non-scaling-stroke"
           />
         ) : null}
+        {geometry.areas.map((d) => (
+          <path
+            key={`area-${d}`}
+            data-testid="line-chart-area"
+            d={d}
+            className="fill-primary stroke-none"
+            fillOpacity={0.1}
+          />
+        ))}
         {geometry.gaps.map((gap) => (
-          <line
+          <rect
             key={`gap-${gap.x1}`}
             data-testid="line-chart-gap"
-            x1={gap.x1}
-            x2={gap.x2}
-            y1={gap.y}
-            y2={gap.y}
-            className="stroke-unknown [stroke-dasharray:2_4]"
+            x={gap.x1}
+            y={0}
+            width={gap.x2 - gap.x1}
+            height={VIEW_HEIGHT}
+            className="fill-none stroke-none"
+          />
+        ))}
+        {geometry.bridges.map((d) => (
+          <path
+            key={`bridge-${d}`}
+            data-testid="line-chart-bridge"
+            d={d}
+            className="fill-none stroke-primary [stroke-dasharray:6_6]"
             strokeWidth={2}
+            strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
         ))}
@@ -179,7 +215,7 @@ export function LineChart({
             data-testid="line-chart-line"
             d={d}
             className="fill-none stroke-primary"
-            strokeWidth={2}
+            strokeWidth={2.5}
             strokeLinejoin="round"
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
@@ -191,7 +227,7 @@ export function LineChart({
             data-testid="line-chart-dot"
             d={`M${dot.x} ${dot.y}h0`}
             className="fill-none stroke-primary"
-            strokeWidth={6}
+            strokeWidth={4}
             strokeLinecap="round"
             vectorEffect="non-scaling-stroke"
           />
@@ -200,7 +236,7 @@ export function LineChart({
       {ticks.length > 0 ? (
         <div
           aria-hidden="true"
-          className="flex justify-between gap-2 font-mono text-xs text-muted-foreground"
+          className="flex justify-between gap-2 text-xs text-muted-foreground"
         >
           {ticks.map((index, position) => {
             const point = points[index];

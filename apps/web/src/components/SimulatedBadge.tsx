@@ -9,11 +9,14 @@ import { Badge } from '@/components/ui/badge';
  *
  * 261210-restyle-v2 U1 (C3; BR4.3, BR4.4): the `paper` Badge, the color of the simulated mode only; the same text and
  * test id, the glyph still hidden from the screen reader.
+ *
+ * 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20): only the text "SIMULADO", without the
+ * glyph, on every screen, as the REAL badge; the color and the text still tell the mode.
  */
 export function SimulatedBadge({ testId = 'simulated-badge' }: { testId?: string }) {
   return (
     <Badge variant="paper" data-testid={testId}>
-      <span aria-hidden="true">◇</span> SIMULADO
+      SIMULADO
     </Badge>
   );
 }

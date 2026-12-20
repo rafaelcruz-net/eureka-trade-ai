@@ -12,13 +12,14 @@ const text = dashboardMessages.notices;
 
 /**
  * The band of data notices (BR4.1, BR4.2; AC5.4.2, AC5.4.3): one notice per late or failed source with its name and
- * the time of its last update, "Dados: OK HH:MM" when every source is up to date, and "Os valores podem estar
- * desatualizados" with "Tentar de novo" while the live channel is stale, waiting or reconnecting after a drop. Text
- * and a symbol, never color alone.
+ * the time of its last update, and "Os valores podem estar desatualizados" with "Tentar de novo" while the live channel
+ * is stale, waiting or reconnecting after a drop. Text and a symbol, never color alone.
  *
- * 261216-web-canvas-fidelity U2 (BR2.12, BR2.13; board Main): the notice of the board - the warning notice of the
- * canvas with the icon of attention and its first sentence in bold ("Fonte simulada ativa."); the notices of a late,
- * failed or unknown source and of the stale channel use the same notice. The test ids of today stay.
+ * 261216-web-canvas-fidelity U2 (BR2.12, BR2.13; board Main): the notices of a late, failed or unknown source and of
+ * the stale channel use the warning notice of the canvas with the icon of attention. The test ids of today stay.
+ * Manual validation of the founder (deviation from the board Main): no notice of the simulated source and no "Dados:
+ * OK HH:MM" when every source is up to date; the band shows only what needs attention, and the time of the last update
+ * stays in the top bar ("Atualizado às HH:MM").
  */
 export function DataNoticesBanner() {
   const { state, timeZone, retryChannel } = useDashboard();
@@ -54,17 +55,6 @@ export function DataNoticesBanner() {
           </span>
         </CanvasNotice>
       )}
-      {state.sources.items.some((item) => item.source.simulated) && (
-        <CanvasNotice
-          variant="warning"
-          icon={TriangleAlert}
-          role="status"
-          data-testid="dashboard-simulated-notice"
-        >
-          <strong className="font-semibold">{text.simulatedSourceLead}</strong>{' '}
-          {text.simulatedSourceRest}
-        </CanvasNotice>
-      )}
       {state.sources.status === 'LOADING' && (
         <p
           className="m-0 text-muted-foreground"
@@ -88,11 +78,6 @@ export function DataNoticesBanner() {
           </ul>
         </CanvasNotice>
       )}
-      {state.sources.status === 'READY' && notices.length === 0 && (
-        <p className="m-0 text-support text-muted-foreground" data-testid="dashboard-sources-ok">
-          ✓ {text.sourcesOk(newestUpdate(state.sources.items, clock))}
-        </p>
-      )}
     </section>
   );
 }
@@ -108,16 +93,4 @@ function noticeText(notice: SourceNotice, clock: (iso: string) => string): strin
     case 'stale':
       return text.sourceStale(notice.name, clock(notice.lastUpdatedAt));
   }
-}
-
-function newestUpdate(
-  items: Array<{ lastUpdatedAt?: string }>,
-  clock: (iso: string) => string,
-): string {
-  const newest = items
-    .map((item) => item.lastUpdatedAt)
-    .filter((value): value is string => Boolean(value))
-    .sort()
-    .at(-1);
-  return newest ? clock(newest) : '';
 }

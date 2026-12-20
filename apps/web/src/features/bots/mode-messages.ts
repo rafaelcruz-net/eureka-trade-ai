@@ -74,7 +74,6 @@ export const botListModeMessages = {
   pnlColumn: 'P&L',
   draftPnl: '—',
   pnlUnavailable: 'P&L indisponível agora',
-  disclaimer: 'O resultado simulado não garante o resultado real.',
   // 261121-paper-real-unico U3 (BR1.1 to BR1.5): the filter by mode of /bots.
   filter: {
     legend: 'Filtrar por modo',

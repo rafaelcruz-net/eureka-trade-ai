@@ -3,8 +3,6 @@
 import Link from 'next/link';
 import type { KeyboardEvent, MouseEvent } from 'react';
 import type { BotMarket, RealEligibility } from '@/lib/api/guest-api';
-import { SimulatedBadge } from '@/components/SimulatedBadge';
-import { RealBadge } from '@/features/real/components/RealBadge';
 import { modeStepMessages as text } from '@/features/bots/mode-messages';
 import {
   fieldsetClasses,
@@ -24,7 +22,8 @@ import { cn } from '@/lib/utils';
  */
 const MODE_CARD = cn(
   optionCardClasses,
-  'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-0.5 [&>div]:col-start-2 [&>p]:col-start-2 [&>p]:text-sm [&>p]:text-text-secondary aria-disabled:[&>label]:opacity-80',
+  // Manual validation of the founder (2026-12-20): the radio is centred on the row of the title of the mode.
+  'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-0.5 [&>input]:self-center [&>div]:col-start-2 [&>p]:col-start-2 [&>p]:text-sm [&>p]:text-text-secondary aria-disabled:[&>label]:opacity-80',
 );
 const MODE_LABEL = 'inline-flex flex-wrap items-center gap-2 font-bold';
 
@@ -112,7 +111,8 @@ export function ModeStep({
           onChange={() => onChange('PAPER')}
         />
         <label htmlFor="mode-PAPER" className={MODE_LABEL}>
-          <SimulatedBadge testId="mode-PAPER-badge" /> {text.paper}
+          {/* Manual validation of the founder (2026-12-20): the title of the mode only, without the badge. */}
+          {text.paper}
         </label>
         <p id="mode-PAPER-help" className={mutedText}>
           {text.paperHelp}
@@ -146,7 +146,7 @@ export function ModeStep({
           }}
         />
         <label htmlFor="mode-REAL" className={MODE_LABEL}>
-          <RealBadge testId="mode-REAL-badge" /> {text.real}
+          {text.real}
         </label>
         <div id="mode-REAL-help" className={cn(mutedText, 'grid gap-1 [&_p]:my-0')}>
           {eligibility.kind === 'loading' && (

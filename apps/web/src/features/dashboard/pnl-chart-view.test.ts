@@ -6,6 +6,7 @@ import {
   chartDirection,
   chartPoints,
   compareDecimals,
+  fourHourBlocks,
   hasInteriorGap,
   historySince,
   nextRefreshDelay,
@@ -159,5 +160,75 @@ describe('pnlChartView', () => {
       [],
     );
     expect(texts).not.toMatch(/lucro garantido|garant/i);
+  });
+});
+
+/**
+ * 261216-web-canvas-fidelity, manual validation of the founder (written before the code, as the team asks for the
+ * grouping of the P&L and the unknown point): on the screen only, the 7D shows the last KNOWN value of each block of
+ * 4 hours, counted back from the last hour; a block without any KNOWN hour stays an UNKNOWN gap, never zero. The 1D
+ * and the 30D keep the points of the server.
+ */
+describe('the 7D in blocks of 4 hours', () => {
+  const amounts = (points: ReturnType<typeof chartPoints>) =>
+    points.map((point) => (point.value.status === 'KNOWN' ? point.value.amount : 'UNKNOWN'));
+
+  it('keeps the last KNOWN value of each block, counted back from the last hour, at the hour of its last point', () => {
+    const points = chartPoints(answer(['1', '2', '3', '4', '5', '6', '7', '8.25']));
+
+    const blocks = fourHourBlocks(points);
+
+    expect(amounts(blocks)).toEqual(['4', '8.25']);
+    expect(blocks.map((block) => block.at)).toEqual([points[3]?.at, points[7]?.at]);
+  });
+
+  it('the first block may be shorter; a block with a hole takes its last KNOWN hour', () => {
+    const blocks = fourHourBlocks(chartPoints(answer(['9', '1', '2', 'NR', '3', 'NR'])));
+
+    expect(amounts(blocks)).toEqual(['1', '3']);
+  });
+
+  it('a block without any KNOWN hour is an UNKNOWN gap, never zero', () => {
+    const blocks = fourHourBlocks(
+      chartPoints(answer(['1', '2', '3', '4', 'NR', 'PU', 'NR', 'NR', '5', '6', '7', '8'])),
+    );
+
+    expect(amounts(blocks)).toEqual(['4', 'UNKNOWN', '8']);
+    expect(hasInteriorGap(blocks)).toBe(true);
+  });
+
+  it('keeps every value as the exact decimal text, never a float', () => {
+    const blocks = fourHourBlocks(
+      chartPoints(answer(['0.1', '0.2', '0.3', '12345678901234567890.123456'])),
+    );
+
+    expect(amounts(blocks)).toEqual(['12345678901234567890.123456']);
+  });
+
+  it('the view of the 7D draws the blocks with a label each day (6 blocks), the 1D and the 30D draw every point', () => {
+    const hours = Array.from({ length: 168 }, (_, index) => String(index));
+
+    const week = pnlChartView(answer(hours, { period: '7D' }));
+    expect(week.points).toHaveLength(42);
+    expect(week.tickStep).toBe(6);
+    expect(week.direction).toBe('UP');
+
+    const day = pnlChartView(answer(hours.slice(0, 24), { period: '1D' }));
+    expect(day.points).toHaveLength(24);
+    expect(day.tickStep).toBeUndefined();
+    const blocksOf30D = Array.from({ length: 180 }, (_, index) => String(index));
+    const month = pnlChartView(answer(blocksOf30D, { period: '30D', bucket: 'PT4H' }));
+    expect(month.points).toHaveLength(180);
+    expect(month.tickStep).toBeUndefined();
+  });
+
+  it('a 7D with only BEFORE_HISTORY blocks first is still partial and says since when', () => {
+    const cells: Cell[] = [...Array<Cell>(8).fill('BH'), '1', '2', '3', '4'];
+
+    const view = pnlChartView(answer(cells, { period: '7D' }));
+
+    expect(view.state).toBe('partial');
+    expect(amounts(view.points)).toEqual(['UNKNOWN', 'UNKNOWN', '4']);
+    expect(view.hasGap).toBe(false);
   });
 });

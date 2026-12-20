@@ -60,7 +60,7 @@ describe('AppShell', () => {
       'Scanner',
       'Bots PAPER',
       'P&L PAPER',
-      'Carteira do bot REAL',
+      'Carteira do bot',
       'Conta',
     ]);
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -115,6 +115,17 @@ describe('AppShell', () => {
     expect(notices).toHaveAttribute('aria-live', 'polite');
     expect(screen.getByText(nav.paperMode)).toBeInTheDocument();
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+  });
+
+  // 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20): the screens of the frame have no footer
+  // in the canvas; the legal links and the accepted version are on the account screen.
+  it('has no footer: no contentinfo, no legal footer and no accepted version', async () => {
+    renderShell();
+    await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
+
+    expect(screen.queryByRole('contentinfo')).toBeNull();
+    expect(screen.queryByTestId('site-footer')).toBeNull();
+    expect(screen.queryByText(/Versão aceita/)).toBeNull();
   });
 
   it('shows only the abbreviated wallet, never the full address', async () => {
@@ -214,17 +225,16 @@ describe('AppShell with the REAL', () => {
     exitsEnabled: false,
   }));
 
-  it('shows "Carteira do bot" with the REAL label before "Conta" when the REAL is on', async () => {
+  // Manual validation of the founder (2026-12-20; adjusted): was "… with the REAL label …"; the item has no badge.
+  it('shows "Carteira do bot", without the REAL label, before "Conta" when the REAL is on', async () => {
     renderShell('real', fakeApi({ getRealRelease: release }));
 
     const item = await screen.findByTestId('app-nav-real-link');
     expect(item).toHaveTextContent('Carteira do bot');
     expect(item).toHaveAttribute('href', '/real');
     expect(item).toHaveAttribute('aria-current', 'page');
-    // 261213-canvas-fidelity U4 (BR6.1; founder Q1): the badge of the menu is only "REAL", without the hidden "◆".
-    const badge = within(item).getByTestId('app-nav-real-badge');
-    expect(badge).toHaveTextContent(/^REAL$/);
-    expect(badge.querySelector('[aria-hidden="true"]')).toBeNull();
+    expect(within(item).queryByTestId('app-nav-real-badge')).toBeNull();
+    expect(item).toHaveTextContent(/^Carteira do bot$/);
     const links = within(screen.getByRole('navigation', { name: nav.label })).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
       '/',

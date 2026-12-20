@@ -29,12 +29,18 @@ describe('chartGeometry', () => {
     const geometry = chartGeometry([known(0, '1'), known(1, '2'), known(2, '3')]);
 
     expect(geometry.segments).toEqual([`M0 ${VIEW_HEIGHT - PADDING} L300 100 L600 ${PADDING}`]);
+    expect(geometry.areas).toEqual([
+      `M0 ${VIEW_HEIGHT - PADDING} L300 100 L600 ${PADDING} L600 ${VIEW_HEIGHT} L0 ${VIEW_HEIGHT} Z`,
+    ]);
     expect(geometry.dots).toEqual([]);
     expect(geometry.gaps).toEqual([]);
     expect(geometry.known).toBe(3);
   });
 
-  it('never joins the neighbours of an unknown run: two paths and one gap on the baseline', () => {
+  // 261216-web-canvas-fidelity, decision of the founder in the manual validation (2026-12-20), replacing "never a line
+  // joining the neighbours" of R-04: the solid line still never crosses an unknown run; a dashed bridge joins its
+  // neighbours and the area is continuous, so the chart reads as one series; the unknown point is never zero.
+  it('never draws the solid line over an unknown run: two paths, one gap and one dashed bridge between them', () => {
     const geometry = chartGeometry([
       known(0, '1'),
       known(1, '2'),
@@ -47,6 +53,16 @@ describe('chartGeometry', () => {
     expect(geometry.segments).toHaveLength(2);
     expect(geometry.gaps).toEqual([{ x1: 120, x2: 480, y: VIEW_HEIGHT - PADDING / 2 }]);
     expect(geometry.segments.join(' ')).not.toContain('L480');
+    // The bridge goes from the last known point before the run (x 120) to the first one after it (x 480).
+    expect(geometry.bridges).toHaveLength(1);
+    expect(geometry.bridges[0]).toMatch(/^M120 \d+(\.\d+)? L480 \d+(\.\d+)?$/);
+    // One continuous area from the first to the last known point, down to the bottom.
+    expect(geometry.areas).toHaveLength(1);
+    expect(geometry.areas[0]).toMatch(
+      new RegExp(`^M0 .* L600 ${VIEW_HEIGHT} L0 ${VIEW_HEIGHT} Z$`),
+    );
+    expect(geometry.areas[0]).toContain('L120 ');
+    expect(geometry.areas[0]).toContain('L480 ');
   });
 
   it('makes an isolated known point a dot, never a line', () => {
@@ -60,6 +76,8 @@ describe('chartGeometry', () => {
 
     expect(geometry.dots).toEqual([{ x: 150, y: VIEW_HEIGHT - PADDING }]);
     expect(geometry.segments).toHaveLength(1);
+    expect(geometry.areas).toHaveLength(1);
+    expect(geometry.bridges).toEqual([`M150 ${VIEW_HEIGHT - PADDING} L450 100`]);
     expect(geometry.gaps).toEqual([{ x1: 150, x2: 450, y: VIEW_HEIGHT - PADDING / 2 }]);
   });
 
@@ -74,6 +92,7 @@ describe('chartGeometry', () => {
 
     expect(geometry.gaps).toEqual([]);
     expect(geometry.segments).toHaveLength(1);
+    expect(geometry.bridges).toEqual([]);
   });
 
   it('places the zero line only when the known values cross or touch zero', () => {
@@ -92,6 +111,9 @@ describe('chartGeometry', () => {
   it('draws nothing without a known point and treats a malformed amount as unknown', () => {
     expect(chartGeometry([unknown(0), unknown(1)])).toEqual({
       segments: [],
+      areas: [],
+      bridges: [],
+      line: null,
       dots: [],
       gaps: [],
       zeroY: null,
@@ -180,6 +202,24 @@ describe('hourSlots and sparklineGeometry', () => {
     const lonely = sparklineGeometry([point(6, '1.00'), point(3, '1.30'), point(2, '1.40')], END);
     expect(lonely.segments).toHaveLength(1);
     expect(lonely.dots).toHaveLength(1);
+  });
+
+  // 261216-web-canvas-fidelity, decision of the founder in the manual validation (2026-12-20; board Scanner): the
+  // sparkline is one continuous line through every known hour, in its own hour, as the board draws it; the hours
+  // without a point get no value of their own and are never zero.
+  it('gives one continuous line through every known hour, in its own hour, and none with fewer than two', () => {
+    const geometry = sparklineGeometry([point(6, '1.00'), point(3, '1.30'), point(2, '1.40')], END);
+
+    expect(geometry.line).toMatch(
+      /^M\d+(\.\d+)? \d+(\.\d+)? L\d+(\.\d+)? \d+(\.\d+)? L\d+(\.\d+)? \d+(\.\d+)?$/,
+    );
+    const xs = (geometry.line ?? '')
+      .split(/[ML]/)
+      .filter(Boolean)
+      .map((pair) => Number(pair.split(' ')[0]));
+    expect(xs).toEqual([17, 20, 21].map((slot) => xOf(slot, TREND_HOURS, SPARK_WIDTH)));
+    expect(sparklineGeometry([point(0, '1')], END).line).toBeNull();
+    expect(sparklineGeometry([], END).line).toBeNull();
   });
 
   it('keeps every coordinate inside the 96 by 28 box, a single point in the middle height', () => {

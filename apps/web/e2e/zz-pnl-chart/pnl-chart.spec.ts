@@ -70,9 +70,10 @@ test.describe.serial('the chart of the P&L PAPER on the dashboard', () => {
     await expect(chart).toHaveAccessibleName(/com horas sem dado$/);
     await expect(card.getByTestId('line-chart-line').first()).toBeVisible();
     await expect(card.getByTestId('line-chart-gap').first()).toBeAttached();
-    await expect(card.getByTestId('dashboard-pnl-chart-gap-legend')).toContainText(
-      'horas sem dado no período',
-    );
+    // Manual validation of the founder (2026-12-20; adjusted): no legend over the chart; the accessible name above
+    // still says "com horas sem dado".
+    await expect(card.getByTestId('dashboard-pnl-chart-gap-legend')).toHaveCount(0);
+    await expect(card).not.toContainText('horas sem dado no período');
     expect(await card.locator('[style]').count(), 'no style attribute in the card').toBe(0);
     seen.push(...(await pageViolations(page)));
   });

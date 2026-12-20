@@ -106,7 +106,12 @@ describe('PnlChartCard', () => {
   // 261213-canvas-fidelity U2 (BR5.6; Q5): was "opens on 1D, …"; the board "Main" opens the chart on 7D.
   it('opens on 7D, below the cards by mode, with the line and the name of the period and the direction', async () => {
     const { api } = await renderDashboard(async ({ period }) =>
-      history(period, ['1.000000', '2.000000', '3.000000']),
+      // 261216-web-canvas-fidelity (manual validation): the 7D draws blocks of 4 hours; three blocks, going up.
+      history(period, [
+        ...Array<string>(4).fill('1.000000'),
+        ...Array<string>(4).fill('2.000000'),
+        ...Array<string>(4).fill('3.000000'),
+      ]),
     );
 
     expect(periodsOf(api)).toEqual(['7D']);
@@ -123,11 +128,11 @@ describe('PnlChartCard', () => {
     expect(
       within(card()).getByRole('img', { name: 'Gráfico do P&L PAPER simulado, 7 dias, em alta' }),
     ).toBeInTheDocument();
-    // 261216-web-canvas-fidelity U2 (board Main; adjusted test): the chart sits in the row of "Do scanner", below the
-    // balance cards, in a card of the canvas 220 px tall from 768 px (160 px below).
+    // 261216-web-canvas-fidelity U2 (board Main; adjusted test): the chart sits above "Do scanner" at the whole width
+    // (manual validation of the founder), below the balance cards, 220 px tall from 768 px (160 px below).
     expect(screen.getByTestId('dashboard-main-row')).toContainElement(card());
     expect(screen.getByTestId('dashboard-balance-cards')).not.toContainElement(card());
-    expect(card()).toHaveClass('flex-[999_1_480px]');
+    expect(card()).not.toHaveClass('flex-[999_1_480px]');
     expect(card().querySelector('svg')).toHaveClass('h-40', 'md:h-[220px]');
     expect(card().querySelectorAll('[style]')).toHaveLength(0);
   });
@@ -212,13 +217,26 @@ describe('PnlChartCard', () => {
     expect(within(card()).queryByTestId('dashboard-card-error-chart')).toBeNull();
   });
 
-  it('shows the gap with its legend and the neutral unknown badge, never a line over the gap', async () => {
-    await renderDashboard(async ({ period }) => history(period, ['1', 'NR', 'NR', '3']));
-
-    expect(within(card()).getByTestId('dashboard-pnl-chart-gap-legend')).toHaveTextContent(
-      `${text.unknown}${text.gapLegend}`,
+  it('shows the gap with its legend and the neutral unknown badge, crossed only by a dashed bridge', async () => {
+    // 261216-web-canvas-fidelity (manual validation): in the 7D a whole block of 4 hours without data is the gap.
+    await renderDashboard(async ({ period }) =>
+      history(period, [
+        ...Array<string>(4).fill('1'),
+        ...Array<'NR'>(4).fill('NR'),
+        ...Array<string>(4).fill('3'),
+      ]),
     );
+
+    // Manual validation of the founder (2026-12-20): no legend over the chart, the name still says it.
+    expect(within(card()).queryByTestId('dashboard-pnl-chart-gap-legend')).toBeNull();
+    expect(card()).not.toHaveTextContent(text.gapLegend);
+    expect(card()).not.toHaveTextContent(text.unknown);
     expect(within(card()).getAllByTestId('line-chart-gap')).toHaveLength(1);
+    // Decision of the founder (2026-12-20): the gap is crossed by a dashed bridge, never by the solid line.
+    expect(within(card()).getAllByTestId('line-chart-bridge')).toHaveLength(1);
+    // In the 7D the two sides are single blocks (dots); the solid line never crosses the gap.
+    expect(within(card()).getAllByTestId('line-chart-dot')).toHaveLength(2);
+    expect(within(card()).queryByTestId('line-chart-line')).toBeNull();
     expect(within(card()).getByRole('img', { name: /com horas sem dado/ })).toBeInTheDocument();
   });
 

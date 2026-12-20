@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signInWithinLoginLimit } from '../support/login-limit';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
+import { onScannerPages } from '../support/scanner-pages';
 
 /**
  * 261213-canvas-fidelity U1, the walking skeleton slice (US1.5; BR7.1; NFR3.1, NFR12.6; F6 of functional-spec.md):
@@ -119,19 +120,22 @@ async function checkFrameAndScanner(page: Page, knownMint?: string): Promise<str
     await expect(rowButtons).toHaveCount(1);
     await expect(page.getByTestId(`scanner-row-select-${knownMint}`)).toBeVisible();
   }
-  let seen = false;
   let mint = '';
-  for (let i = 0; i < Math.min(await rowButtons.count(), 50) && !seen; i++) {
-    await rowButtons.nth(i).click();
-    await expect(missing).toBeVisible();
-    seen = (await missing.getAttribute('data-status')) === 'UNKNOWN';
-    if (seen) {
-      mint = ((await rowButtons.nth(i).getAttribute('data-testid')) ?? '').replace(
-        'scanner-row-select-',
-        '',
-      );
+  // 261216-web-canvas-fidelity (manual validation; adjusted): 10 tokens a page, so the rows of every page are tried.
+  const seen = await onScannerPages(page, async () => {
+    for (let i = 0; i < (await rowButtons.count()); i++) {
+      await rowButtons.nth(i).click();
+      await expect(missing).toBeVisible();
+      if ((await missing.getAttribute('data-status')) === 'UNKNOWN') {
+        mint = ((await rowButtons.nth(i).getAttribute('data-testid')) ?? '').replace(
+          'scanner-row-select-',
+          '',
+        );
+        return true;
+      }
     }
-  }
+    return false;
+  });
   expect(seen, 'a token with holders unknown in the detail').toBe(true);
   expect(mint, 'the mint of the token with holders unknown').toBeTruthy();
   await expect(missing).toContainText('desconhecido');

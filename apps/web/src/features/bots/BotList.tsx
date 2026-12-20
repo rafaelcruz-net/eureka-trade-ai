@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Info } from 'lucide-react';
 import { RequestCancelled } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type {
@@ -212,10 +211,6 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
   const dismissUndo = useCallback(() => setUndo(null), []);
 
   const byMode = pnl.kind === 'ready' ? pnl.byMode : null;
-  const simulatedVisible =
-    mode !== 'REAL' &&
-    load.kind === 'ready' &&
-    load.page.items.some((bot) => bot.market === 'PAPER');
   const page = load.kind === 'ready' ? load.page : null;
   // 261121-paper-real-unico U4 (BR6.1 to BR6.3, D5): the notice of the own quantity follows the flag the api reports
   // (C7) and the filter only, never the current page; absent (an api before the U4) or false, the list is today's.
@@ -305,11 +300,8 @@ export function BotList({ timeZone }: { timeZone?: string } = {}) {
       )}
       {page && (
         <>
-          {simulatedVisible && (
-            <CanvasNotice role="note" icon={Info} data-testid="bots-disclaimer">
-              <p>{listText.disclaimer}</p>
-            </CanvasNotice>
-          )}
+          {/* Manual validation of the founder (2026-12-20): no disclaimer of the simulated mode on this screen; the P&L
+              screen keeps it in the PAPER block. */}
           {ownQuantityVisible && (
             <CanvasNotice
               role="status"

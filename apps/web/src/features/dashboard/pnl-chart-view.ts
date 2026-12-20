@@ -19,7 +19,13 @@ export type PnlChartView = {
   label: string;
   historySince?: string;
   tickFormat: TickFormat;
+  /** The step of the labels in drawn points, when it is not the one of `tickFormat` (the 7D in blocks of 4 hours). */
+  tickStep?: number;
 };
+
+/** The hours of one block of the 7D on the screen, and the labels: one a day, every 6 blocks. */
+const BLOCK_HOURS = 4;
+const WEEK_TICK_STEP = 24 / BLOCK_HOURS;
 
 const TICK_FORMAT: Record<PnlHistoryPeriod, TickFormat> = {
   '1D': 'hour',
@@ -67,6 +73,23 @@ export function chartPoints(answer: PaperPnlHistory): ChartPoint[] {
       ? { at: point.at, value: { status: 'KNOWN', amount: point.value.value } }
       : { at: point.at, value: { status: 'UNKNOWN' } },
   );
+}
+
+/**
+ * 261216-web-canvas-fidelity, manual validation of the founder: the 7D on the screen in blocks of 4 hours, counted back
+ * from the last hour (the first block may be shorter). Each block is drawn at the hour of its last point with the last
+ * KNOWN value of the block (the P&L of that hour, never an average); a block without any KNOWN hour stays UNKNOWN, a
+ * gap, never zero. The values stay the exact decimal text of the server.
+ */
+export function fourHourBlocks(points: readonly ChartPoint[]): ChartPoint[] {
+  const blocks: ChartPoint[] = [];
+  for (let end = points.length; end > 0; end -= BLOCK_HOURS) {
+    const block = points.slice(Math.max(0, end - BLOCK_HOURS), end);
+    const last = block[block.length - 1] as ChartPoint;
+    const known = [...block].reverse().find((point) => point.value.status === 'KNOWN');
+    blocks.push({ at: last.at, value: known ? known.value : { status: 'UNKNOWN' } });
+  }
+  return blocks.reverse();
 }
 
 /** BR5.5: the first and the last KNOWN point, compared as exact decimals, without any percentage threshold. */
@@ -117,7 +140,9 @@ export function historySince(at: string, period: PnlHistoryPeriod, timeZone?: st
 export function pnlChartView(answer: PaperPnlHistory, timeZone?: string): PnlChartView {
   const period = answer.period;
   const tickFormat = TICK_FORMAT[period];
-  const points = chartPoints(answer);
+  const hourly = chartPoints(answer);
+  const points = period === '7D' ? fourHourBlocks(hourly) : hourly;
+  const tickStep = period === '7D' ? WEEK_TICK_STEP : undefined;
   const direction = chartDirection(points);
   const hasGap = hasInteriorGap(points);
   const label = text.label(text.periods[period], text.directions[direction], hasGap);
@@ -154,6 +179,7 @@ export function pnlChartView(answer: PaperPnlHistory, timeZone?: string): PnlCha
     hasGap,
     label,
     tickFormat,
+    tickStep,
     historySince: partial ? historySince(answer.firstSnapshotAt, period, timeZone) : undefined,
   };
 }

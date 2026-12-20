@@ -22,7 +22,8 @@ import { formatClock } from '@/lib/format/format';
  * 261216-web-canvas-fidelity U2 (F3; US2.1, US2.2; BR2.6 to BR2.9, BR2.13, BR2.14; board Main): the screen of the board
  * - the h1 "Painel" with the badges PAPER and REAL beside it and the time of the update ("Atualizado às HH:MM") in the
  * area of metadata of the top bar; then the notice of the sources, the two balance cards ("Simulado · PAPER" and "Real
- * · carteira do bot", never added), the chart of the P&L PAPER beside "Do scanner", and "Seus bots". The main is at
+ * · carteira do bot", never added), the chart of the P&L PAPER at the whole width with "Do scanner" below it (manual
+ * validation of the founder, a deviation from the board, where they share one row), and "Seus bots". The main is at
  * most 1180 px, on the left. The first focus goes to the title of the first balance card.
  */
 export function DashboardScreen({ now, timeZone }: { now?: () => Date; timeZone?: string }) {

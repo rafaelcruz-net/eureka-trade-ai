@@ -28,7 +28,11 @@ import { CanvasCard, canvasCardTitleClasses } from '@/components/ui/canvas/card'
 import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { Skeleton } from '@/components/ui/skeleton';
 
-export const PAGE_SIZE = 50;
+/**
+ * 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20): the list shows 10 tokens a page, with the
+ * pages below the table, so the detail fits below the list as in the board.
+ */
+export const PAGE_SIZE = 10;
 
 /** Q1 of the NFR design: without a Retry-After, a 429 suspends the quiet refresh for 60 s. */
 export const RATE_LIMIT_FALLBACK_S = 60;
@@ -63,6 +67,11 @@ type FieldErrors = Partial<Record<keyof ScannerFilters, string>>;
  * scrolling; 28 px above, 32 px on the sides and 48 px below, without a maximum width. The list shows the first page of
  * the API: "Mais filtros", the direction, the pages, "Exibindo x–y de z", the notices of a failed source, of the tokens
  * left out and of the partial data left the screen.
+ *
+ * Manual validation of the founder (2026-12-20): the list comes back to pages of 10 tokens, by the cursor of the API
+ * ("Exibindo x–y de z", "Página anterior" and "Próxima página" below the table); a new filter, order or search goes
+ * back to the first page, and the quiet refresh reads the page on screen. The detail of the token sits below the list,
+ * at the whole width, closer to the board.
  */
 export function ScannerScreen({
   refreshMs = 15_000,
@@ -89,6 +98,9 @@ export function ScannerScreen({
   const [extraPending, setExtraPending] = useState(0);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
   const [knownSources, setKnownSources] = useState<SourceStatus[]>([]);
+  const [cursors, setCursors] = useState<Array<string | null>>([null]);
+  const current = cursors[cursors.length - 1] ?? null;
+  const pageIndex = cursors.length - 1;
   const loaded = useRef<ScannerPage | null>(null);
   const focusAfterClose = useRef<string | null>(null);
   const focusSearch = useRef(false);
@@ -116,7 +128,7 @@ export function ScannerScreen({
       }
       try {
         const page = await api.listTokens({
-          cursor: null,
+          cursor: current,
           limit: PAGE_SIZE,
           sort: query.sort,
           filters: query.filters,
@@ -189,7 +201,7 @@ export function ScannerScreen({
         }
       }
     },
-    [api, expire, query, searchTerm],
+    [api, current, expire, query, searchTerm],
   );
 
   useEffect(() => {
@@ -224,6 +236,7 @@ export function ScannerScreen({
   const apply = (next: FilterState, term: string = searchTerm) => {
     setQuery(next);
     setSearchTerm(term);
+    setCursors([null]);
     setServerErrors({});
     setSearchError(undefined);
     loaded.current = null;
@@ -247,7 +260,18 @@ export function ScannerScreen({
   const refreshList = () => {
     loaded.current = null;
     setExtraPending(0);
-    void fetchPage(false);
+    if (cursors.length === 1) {
+      void fetchPage(false);
+    } else {
+      setCursors([null]);
+    }
+  };
+
+  /** A change of page reads the new page; the read before it is dropped by the id of the requests. */
+  const goTo = (next: Array<string | null>) => {
+    loaded.current = null;
+    setExtraPending(0);
+    setCursors(next);
   };
 
   const page = load.kind === 'ready' ? load.page : null;
@@ -267,7 +291,7 @@ export function ScannerScreen({
 
   // 261211-canvas-charts U2 (BR4.2, BR4.3): the trend of the visible rows, read after the list and never blocking it;
   // a new filter or order reads it again, the quiet refresh of 15 s does not.
-  const trend = useScannerTrends(rows, `${JSON.stringify(query)}|${searchTerm}`, {
+  const trend = useScannerTrends(rows, `${JSON.stringify(query)}|${searchTerm}|${current ?? ''}`, {
     enabled: status === 'authenticated' && rows.length > 0,
     onUnauthenticated: expire,
   });
@@ -305,11 +329,12 @@ export function ScannerScreen({
         </>
       }
       metaTestId="scanner-updated"
-      className="scanner-layout mx-0 flex max-w-none flex-wrap items-start gap-5 pt-7 pb-12 md:pt-7 md:pb-12"
+      className="scanner-layout mx-0 grid max-w-none grid-cols-1 gap-5 pt-7 pb-12 md:pt-7 md:pb-12"
     >
-      <div className="scanner-main flex min-w-0 flex-[999_1_600px] flex-col gap-5">
-        {sources.length > 0 && (
-          // BR2.12: the single notice of the sources of the board, its first sentence in bold.
+      <div className="scanner-main flex min-w-0 flex-col gap-5">
+        {sources.length > 0 && !testData && (
+          // BR2.12: the single notice of the sources of the board, its first sentence in bold. Manual validation of the
+          // founder (2026-12-20): no notice for a simulated source; each row still names its source and its time.
           <CanvasNotice
             variant="warning"
             icon={TriangleAlert}
@@ -317,7 +342,6 @@ export function ScannerScreen({
             data-testid="scanner-source"
           >
             <strong className="font-semibold">{text.sourcesLead(sourceNames)}</strong>
-            {testData ? ` ${text.sourcesTestData}` : ''}
           </CanvasNotice>
         )}
         {/* 261113-trading-real-bot U2 (BR1.8): the attribution the real provider requires stays, with its link; the
@@ -509,6 +533,45 @@ export function ScannerScreen({
                 timeZone={timeZone}
                 trend={trend}
               />
+              {page && (pageIndex > 0 || page.nextCursor) ? (
+                <nav
+                  aria-label={text.pagination}
+                  className="flex flex-wrap items-center gap-3 border-t border-divider px-4 pt-3 pb-3 text-sm text-muted-foreground"
+                  data-testid="scanner-pagination"
+                >
+                  <span data-testid="scanner-showing">
+                    {text.showing(
+                      pageIndex * PAGE_SIZE + 1,
+                      pageIndex * PAGE_SIZE + rows.length,
+                      page.total,
+                    )}
+                  </span>
+                  <span className="ml-auto flex flex-wrap gap-2">
+                    {pageIndex > 0 ? (
+                      <CanvasButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        data-testid="scanner-previous-page"
+                        onClick={() => goTo(cursors.slice(0, -1))}
+                      >
+                        {text.previousPage}
+                      </CanvasButton>
+                    ) : null}
+                    {page.nextCursor ? (
+                      <CanvasButton
+                        type="button"
+                        variant="secondary"
+                        size="sm"
+                        data-testid="scanner-next-page"
+                        onClick={() => goTo([...cursors, page.nextCursor ?? null])}
+                      >
+                        {text.nextPage}
+                      </CanvasButton>
+                    ) : null}
+                  </span>
+                </nav>
+              ) : null}
             </>
           )}
         </CanvasCard>
@@ -518,7 +581,8 @@ export function ScannerScreen({
           </p>
         )}
       </div>
-      {/* 261213-canvas-fidelity U2 (BR4.1): the detail is always present, right after the table in the DOM. */}
+      {/* 261213-canvas-fidelity U2 (BR4.1): the detail is always present, right after the table in the DOM; below the
+          list at the whole width since the manual validation of the founder (2026-12-20). */}
       <AssessmentPanel
         token={panel ? { chain: panel.chain, mint: panel.mint, symbol: panel.symbol } : null}
         timeZone={timeZone}

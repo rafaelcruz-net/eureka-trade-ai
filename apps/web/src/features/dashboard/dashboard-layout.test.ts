@@ -14,7 +14,8 @@ import {
  *
  * 261216-web-canvas-fidelity U2 (board Main; adjusted test): the layout of the board. The guard checks the same
  * behaviour on the new classes: the balance cards share columns of at least 300 px that never exceed the width of the
- * page (min(100%, 300px)); the chart and "Do scanner" wrap in one row and shrink to it; a card never grows past its
+ * page (min(100%, 300px)); the chart takes the whole width with "Do scanner" below it (manual validation of the
+ * founder, a deviation from the board); a card never grows past its
  * column and wraps a long value; no fixed width nor nowrap; the main is at most 1180 px, on the left, 28/48 px.
  */
 const all = [
@@ -35,12 +36,13 @@ describe('the layout of the dashboard at 360 px', () => {
     expect(balances).toContain('[&>*]:min-w-0');
   });
 
-  it('wraps the chart (999 1 480px) and "Do scanner" (1 1 300px) in one row, each shrinking to it', () => {
+  it('puts the chart at the whole width and "Do scanner" below it, 20 px apart, each shrinking to the page', () => {
     expect(DASHBOARD_MAIN_ROW_CLASSES.split(/\s+/)).toEqual(
-      expect.arrayContaining(['flex', 'flex-wrap', 'gap-5', '[&>*]:min-w-0']),
+      expect.arrayContaining(['grid', 'grid-cols-1', 'gap-5', '[&>*]:min-w-0']),
     );
-    expect(DASHBOARD_CHART_CARD_CLASSES.split(/\s+/)).toEqual(['min-w-0', 'flex-[999_1_480px]']);
-    expect(DASHBOARD_SCANNER_CARD_CLASSES.split(/\s+/)).toEqual(['min-w-0', 'flex-[1_1_300px]']);
+    expect(DASHBOARD_MAIN_ROW_CLASSES.split(/\s+/)).not.toContain('flex');
+    expect(DASHBOARD_CHART_CARD_CLASSES.split(/\s+/)).toEqual(['min-w-0']);
+    expect(DASHBOARD_SCANNER_CARD_CLASSES.split(/\s+/)).toEqual(['min-w-0']);
   });
 
   it('never lets a card grow past its column, and wraps a long value inside it', () => {

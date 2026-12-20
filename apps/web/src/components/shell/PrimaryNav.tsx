@@ -2,7 +2,6 @@
 
 import { Bot, ChartLine, House, Search, User, Wallet, type LucideIcon } from 'lucide-react';
 import { navMessages } from '@/features/dashboard/messages';
-import { RealBadge } from '@/features/real/components/RealBadge';
 import { realMessages } from '@/features/real/messages';
 import { NavItem } from '@/components/ui/nav-item';
 
@@ -42,6 +41,9 @@ export const ALL_NAV_ITEMS = [...NAV_ITEMS.slice(0, 4), REAL_NAV_ITEM, ...NAV_IT
  *
  * 261210-restyle-v2 U1 (BR5.1; US1.5): the items of the canvas (44 px, radius of 12 px), the active one in the light
  * blue of --accent with its text in --accent-foreground; the item of the bot wallet keeps the REAL badge.
+ *
+ * 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20): the item "Carteira do bot" has no REAL
+ * badge any more, only its icon and its name, like the other items.
  */
 export function PrimaryNav({
   current,
@@ -71,11 +73,6 @@ export function PrimaryNav({
               onClick={onNavigate}
               label={
                 item.section === 'real' ? realMessages.navItem : navMessages.items[item.section]
-              }
-              badge={
-                item.section === 'real' ? (
-                  <RealBadge testId={inPanel ? 'app-nav-real-badge-panel' : 'app-nav-real-badge'} />
-                ) : undefined
               }
             />
           </li>

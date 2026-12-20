@@ -49,40 +49,45 @@ export function BotModeFilter({
   const showCount = value !== 'ALL' && matchingCount !== undefined && totalCount !== undefined;
   // 261206-frontend-redesign U2 (W4; BR2.11): the same three native radios with the look of native-controls; each
   // option is 44 px tall below 768 px (touch target) and they sit in one row from it.
+  // Manual validation of the founder (2026-12-20): "Mostrando N de M bots." is an item of its own in the bar of the
+  // controls, after the filter, so the segmented control lines up with the select of the state (the bar aligns its
+  // items at the bottom).
   return (
-    <div className="grid gap-1.5" data-testid="bots-mode-filter">
-      {/* 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1, D3-5): the same native radios under the segmented look of the
+    <>
+      <div className="grid gap-1.5" data-testid="bots-mode-filter">
+        {/* 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1, D3-5): the same native radios under the segmented look of the
           canvas (SegmentedRadioGroup): transparent over their whole pill (so check() reaches the input, never the
           label) and focusable, the chosen one on the active segment; the legend reads as the label "Filtrar por
           estado" beside it. */}
-      <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
-        <legend className={`${canvasLabelClasses} mb-1.5 p-0`}>{text.filter.legend}</legend>
-        <div className="inline-flex w-fit gap-1 rounded-full bg-muted p-1">
-          {BOT_MODE_FILTER_VALUES.map((option) => (
-            <label key={option} className={segmentedRadioOptionClasses}>
-              <input
-                ref={option === value ? checked : undefined}
-                type="radio"
-                name="bot-mode-filter"
-                value={option}
-                checked={option === value}
-                data-testid={`bots-mode-filter-${option}`}
-                className={segmentedRadioInputClasses}
-                onChange={() => onChange(option)}
-              />
-              {text.filter[option]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+        <fieldset className="m-0 grid min-w-0 gap-1.5 border-0 p-0">
+          <legend className={`${canvasLabelClasses} mb-1.5 p-0`}>{text.filter.legend}</legend>
+          <div className="inline-flex w-fit gap-1 rounded-full bg-muted p-1">
+            {BOT_MODE_FILTER_VALUES.map((option) => (
+              <label key={option} className={segmentedRadioOptionClasses}>
+                <input
+                  ref={option === value ? checked : undefined}
+                  type="radio"
+                  name="bot-mode-filter"
+                  value={option}
+                  checked={option === value}
+                  data-testid={`bots-mode-filter-${option}`}
+                  className={segmentedRadioInputClasses}
+                  onChange={() => onChange(option)}
+                />
+                {text.filter[option]}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </div>
       <p
         aria-live="polite"
         aria-atomic="true"
         data-testid="bots-shown"
-        className="my-0 min-h-5 text-sm text-muted-foreground"
+        className="my-0 pb-2.5 text-sm text-muted-foreground empty:pb-0"
       >
         {showCount ? text.shown(matchingCount, totalCount) : ''}
       </p>
-    </div>
+    </>
   );
 }

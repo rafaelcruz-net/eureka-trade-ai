@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Logo } from '@/components/shell/Logo';
-import { SessionSiteFooter } from '@/components/shell/SiteFooter';
+import { SiteFooter } from '@/components/shell/SiteFooter';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { noticeClasses, pageTitleClasses, textLinkClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
@@ -75,7 +75,8 @@ export function LegalPageView({
       >
         <LegalContent kind={kind} data={data} requestedVersion={requestedVersion} />
       </main>
-      <SessionSiteFooter />
+      {/* 261216-web-canvas-fidelity (WebTermos): the footer of the board, without the accepted version. */}
+      <SiteFooter />
     </div>
   );
 }

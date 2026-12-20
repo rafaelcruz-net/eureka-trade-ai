@@ -1,52 +1,35 @@
-'use client';
-
-import { useSessionAccount } from '@/components/shell/session-account';
 import { legalMessages } from '@/features/legal/messages';
 
 const text = legalMessages.footer;
 
+const LINK_CLASSES =
+  'text-link underline hover:text-link-hover outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm';
+
 /**
- * The footer of every screen (FR2.2, BR1.11): links to "Termos de uso" and "Privacidade"; with a session also
- * "Versão aceita: vX". Plain links, so the legal pages open without a session.
+ * The legal footer (FR2.2, BR1.11): the brand and the links to "Termos de uso" and "Política de privacidade". Plain
+ * links, so the legal pages open without a session.
+ *
+ * 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20; board WebTermos): the footer of the
+ * board - a line above it on the surface of the cards, 20 px 32 px, 20 px apart, 14 px in the muted color, the brand
+ * "MemeTrade Analytics" first and the two links in the color of the links. Only the public legal pages have it: the
+ * screens of the frame have no footer in the canvas, and the account screen has the terms with the accepted version
+ * and the privacy link. The accepted version is no longer in the footer.
  */
-export function SiteFooter({
-  acceptedVersion,
-  brand = false,
-}: {
-  acceptedVersion?: string | null;
-  /** 261213-canvas-fidelity U1 (BR2.6): the brand "MemeTrade Analytics" at the end of the legal footer of the frame. */
-  brand?: boolean;
-}) {
-  const link =
-    'text-sm text-link underline hover:text-link-hover outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm';
+export function SiteFooter() {
   return (
     <footer
-      className="site-footer mx-auto mt-8 flex w-full max-w-[75rem] flex-wrap items-center justify-between gap-4 border-t border-border px-4 py-4 text-sm text-muted-foreground md:px-6"
+      className="site-footer flex w-full flex-wrap items-center gap-5 border-t border-border bg-card px-4 py-5 text-sm text-muted-foreground md:px-8"
       data-testid="site-footer"
     >
-      <nav aria-label={text.label} className="flex flex-wrap gap-4">
-        <a href="/termos" className={link} data-testid="site-footer-terms-link">
+      <span data-testid="site-footer-brand">{legalMessages.brand}</span>
+      <nav aria-label={text.label} className="flex flex-wrap gap-5">
+        <a href="/termos" className={LINK_CLASSES} data-testid="site-footer-terms-link">
           {text.terms}
         </a>
-        <a href="/privacidade" className={link} data-testid="site-footer-privacy-link">
+        <a href="/privacidade" className={LINK_CLASSES} data-testid="site-footer-privacy-link">
           {text.privacy}
         </a>
       </nav>
-      {acceptedVersion ? (
-        <span data-testid="site-footer-accepted-version">
-          {text.acceptedVersion(acceptedVersion)}
-        </span>
-      ) : null}
-      {brand ? <span data-testid="site-footer-brand">{legalMessages.brand}</span> : null}
     </footer>
   );
-}
-
-/**
- * The footer with the accepted version of the session, read once per session with the masked wallet. 261213-canvas-
- * fidelity U1 (BR2.6): the last block of the frame, a <footer> with the legal links, the version and the brand.
- */
-export function SessionSiteFooter() {
-  const account = useSessionAccount();
-  return <SiteFooter acceptedVersion={account?.acceptedVersion ?? null} brand />;
 }

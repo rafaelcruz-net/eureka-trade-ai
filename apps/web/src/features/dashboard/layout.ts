@@ -10,6 +10,10 @@
  * balance cards share columns of at least 300 px (auto-fit, 20 px apart); the chart (flex 999 1 480px) and "Do
  * scanner" (flex 1 1 300px) wrap in one row, 20 px apart. No fixed width and no nowrap: at 360 px every card takes the
  * whole width and the page never scrolls sideways.
+ *
+ * Manual validation of the founder (deviation from the board Main): the chart took almost the whole row and squeezed
+ * "Do scanner" into 300 px; the chart now takes the whole width of the main and "Do scanner" sits below it, also at
+ * the whole width, 20 px apart.
  */
 export const DASHBOARD_MAIN_CLASSES = 'mx-0 grid max-w-content gap-6 pt-7 pb-12 md:pt-7 md:pb-12';
 
@@ -18,8 +22,8 @@ export const DASHBOARD_CARD_CLASSES = 'dashboard-card min-w-0 [overflow-wrap:any
 export const DASHBOARD_BALANCES_CLASSES =
   'grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-5 [&>*]:min-w-0';
 
-export const DASHBOARD_MAIN_ROW_CLASSES = 'dashboard-main-row flex flex-wrap gap-5 [&>*]:min-w-0';
+export const DASHBOARD_MAIN_ROW_CLASSES = 'dashboard-main-row grid grid-cols-1 gap-5 [&>*]:min-w-0';
 
-export const DASHBOARD_CHART_CARD_CLASSES = 'min-w-0 flex-[999_1_480px]';
+export const DASHBOARD_CHART_CARD_CLASSES = 'min-w-0';
 
-export const DASHBOARD_SCANNER_CARD_CLASSES = 'min-w-0 flex-[1_1_300px]';
+export const DASHBOARD_SCANNER_CARD_CLASSES = 'min-w-0';

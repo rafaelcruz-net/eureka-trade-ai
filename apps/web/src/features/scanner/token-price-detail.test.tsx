@@ -181,10 +181,13 @@ describe('TokenDetailPriceChart', () => {
       </Providers>,
     );
 
-    expect(await screen.findByTestId('token-price-chart-gap-legend')).toHaveTextContent(
-      text.gapLegend['1h'],
+    // Manual validation of the founder (2026-12-20): no legend nor badge over the chart, the name still says it.
+    expect(await screen.findByRole('img', { name: /com intervalos sem dado/ })).toBeInTheDocument();
+    expect(screen.queryByTestId('token-price-chart-gap-legend')).toBeNull();
+    expect(screen.getByTestId('token-price-chart')).not.toHaveTextContent(
+      text.gapLegend['1h'] as string,
     );
-    expect(screen.getByRole('img', { name: /com intervalos sem dado/ })).toBeInTheDocument();
+    expect(screen.getByTestId('token-price-chart')).not.toHaveTextContent('desconhecido');
     expect(container.querySelectorAll('[style]')).toHaveLength(0);
     expect(container.querySelectorAll('svg [tabindex], svg button, svg a')).toHaveLength(0);
   });

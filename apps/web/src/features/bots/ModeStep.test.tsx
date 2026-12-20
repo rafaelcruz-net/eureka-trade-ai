@@ -40,7 +40,13 @@ describe('ModeStep', () => {
     expect(screen.getByRole('group', { name: 'Modo do bot' })).toBeInTheDocument();
     expect(screen.getByTestId('mode-PAPER')).toBeChecked();
     expect(screen.getByTestId('chosen')).toHaveTextContent('PAPER');
-    expect(screen.getByTestId('mode-PAPER-badge')).toHaveTextContent('SIMULADO');
+    // Manual validation of the founder (2026-12-20; adjusted): the options carry only the title of the mode.
+    expect(screen.queryByTestId('mode-PAPER-badge')).toBeNull();
+    expect(screen.queryByTestId('mode-REAL-badge')).toBeNull();
+    expect(screen.getByLabelText('Simulado')).toBe(screen.getByTestId('mode-PAPER'));
+    expect(screen.getByLabelText('Real')).toBe(screen.getByTestId('mode-REAL'));
+    // The radio is centred on the row of the title.
+    expect(screen.getByTestId('mode-card-REAL')).toHaveClass('[&>input]:self-center');
   });
 
   it('an available Real is chosen with the keyboard and back again', async () => {

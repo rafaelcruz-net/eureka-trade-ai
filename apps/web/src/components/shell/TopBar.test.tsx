@@ -91,7 +91,7 @@ describe('the new shell', () => {
       'Scanner',
       'Bots PAPER',
       'P&L PAPER',
-      'Carteira do bot REAL',
+      'Carteira do bot',
       'Conta',
     ]);
     expect(links[0]).toHaveFocus();
@@ -280,7 +280,8 @@ describe('the top bar and the menu of the canvas', () => {
     );
     const item = await screen.findByTestId('app-nav-real-link');
     expect(item.querySelector('svg')).toHaveAttribute('aria-hidden', 'true');
-    expect(within(item).getByTestId('app-nav-real-badge')).toHaveTextContent('REAL');
+    // Manual validation of the founder (2026-12-20; adjusted): the item has no REAL badge.
+    expect(within(item).queryByTestId('app-nav-real-badge')).toBeNull();
     unmount();
     // A new session reads the REAL again.
     act(() => tokenStore.clear());
@@ -291,7 +292,8 @@ describe('the top bar and the menu of the canvas', () => {
     await screen.findByText(`Carteira ${ACCOUNT.walletAddressMasked}`);
     const always = screen.getByTestId('app-nav-real-link');
     expect(always).toHaveAttribute('href', '/real');
-    expect(within(always).getByTestId('app-nav-real-badge')).toHaveTextContent('REAL');
+    expect(within(always).queryByTestId('app-nav-real-badge')).toBeNull();
+    expect(always).toHaveTextContent('Carteira do bot');
   });
 
   it('names the brand of the menu "MemeTrade", in the sidebar and in the side panel', async () => {

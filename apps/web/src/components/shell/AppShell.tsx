@@ -5,7 +5,6 @@ import { NoticesProvider, NoticesRegion } from '@/components/shell/NoticesRegion
 import { Logo } from '@/components/shell/Logo';
 import { navMessages } from '@/features/dashboard/messages';
 import { PrimaryNav, type ShellSection } from '@/components/shell/PrimaryNav';
-import { SessionSiteFooter } from '@/components/shell/SiteFooter';
 import { TopBar, type TopActions, type TopBadge } from '@/components/shell/TopBar';
 import { LiveChannelAnnouncer } from '@/features/live/LiveChannelProvider';
 import { useSessionReal } from '@/features/real/session-real';
@@ -114,7 +113,6 @@ export function AppShell({
             {children}
           </main>
           {/* u1-legal-documents (BR1.11): the legal links and the accepted version on every logged screen. */}
-          <SessionSiteFooter />
         </div>
       </div>
     </NoticesProvider>

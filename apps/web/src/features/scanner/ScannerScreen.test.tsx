@@ -11,6 +11,7 @@ import {
   MINT_A,
   MINT_B,
   page,
+  REAL_DATA_SOURCE,
   row,
   SOURCE,
   SOURCE_B,
@@ -73,10 +74,12 @@ describe('S3 scanner list', () => {
     const detail = screen.getByTestId('assessment-panel');
     expect(within(detail).getByTestId('assessment-age')).toHaveTextContent('12 min');
     expect(within(detail).queryByTestId('assessment-risk')).toBeNull();
-    expect(screen.getByTestId('scanner-source')).toHaveTextContent(
-      'Fontes: Fonte simulada A, Fonte simulada B.',
+    // Manual validation of the founder (2026-12-20; adjusted): no notice of the simulated sources at the top; each row
+    // names its source.
+    expect(screen.queryByTestId('scanner-source')).toBeNull();
+    expect(within(table).getByTestId(`scanner-row-source-${MINT_A}`)).toHaveTextContent(
+      'Fonte simulada A',
     );
-    expect(screen.getByTestId('scanner-source')).toHaveTextContent(text.sourcesTestData);
   });
 
   it('shows unknown as text, distinct from an informed zero', async () => {
@@ -167,19 +170,65 @@ describe('S3 scanner list', () => {
     expect(screen.queryByTestId(`scanner-row-mint-${MINT_A}`)).toBeNull();
   });
 
-  it('reads only the first page of the API and offers no other page', async () => {
+  // 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20; adjusted): was "reads only the first
+  // page of the API and offers no other page"; the list comes back to pages of 10 tokens by the cursor of the API.
+  it('reads pages of 10 by the cursor, with "Exibindo x–y de z", "Próxima página" and "Página anterior"', async () => {
     const listTokens = jest.fn(async (request: ListRequest) =>
       request.cursor === null
-        ? page([row(MINT_A)], { nextCursor: 'c-2', total: 51 })
-        : page([row(MINT_B)], { nextCursor: null, total: 51 }),
+        ? page([row(MINT_A)], { nextCursor: 'c-2', total: 11 })
+        : page([row(MINT_B)], { nextCursor: null, total: 11 }),
     );
     renderScanner(listTokens);
 
     await screen.findByTestId('scanner-table');
-    expect(listTokens).toHaveBeenCalledWith(expect.objectContaining({ cursor: null, limit: 50 }));
+    expect(listTokens).toHaveBeenCalledWith(expect.objectContaining({ cursor: null, limit: 10 }));
+    const pages = screen.getByRole('navigation', { name: text.pagination });
+    expect(within(pages).getByTestId('scanner-showing')).toHaveTextContent('Exibindo 1–1 de 11');
+    expect(screen.queryByTestId('scanner-previous-page')).toBeNull();
+
+    await userEvent.click(screen.getByTestId('scanner-next-page'));
+    expect(await screen.findByTestId(`scanner-row-select-${MINT_B}`)).toBeInTheDocument();
+    expect(listTokens).toHaveBeenLastCalledWith(
+      expect.objectContaining({ cursor: 'c-2', limit: 10 }),
+    );
+    expect(screen.getByTestId('scanner-showing')).toHaveTextContent('Exibindo 11–11 de 11');
     expect(screen.queryByTestId('scanner-next-page')).toBeNull();
-    expect(screen.queryByTestId('scanner-showing')).toBeNull();
-    expect(screen.queryByRole('navigation', { name: text.pagination })).toBeNull();
+
+    await userEvent.click(screen.getByTestId('scanner-previous-page'));
+    expect(await screen.findByTestId(`scanner-row-select-${MINT_A}`)).toBeInTheDocument();
+    expect(listTokens).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: null }));
+  });
+
+  it('offers no pages when the list fits in one page, and a new search goes back to the first page', async () => {
+    const listTokens = jest.fn(async (request: ListRequest) =>
+      request.cursor === null && !request.search
+        ? page([row(MINT_A)], { nextCursor: 'c-2', total: 11 })
+        : page([row(MINT_B)], { nextCursor: null, total: 1 }),
+    );
+    renderScanner(listTokens);
+
+    await userEvent.click(await screen.findByTestId('scanner-next-page'));
+    await screen.findByTestId(`scanner-row-select-${MINT_B}`);
+    await userEvent.type(screen.getByTestId('scanner-filter-search'), 'BO');
+    await userEvent.click(screen.getByTestId('scanner-filters-apply'));
+
+    await waitFor(() =>
+      expect(listTokens).toHaveBeenLastCalledWith(
+        expect.objectContaining({ cursor: null, search: 'BO' }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByTestId('scanner-pagination')).toBeNull());
+  });
+
+  it('puts the detail of the token below the list, at the whole width', async () => {
+    renderScanner(jest.fn(async () => page([row(MINT_A)])));
+
+    await screen.findByTestId('scanner-table');
+    const region = screen.getByTestId('scanner-region');
+    const panel = screen.getByTestId('assessment-panel');
+    expect(region.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('main')).toHaveClass('grid', 'grid-cols-1');
+    expect(panel).not.toHaveClass('flex-[1_1_320px]');
   });
 
   it('shows an error with "Tentar de novo" and recovers', async () => {
@@ -794,7 +843,16 @@ describe('S3 token search', () => {
   });
 
   it('draws the board: the time of the update beside the h1, the warning notice of the sources and the avatar of each row', async () => {
-    renderScanner(jest.fn(async () => page([row(MINT_A)])));
+    // Manual validation of the founder (2026-12-20; adjusted): the notice of the sources shows only for a real source.
+    const real = { sourceId: 'coingecko', name: 'CoinGecko', simulated: false };
+    renderScanner(
+      jest.fn(async () =>
+        page([row(MINT_A)], {
+          dataSource: REAL_DATA_SOURCE,
+          sources: [{ source: real, status: 'OK', lastUpdatedAt: '2026-10-28T12:00:00Z' }],
+        }),
+      ),
+    );
     await screen.findByTestId('scanner-table');
 
     const updated = screen.getByTestId('scanner-updated');
@@ -808,6 +866,7 @@ describe('S3 token search', () => {
     expect(screen.getByTestId(`scanner-row-source-${MINT_A}`)).toHaveTextContent(
       'Fonte simulada A · 12:00',
     );
-    expect(screen.getByRole('main')).toHaveClass('max-w-none', 'flex-wrap');
+    // Manual validation of the founder (2026-12-20; adjusted): the detail sits below the list, one column.
+    expect(screen.getByRole('main')).toHaveClass('max-w-none', 'grid', 'grid-cols-1');
   });
 });

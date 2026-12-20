@@ -90,6 +90,14 @@ describe('BotList with the mode', () => {
 
     expect(await screen.findByTestId(`bots-mode-badge-${REAL_BOT_ID}`)).toHaveTextContent('REAL');
     expect(screen.getByTestId(`bots-mode-badge-${PAPER_BOT_ID}`)).toHaveTextContent('SIMULADO');
+    // Manual validation of the founder (2026-12-20): the column "Modo" has no icon, only the text.
+    expect(screen.getByTestId(`bots-mode-badge-${PAPER_BOT_ID}`).textContent).toBe('SIMULADO');
+    expect(screen.getByTestId(`bots-mode-badge-${REAL_BOT_ID}`).textContent).toBe('REAL');
+    expect(
+      screen
+        .getByTestId(`bots-mode-badge-${PAPER_BOT_ID}`)
+        .querySelector('[aria-hidden="true"], svg'),
+    ).toBeNull();
     // 261216-web-canvas-fidelity U3 (BR3.10; Q1, D3-1): the list keeps both modes, so the h1 is "Bots".
     expect(screen.getByTestId('bots-title')).toHaveTextContent(/^Bots/);
     expect(screen.getByTestId('bots-title')).not.toHaveTextContent('Bots PAPER');
@@ -107,13 +115,27 @@ describe('BotList with the mode', () => {
     expect(getBot).not.toHaveBeenCalled();
   });
 
-  // 261213-canvas-fidelity U3 (BR1.5): the intro of before is gone; the disclaimer of the simulated mode stays.
-  it('has no intro paragraph and keeps the disclaimer of the simulated mode', async () => {
+  // 261213-canvas-fidelity U3 (BR1.5): the intro of before is gone. Manual validation of the founder (2026-12-20;
+  // adjusted): the disclaimer of the simulated mode left this screen too (the P&L screen keeps it).
+  it('has no intro paragraph nor the disclaimer of the simulated mode', async () => {
     renderList();
 
     await screen.findByTestId('bots-list');
     expect(screen.queryByText(/operam só com saldo virtual/)).toBeNull();
-    expect(screen.getByTestId('bots-disclaimer')).toBeInTheDocument();
+    expect(screen.queryByTestId('bots-disclaimer')).toBeNull();
+    expect(screen.getByRole('main')).not.toHaveTextContent('não garante o resultado real');
+  });
+
+  it('lines up the filter by mode with the filter by state: the count of the filter is an item of its own', async () => {
+    renderList();
+
+    await screen.findByTestId('bots-list');
+    const controls = screen.getByTestId('bots-controls');
+    expect(controls).toHaveClass('items-end');
+    expect(screen.getByTestId('bots-shown').parentElement).toBe(controls);
+    expect(screen.getByTestId('bots-mode-filter')).not.toContainElement(
+      screen.getByTestId('bots-shown'),
+    );
   });
 
   // 261213-canvas-fidelity U3 (BR1.2): the controls in one row, "Criar bot" last. 261216-web-canvas-fidelity U3 (WebBots):
@@ -165,13 +187,13 @@ describe('BotList with the mode', () => {
     expect(screen.getByTestId(`bots-pnl-${REAL_BOT_ID}`)).not.toHaveTextContent('US$');
   });
 
-  it('a draft shows a dash and the disclaimer appears above a list with a simulated bot', async () => {
+  // Manual validation of the founder (2026-12-20; adjusted): was "… and the disclaimer appears above a list with a
+  // simulated bot"; the disclaimer left the screen.
+  it('a draft shows a dash and no disclaimer appears above a list with a simulated bot', async () => {
     renderList();
 
     expect(await screen.findByTestId(`bots-pnl-${DRAFT_ID}`)).toHaveTextContent('—');
-    expect(screen.getByTestId('bots-disclaimer')).toHaveTextContent(
-      'O resultado simulado não garante o resultado real.',
-    );
+    expect(screen.queryByTestId('bots-disclaimer')).toBeNull();
   });
 
   it('an unavailable REAL block leaves only the REAL lines "P&L indisponível agora"', async () => {
@@ -373,14 +395,14 @@ describe('BotList with the filter by mode', () => {
     expect(replace).toHaveBeenLastCalledWith('/bots');
   });
 
-  it('?mode=PAPER opens on Simulado with the disclaimer and only PAPER bots', async () => {
+  it('?mode=PAPER opens on Simulado with only PAPER bots, without the disclaimer', async () => {
     search = new URLSearchParams('mode=PAPER');
     const api = filteredApi();
 
     expect(await screen.findByTestId(`bots-row-${PAPER_BOT_ID}`)).toBeInTheDocument();
     expect(screen.getByTestId('bots-mode-filter-PAPER')).toBeChecked();
     expect(screen.queryByTestId(`bots-row-${REAL_BOT_ID}`)).toBeNull();
-    expect(screen.getByTestId('bots-disclaimer')).toBeInTheDocument();
+    expect(screen.queryByTestId('bots-disclaimer')).toBeNull();
     expect(api.listBots).toHaveBeenCalledTimes(1);
   });
 

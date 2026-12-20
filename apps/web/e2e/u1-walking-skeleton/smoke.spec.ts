@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { waitForAuditAction } from '../support/audit-trail';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
+import { onScannerPages } from '../support/scanner-pages';
 
 const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
 
@@ -26,7 +27,12 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   const replayPayload = (await verifyBody).postData() ?? '';
 
   await expect(page.getByTestId('scanner-table')).toBeVisible();
-  await expect(page.getByTestId('scanner-source')).toContainText('simulada');
+  // Manual validation of the founder (2026-12-20; adjusted): no notice of the simulated source at the top; each row
+  // names its simulated source.
+  await expect(page.getByTestId('scanner-source')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="scanner-row-source-"]').first()).toContainText(
+    'simulada',
+  );
 
   const cells = page.locator('[data-testid^="scanner-"][data-status]');
   const known = page.locator('[data-status="KNOWN"]');
@@ -45,12 +51,17 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   await expect(page.getByTestId('scanner-table')).toBeVisible();
   const detailHolders = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
   const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
-  let holdersUnknownSeen = false;
-  for (let i = 0; i < Math.min(await rowButtons.count(), 50) && !holdersUnknownSeen; i++) {
-    await rowButtons.nth(i).click();
-    await expect(detailHolders).toBeVisible();
-    holdersUnknownSeen = (await detailHolders.getAttribute('data-status')) === 'UNKNOWN';
-  }
+  // 261216-web-canvas-fidelity (manual validation; adjusted): 10 tokens a page, so the rows of every page are tried.
+  const holdersUnknownSeen = await onScannerPages(page, async () => {
+    for (let i = 0; i < (await rowButtons.count()); i++) {
+      await rowButtons.nth(i).click();
+      await expect(detailHolders).toBeVisible();
+      if ((await detailHolders.getAttribute('data-status')) === 'UNKNOWN') {
+        return true;
+      }
+    }
+    return false;
+  });
   expect(holdersUnknownSeen, 'a token with holders unknown in the detail').toBe(true);
   await expect(detailHolders).toContainText('desconhecido');
   await page.keyboard.press('Escape');
@@ -61,6 +72,11 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   const zeroLiquidity = page
     .locator('[data-testid^="scanner-liquidity-"][data-status="KNOWN"]')
     .filter({ hasText: /^US\$ 0,00/ });
+  // 261216-web-canvas-fidelity (manual validation; adjusted): the token may be on any page of 10.
+  expect(
+    await onScannerPages(page, async () => (await zeroLiquidity.count()) > 0),
+    'a token with a known liquidity of zero',
+  ).toBe(true);
   await expect(zeroLiquidity.first()).toBeVisible();
   await search.fill('');
   await page.getByTestId('scanner-filters-apply').click();

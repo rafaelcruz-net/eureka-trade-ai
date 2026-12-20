@@ -28,16 +28,12 @@ export const dashboardMessages = {
     realError: 'Não foi possível carregar o saldo da carteira do bot agora.',
     periodPnl: 'P&L do período',
     activeBots: (count: number) => (count === 1 ? '1 bot ativo' : `${count} bots ativos`),
-    paperFooter: 'Simulado: não é dinheiro real.',
-    neverAdded: 'Os dois modos nunca são somados.',
     paperUnknown: {
       NOT_MARKED: 'Ainda sem a primeira marcação de preço.',
       PRICE_UNKNOWN: 'Sem preço confiável para alguma posição agora.',
       STALE: 'A última marcação tem mais de 5 minutos.',
       READ_FAILED: 'Não foi possível ler o patrimônio agora.',
     } as Record<string, string>,
-    realNoWallet: 'A carteira do bot ainda não foi ativada.',
-    realUnknown: 'Não foi possível saber agora se o modo real está disponível.',
   },
   bots: {
     title: 'Seus bots',
@@ -101,10 +97,6 @@ export const dashboardMessages = {
   },
   notices: {
     region: 'Avisos de dados',
-    // 261216-web-canvas-fidelity U2 (BR2.12; board Main): the notice of the board, its first sentence in bold.
-    simulatedSourceLead: 'Fonte simulada ativa.',
-    simulatedSourceRest: 'Os dados de mercado não são reais.',
-    sourcesOk: (time: string) => `Dados: OK ${time}`,
     sourcesLoading: 'Verificando as fontes de dados…',
     sourcesError: 'Não foi possível verificar as fontes de dados agora.',
     sourceStale: (name: string, time: string) => `Fonte ${name} sem atualização desde ${time}`,

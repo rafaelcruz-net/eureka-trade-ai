@@ -242,8 +242,9 @@ describe('S2 dashboard: the two balance cards (US2.1)', () => {
       'Real · carteira do bot',
     );
     expect(paper).toHaveTextContent('US$');
-    expect(paper).toHaveTextContent('Simulado: não é dinheiro real.');
-    expect(real).toHaveTextContent('Os dois modos nunca são somados.');
+    // Manual validation of the founder: no footer in either card.
+    expect(paper).not.toHaveTextContent('Simulado: não é dinheiro real.');
+    expect(real).not.toHaveTextContent('Os dois modos nunca são somados.');
     expect(paper).not.toHaveTextContent('SOL');
     expect(real).not.toHaveTextContent(/US\$/);
     expect(screen.getByTestId('dashboard-balance-cards')).not.toHaveTextContent(/total geral/i);
@@ -270,23 +271,35 @@ describe('S2 dashboard: the two balance cards (US2.1)', () => {
     );
   });
 
-  it('without the REAL for the person the real card is "desconhecido" with the reason, never 0 SOL', async () => {
+  it('without the REAL for the person the real card shows 0 SOL, never "desconhecido" nor a wallet it cannot use', async () => {
+    const getBotWallet = jest.fn(async () => ({ balance: { totalLamports: '2450000000' } }));
+    renderDashboard(botsApi([], { getBotWallet }));
+
+    const value = await screen.findByTestId('dashboard-balance-real-value');
+    await waitFor(() => expect(value).toHaveTextContent('0 SOL'));
+    expect(value).toHaveAttribute('data-status', 'KNOWN');
+    const real = screen.getByTestId('dashboard-balance-real');
+    expect(real).not.toHaveTextContent('desconhecido');
+    expect(real).not.toHaveTextContent('2,45 SOL');
+  });
+
+  it('a read of the eligibility that fails shows the error and "Tentar de novo", never a made-up 0 SOL', async () => {
     renderDashboard(
       botsApi([], {
-        getBotWallet: jest.fn(async () => ({ balance: { totalLamports: '2450000000' } })),
+        getRealEligibility: jest.fn(async () => {
+          throw new ApiError(500, 'INTERNAL_ERROR');
+        }),
       }),
     );
 
-    const value = await screen.findByTestId('dashboard-balance-real-value');
-    expect(value).toHaveTextContent('desconhecido');
-    expect(value).not.toHaveTextContent(/\d/);
-    expect(screen.getByTestId('dashboard-balance-real-value-reason')).toHaveTextContent(
-      'O modo real está desligado no momento.',
+    expect(await screen.findByTestId('dashboard-card-error-balance-real')).toHaveTextContent(
+      text.balances.realError,
     );
-    expect(screen.getByTestId('dashboard-balance-real')).not.toHaveTextContent('2,45 SOL');
+    expect(screen.queryByTestId('dashboard-balance-real-value')).toBeNull();
+    expect(screen.getByTestId('dashboard-balance-real')).not.toHaveTextContent('desconhecido');
   });
 
-  it('a person without a bot wallet sees "desconhecido"; a failed read shows its error and "Tentar de novo"', async () => {
+  it('a person without a bot wallet sees 0 SOL; a failed read shows its error and "Tentar de novo"', async () => {
     let failure = new ApiError(500, 'INTERNAL_ERROR');
     const getBotWallet = jest.fn(async () => {
       throw failure;
@@ -301,9 +314,8 @@ describe('S2 dashboard: the two balance cards (US2.1)', () => {
     const before = getBotWallet.mock.calls.length;
     await userEvent.click(screen.getByTestId('dashboard-card-retry-balance-real'));
 
-    expect(await screen.findByTestId('dashboard-balance-real-value-reason')).toHaveTextContent(
-      text.balances.realNoWallet,
-    );
+    expect(await screen.findByTestId('dashboard-balance-real-value')).toHaveTextContent('0 SOL');
+    expect(screen.getByTestId('dashboard-balance-real')).not.toHaveTextContent('desconhecido');
     expect(getBotWallet.mock.calls.length).toBeGreaterThan(before);
   });
 
@@ -575,7 +587,7 @@ describe('S2 dashboard: live updates, notices and accessibility', () => {
     expect(api.listBotTrades).not.toHaveBeenCalled();
   });
 
-  it('a late or failed source is named with its last update; all up to date says "Dados: OK"', async () => {
+  it('a late or failed source is named with its last update; all up to date shows no notice', async () => {
     const channel = fakeChannel();
     const net = fakeFetch();
     net.respond(channel.response);
@@ -603,7 +615,10 @@ describe('S2 dashboard: live updates, notices and accessibility', () => {
     expect(notices).toHaveTextContent('Fonte C com falha; última atualização às 08:00');
 
     await act(async () => channel.push(sseBlock('data.status', { items: [sourceStatus()] })));
-    expect(await screen.findByTestId('dashboard-sources-ok')).toHaveTextContent('Dados: OK 08:59');
+    // Manual validation of the founder: no "Dados: OK HH:MM" line; the band shows only what needs attention.
+    await waitFor(() => expect(screen.queryByTestId('dashboard-source-notices')).toBeNull());
+    expect(screen.queryByTestId('dashboard-sources-ok')).toBeNull();
+    expect(screen.getByTestId('dashboard-data-notices')).not.toHaveTextContent('Dados: OK');
   });
 
   it('without data.status in 5 s, the sources come from the scanner list', async () => {
@@ -651,7 +666,7 @@ describe('S2 dashboard: live updates, notices and accessibility', () => {
         }),
       ),
     );
-    expect(screen.getByTestId('dashboard-sources-ok')).toBeInTheDocument();
+    expect(screen.queryByTestId('dashboard-source-notices')).toBeNull();
 
     await act(async () => {
       await jest.advanceTimersByTimeAsync(90_000);
@@ -872,7 +887,7 @@ describe('S2 dashboard of the canvas', () => {
     expect(listTokens).toHaveBeenCalledTimes(2);
   });
 
-  it('shows the simulated source notice of the board and the order of the board, without any style attribute', async () => {
+  it('shows no notice of the simulated source, the chart at the whole width with "Do scanner" below, without any style attribute', async () => {
     const channel = fakeChannel();
     const net = fakeFetch();
     net.respond(channel.response);
@@ -881,16 +896,22 @@ describe('S2 dashboard of the canvas', () => {
     await screen.findByTestId(`dashboard-bot-row-${BOT_A}`);
     await act(async () => channel.push(sseBlock('data.status', { items: [sourceStatus()] })));
 
-    const notice = await screen.findByTestId('dashboard-simulated-notice');
-    expect(notice).toHaveTextContent('Fonte simulada ativa. Os dados de mercado não são reais.');
-    expect(within(notice).getByText('Fonte simulada ativa.').tagName).toBe('STRONG');
-    expect(notice).toHaveAttribute('data-variant', 'warning');
+    // Manual validation of the founder: the simulated source has no notice on the dashboard.
+    const notices = screen.getByTestId('dashboard-data-notices');
+    expect(screen.queryByTestId('dashboard-simulated-notice')).toBeNull();
+    expect(notices).not.toHaveTextContent('Fonte simulada ativa.');
     const balances = screen.getByTestId('dashboard-balance-cards');
     const row = screen.getByTestId('dashboard-main-row');
     expect(row).toContainElement(screen.getByTestId('dashboard-pnl-chart'));
     expect(row).toContainElement(screen.getByTestId('dashboard-scanner-card'));
     expect(
-      notice.compareDocumentPosition(balances) & Node.DOCUMENT_POSITION_FOLLOWING,
+      screen
+        .getByTestId('dashboard-pnl-chart')
+        .compareDocumentPosition(screen.getByTestId('dashboard-scanner-card')) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      notices.compareDocumentPosition(balances) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(balances.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(

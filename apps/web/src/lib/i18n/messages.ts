@@ -342,7 +342,6 @@ export const messages = {
     // 261216-web-canvas-fidelity U2 (BR2.10, BR2.12; board Scanner): the notice of the sources, the money in US$ with
     // its abbreviation, the line of the source of a token and the badge of the coverage.
     sourcesLead: (names: string) => `Fontes: ${names}.`,
-    sourcesTestData: 'Dados de teste, não são de mercado real.',
     usd: (value: string) => `US$ ${value}`,
     compactUnits: { thousand: 'mil', million: 'mi', billion: 'bi' },
     tokenSource: (source: string, time: string) => `${source} · ${time}`,

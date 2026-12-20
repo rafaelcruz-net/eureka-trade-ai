@@ -83,14 +83,13 @@ describe('data source of the market values', () => {
     expect(screen.queryByTestId('scanner-simulated-active')).not.toBeInTheDocument();
   });
 
-  // 261216-web-canvas-fidelity U2 (BR2.12; board Scanner; adjusted test): the warning of the simulated source is the
-  // single notice of the sources of the board ("… Dados de teste, não são de mercado real.").
-  it('the scanner page with a simulated source shows the warning', async () => {
+  // 261216-web-canvas-fidelity, manual validation of the founder (2026-12-20; adjusted test): was "the scanner page
+  // with a simulated source shows the warning"; a simulated source has no notice at the top any more.
+  it('the scanner page with a simulated source shows no notice of the source at the top', async () => {
     renderScanner(jest.fn(async () => page([row(MINT_A)])));
 
-    expect(await screen.findByTestId('scanner-source')).toHaveTextContent(
-      messages.scanner.sourcesTestData,
-    );
+    expect(await screen.findByTestId('scanner-table')).toBeInTheDocument();
+    expect(screen.queryByTestId('scanner-source')).not.toBeInTheDocument();
     expect(screen.queryByTestId('scanner-simulated-active')).not.toBeInTheDocument();
     expect(screen.queryByTestId('scanner-attribution')).not.toBeInTheDocument();
   });

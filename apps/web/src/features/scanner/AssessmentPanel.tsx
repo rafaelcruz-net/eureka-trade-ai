@@ -101,7 +101,7 @@ export function AssessmentPanel({
       role="complementary"
       aria-labelledby={token ? 'assessment-title' : undefined}
       aria-label={token ? undefined : detail.label}
-      className="assessment-panel flex-[1_1_320px] p-6 md:p-6"
+      className="assessment-panel min-w-0 p-6 md:p-6"
       data-testid="assessment-panel"
     >
       {token ? (

@@ -69,20 +69,8 @@ export function TokenDetailPriceChart({
   );
   return (
     <section className="grid min-w-0 gap-4" data-testid="token-price-chart" data-window={chosen}>
-      {view?.gapLegend ? (
-        <p
-          className="m-0 flex items-center gap-2 text-xs text-muted-foreground"
-          data-testid="token-price-chart-gap-legend"
-        >
-          <Badge variant="neutral">{messages.scanner.unknown}</Badge>
-          <span>{view.gapLegend}</span>
-        </p>
-      ) : null}
-      {view?.state === 'partial' ? (
-        <p className="m-0 flex items-center gap-2 text-xs text-muted-foreground">
-          <Badge variant="neutral">{messages.scanner.unknown}</Badge>
-        </p>
-      ) : null}
+      {/* Manual validation of the founder (2026-12-20): no legend nor "desconhecido" badge over the chart; the dashed
+          bridge marks the intervals without data and the accessible name says "com intervalos sem dado". */}
       {load.kind === 'loading' ? (
         <LineChart
           {...common}

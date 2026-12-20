@@ -56,8 +56,7 @@ export const legalMessages = {
   footer: {
     label: 'Documentos legais',
     terms: 'Termos de uso',
-    privacy: 'Privacidade',
-    acceptedVersion: (version: string) => `Versão aceita: ${version}`,
+    privacy: 'Política de privacidade',
   },
 } as const;
 

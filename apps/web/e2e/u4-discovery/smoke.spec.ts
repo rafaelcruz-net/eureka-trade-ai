@@ -66,7 +66,12 @@ test('U4: filter, assessment panel and Esc back to the row', async ({ page }) =>
   await page.goto('/entrar?origem=/scanner');
   await connectAndReachScanner(page);
   await expect(page.getByTestId('scanner-table')).toBeVisible();
-  await expect(page.getByTestId('scanner-source')).toContainText('simulada');
+  // Manual validation of the founder (2026-12-20; adjusted): no notice of the simulated source at the top; each row
+  // names its simulated source.
+  await expect(page.getByTestId('scanner-source')).toHaveCount(0);
+  await expect(page.locator('[data-testid^="scanner-row-source-"]').first()).toContainText(
+    'simulada',
+  );
 
   // 261216-web-canvas-fidelity U2 (board Scanner; adjusted): the board draws only the search and "Liquidez mínima";
   // "Mais filtros", the holders filter and the counter of the tokens left out by an unknown field left the screen. The
