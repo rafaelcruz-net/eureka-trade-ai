@@ -10,17 +10,18 @@ import { legalMessages } from '@/features/legal/messages';
  */
 describe('LegalDocument of the administrator app', () => {
   it('shows a <script> of the text literally, never as markup', () => {
-    const { container } = render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    const { container } = render(<LegalDocument document={CURRENT} kind="terms" />);
 
     expect(screen.getByText('Texto com <script>alert(1)</script> literal.')).toBeInTheDocument();
     expect(container.querySelector('script')).toBeNull();
   });
 
-  it('has the h1, the version with the UTC date, the summary and h2 per section', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+  // 261221-textos-legais (decision of the founder): no version label under the title.
+  it('has the h1, no version label, the summary and h2 per section', () => {
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument();
-    expect(screen.getByTestId('legal-version')).toHaveTextContent('15/10/2026 (UTC)');
+    expect(screen.queryByTestId('legal-version')).toBeNull();
     expect(within(screen.getByTestId('legal-summary')).getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByRole('heading', { level: 2, name: 'Contas' })).toHaveAttribute(
       'id',
@@ -29,7 +30,7 @@ describe('LegalDocument of the administrator app', () => {
   });
 
   it('a link of the contents moves the focus to its section', async () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     await userEvent.click(screen.getByTestId('legal-toc-link-uso-do-beta'));
 
@@ -37,7 +38,7 @@ describe('LegalDocument of the administrator app', () => {
   });
 
   it('the toggle of the contents is a keyboard button with aria-expanded', async () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
     const toggle = screen.getByTestId('legal-toc-toggle');
 
     toggle.focus();
@@ -47,19 +48,18 @@ describe('LegalDocument of the administrator app', () => {
     expect(screen.getByTestId('legal-toc')).toHaveAttribute('data-open', 'true');
   });
 
-  it('an old version shows the banner; a version not publishable says so', () => {
-    render(<LegalDocument document={LEGACY} kind="terms" isCurrent={false} />);
+  // 261221-textos-legais: the pages show only the current version, so the document has no old-version banner.
+  it('never shows an old-version banner; a version not publishable says so', () => {
+    render(<LegalDocument document={LEGACY} kind="terms" />);
 
-    expect(screen.getByTestId('legal-old-version-banner')).toHaveTextContent(
-      legalMessages.notCurrent,
-    );
+    expect(screen.queryByTestId('legal-old-version-banner')).toBeNull();
     expect(screen.getByTestId('legal-not-publishable')).toBeInTheDocument();
-    expect(screen.getByTestId('legal-version')).toHaveTextContent('(versão provisória)');
+    expect(screen.queryByText('(versão provisória)')).toBeNull();
   });
 
   // 261221-textos-legais (FR5.1): the fixed PAPER banner left the legal pages.
   it('a publishable current version has neither banner nor notice, and no fixed PAPER banner', () => {
-    render(<LegalDocument document={CONFIGURED} kind="privacy" isCurrent />);
+    render(<LegalDocument document={CONFIGURED} kind="privacy" />);
 
     expect(screen.queryByTestId('legal-old-version-banner')).not.toBeInTheDocument();
     expect(screen.queryByTestId('legal-not-publishable')).not.toBeInTheDocument();
@@ -67,7 +67,7 @@ describe('LegalDocument of the administrator app', () => {
   });
 
   it('the terms show the risk notice with one h3 per section when it has several', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const risk = screen.getByTestId('legal-risk-notice');
     expect(
@@ -82,7 +82,6 @@ describe('LegalDocument of the administrator app', () => {
       <LegalDocument
         document={CONFIGURED}
         kind="privacy"
-        isCurrent
         requestSlot={<p data-testid="slot">pedido</p>}
       />,
     );
@@ -97,7 +96,6 @@ describe('LegalDocument of the administrator app', () => {
       <LegalDocument
         document={LEGACY}
         kind="privacy"
-        isCurrent
         requestSlot={<p data-testid="slot">pedido</p>}
       />,
     );
@@ -110,7 +108,7 @@ describe('LegalDocument of the administrator app', () => {
   });
 
   it('legacy terms have no summary and no contents', () => {
-    render(<LegalDocument document={LEGACY} kind="terms" isCurrent />);
+    render(<LegalDocument document={LEGACY} kind="terms" />);
 
     expect(screen.queryByTestId('legal-summary')).not.toBeInTheDocument();
     expect(screen.queryByTestId('legal-toc')).not.toBeInTheDocument();

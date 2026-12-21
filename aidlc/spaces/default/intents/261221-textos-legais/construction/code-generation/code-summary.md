@@ -86,3 +86,40 @@ O teste `TermsV4ContentTest.theTermsAndThePolicyNameTheControllerWithItsCnpjAndA
 
 Esse teste falhou primeiro com o texto antigo, como esperado: 1 falha. Depois da mudança, todos ficaram verdes: `TermsV4ContentTest` 10, `TermsV4ActivationTest` 8, `LegalTextContentTest` 6 e `TermsProhibitedTermsTest` 2. O `spotless:check` passou limpo.
 - **Novo aceite:** publicar a v4, ou seja, chegar a data de vigência, pede novo aceite a todos os convidados.
+
+## Mudança pedida pelo fundador depois do Build and Test (2026-12-21)
+
+O fundador pediu: "Faça a v4, virar a vigente, coloque a data de lancamento para 01/01/2027, retire o historico de versões pois o v4 se tornará a versão oficial". Nas perguntas de esclarecimento, escolheu "Tirar só da tela" e "Trocar para v4".
+
+- **Data:** `terms/v4/version.properties` passou a `effectiveAt=2027-01-01T00:00:00Z`. Até essa data vale a v3. O `TermsV4ActivationTest` e o comentário do `TermsV3ContentTest` acompanham a nova data.
+- **REAL:** `memetrade.real.required-terms-version` passou de `v3` para `v4` (`application.yml`). Os quatro ITs do REAL que gravavam só o aceite da v3 (`AbstractRealIT`, `AbstractRealCloseRoutesIT`, `RealRoutesIT`, `SigningSessionServerTimeIT`) passam a gravar o aceite da v3 e da v4.
+- **Histórico de versões fora da tela, nos dois apps:**
+  - a seção "Histórico de versões" e o componente `VersionHistory` saíram;
+  - as páginas `/termos` e `/privacidade` ignoram o `?versao=` e mostram sempre a versão vigente;
+  - saíram também a faixa de versão antiga e a tela "Versão não encontrada";
+  - o carregador `loadLegalPage` lê só `/current`.
+
+  As versões antigas continuam no catálogo da API, como registro interno, e as rotas `/api/v1/legal/versions` não mudaram.
+- **Testes ajustados:**
+  - os casos que conferiam o histórico, a faixa de versão antiga e o `?versao=` passaram a conferir que nada disso aparece;
+  - os dois casos do `VersionHistory` no `legal-parts.test.tsx` do web e o caso do histórico no `LegalPage.test.tsx` do admin saíram junto com o componente; ficou o caso da data inválida;
+  - os casos do carregador para versão antiga, versão inexistente e versão inválida viraram dois: "lê só a vigente" e "falha da vigente é erro";
+  - o spec `e2e/legal-documents/smoke.spec.ts` confere que `?versao=v1` e `?versao=v9` mostram a versão vigente, sem histórico.
+- **Rodado localmente:**
+  - API, 139 casos sem falha (as classes legais e os testes do seed do REAL);
+  - Jest do `apps/web` (`features/legal` e `content`), 56 de 56;
+  - Jest do `apps/admin` (`features/legal` e `content`), 39 de 39;
+  - `tsc`, ESLint, Prettier e `spotless:apply` limpos.
+
+  Os ITs do REAL rodam só na CI.
+
+## Rótulo de versão fora das páginas legais (2026-12-21)
+
+O fundador pediu: "Tire o label dos termos - Versão v4 · vigente desde 01/12/2026 (UTC)".
+
+- **O que saiu:** a linha `legal-version` embaixo do título das páginas `/termos` e `/privacidade` dos dois apps, com a versão, a data e "(versão provisória)". Saíram também os textos `version` e `provisional` e a função `formatEffectiveDate`, que não tem mais uso.
+- **Testes:**
+  - os casos que liam o rótulo passaram a conferir que ele não aparece;
+  - os dois casos da função `formatEffectiveDate`, um no web e um no admin, saíram junto com ela;
+  - o `zz-u2-screen-width` e a suíte de capturas esperam agora o título (`legal-title`), não o rótulo.
+- **Rodado localmente:** Jest do web, 55 de 55; Jest do admin, 38 de 38; `tsc`, ESLint e Prettier limpos.

@@ -2,12 +2,12 @@ import { render, screen } from '@testing-library/react';
 import { fakeApi, Providers } from '@/features/auth/test-support';
 import { clearLegalCache } from '@/features/legal/legal-api';
 import { CURRENT, HISTORY, LEGACY } from '@/features/legal/fixtures';
-import { LegalPage, LegalPageView, versionParam } from '@/features/legal/LegalPage';
+import { LegalPage, LegalPageView } from '@/features/legal/LegalPage';
 import { isLegalPath } from '@/components/DesktopOnlyNotice';
 
 /**
  * Passo 16 / 17 (FR2.1, BR1.14, BR1.15; US2.1, US2.2): the server page of /termos and /privacidade, without a
- * session, with the header, the footer, the error with "Tentar de novo" and "Versão não encontrada".
+ * session, with the header, the footer and the error with "Tentar de novo"; only the current version (261221-textos-legais).
  */
 function renderView(node: React.ReactElement) {
   return render(<Providers api={fakeApi()}>{node}</Providers>);
@@ -17,30 +17,21 @@ beforeEach(() => clearLegalCache());
 
 describe('LegalPageView', () => {
   it('a ready page has the skip target, the header with "Entrar", the document and the footer', () => {
-    renderView(
-      <LegalPageView
-        kind="privacy"
-        data={{ state: 'ready', document: CURRENT, currentVersion: 'v2', history: HISTORY }}
-      />,
-    );
+    renderView(<LegalPageView kind="privacy" data={{ state: 'ready', document: CURRENT }} />);
 
     expect(screen.getByRole('main')).toHaveAttribute('id', 'conteudo');
     expect(screen.getByRole('main')).toHaveAccessibleName('Política de privacidade');
     expect(screen.getByTestId('legal-sign-in-link')).toHaveAttribute('href', '/entrar');
     expect(screen.getByTestId('legal-request-button')).toHaveAttribute('href', '/entrar');
-    expect(screen.getByTestId('legal-history')).toBeInTheDocument();
+    // 261221-textos-legais (decision of the founder): no history of versions on the page.
+    expect(screen.queryByTestId('legal-history')).toBeNull();
     expect(screen.getByTestId('site-footer')).toBeInTheDocument();
     expect(screen.queryByTestId('site-footer-accepted-version')).not.toBeInTheDocument();
   });
 
   // 261210-restyle-v2 U2 (BR5.1): the header of today gains the mark and the "Tema escuro" button, before the h1.
   it('has the "Tema escuro" button and the brand in the header, before the h1', () => {
-    renderView(
-      <LegalPageView
-        kind="terms"
-        data={{ state: 'ready', document: CURRENT, currentVersion: 'v2', history: HISTORY }}
-      />,
-    );
+    renderView(<LegalPageView kind="terms" data={{ state: 'ready', document: CURRENT }} />);
 
     const toggle = screen.getByRole('button', { name: 'Tema escuro' });
     const header = screen.getByRole('banner');
@@ -53,7 +44,7 @@ describe('LegalPageView', () => {
 
   it.each([
     ['error', { state: 'error' as const }],
-    ['not found', { state: 'not-found' as const }],
+    ['ready', { state: 'ready' as const, document: CURRENT }],
   ])('keeps the "Tema escuro" button in the header on a page in %s', (_, data) => {
     renderView(<LegalPageView kind="privacy" data={data} />);
 
@@ -64,10 +55,10 @@ describe('LegalPageView', () => {
   });
 
   it('a failure shows the error with "Tentar de novo" for the same address', () => {
-    renderView(<LegalPageView kind="terms" data={{ state: 'error' }} requestedVersion="v1" />);
+    renderView(<LegalPageView kind="terms" data={{ state: 'error' }} />);
 
     expect(screen.getByRole('alert')).toHaveTextContent('Não foi possível carregar o documento');
-    expect(screen.getByTestId('legal-retry')).toHaveAttribute('href', '/termos?versao=v1');
+    expect(screen.getByTestId('legal-retry')).toHaveAttribute('href', '/termos');
     expect(screen.getByRole('main')).toHaveAccessibleName('Não foi possível carregar o documento');
   });
 
@@ -77,28 +68,20 @@ describe('LegalPageView', () => {
     expect(screen.getByTestId('legal-retry')).toHaveAttribute('href', '/privacidade');
   });
 
-  it('a version that does not exist shows "Versão não encontrada" with the current one', () => {
-    renderView(
-      <LegalPageView kind="privacy" data={{ state: 'not-found' }} requestedVersion="v9" />,
-    );
+  // 261221-textos-legais (decision of the founder): only the current version, so no "Versão não encontrada" and no
+  // link to another version.
+  it('an error offers no "Versão não encontrada" and no link to another version', () => {
+    renderView(<LegalPageView kind="privacy" data={{ state: 'error' }} />);
 
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Versão não encontrada' }),
-    ).toBeInTheDocument();
-    expect(screen.getByTestId('legal-current-link')).toHaveAttribute('href', '/privacidade');
+    expect(screen.queryByRole('heading', { name: 'Versão não encontrada' })).toBeNull();
+    expect(screen.queryByTestId('legal-current-link')).toBeNull();
   });
 
-  it('an older version keeps the history and shows the banner', () => {
-    renderView(
-      <LegalPageView
-        kind="terms"
-        data={{ state: 'ready', document: LEGACY, currentVersion: 'v2', history: null }}
-        requestedVersion="v1"
-      />,
-    );
+  it('a page never shows the old-version banner nor the history, whatever the document', () => {
+    renderView(<LegalPageView kind="terms" data={{ state: 'ready', document: LEGACY }} />);
 
-    expect(screen.getByTestId('legal-old-version-banner')).toBeInTheDocument();
-    expect(screen.queryByTestId('legal-history')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('legal-old-version-banner')).toBeNull();
+    expect(screen.queryByTestId('legal-history')).toBeNull();
   });
 });
 
@@ -118,17 +101,27 @@ describe('LegalPage', () => {
     renderView(page);
 
     expect(screen.getByTestId('legal-page-terms')).toBeInTheDocument();
-    expect(screen.getByTestId('legal-version')).toHaveTextContent('Versão v2');
+    expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument();
+    expect(screen.queryByTestId('legal-version')).toBeNull();
     expect(fetchImpl).toHaveBeenCalledWith(
       'http://api:8080/api/v1/legal/current',
       expect.anything(),
     );
   });
 
-  it('takes the first value of a repeated ?versao= and ignores none', () => {
-    expect(versionParam(['v1', 'v2'])).toBe('v1');
-    expect(versionParam('v2')).toBe('v2');
-    expect(versionParam(undefined)).toBeUndefined();
+  it('reads only the current version, never the history', async () => {
+    const fetchImpl = jest.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => CURRENT,
+    })) as unknown as jest.Mock & typeof fetch;
+
+    renderView(
+      await LegalPage({ kind: 'privacy', settings: { origin: 'http://api:8080', fetchImpl } }),
+    );
+
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(screen.queryByTestId('legal-history')).toBeNull();
   });
 
   it('the legal pages never show the desktop-only notice', () => {

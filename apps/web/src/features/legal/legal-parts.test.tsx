@@ -2,14 +2,13 @@ import { render, screen, within } from '@testing-library/react';
 import { tokenStore } from '@/lib/auth/token-store';
 import { fakeApi, Providers } from '@/features/auth/test-support';
 import { DeploymentFields } from '@/features/legal/DeploymentFields';
-import { CONFIGURED, CURRENT, HISTORY } from '@/features/legal/fixtures';
-import { formatEffectiveDate } from '@/features/legal/messages';
+import { CONFIGURED, CURRENT } from '@/features/legal/fixtures';
 import { RequestButton } from '@/features/legal/RequestButton';
 import { RetentionTable } from '@/features/legal/RetentionTable';
-import { VersionHistory } from '@/features/legal/VersionHistory';
 
 /**
- * Passo 17 (BR1.6, BR1.8, BR1.9, BR1.12; US2.4 to US2.6): the parts of the privacy page and the history.
+ * Passo 17 (BR1.6, BR1.8, BR1.9, BR1.12; US2.4 to US2.6): the parts of the privacy page (261221-textos-legais: the
+ * history of versions left the pages).
  */
 afterEach(() => tokenStore.clear());
 
@@ -86,32 +85,5 @@ describe('RequestButton', () => {
       'href',
       'mailto:encarregado@example.test',
     );
-  });
-});
-
-describe('VersionHistory', () => {
-  it('lists the versions newest first, the current marked and the legacy as provisional', () => {
-    render(<VersionHistory versions={HISTORY} currentVersion="v2" basePath="/privacidade" />);
-
-    const items = screen.getAllByRole('listitem');
-    expect(items[0]).toHaveTextContent('v2 15/10/2026 (UTC) (vigente)');
-    expect(items[1]).toHaveTextContent('(provisória)');
-    expect(screen.getByTestId('legal-history-link-v2')).toHaveAttribute('href', '/privacidade');
-    expect(screen.getByTestId('legal-history-link-v1')).toHaveAttribute(
-      'href',
-      '/privacidade?versao=v1',
-    );
-  });
-
-  it('renders nothing without versions', () => {
-    const { container } = render(
-      <VersionHistory versions={[]} currentVersion="v2" basePath="/termos" />,
-    );
-
-    expect(container).toBeEmptyDOMElement();
-  });
-
-  it('an invalid instant is shown as received', () => {
-    expect(formatEffectiveDate('not-a-date')).toBe('not-a-date');
   });
 });

@@ -9,10 +9,6 @@ export const legalMessages = {
     terms: 'Termos de uso',
     privacy: 'Política de privacidade',
   },
-  version: (version: string, date: string) => `Versão ${version} · vigente desde ${date}`,
-  provisional: '(versão provisória)',
-  notCurrent: 'Esta não é a versão vigente.',
-  seeCurrent: 'Ver a versão vigente',
   notPublishable: 'Esta versão ainda não foi publicada para convidados.',
   summaryHeading: 'Resumo',
   tocLabel: 'Nesta página',
@@ -43,14 +39,9 @@ export const legalMessages = {
   requestWithoutSession: 'Entre com sua carteira para fazer o pedido na sua Conta.',
   requestByEmail:
     'Se você não consegue entrar (conta anonimizada ou carteira perdida), faça o pedido pelo e-mail do encarregado de dados:',
-  historyHeading: 'Histórico de versões',
-  historyCurrent: '(vigente)',
-  historyProvisional: '(provisória)',
   errorTitle: 'Não foi possível carregar o documento',
   errorBody: 'O servidor não respondeu. Verifique a conexão e tente de novo.',
   retry: 'Tentar de novo',
-  notFoundTitle: 'Versão não encontrada',
-  notFoundBody: 'A versão pedida não existe ou não foi publicada.',
   footer: {
     label: 'Documentos legais',
     terms: 'Termos de uso',
@@ -64,12 +55,3 @@ export const LEGAL_PATH: Record<LegalKind, string> = {
   terms: '/termos',
   privacy: '/privacidade',
 };
-
-/** The effective date as a date of the calendar in UTC (the catalog dates are UTC instants). */
-export function formatEffectiveDate(instant: string): string {
-  const date = new Date(instant);
-  if (Number.isNaN(date.getTime())) {
-    return instant;
-  }
-  return `${new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'UTC' }).format(date)} (UTC)`;
-}

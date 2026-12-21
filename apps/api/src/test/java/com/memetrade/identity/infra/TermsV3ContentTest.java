@@ -241,7 +241,7 @@ class TermsV3ContentTest {
     }
 
     /**
-     * 261221-textos-legais (FR1.1): since v4 the marked version is v4 (effective from 2027-06-01); v3 is no longer
+     * 261221-textos-legais (FR1.1): since v4 the marked version is v4 (effective from 2027-01-01); v3 is no longer
      * marked and keeps its effective date of 2026-11-20, so it stays the effective current version until v4 takes effect.
      */
     @Test

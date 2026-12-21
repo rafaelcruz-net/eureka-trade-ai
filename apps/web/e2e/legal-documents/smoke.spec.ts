@@ -37,7 +37,8 @@ test('/privacidade opens without a session with version, summary, PAPER notice a
   await expect(
     page.getByRole('heading', { level: 1, name: 'Política de privacidade' }),
   ).toBeVisible();
-  await expect(content(page).getByTestId('legal-version')).toContainText('Versão v2');
+  // 261221-textos-legais (decision of the founder): no version label under the title.
+  await expect(content(page).getByTestId('legal-version')).toHaveCount(0);
   await expect(
     content(page).getByTestId('legal-summary').getByRole('listitem').first(),
   ).toBeVisible();
@@ -71,23 +72,28 @@ test('"Fazer um pedido" leads to the entry without a session and the footer link
   await expect(content(page).getByTestId('legal-risk-notice')).toBeVisible();
 });
 
-test('a script in the text appears literally and an old or unknown version is announced', async ({
+// 261221-textos-legais (decision of the founder): the pages show only the current version, without the history of
+// versions; `?versao=` is ignored and never shows an older or an unknown version.
+test('a script in the text appears literally and the pages show only the current version', async ({
   page,
 }) => {
   await page.goto('/termos');
   await expect(
     content(page).getByText('<script>alert(1)</script>', { exact: false }),
   ).toBeVisible();
+  await expect(content(page).getByTestId('legal-history')).toHaveCount(0);
 
   await page.goto('/termos?versao=v1');
-  await expect(content(page).getByTestId('legal-old-version-banner')).toContainText(
-    'Esta não é a versão vigente',
-  );
+  await expect(
+    content(page).getByText('<script>alert(1)</script>', { exact: false }),
+  ).toBeVisible();
+  await expect(content(page).getByTestId('legal-old-version-banner')).toHaveCount(0);
 
   await page.goto('/privacidade?versao=v9');
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Versão não encontrada' }),
+    page.getByRole('heading', { level: 1, name: 'Política de privacidade' }),
   ).toBeVisible();
+  await expect(content(page).getByTestId('legal-history')).toHaveCount(0);
 });
 
 test('"Pular para o conteúdo" is the first focus and the contents move the focus by keyboard', async ({

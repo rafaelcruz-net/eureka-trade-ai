@@ -205,7 +205,7 @@ test.describe.serial('the PAPER screens of U2 at 360 px, under the strict CSP', 
       expect(response?.status(), path).toBe(200);
       // The pages stream behind loading.tsx: the visible main is the one with a name (as e2e/legal-documents).
       const content = page.getByRole('main', { name: /\S/ });
-      await expect(content.getByTestId('legal-version')).toBeVisible({ timeout: 30_000 });
+      await expect(content.getByTestId('legal-title')).toBeVisible({ timeout: 30_000 });
       expect(await sideScroll(page), `${path} scrolls sideways at 360 px`).toBeLessThanOrEqual(0);
       const html = (await response?.text()) ?? '';
       expect(html, `${path} delivers a style attribute`).not.toMatch(/<[^>]+\sstyle=/i);

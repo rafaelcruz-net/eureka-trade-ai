@@ -693,10 +693,10 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     );
     // W13 and W14 stream behind loading.tsx: the visible main is the one with a name (as e2e/legal-documents).
     await capture(page, album, 'W13-termos', '/termos', (p) =>
-      p.getByRole('main', { name: /\S/ }).getByTestId('legal-version'),
+      p.getByRole('main', { name: /\S/ }).getByTestId('legal-title'),
     );
     await capture(page, album, 'W14-privacidade', '/privacidade', (p) =>
-      p.getByRole('main', { name: /\S/ }).getByTestId('legal-version'),
+      p.getByRole('main', { name: /\S/ }).getByTestId('legal-title'),
     );
   });
 

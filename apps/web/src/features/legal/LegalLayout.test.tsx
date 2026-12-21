@@ -12,7 +12,7 @@ import { RetentionTable } from '@/features/legal/RetentionTable';
 describe('the reading page of the legal documents', () => {
   // 261216-web-canvas-fidelity U3 (BR3.19; Q11; WebTermos): the article of 760 px beside the index of 220 px.
   it('keeps the text in the article of 760 px beside the index of 220 px', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const article = screen.getByTestId('legal-document');
     // 261213-canvas-fidelity U3 (BR8.2): from 1280 px the contents are the first column and the text the second.
@@ -32,7 +32,7 @@ describe('the reading page of the legal documents', () => {
   });
 
   it('from 1280 px the contents are the side column that stays in view while the text scrolls', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const toc = screen.getByRole('navigation', { name: 'Nesta página' });
     // 261213-canvas-fidelity U3 (BR8.2): the side column is the left one, as in the canvas.
@@ -40,7 +40,7 @@ describe('the reading page of the legal documents', () => {
   });
 
   it('keeps the contents before the sections in the DOM (the order of the keyboard does not change)', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const toc = screen.getByTestId('legal-toc');
     const firstSection = screen.getAllByTestId('legal-section')[0] as HTMLElement;
@@ -50,7 +50,7 @@ describe('the reading page of the legal documents', () => {
   });
 
   it('below 768 px the list of the contents hides while the toggle is closed', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const toc = screen.getByTestId('legal-toc');
     expect(toc).toHaveAttribute('data-open', 'false');
@@ -59,7 +59,7 @@ describe('the reading page of the legal documents', () => {
   });
 
   it('the heading of a section shows a focus outline when the contents move the focus to it', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const heading = screen.getByRole('heading', { level: 2, name: 'Contas' });
     expect(heading).toHaveClass('focus:outline-2', 'focus:outline-ring');
@@ -88,7 +88,7 @@ describe('the reading page of the legal documents', () => {
   // 261213-canvas-fidelity U3 (BR8.1, BR8.2; WebTermos): the h1 is still the first content of the article and every
   // other child takes the text column, so moving the contents to the left never changes the order of the keyboard.
   it('keeps the h1 as the first heading of the article and every child but the contents in the text column', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const article = screen.getByTestId('legal-document');
     const headings = within(article).getAllByRole('heading');

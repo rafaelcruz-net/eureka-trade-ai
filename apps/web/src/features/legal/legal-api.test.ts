@@ -4,17 +4,16 @@
 import {
   clearLegalCache,
   fetchLegal,
-  isValidVersion,
   LEGAL_CACHE_TTL_MS,
   legalApiOrigin,
   loadLegalPage,
 } from '@/features/legal/legal-api';
-import { CURRENT, HISTORY, LEGACY, legalFetch } from '@/features/legal/fixtures';
+import { CURRENT, HISTORY, legalFetch } from '@/features/legal/fixtures';
 
 /**
  * Passo 14 / 17 (performance-design.md, NFR7.4, NFR6.1): the server client of L1 keeps a success for 300 s per URL,
- * never keeps an error or a 404, reads the API origin only from the server environment, and the page loader maps
- * `?versao=` to the history.
+ * never keeps an error or a 404, reads the API origin only from the server environment, and the page loader reads
+ * only the current version.
  */
 const ORIGIN = 'http://api:8080';
 
@@ -109,80 +108,35 @@ describe('fetchLegal', () => {
 });
 
 describe('loadLegalPage', () => {
-  const answers = {
-    '/current': { status: 200, body: CURRENT },
-    '/versions': { status: 200, body: HISTORY },
-    '/versions/v1': { status: 200, body: LEGACY },
-    '/versions/v9': { status: 404 },
-  };
+  // 261221-textos-legais (decision of the founder): the page shows only the current version, without the history.
+  it('loads only the current version, never the history nor another version', async () => {
+    const fetchImpl = legalFetch({
+      '/current': { status: 200, body: CURRENT },
+      '/versions': { status: 200, body: HISTORY },
+    });
 
-  it('loads the current version with the history', async () => {
-    const data = await loadLegalPage(undefined, { origin: ORIGIN, fetchImpl: legalFetch(answers) });
-
-    expect(data).toEqual({
+    expect(await loadLegalPage({ origin: ORIGIN, fetchImpl })).toEqual({
       state: 'ready',
       document: CURRENT,
-      currentVersion: 'v2',
-      history: HISTORY,
     });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0][0]).toBe('http://api:8080/api/v1/legal/current');
   });
 
-  it('loads an older version of the history and keeps the current one to compare', async () => {
-    const data = await loadLegalPage('v1', { origin: ORIGIN, fetchImpl: legalFetch(answers) });
-
-    expect(data).toMatchObject({
-      state: 'ready',
-      currentVersion: 'v2',
-      document: { version: 'v1' },
-    });
-  });
-
-  it('asking for the current version by name is the current page', async () => {
-    const fetchImpl = legalFetch(answers);
-
-    const data = await loadLegalPage('v2', { origin: ORIGIN, fetchImpl });
-
-    expect(data).toMatchObject({ state: 'ready', document: { version: 'v2' } });
-    expect(fetchImpl).toHaveBeenCalledTimes(2);
-  });
-
-  it('a version outside the history is not found', async () => {
-    expect(await loadLegalPage('v9', { origin: ORIGIN, fetchImpl: legalFetch(answers) })).toEqual({
-      state: 'not-found',
-    });
-  });
-
-  it('an invalid version is not found without calling the API', async () => {
-    const fetchImpl = legalFetch(answers);
-
-    expect(await loadLegalPage('../admin', { origin: ORIGIN, fetchImpl })).toEqual({
-      state: 'not-found',
-    });
-    expect(fetchImpl).not.toHaveBeenCalled();
-    expect(isValidVersion('v2')).toBe(true);
-    expect(isValidVersion('a'.repeat(33))).toBe(false);
-  });
-
-  it('a failure of the current version is an error', async () => {
+  it('a failure or a 404 of the current version is an error', async () => {
     expect(
-      await loadLegalPage(undefined, {
+      await loadLegalPage({
         origin: ORIGIN,
         fetchImpl: legalFetch({ '/current': { status: 500 } }),
       }),
     ).toEqual({ state: 'error' });
-  });
-
-  it('a failure of the requested version is an error, and of the history only hides it', async () => {
-    const fetchImpl = legalFetch({
-      '/current': { status: 200, body: CURRENT },
-      '/versions/v1': { status: 502 },
-    });
-
-    expect(await loadLegalPage('v1', { origin: ORIGIN, fetchImpl })).toEqual({ state: 'error' });
-    clearLegalCache();
-    expect(await loadLegalPage(undefined, { origin: ORIGIN, fetchImpl })).toMatchObject({
-      state: 'ready',
-      history: null,
+    expect(
+      await loadLegalPage({
+        origin: ORIGIN,
+        fetchImpl: legalFetch({ '/current': { status: 404 } }),
+      }),
+    ).toEqual({
+      state: 'error',
     });
   });
 });

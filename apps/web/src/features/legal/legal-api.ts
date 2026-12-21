@@ -20,9 +20,6 @@ export type LegalResult<T> =
 export const LEGAL_CACHE_TTL_MS = 300_000;
 export const LEGAL_TIMEOUT_MS = 10_000;
 
-/** Same rule as the catalog (1 to 32 letters, digits, '.', '_' or '-'); anything else is "Versão não encontrada". */
-const VERSION = /^[A-Za-z0-9._-]{1,32}$/;
-
 export interface LegalFetchSettings {
   origin?: string;
   fetchImpl?: typeof fetch;
@@ -43,10 +40,6 @@ export function clearLegalCache(): void {
  */
 export function legalApiOrigin(env: Record<string, string | undefined> = process.env): string {
   return (env.API_INTERNAL_ORIGIN || env.API_ORIGIN || 'http://localhost:8080').replace(/\/+$/, '');
-}
-
-export function isValidVersion(version: string): boolean {
-  return VERSION.test(version);
 }
 
 export async function fetchLegal<T>(
@@ -90,56 +83,14 @@ export async function fetchLegal<T>(
   }
 }
 
-/** What a legal page shows: the document, whether it is the current version, and the history when available. */
-export type LegalPageData =
-  | { state: 'error' }
-  | { state: 'not-found' }
-  | {
-      state: 'ready';
-      document: LegalDocuments;
-      currentVersion: string;
-      history: LegalVersionRef[] | null;
-    };
-
 /**
- * Loads a page: the current version, or the version of `?versao=` from the history (BR1.10, BR1.14). An invalid
- * version is "not found" without calling the API.
+ * What a legal page shows: only the current version (261221-textos-legais, decision of the founder: the v4 is the
+ * official version, so the pages show neither the history of versions nor an older version by `?versao=`).
  */
-export async function loadLegalPage(
-  requestedVersion: string | undefined,
-  settings: LegalFetchSettings = {},
-): Promise<LegalPageData> {
-  if (requestedVersion !== undefined && !isValidVersion(requestedVersion)) {
-    return { state: 'not-found' };
-  }
+export type LegalPageData = { state: 'error' } | { state: 'ready'; document: LegalDocuments };
+
+/** Loads the current version of the documents (BR1.10); a failure is an error with "Tentar de novo". */
+export async function loadLegalPage(settings: LegalFetchSettings = {}): Promise<LegalPageData> {
   const current = await fetchLegal<LegalDocuments>('/current', settings);
-  if (current.status !== 'ok') {
-    return { state: 'error' };
-  }
-  const history = await fetchLegal<LegalVersionRef[]>('/versions', settings);
-  const historyList = history.status === 'ok' ? history.data : null;
-  if (requestedVersion === undefined || requestedVersion === current.data.version) {
-    return {
-      state: 'ready',
-      document: current.data,
-      currentVersion: current.data.version,
-      history: historyList,
-    };
-  }
-  const requested = await fetchLegal<LegalDocuments>(
-    `/versions/${encodeURIComponent(requestedVersion)}`,
-    settings,
-  );
-  if (requested.status === 'not-found') {
-    return { state: 'not-found' };
-  }
-  if (requested.status === 'error') {
-    return { state: 'error' };
-  }
-  return {
-    state: 'ready',
-    document: requested.data,
-    currentVersion: current.data.version,
-    history: historyList,
-  };
+  return current.status === 'ok' ? { state: 'ready', document: current.data } : { state: 'error' };
 }

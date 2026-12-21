@@ -3,15 +3,9 @@
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { DeploymentFields, DpoEmail } from '@/features/legal/DeploymentFields';
 import type { LegalDocuments, LegalText } from '@/features/legal/legal-api';
-import {
-  formatEffectiveDate,
-  LEGAL_PATH,
-  legalMessages,
-  type LegalKind,
-} from '@/features/legal/messages';
+import { legalMessages, type LegalKind } from '@/features/legal/messages';
 import { RetentionTable } from '@/features/legal/RetentionTable';
 import {
-  mutedText,
   noticeClasses,
   pageTitleClasses,
   sectionTitleClasses,
@@ -39,23 +33,19 @@ const SECTION_TITLE = cn(sectionTitleClasses, 'm-0 text-[1.25rem] font-bold');
 const SECTION_BOX = cn(canvasCardVariants(), 'grid gap-3');
 
 /**
- * One legal page (T1 and T2 of the mockups, BR1.13 to BR1.15): title, version and effective date, the banner of an old
- * version, the "not published" notice, the summary, the table of contents (collapsed below 768 px)
+ * One legal page (T1 and T2 of the mockups, BR1.13 to BR1.15): title, the "not published"
+ * notice, the summary, the table of contents (collapsed below 768 px)
  * and the sections; on the privacy page also the retention table, the deployment fields and the request button. Every
  * text is rendered as TEXT, never as HTML (NFR6.4). Each link of the contents moves the focus to its section heading.
  */
 export function LegalDocument({
   document,
   kind,
-  isCurrent,
   requestSlot,
-  historySlot,
 }: {
   document: LegalDocuments;
   kind: LegalKind;
-  isCurrent: boolean;
   requestSlot?: ReactNode;
-  historySlot?: ReactNode;
 }) {
   const text = kind === 'terms' ? document.terms : document.privacy;
   return (
@@ -73,22 +63,6 @@ export function LegalDocument({
       >
         {legalMessages.title[kind]}
       </h1>
-      <p data-testid="legal-version" className={mutedText}>
-        {legalMessages.version(document.version, formatEffectiveDate(document.effectiveAt))}
-        {document.provisional ? ` ${legalMessages.provisional}` : ''}
-      </p>
-      {!isCurrent && (
-        <p
-          className={noticeClasses('warning', 'block')}
-          role="note"
-          data-testid="legal-old-version-banner"
-        >
-          {legalMessages.notCurrent}{' '}
-          <a href={LEGAL_PATH[kind]} className={textLinkClasses} data-testid="legal-current-link">
-            {legalMessages.seeCurrent}
-          </a>
-        </p>
-      )}
       {!document.publishable && (
         <p className={noticeClasses('warning')} role="note" data-testid="legal-not-publishable">
           {legalMessages.notPublishable}
@@ -135,7 +109,6 @@ export function LegalDocument({
           {requestSlot}
         </section>
       )}
-      {historySlot}
     </article>
   );
 }

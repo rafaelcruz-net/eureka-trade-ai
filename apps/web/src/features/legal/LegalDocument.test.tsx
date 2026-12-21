@@ -10,19 +10,19 @@ import { legalMessages } from '@/features/legal/messages';
  */
 describe('LegalDocument', () => {
   it('shows a <script> of the text literally, never as markup', () => {
-    const { container } = render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    const { container } = render(<LegalDocument document={CURRENT} kind="terms" />);
 
     expect(screen.getByText('Texto com <script>alert(1)</script> literal.')).toBeInTheDocument();
     expect(container.querySelector('script')).toBeNull();
   });
 
-  it('has the h1 of the document, the version with the UTC date and h2 per section', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+  // 261221-textos-legais (decision of the founder): no version label under the title.
+  it('has the h1 of the document, no version label and h2 per section', () => {
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     expect(screen.getByRole('heading', { level: 1, name: 'Termos de uso' })).toBeInTheDocument();
-    expect(screen.getByTestId('legal-version')).toHaveTextContent(
-      'Versão v2 · vigente desde 15/10/2026 (UTC)',
-    );
+    expect(screen.queryByTestId('legal-version')).toBeNull();
+    expect(screen.queryByText(/vigente desde/)).toBeNull();
     expect(screen.getByRole('heading', { level: 2, name: 'Uso do beta' })).toHaveAttribute(
       'id',
       'uso-do-beta',
@@ -31,7 +31,7 @@ describe('LegalDocument', () => {
   });
 
   it('lists every section in "Nesta página" with its anchor', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     const toc = screen.getByRole('navigation', { name: 'Nesta página' });
     const links = within(toc).getAllByRole('link');
@@ -39,7 +39,7 @@ describe('LegalDocument', () => {
   });
 
   it('a link of the contents moves the focus to the heading of its section', async () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     await userEvent.click(screen.getByTestId('legal-toc-link-contas'));
 
@@ -48,7 +48,7 @@ describe('LegalDocument', () => {
   });
 
   it('the toggle of the contents opens and closes it by keyboard', async () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
     const toggle = screen.getByTestId('legal-toc-toggle');
 
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
@@ -61,44 +61,41 @@ describe('LegalDocument', () => {
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('an old version shows the banner with a link to the current one', () => {
-    render(<LegalDocument document={LEGACY} kind="terms" isCurrent={false} />);
+  // 261221-textos-legais: the pages show only the current version, so the document has no old-version banner.
+  it('an older document shows no old-version banner', () => {
+    render(<LegalDocument document={LEGACY} kind="terms" />);
 
-    const banner = screen.getByTestId('legal-old-version-banner');
-    expect(banner).toHaveTextContent('Esta não é a versão vigente.');
-    expect(within(banner).getByRole('link', { name: 'Ver a versão vigente' })).toHaveAttribute(
-      'href',
-      '/termos',
-    );
+    expect(screen.queryByTestId('legal-old-version-banner')).toBeNull();
+    expect(screen.queryByText('Esta não é a versão vigente.')).toBeNull();
   });
 
   it('the current version shows no banner', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     expect(screen.queryByTestId('legal-old-version-banner')).not.toBeInTheDocument();
   });
 
   it('a version not publishable says it was not published for guests; a publishable one does not', () => {
-    const { unmount } = render(<LegalDocument document={CURRENT} kind="privacy" isCurrent />);
+    const { unmount } = render(<LegalDocument document={CURRENT} kind="privacy" />);
     expect(screen.getByTestId('legal-not-publishable')).toHaveTextContent(
       legalMessages.notPublishable,
     );
     unmount();
 
-    render(<LegalDocument document={CONFIGURED} kind="privacy" isCurrent />);
+    render(<LegalDocument document={CONFIGURED} kind="privacy" />);
     expect(screen.queryByTestId('legal-not-publishable')).not.toBeInTheDocument();
   });
 
   // 261221-textos-legais (FR5.1): the fixed PAPER banner left the legal pages; the summary stays.
   it('shows no fixed PAPER banner and always the summary of the document', () => {
-    render(<LegalDocument document={CURRENT} kind="privacy" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="privacy" />);
 
     expect(screen.queryByTestId('legal-paper-notice')).toBeNull();
     expect(within(screen.getByTestId('legal-summary')).getAllByRole('listitem')).toHaveLength(6);
   });
 
   it('the terms page also shows the risk notice of the version', () => {
-    render(<LegalDocument document={CURRENT} kind="terms" isCurrent />);
+    render(<LegalDocument document={CURRENT} kind="terms" />);
 
     expect(screen.getByTestId('legal-risk-notice')).toHaveTextContent('Tokens são voláteis.');
     expect(screen.queryByTestId('legal-retention')).not.toBeInTheDocument();
@@ -109,7 +106,6 @@ describe('LegalDocument', () => {
       <LegalDocument
         document={CURRENT}
         kind="privacy"
-        isCurrent
         requestSlot={<p data-testid="slot">pedido</p>}
       />,
     );
@@ -121,12 +117,12 @@ describe('LegalDocument', () => {
   });
 
   it('legacy terms show the text without summary and without contents', () => {
-    render(<LegalDocument document={LEGACY} kind="terms" isCurrent />);
+    render(<LegalDocument document={LEGACY} kind="terms" />);
 
     expect(screen.getByText('Termos antigos.')).toBeInTheDocument();
     expect(screen.queryByTestId('legal-summary')).not.toBeInTheDocument();
     expect(screen.queryByTestId('legal-toc')).not.toBeInTheDocument();
-    expect(screen.getByTestId('legal-version')).toHaveTextContent('(versão provisória)');
+    expect(screen.queryByText('(versão provisória)')).toBeNull();
   });
 
   it('a legacy version without policy says so, with the e-mail "a definir" and the request slot', () => {
@@ -134,7 +130,6 @@ describe('LegalDocument', () => {
       <LegalDocument
         document={LEGACY}
         kind="privacy"
-        isCurrent
         requestSlot={<p data-testid="slot">pedido</p>}
       />,
     );
@@ -151,11 +146,7 @@ describe('LegalDocument', () => {
 
   it('a legacy policy with a configured e-mail shows it as mailto', () => {
     render(
-      <LegalDocument
-        document={{ ...LEGACY, deployment: CONFIGURED.deployment }}
-        kind="privacy"
-        isCurrent
-      />,
+      <LegalDocument document={{ ...LEGACY, deployment: CONFIGURED.deployment }} kind="privacy" />,
     );
 
     expect(screen.getByTestId('legal-missing-dpo')).toHaveAttribute(

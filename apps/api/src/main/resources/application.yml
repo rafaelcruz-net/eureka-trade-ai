@@ -139,8 +139,9 @@ memetrade:
       # 500 ms (application-worker.yml). PD-3: the job of the closing runs every 5 s in the worker.
       holdings-budget: 1s
       job-interval: 5s
-    # BR1.2: the activation needs the acceptance of this version of the terms (the REAL text; final text in the U6).
-    required-terms-version: v3
+    # BR1.2: the activation needs the acceptance of this version of the terms. 261221-textos-legais: v4, the official
+    # version of the launch, effective from 2027-01-01 (decision of the founder).
+    required-terms-version: v4
     network: ${MEMETRADE_REAL_NETWORK:LOCALNET}
     # BR2.1: absolute cap of the profile; BR3.4 fee reserve (0.03 SOL); BR5.1 f fee ceiling of a withdrawal.
     max-cap-lamports: 10000000000

@@ -29,7 +29,10 @@ public abstract class AbstractRealCloseRoutesIT extends AbstractRealCloseIT {
     protected ConfigurableEnvironment environment;
 
     protected String bearer(Setup setup) throws Exception {
+        // 261221-textos-legais: v3 is the current version until v4 takes effect (2027-01-01), and the REAL requires
+        // v4 (memetrade.real.required-terms-version), so the account accepts both.
         TestAccounts.acceptTerms(jdbc, setup.tenantId(), setup.userId(), "v3");
+        TestAccounts.acceptTerms(jdbc, setup.tenantId(), setup.userId(), "v4");
         AuthFlow auth = new AuthFlow(mvc, json);
         return "Bearer " + auth.accessToken(auth.login(setup.main()));
     }

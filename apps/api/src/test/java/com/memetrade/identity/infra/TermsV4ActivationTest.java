@@ -54,7 +54,7 @@ import org.springframework.mock.web.MockHttpServletResponse;
  * is personal-data logic). With the REAL catalog of the classpath and an injectable clock:
  *
  * <ul>
- *   <li>v4 is the only marked version, effective from 2027-06-01T00:00:00Z (FR1.1, FR1.3);
+ *   <li>v4 is the only marked version, effective from 2027-01-01T00:00:00Z, the launch date (FR1.1, FR1.3);
  *   <li>one second before that instant v3 stays the effective current version and v4 is ignored as future (NFR2);
  *   <li>from that instant v4 is the effective current version and the history keeps v3 (NFR2);
  *   <li>in production, without the deployment fields, v4 is never activated and v3 stays (FR6.1);
@@ -66,8 +66,8 @@ import org.springframework.mock.web.MockHttpServletResponse;
 class TermsV4ActivationTest {
 
     private static final String CATALOG = "classpath:terms/";
-    private static final Instant V4_EFFECTIVE = Instant.parse("2027-06-01T00:00:00Z");
-    private static final Instant JUST_BEFORE = Instant.parse("2027-05-31T23:59:59Z");
+    private static final Instant V4_EFFECTIVE = Instant.parse("2027-01-01T00:00:00Z");
+    private static final Instant JUST_BEFORE = Instant.parse("2026-12-31T23:59:59Z");
     private static final String WITHDRAWAL = "/api/v1/real/bot-wallet/withdrawals/0b8f0d4e-6d7e-4a43-9a3c-2a8f51f0c001";
     private static final List<String> ALLOWED = List.of(
             "/api/v1/legal/",
@@ -80,7 +80,7 @@ class TermsV4ActivationTest {
     private final Principal person = new Principal(UUID.randomUUID(), UUID.randomUUID(), Role.BETA_USER);
 
     @Test
-    void v4IsTheOnlyMarkedVersionEffectiveFromJune2027() {
+    void v4IsTheOnlyMarkedVersionEffectiveFromJanuary2027() {
         List<LegalVersion> versions = realVersions();
 
         assertThat(versions.stream().filter(LegalVersion::markedCurrent))

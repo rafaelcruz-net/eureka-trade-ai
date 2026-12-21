@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { SiteFooter } from '@/components/SiteFooter';
-import { noticeClasses, pageTitleClasses, textLinkClasses } from '@/components/screen-classes';
+import { noticeClasses, pageTitleClasses } from '@/components/screen-classes';
 import { buttonVariants } from '@/components/ui/button';
 import {
   loadLegalPage,
@@ -11,44 +11,33 @@ import { LegalDocument } from '@/features/legal/LegalDocument';
 import { LEGAL_PATH, legalMessages, type LegalKind } from '@/features/legal/messages';
 import { LegalTabs } from '@/features/legal/LegalTabs';
 import { RequestButton } from '@/features/legal/RequestButton';
-import { VersionHistory } from '@/features/legal/VersionHistory';
 import { AdminEntryHeader } from '@/features/layout/AdminEntryHeader';
 
 /**
  * `/termos` and `/privacidade` of the administrator app (FR2.1): built on the SERVER from L1, without a session and
- * outside the administrator entry; every page of this app stays `no-store` (middleware).
+ * outside the administrator entry; every page of this app stays `no-store` (middleware). 261221-textos-legais: only the
+ * current version, without the history of versions and without `?versao=` (decision of the founder).
  */
 export async function LegalPage({
   kind,
-  requestedVersion,
   guestAppOrigin,
   settings,
 }: {
   kind: LegalKind;
-  requestedVersion?: string;
   guestAppOrigin: string;
   settings?: LegalFetchSettings;
 }) {
-  const data = await loadLegalPage(requestedVersion, settings);
-  return (
-    <LegalPageView
-      kind={kind}
-      data={data}
-      requestedVersion={requestedVersion}
-      guestAppOrigin={guestAppOrigin}
-    />
-  );
+  const data = await loadLegalPage(settings);
+  return <LegalPageView kind={kind} data={data} guestAppOrigin={guestAppOrigin} />;
 }
 
 export function LegalPageView({
   kind,
   data,
-  requestedVersion,
   guestAppOrigin,
 }: {
   kind: LegalKind;
   data: LegalPageData;
-  requestedVersion?: string;
   guestAppOrigin: string;
 }) {
   return (
@@ -79,12 +68,7 @@ export function LegalPageView({
         className="mx-auto grid w-full max-w-[60rem] min-w-0 flex-1 content-start gap-6 px-4 py-7 [overflow-wrap:anywhere] md:px-8"
       >
         <LegalTabs current={kind} label={legalMessages.tabsLabel} titles={legalMessages.title} />
-        <LegalContent
-          kind={kind}
-          data={data}
-          requestedVersion={requestedVersion}
-          guestAppOrigin={guestAppOrigin}
-        />
+        <LegalContent kind={kind} data={data} guestAppOrigin={guestAppOrigin} />
       </main>
       <SiteFooter />
     </div>
@@ -94,19 +78,13 @@ export function LegalPageView({
 function LegalContent({
   kind,
   data,
-  requestedVersion,
   guestAppOrigin,
 }: {
   kind: LegalKind;
   data: LegalPageData;
-  requestedVersion?: string;
   guestAppOrigin: string;
 }) {
-  const path = LEGAL_PATH[kind];
   if (data.state === 'error') {
-    const retryHref = requestedVersion
-      ? `${path}?versao=${encodeURIComponent(requestedVersion)}`
-      : path;
     return (
       <div
         className={noticeClasses('destructive', 'max-w-[70ch]')}
@@ -117,25 +95,8 @@ function LegalContent({
           {legalMessages.errorTitle}
         </h1>
         <p>{legalMessages.errorBody}</p>
-        <a className={buttonVariants()} href={retryHref} data-testid="legal-retry">
+        <a className={buttonVariants()} href={LEGAL_PATH[kind]} data-testid="legal-retry">
           {legalMessages.retry}
-        </a>
-      </div>
-    );
-  }
-  if (data.state === 'not-found') {
-    return (
-      <div
-        className={noticeClasses('warning', 'max-w-[70ch]')}
-        role="alert"
-        data-testid="legal-not-found"
-      >
-        <h1 id="legal-title" className={pageTitleClasses}>
-          {legalMessages.notFoundTitle}
-        </h1>
-        <p>{legalMessages.notFoundBody}</p>
-        <a href={path} className={textLinkClasses} data-testid="legal-current-link">
-          {legalMessages.seeCurrent}
         </a>
       </div>
     );
@@ -144,27 +105,12 @@ function LegalContent({
     <LegalDocument
       document={data.document}
       kind={kind}
-      isCurrent={data.document.version === data.currentVersion}
       requestSlot={
         <RequestButton
           dpoEmail={data.document.deployment.dpoEmail}
           guestAppOrigin={guestAppOrigin}
         />
       }
-      historySlot={
-        data.history ? (
-          <VersionHistory
-            versions={data.history}
-            currentVersion={data.currentVersion}
-            basePath={path}
-          />
-        ) : null
-      }
     />
   );
-}
-
-/** The single value of `?versao=` (the first one when repeated). */
-export function versionParam(value: string | string[] | undefined): string | undefined {
-  return Array.isArray(value) ? value[0] : value;
 }

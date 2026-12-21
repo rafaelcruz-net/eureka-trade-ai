@@ -1,15 +1,10 @@
 import type { Metadata } from 'next';
-import { LegalPage, versionParam } from '@/features/legal/LegalPage';
+import { LegalPage } from '@/features/legal/LegalPage';
 import { legalMessages } from '@/features/legal/messages';
 
 export const metadata: Metadata = { title: legalMessages.title.terms };
 
-/** /termos (FR2.1, US2.1): public, rendered on the server from L1; `?versao=` shows an older version. */
-export default async function TermsPage({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
-  const params = await searchParams;
-  return <LegalPage kind="terms" requestedVersion={versionParam(params.versao)} />;
+/** /termos (FR2.1, US2.1): public, rendered on the server from L1, always the current version (261221-textos-legais). */
+export default async function TermsPage() {
+  return <LegalPage kind="terms" />;
 }
