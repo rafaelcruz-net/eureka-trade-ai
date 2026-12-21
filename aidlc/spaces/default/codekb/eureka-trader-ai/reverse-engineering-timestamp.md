@@ -2,57 +2,131 @@
 
 ## Run Record
 
-- Date: 2026-12-13
-- Commit: 200ed216fa9ddb0238e9f3093b1281a3b24e3489
+- Date: 2026-12-20
+- Commit: 77299966dde47461ff2b0c1556632c3d72d739db
 
-Varredura focada para o intent `261213-canvas-fidelity`, profundidade Standard, feita só por leitura de arquivos
-(nenhum teste, build ou programa do projeto executado). Ela mescla na base de conhecimento existente, que estava
-desatualizada: os caminhos analisados na execução de 2026-12-11 (intent `261211-canvas-charts`, commit `c4b3d80`)
-mudaram depois, com a construção desse intent. O código dos apps no commit desta execução é o mesmo do `b08d6de`. A
-prosa anterior foi preservada; as seções novas "2026-12-13" descrevem a área que o intent vai mudar.
+Varredura focada para o intent `261221-textos-legais`, profundidade Minimal, feita só por leitura de arquivos (nenhum
+teste, build ou programa do projeto executado). Ela mescla na base de conhecimento existente, cujo estado era
+UNVERIFIED: a base anterior era de 2026-12-16 (intent `261216-web-canvas-fidelity`, commit `6d0ecfc`). A prosa anterior
+foi preservada; as seções novas "2026-12-20" descrevem onde os textos legais vivem, como são servidos, versionados,
+aceitos e reaceitos, e quais fatos de dado pessoal os textos precisam descrever.
 
-Área analisada a fundo nesta execução: no `apps/web`, a moldura (`components/shell/`), `components/screen-classes.ts`,
-o layout raiz com as fontes (`app/layout.tsx`) e o `font-guard.test.ts`, o catálogo principal de textos
-(`lib/i18n/`) e o `navMessages` (`features/dashboard/messages.ts`), a tela, os filtros, a tabela e o painel de detalhe
-do scanner e o `keyboard.spec.ts`/`smoke.spec.ts` do esqueleto; no `apps/admin`, `AdminLayout.tsx` e `AdminNav.tsx`;
-no backend, a rota da lista do scanner (`ScannerController`, `ScannerQueryParser`, `ScannerQuery`, `ScannerService`,
-`ScannerCursor`) e a consulta da lista no `marketdata` (`MarketListingQuery`, `JdbcMarketListingQuery`,
-`ListingMembership`); e o `scripts/verify.sh`.
+Área analisada a fundo nesta execução: o catálogo `apps/api/src/main/resources/terms/` (v1, v2 e v3); no módulo
+`identity`, `domain/legal/`, `domain/terms/`, `domain/realterms/`, o `LegalCatalogReader`, as propriedades dos termos,
+do reaceite e dos documentos legais, os controladores dos documentos e do aceite, a trava de novo aceite e o cookie de
+renovação; o `domain/` do módulo `privacy` (catálogo de retenção, anonimização, pedidos de titular); as migrações
+`0001`, `0004`, `0007`, `0014` e `0015` (colunas de dado pessoal); no `apps/web`, as features `legal` e `reacceptance`,
+o armazenamento das marcas do convite e as rotas `/termos` e `/privacidade`; `docs/privacy/` e `docs/adr/`.
 
-Percorridos sem leitura a fundo (busca de textos, `data-testid`, asserções e estrutura): as demais features do web
-(entrada, convite, novo aceite, conta, painel, bots e assistente, P&L, legal e REAL) e os seus catálogos, o kit
-`components/ui`, `lib/theme`, o `theme.css`, o `jest.setup.ts`, o `ScannerFilters` e o `listQuery` de
-`lib/api/guest-api.ts`, as telas, o catálogo, o tema e o layout do admin, os specs de `apps/web/e2e/` (por busca das
-asserções de texto), a suíte `apps/web/e2e-captures/`, os testes de guarda (`prohibited-terms`, `real-lint`,
-`lint-rules`, `guest-bundle-test`, `theme.test.ts`, `parity.test.ts`, `styles-guard.test.ts`), os testes Jest que leem
-literais, os testes do backend do scanner, o `GuestOpenApiContractTest`, o `openapi-guest.yaml` da rota da lista, a
-DDL da tabela `token` e a parte do scanner do cenário de carga `charts`. Não existe `apps/admin/e2e`.
+Percorridos sem leitura a fundo: o restante do `identity` (login, sessões, convites, expurgos), `infra/` e `web/` do
+`privacy`, as demais migrações, o `application.yml`, o adaptador da CoinGecko (só a existência), os nomes dos testes da
+API, as telas de convite e de entrada, o armazenamento do tema e do token, as rotas do `apps/web`, o `apps/admin/src/`
+(features `legal`, `data-requests`, `accounts`), o checklist `docs/api/u1-legal-documents.md`, as variáveis do
+Terraform e o `.env.example`.
 
-Ficaram fora, sem abrir: `node_modules/`, `.next/`, `coverage/`, `target/`, o `schema.d.ts` gerado, as pranchetas do
-canvas (`docs/design/reestilizacao-v2/canvas/`, lidas pela viabilidade do intent) e a instalação do AI-DLC
-(`.claude/`, `aidlc/` e as demais pastas de ferramentas). O restante do backend, o TxSigner, a infraestrutura e os
-workflows não foram relidos.
+Ficaram fora, sem abrir: `node_modules/`, `.next/`, `coverage/`, `target/`, `playwright-report/`, `test-results/`, os
+tipos gerados do OpenAPI e a instalação do AI-DLC.
 
-Os caminhos analisados a fundo na execução de 2026-12-11 não foram reverificados nesta e passam para a lista
+Os caminhos analisados a fundo na execução de 2026-12-16 não foram reverificados nesta e passam para a lista
 superficial, ao lado da lista superficial anterior.
 
 A cobertura detalhada está no handoff
-`aidlc/spaces/default/intents/261213-canvas-fidelity/inception/reverse-engineering/developer-scan.md`. A profundidade de
-cada componente está em [component-inventory.md](component-inventory.md).
+`aidlc/spaces/default/intents/261221-textos-legais/inception/reverse-engineering/developer-scan.md`. A profundidade de
+cada componente está em [component-inventory.md](component-inventory.md): `identity`, `privacy`, `db-migrations`,
+`api-resources` e `project-docs` ganharam uma linha "2026-12-20"; `web-legal` e `web-reacceptance` são entradas novas.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: canvas-fidelity
-fingerprint: 3361db4862c5e4657daa1fcca916e9b5ba4334ae
+intent: 261221-textos-legais
+fingerprint: f47988ced2313ce21461de5670a26578f875a407
 analyzed:
   paths:
-    - apps/web/src/components/shell/
-    - apps/web/src/components/screen-classes.ts
+    - apps/api/src/main/resources/terms/
+    - apps/api/src/main/java/com/memetrade/identity/domain/legal/
+    - apps/api/src/main/java/com/memetrade/identity/domain/terms/
+    - apps/api/src/main/java/com/memetrade/identity/domain/realterms/
+    - apps/api/src/main/java/com/memetrade/identity/infra/LegalCatalogReader.java
+    - apps/api/src/main/java/com/memetrade/identity/infra/LegalProperties.java
+    - apps/api/src/main/java/com/memetrade/identity/infra/TermsProperties.java
+    - apps/api/src/main/java/com/memetrade/identity/infra/ReacceptanceProperties.java
+    - apps/api/src/main/java/com/memetrade/identity/web/LegalDocumentsController.java
+    - apps/api/src/main/java/com/memetrade/identity/web/TermsAcceptanceController.java
+    - apps/api/src/main/java/com/memetrade/identity/web/TermsReacceptanceFilter.java
+    - apps/api/src/main/java/com/memetrade/identity/web/RefreshCookie.java
+    - apps/api/src/main/java/com/memetrade/privacy/domain/
+    - apps/api/src/main/resources/db/changelog/changes/0001-identity.sql
+    - apps/api/src/main/resources/db/changelog/changes/0004-audit.sql
+    - apps/api/src/main/resources/db/changelog/changes/0007-identity-access.sql
+    - apps/api/src/main/resources/db/changelog/changes/0014-data-requests.sql
+    - apps/api/src/main/resources/db/changelog/changes/0015-anonymization.sql
+    - apps/web/src/features/legal/
+    - apps/web/src/features/reacceptance/
+    - apps/web/src/features/auth/acceptance-store.ts
+    - apps/web/src/app/termos/
+    - apps/web/src/app/privacidade/
+    - docs/privacy/
+    - docs/adr/
+  components:
+    - identity
+    - privacy
+    - db-migrations
+    - api-resources
+    - web-legal
+    - web-reacceptance
+    - project-docs
+shallow:
+  paths:
+    - apps/web/package.json
+    - apps/web/next.config.ts
+    - apps/web/postcss.config.mjs
+    - apps/web/jest.config.ts
+    - apps/web/jest.setup.ts
+    - apps/web/.prettierrc.json
+    - apps/web/Dockerfile
+    - apps/web/playwright.config.ts
+    - apps/web/src/middleware.ts
+    - apps/web/src/app/globals.css
+    - apps/web/src/app/theme.css
     - apps/web/src/app/layout.tsx
+    - apps/web/src/app/fonts/
+    - apps/web/src/app/theme.test.ts
     - apps/web/src/app/font-guard.test.ts
+    - apps/web/src/app/styles-guard.test.ts
+    - apps/web/src/components/ui/
+    - apps/web/src/components/screen-classes.ts
+    - apps/web/src/components/shell/AppShell.tsx
+    - apps/web/src/components/shell/TopBar.tsx
+    - apps/web/src/components/shell/PrimaryNav.tsx
+    - apps/web/src/components/shell/Logo.tsx
+    - apps/web/src/components/shell/WalletBadge.tsx
+    - apps/web/src/components/shell/ThemeToggle.tsx
+    - apps/web/src/components/shell/SiteFooter.tsx
+    - apps/web/src/features/auth/LoginScreen.tsx
+    - apps/web/src/features/dashboard/DashboardScreen.tsx
+    - apps/web/src/features/dashboard/DashboardHeader.tsx
+    - apps/web/src/features/dashboard/layout.ts
+    - apps/web/src/features/bots/BotsShell.tsx
+    - apps/web/src/features/real/components/real-classes.ts
+    - apps/web/src/features/real/components/RealArea.tsx
+    - apps/web/e2e-captures/
+    - apps/web/src/features/
+    - apps/web/src/components/shell/
+    - apps/web/src/components/
+    - apps/web/src/lib/
+    - apps/web/src/app/
+    - apps/web/src/content/
+    - apps/web/e2e/
+    - apps/web/eslint.config.mjs
+    - apps/web/scripts/
+    - apps/admin/src/app/globals.css
+    - apps/admin/src/app/theme.css
+    - apps/admin/src/app/fonts/
+    - apps/admin/src/components/ui/
+    - apps/admin/src/lib/theme/parity.test.ts
+    - scripts/verify.sh
     - apps/web/src/lib/i18n/
     - apps/web/src/features/dashboard/messages.ts
     - apps/web/src/features/scanner/ScannerScreen.tsx
@@ -71,25 +145,8 @@ analyzed:
     - apps/api/src/main/java/com/memetrade/marketdata/api/MarketListingQuery.java
     - apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketListingQuery.java
     - apps/api/src/main/java/com/memetrade/marketdata/infra/ListingMembership.java
-    - scripts/verify.sh
-  components:
-    - web-shell
-    - web-scanner
-    - web-text-catalogs
-    - admin-shell
-    - scanner
-    - marketdata
-shallow:
-  paths:
-    - apps/web/src/features/
-    - apps/web/src/components/ui/
     - apps/web/src/lib/theme/
     - apps/web/src/lib/api/guest-api.ts
-    - apps/web/src/app/
-    - apps/web/jest.setup.ts
-    - apps/web/e2e/
-    - apps/web/e2e-captures/
-    - apps/web/scripts/
     - apps/admin/src/
     - apps/api/src/main/java/com/memetrade/scanner/
     - apps/api/src/test/java/com/memetrade/scanner/
@@ -149,4 +206,11 @@ shallow:
     - apps/web/src/features/pnl/
     - apps/web/src/app/real/
     - apps/web/src/lib/api/
+    - apps/api/src/main/java/com/memetrade/privacy/web/
+    - apps/api/src/main/java/com/memetrade/privacy/infra/
+    - apps/api/src/main/java/com/memetrade/marketdata/infra/coingecko/
+    - apps/web/src/features/auth/
+    - apps/web/src/lib/auth/token-store.ts
+    - docs/api/u1-legal-documents.md
+    - infra/terraform/
 ```

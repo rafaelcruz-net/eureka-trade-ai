@@ -512,3 +512,95 @@ produção; `apps/admin/src` com 160 arquivos (42 de teste) e 10.343 linhas de p
   validação de `filters.ts`, no formulário com `scanner-filter-<nome>` e no parser do servidor.
 - **Parâmetro de rota do backend**: `@RequestParam(required = false) String` com `@Parameter(schema = …)` no
   controlador (vira o contrato gerado), validação no parser com mensagem por campo e `400` com todos os campos.
+
+## Atualização de 2026-12-16 (intent `261216-web-canvas-fidelity`)
+
+Releitura do `apps/web` no commit `6d0ecfc`, com foco no que desenha o visual. Números de hoje: 244 arquivos de
+produção `.ts`/`.tsx` em `src/` (34.046 linhas, sem o `schema.d.ts` gerado), 150 arquivos de teste Jest (30.315
+linhas), 34 specs Playwright em 32 pastas de `e2e/` e a suíte `e2e-captures/`.
+
+### Rotas e telas do `apps/web`
+
+| Rota | Arquivo da página | Tela (componente) | Moldura |
+|---|---|---|---|
+| `/entrar` | `app/entrar/page.tsx` | `features/auth/LoginScreen` | própria (painel "Sobre o MemeTrade" e cartão) |
+| `/convite`, `/convite/[codigo]` | `app/convite/…` | `features/auth/InviteScreen` | própria (cabeçalho com "Tema escuro") |
+| `/novo-aceite` | `app/novo-aceite/page.tsx` | `features/reacceptance/ReacceptanceScreen` | própria |
+| `/termos`, `/privacidade` | `app/termos`, `app/privacidade` | `features/legal/LegalPage` e `LegalDocument` | própria (`header` com "Tema escuro") |
+| `/` | `app/page.tsx` | `features/dashboard/DashboardScreen` | `AppShell` |
+| `/scanner` | `app/scanner/page.tsx` | `features/scanner/ScannerScreen` | `AppShell` |
+| `/bots`, `/bots/new`, `/bots/new/[botId]`, `/bots/[botId]` | `app/bots/…` | `BotList`, `BotCreate`, `BotWizard`, `BotDetail` | `BotsShell` → `AppShell` |
+| `/pnl` | `app/pnl/page.tsx` | `features/pnl/PnlScreen` | `AppShell` |
+| `/conta` | `app/conta/page.tsx` | `features/account/AccountScreen` | `AppShell` |
+| `/real`, `/real/ativacao`, `/real/deposito-saque`, `/real/modo`, `/real/ordens` | `app/real/…` | `features/real/screens/*` | `RealArea` → `AppShell` |
+| `/real/carteira` | `app/real/carteira/page.tsx` | redireciona para `/real` | — |
+
+Não existe `not-found.tsx` nem `loading.tsx` próprio (o `streaming-guard.test.ts` guarda a ausência de streaming).
+
+### Onde o visual é decidido (classificação)
+
+| Camada | Arquivos | O que decide |
+|---|---|---|
+| Regras de base | `src/app/globals.css` | Visual de elementos sem classe: `a`, `p`, `dl`, `ul`, `ol`, `dd`, `table`, `strong`, `b`, `th`, `h1`, `h2`, `h3`, `fieldset`, `select`/`textarea` sem classe, foco visível |
+| Tema | `src/app/theme.css` | Duas paletas (`:root` e `:root.dark`), `@theme inline` das cores, raios (6, 12, 20 e 24 px), fontes, texto-base de 15 px, `tracking-title`, animações e movimento reduzido |
+| Fontes | `src/app/fonts/` e `src/app/layout.tsx` | Plus Jakarta Sans 400, 600, 700 e JetBrains Mono 400, 500, 600 por `next/font/local` |
+| Kit | `src/components/ui/` | `button`, `card`, `badge`, `input`, `label`, `table`, `alert`, `dialog`, `alert-dialog`, `sheet`, `separator`, `skeleton`, `native-controls`, `nav-item`, `page-heading` |
+| Classes compartilhadas | `src/components/screen-classes.ts`, `features/real/components/real-classes.ts`, `features/dashboard/layout.ts`, `features/pnl/line-classes.ts` | Avisos, títulos (h1 fora da moldura, h2, h3), campos e grupos, tabelas nativas, opções em cartão, pílulas e segmentados, listas, larguras do REAL e grades do painel |
+| Moldura | `src/components/shell/` | Barra lateral de 232 px, topo com o h1 da tela, `main#conteudo`, rodapé legal |
+| Telas | `src/features/*/` | Composição de cartões, larguras e textos de cada tela |
+
+### Padrões de código do visual (2026-12-16)
+
+- Toda classe é uma string literal (Tailwind v4) combinada por `cn()`; as variantes do kit usam `cva`. Nenhum `style`
+  (ESLint) e nenhuma cor solta (`theme.test.ts`).
+- Um link com aparência de botão é um `<Link className={buttonVariants(...)}>` (114 chamadas de `buttonVariants(` em 45
+  arquivos de features); o `Button asChild` quase não é usado nas telas.
+- Os títulos das telas com sessão saem do `PageHeading` do kit, desenhado só pela moldura (o `h1-guard.test.ts` recusa
+  `<h1` numa tela que monta a moldura); as telas sem sessão escrevem o próprio `<h1>` com `pageTitleClasses`.
+- Os avisos de tela são elementos com o papel de hoje (`role="status"`, `alert`, `note`) e a classe de
+  `noticeClasses(tone)` (94 usos), que imita o `Alert` do kit.
+- O REAL tem as suas próprias classes de cartão, largura, caixa interna, opção e segmentado em `real-classes.ts`,
+  montadas sobre o `cardClasses` do kit.
+
+### Arquivos que este intent toca primeiro
+
+`src/app/globals.css`, `src/app/theme.css`, `src/app/layout.tsx`, `src/app/fonts/`, `src/components/ui/button.tsx`,
+`card.tsx`, `input.tsx`, `label.tsx`, `table.tsx`, `alert.tsx`, `dialog.tsx`, `src/components/screen-classes.ts`,
+`src/components/shell/*`, `features/real/components/real-classes.ts` e os testes de guarda
+`app/styles-guard.test.ts`, `app/theme.test.ts`, `app/font-guard.test.ts`, `app/layout.test.tsx` e os testes do kit.
+
+## Atualização de 2026-12-20 (intent `261221-textos-legais`)
+
+### Onde vivem os textos legais
+
+| Caminho | Conteúdo | Classificação |
+|---|---|---|
+| `apps/api/src/main/resources/terms/v1/` | Termos e aviso de risco legacy, só PAPER, provisórios | Static/Asset |
+| `apps/api/src/main/resources/terms/v2/` | Rascunho nunca publicado (sem revisão registrada) | Static/Asset |
+| `apps/api/src/main/resources/terms/v3/` | Versão vigente: `terms.txt`, `privacy.txt`, `risk-notice.txt`, `terms-summary.txt`, `privacy-summary.txt`, `retention.tsv`, `version.properties` | Static/Asset |
+| `apps/api/src/main/java/com/memetrade/identity/domain/legal/` | Ativação, versões, parser, campos de implantação | Service/Model |
+| `apps/api/src/main/java/com/memetrade/identity/domain/terms/` | Aceite, origem, situação | Service/Model |
+| `apps/api/src/main/java/com/memetrade/identity/infra/LegalCatalogReader.java` | Leitura das pastas do catálogo | Repository |
+| `apps/api/src/main/java/com/memetrade/identity/web/` (`LegalDocumentsController`, `TermsAcceptanceController`, `TermsReacceptanceFilter`) | Rotas e trava | Controller/Middleware |
+| `apps/api/src/main/java/com/memetrade/privacy/domain/RetentionCatalog.java` | As 22 linhas de retenção, fonte da tabela | Model |
+| `apps/web/src/features/legal/` | Páginas legais (rótulos em `messages.ts`) | Controller/Static |
+| `apps/web/src/features/reacceptance/` | Novo aceite e caixas de aceite | Controller/Static |
+| `apps/admin/src/features/legal/` | Cópia das páginas legais no admin | Controller/Static |
+| `docs/api/u1-legal-documents.md` | Checklist de abertura do beta dos textos | Documentação |
+
+### Formato de uma pasta de versão
+
+- `version.properties`: `version`, `current`, `legacy`, `effectiveAt` (instante UTC), `legalReviewedAt`,
+  `legalReviewedBy`; os comentários explicam a versão e nunca aparecem na tela.
+- Textos: UTF-8, `## ` abre uma seção (a âncora sai do título sem acentos), linha em branco separa parágrafos, linhas
+  seguidas se juntam com espaço.
+- Resumos: um tópico por linha, de 5 a 7.
+- `retention.tsv`: `dataItem`, `purpose`, `period`, `endAction` separados por tabulação; linhas com `#` são
+  comentários.
+
+### Padrão do código
+
+Uma versão nova é dado, não código: os testes do catálogo leem as pastas reais (`classpath:terms/`) e valem para
+qualquer pasta nova. Testes que citam a v3 pelo nome (`TermsV3ContentTest`, `TermsV3ReacceptanceTest`,
+`TermsV3RealRoutesTest`, `CurrentTermsActivationTest`, `TermsCatalogActivationTest`) usam relógio fixo e podem depender
+de a v3 ser a marcada.

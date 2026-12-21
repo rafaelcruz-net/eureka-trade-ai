@@ -1,0 +1,28 @@
+## Review
+
+**Verdict:** NOT-READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-17T01:22:47Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Critical | aidlc/spaces/default/intents/261216-web-canvas-fidelity/construction/u1-base/functional-design/frontend-components.md > Kit (`src/components/ui`, compartilhado com o admin) e o parágrafo "O admin não sublinha links…" | O kit de `src/components/ui` é byte a byte igual nos dois apps (conferido: só os arquivos de teste diferem). O desenho muda o próprio kit compartilhado: fonte do botão de 14 para 15, principal de 600 para 700, `outline` com `--btn-border`, campo com nova borda e fonte, rótulo de 14/500 para 13/600, `lg` com 16/700. O texto admite que "o visual dele só muda onde o kit compartilhado muda (peso, fonte e borda)" e que o `captures` apenas "confere" o admin. Isso contradiz a regra afirmada de nunca mudar o visual do `apps/admin` por mudança do web, o AC1.2.2 e o BR1.5; a seção "Desvios aprovados" diz "nenhum outro desvio". Além disso, o texto-base `text-sm` de `buttonVariants` e a fonte de 14 px do campo são hoje o visual do admin. | Para cada linha do kit que muda valor, decidir e registrar no desenho: (a) variante só do web em arquivo só do web, listado na paridade (BR1.5, Q9), mantendo o arquivo compartilhado como está; ou (b) o valor no arquivo compartilhado só se o admin ficar idêntico. Remover a frase que aceita mudança no admin e acrescentar à BR1.5 uma checagem explícita (teste de classes do admin inalteradas) além do `captures`. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261216-web-canvas-fidelity/construction/u1-base/functional-design/functional-spec.md > F2 Moldura, passo 2 (e rules.md > BR1.7) | O AC1.4.3 da US1.4 pede que o topo mostre, na U1, o selo da prancheta de cada tela (painel com PAPER e REAL; PAPER com "MODO PAPER (simulado)"; REAL com "REAL"). O fluxo F2 diz que o selo por tela "é aplicado pelas Units das partes seguintes" e a BR1.7 só confere "o selo do modo da tela" sem dizer qual. O `traceability.json` marca AC1.4.3 como OK apontando para BR1.7, mas nenhuma regra torna o critério verificável na U1. | Definir na BR1.7 (ou em regra nova) o mapa tela para selo e o teste da moldura que o confere para as telas já existentes, ou renegociar o AC1.4.3 com o fundador e ajustar a US1.4 e o `traceability.json`. | New |
+| R-03 | Major | aidlc/spaces/default/intents/261216-web-canvas-fidelity/construction/u1-base/functional-design/frontend-components.md > Tema (`--link-hover`, `--shadow-card-lg`, `--shadow-dialog` no escuro) | Os valores escuros de `--link-hover` ("a conferir na B1"), de `--shadow-card-lg` e de `--shadow-dialog` ("idem", "a conferir") ficam em aberto. O AC1.1.3 exige os valores nas duas paletas e o teste de contraste passando nos dois temas; o desenvolvedor teria de adivinhar a cor, e o teste de igualdade das variáveis entre paletas e o de paridade com o admin dependem deles. | Fixar os valores das duas paletas no desenho (a partir de PainelEscuro, ScannerEscuro e Estilo) ou registrar a regra de derivação e o par de contraste que o teste confere. | New |
+| R-04 | Major | aidlc/spaces/default/intents/261216-web-canvas-fidelity/construction/u1-base/functional-design/rules.md > BR1.1 | A BR1.1 proíbe regra de base para `h1`, `select`, `textarea`, `h2`, `h3`, mas a prática da equipe (Q11) diz que o `h1` só sai se as classes das telas atenderem a prancheta, e o `styles-guard` previsto lista outros elementos. O `globals.css` do web hoje dá ao `h1` `my-0 text-2xl leading-8 font-bold tracking-title` (o do admin só `font-bold tracking-title`). O desenho não diz como cada `h1` do app (telas, topo, entrada) recebe tamanho e entrelinha depois que a regra sai, nem como links de texto sem classe (hoje `text-primary underline`) passam a `text-link`; a única proteção é "o run completo do `captures` mostra". Isso desloca o levantamento para o código e é o risco R-01 do intent. | Acrescentar ao desenho o inventário de `h1`, links de texto, `ul`/`ol`, `table` e `fieldset` do app que dependem da base e a classe da prancheta de cada um, e alinhar a BR1.1 com a decisão Q11 sobre o `h1` (ou registrar a nova decisão). | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261216-web-canvas-fidelity/construction/u1-base/functional-design/rules.md > BR1.4 e functional-design-questions.md > Q1 | A decisão do fundador de abrir mão dos 3:1 na borda de campo contradiz a prática afirmada em team.md ("Contraste nos dois temas") e o critério de acessibilidade do beta, e o `theme.css` ainda tem comentário dizendo que `--input` foi escurecido para manter 3:1. O desenho registra o desvio, mas não diz que a prática e o comentário precisam mudar. | Listar na Unit a atualização da prática de contraste (via aprendizado) e do comentário do `theme.css`, e manter o texto do botão como identificador acessível do controle. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| traceability (`traceability.json` contra AC1.1.1 a AC1.6.3 e BR1.1 a BR1.10) | Todos os 16 ACs têm linha e todos os BRs existem | A estrutura é válida, mas AC1.4.3 aponta para uma regra que não o cobre (ver finding Major). |
+| linter / type-check | Não se aplica (sem trechos TS/JS) | Sem resultado. |
+
+### Summary
+
+O desenho está bem estruturado e rastreável, mas muda o kit compartilhado de um modo que altera o visual do admin, o que a regra afirmada proíbe, e deixa AC1.4.3, os valores escuros do tema e o inventário de dependência das regras de base em aberto; precisa de revisão antes de a geração de código poder segui-lo sem adivinhar.

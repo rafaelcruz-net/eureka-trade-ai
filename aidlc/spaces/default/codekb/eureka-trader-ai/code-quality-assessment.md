@@ -512,3 +512,119 @@ testes são contagens de arquivos e de chamadas, não resultados.
 - **Captura do detalhe**: nenhuma captura mostra o painel de detalhe aberto nem a entrada do admin.
 - **Caixas de aceite**: o convite e o novo aceite do canvas mudam o que a pessoa declara (decisão jurídica), e o
   `u3-identity-access` e o `zz-u2-screen-width` leem as caixas de hoje.
+
+## Área do `apps/web` e a fidelidade ao canvas (2026-12-16)
+
+Releitura no commit `6d0ecfc`, só por leitura (nenhum teste rodado). Os valores do canvas vêm do mapa de telas do
+intent (`ideation/rough-mockups/wireframes.md`).
+
+### Testes
+
+- Jest: 150 arquivos de teste ao lado do código (30.315 linhas) para 244 arquivos de produção (34.046 linhas); piso de
+  80% de linhas (`coverageThreshold.global.lines`), com exclusões fixas (`schema.d.ts`, `*.config.*`, `app/layout.tsx`,
+  `*.d.ts`). 39 arquivos conferem classes com `toHaveClass`.
+- Playwright: 34 specs em 32 pastas, 113 casos; `verify.sh` roda 31 pastas (fica fora `e2e/runner`). Os specs leem
+  `data-testid`, papéis, nomes acessíveis e textos (cerca de 250 linhas com asserção ou busca por texto); de estilo
+  calculado só leem `outlineStyle`, `overflow` do `body`, `display` e `color-scheme`, mais a largura de rolagem em 320 e
+  360 px. Nenhuma comparação de imagem.
+- Capturas: `e2e-captures/` (854 linhas no spec) fotografa cada tela do web nos dois temas, em 1280 e 360 px, nos três
+  motores; confere tela pronta, largura e contorno de foco; fica fora do `verify.sh`.
+
+### Diferenças entre o código e os valores comuns do canvas
+
+| Item | Código hoje | Canvas (mapa de telas) |
+|---|---|---|
+| Link de texto | Regra base `a`: `text-primary underline underline-offset-4` (`#3b5bfd` / `#6f86ff`); `text-link` só em 3 links | Cor própria de link (`#3047D9` / `#A9B8FF`), sublinhado, mais escuro no hover |
+| Link com aparência de botão | `buttonVariants` sem `no-underline`: sai sublinhado pela regra base | Nunca sublinhado |
+| Botão principal | 600 em todas as variantes | Principal 700; secundário 600 |
+| Parágrafos, listas e tabelas | `my-4`; listas com `pl-10` e marcadores; `dd` com `ml-10` | Sem margens nem recuos de navegador |
+| Negrito | `strong`, `b` e `th` em 700 | Peso da prancheta |
+| `fieldset` | Borda, raio e `px-4 py-3`; `fieldset label` com `ml-2` | Grupos em cartões de opção, sem a moldura do navegador |
+| h1 fora da moldura | `pageTitleClasses` 24/600 | 700 (Entrar 28, Termos 36, demais 24) |
+| h2 de cartão | `sectionTitleClasses` e `CardTitle` 18/600 | 17/700 |
+| Rótulo de campo | `Label` 14/500 (cai no 400, sem arquivo 500) | 13/600 |
+| Campo | 44 px, raio 12, `text-sm` (14 px) | 44 px, raio 12, 15 px |
+| Cabeçalho de tabela | 12/600 sem maiúsculas (`plainTableClasses`: 500) | 12/600 em maiúsculas com 0,04em (scanner sem maiúsculas) |
+| Cartão | Raio 20, borda 1 px, `p-5 md:p-6`, sem sombra | Raio 20 (24 na entrada e no convite), 24 px (28 nos formulários); sombra só na entrada e nos diálogos |
+| Aviso | `noticeClasses`/`Alert`: raio 20 com faixa lateral de 4 px | Raio 14 |
+| Sombra | Nenhuma variável; `shadow-lg` do Tailwind no `Dialog`/`Sheet` | Entrada `0 12px 32px` a 6%; diálogos `0 24px 48px` a 14% |
+| Conteúdo | `max-w-[75rem]` (1200 px), `px-8 py-8` | 1180 px, 28/32/48 (880 nos formulários, 960 na conta) |
+| Topo | `min-h-16` (64 px) | 73 px |
+| Fonte dos textos | Plus Jakarta Sans 400, 600, 700 | 400, 500, 600, 700 |
+
+### Testes de guarda que o intent alcança
+
+- `app/styles-guard.test.ts`: exige que a camada `base` tenha os seletores `h2`, `h3`, `a`, `fieldset` e
+  `fieldset label`; tirar essas regras muda o teste (decisão registrada).
+- `app/theme.test.ts`: paridade linha a linha com o tema do admin (5 linhas aceitas), cores soltas proibidas (inclusive
+  `shadow-black` e `shadow-[…]`), valores fixos do canvas e contraste nas duas paletas.
+- `app/font-guard.test.ts` e `app/layout.test.tsx`: lista fechada de seis WOFF2, teto de 107.520 bytes (hoje 101.108),
+  pasta de fontes do admin igual, pesos esperados no layout.
+- `apps/admin/src/lib/theme/parity.test.ts`: kit do admin igual ao do web, byte a byte.
+- Testes do kit (`layout-parts`, `button`, `fields`, `badge-alert`, `page-heading`, `nav-item`, `overlays`) e da
+  moldura (`AppShell`, `TopBar`, `SiteFooter`, `h1-guard`).
+- Segurança e textos: `real-lint.test.ts` (lista fechada de dependências), `prohibited-terms.test.ts`,
+  `lint-rules.test.ts`, `theme-script-guard.test.ts`, `guest-bundle-test.mjs`.
+
+### Dívida técnica da área
+
+- A camada `base` do `globals.css` dá visual a elementos sem classe, e o kit conta com ela (o `buttonVariants` não
+  desliga o sublinhado). É a causa 3 da declaração do intent.
+- Duas famílias de classes de cartão e de largura (kit e `real-classes.ts`) e dois jeitos de título (o `PageHeading`
+  da moldura e o `pageTitleClasses` das telas sem sessão).
+- `font-medium` em 29 lugares sem o arquivo 500 da fonte dos textos.
+- 6 `eslint-disable-next-line react-hooks/exhaustive-deps`; nenhum TODO, FIXME ou HACK.
+- Componentes grandes: `BotDetail.tsx` (1.118 linhas), `PnlModeBlock.tsx` (1.000), `BotWizard.tsx` (771),
+  `BotList.tsx` (697), `ScannerScreen.tsx` (587).
+
+### Riscos para o intent `261216-web-canvas-fidelity`
+
+- **Mudança em cascata**: tirar as regras de base muda todas as 20 rotas de uma vez (cerca de 500 linhas com elementos `p`, `ul`, `dl`,
+  `table`, `strong` e `fieldset` no código de produção dependem delas em algum grau).
+- **Paridade com o admin**: variável nova no `theme.css`, arquivo de fonte novo ou mudança num arquivo do kit também
+  muda arquivos do `apps/admin` (sem mudar o visual dele) ou exige mudar os testes de paridade; variante só do app cabe
+  num arquivo novo só do web em `components/ui`.
+- **Teto das fontes**: a Plus Jakarta Sans 500 (cerca de 12 KB) passa do teto de 107.520 bytes do `font-guard`.
+- **Testes de classe**: 39 arquivos Jest conferem classes; a troca do kit muda esses testes, sem apagar caso.
+- **Textos**: as trocas de texto do canvas alcançam os specs que leem texto; a contagem de casos é feita contra o
+  commit de partida.
+- **Capturas por parte**: a suíte não tem filtro por tela; o filtro é código novo na suíte, e o `captures.yml` é do
+  fundador.
+- **Estruturas novas**: o cartão "Seus bots" do painel é uma lista com links de texto, e a prancheta Main pede uma
+  tabela com o botão "Novo bot"; os `data-testid` `dashboard-bots-*` e `dashboard-*-link` precisam ficar.
+
+## Área dos textos legais e da privacidade (2026-12-20)
+
+### Testes
+
+- O catálogo tem testes que leem as pastas reais e valem para toda versão nova: âncoras obrigatórias da política
+  (`dados-que-tratamos-e-finalidade`, `base-legal`, `retencao`, `compartilhamento`, `seus-direitos-e-como-pedir`,
+  `encarregado-de-dados`, `local-de-armazenamento-e-transferencia-internacional`, `nao-usamos-rastreamento`), as
+  palavras "paper" e "simulad" na política e "paper" no resumo dela, resumos de 5 a 7 tópicos, os prazos "12 meses",
+  "180 dias", "30 dias" e "24 horas" na tabela, termos proibidos em todos os textos (`LegalTextContentTest`,
+  `TermsProhibitedTermsTest`) e a tabela igual ao `RetentionCatalog` (`RetentionConformanceTest`).
+- Testes de ativação, novo aceite e rotas do REAL citam a v3 pelo nome e usam relógio fixo.
+- Os apps têm testes Jest das páginas legais e do novo aceite com dados de exemplo (`fixtures.ts`), sem o texto real.
+
+### Dívida técnica da área
+
+- A faixa `paperNotice` ("todas as operações do beta são simuladas e nenhuma usa dinheiro real") aparece sempre nas
+  páginas legais dos dois apps, também com a v3, que descreve o REAL.
+- A marca dos textos e das páginas legais é "MemeTrade Analytics"; a moldura do app usa "MemeTrade".
+- A v1, vigente de reserva quando a v3 não é publicável, ainda diz "Versão provisória, pendente de revisão jurídica".
+- A revisão da v3 está registrada de forma genérica ("Assessoria jurídica do projeto"), por escolha do responsável.
+
+### Riscos para o intent `261221-textos-legais`
+
+- **Volta à v1 em produção**: com `MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE=true` e algum campo de implantação vazio, a v3
+  ou a v4 é ignorada e a API serve a v1 provisória. Os três campos precisam estar no Terraform antes da publicação.
+- **Ativação**: a v4 só vale com `legalReviewedAt`, `legalReviewedBy` e `effectiveAt` já vencido; antes da data, a v3
+  continua vigente.
+- **Tabela de retenção**: copiar as 22 linhas do catálogo sem mudar o texto, ou mudar código e texto juntos.
+- **Títulos obrigatórios**: renomear um título da política muda a âncora e quebra o `LegalTextContentTest`.
+- **Novo aceite**: publicar a v4 bloqueia todo convidado até o novo aceite (menos carteira do bot, saque, Conta,
+  pedidos de titular e documentos legais); antes dos convites, só a conta do fundador e a do smoke são afetadas (o
+  `SmokeAccountSeeder` aceita a versão vigente sozinho).
+- **Verdade dos textos**: a v3 não cita o `localStorage` do tema nem o `sessionStorage` do convite, não diz que o
+  feedback é apagado na hora da anonimização, não nomeia os operadores, não traz controlador, foro, idade mínima nem a
+  lista completa de direitos, e não há tipo de pedido de portabilidade.

@@ -247,3 +247,55 @@ Conferido no commit `200ed21`; nenhuma dependência mudou desde a atualização 
   o `openapi-guest.yaml` das anotações `@Parameter`/`@Schema`; Micrometer (`scanner_excluded_by_unknown` e as métricas
   de variação de 24 h).
 - **Carga**: Node `node:test` para os cenários de `scripts/load/`; o cenário `charts` mede a lista do scanner.
+
+## Atualização de 2026-12-16 (intent `261216-web-canvas-fidelity`)
+
+Relido no `apps/web/package.json` do commit `6d0ecfc`. Nenhuma dependência nova é exigida pelo intent; a fonte 500 entra
+como arquivo, não como pacote.
+
+### Dependências de produção do `apps/web` (lista fechada de 17 pacotes)
+
+| Pacote | Versão | Uso |
+|---|---|---|
+| `next` | 15.5.28 | Framework (App Router, saída `standalone`, `next/font/local`, middleware) |
+| `react`, `react-dom` | 19.2.9 | Interface |
+| `@radix-ui/react-alert-dialog` | 1.2.1 | `AlertDialog` do kit |
+| `@radix-ui/react-dialog` | 1.3.1 | `Dialog` e `Sheet` do kit |
+| `@radix-ui/react-label` | 2.1.17 | `Label` do kit |
+| `@radix-ui/react-separator` | 1.2.0 | `Separator` do kit |
+| `@radix-ui/react-slot` | 1.5.0 | `Button asChild` |
+| `class-variance-authority` | 0.7.1 | Variantes (`cva`) |
+| `clsx` | 2.1.1 | `cn()` |
+| `tailwind-merge` | 3.7.2 | `cn()` (desempate de classes) |
+| `lucide-react` | 1.84.0 | Ícones (menu, entrada, avisos) |
+| `get-nonce` | 1.0.1 | Nonce do `<style>` da trava de rolagem do Radix |
+| `@wallet-standard/app`, `/base`, `/features` | 1.1.0 | Descoberta das carteiras |
+| `@solana/wallet-standard-features` | 1.3.0 | Recurso de assinatura de mensagem |
+
+### Desenvolvimento e estilo
+
+- Tailwind CSS 4.3.5 com `@tailwindcss/postcss` 4.3.5 (`postcss.config.mjs`); `postcss` fixado em 8.5.28 pelo
+  `pnpm.overrides`; sem `tailwind.config.js`.
+- TypeScript 5.9.3 (`strict`), ESLint 9.39.5 com `eslint-config-next` 15.5.28, Prettier 3.6.2, Jest 30.2.0 com jsdom,
+  Testing Library (`react` 16.3.0, `jest-dom` 6.10.0, `user-event` 14.6.1), Playwright 1.56.1, `openapi-typescript`
+  7.9.1.
+- pnpm 10.18.3, Node `>=24 <25`; imagem `node:24-alpine` fixada por digest.
+
+### Tema e fontes de hoje
+
+| Item | Valor |
+|---|---|
+| Paleta clara | `:root` com `color-scheme: light`; fundo `#f6f7f9`, texto `#0b0d12`, cartão `#ffffff`, `--primary` `#3b5bfd`, `--link` `#3047d9`, `--input` `#868c9c`, `--border` `#e6e8ee`, `--divider` `#eef0f4` |
+| Paleta escura | `:root.dark` com `color-scheme: dark`; fundo `#0a0b0d`, texto `#f2f3f5`, cartão `#141519`, `--primary` `#6f86ff`, `--link` `#a9b8ff`, `--input` `#666c7a`, `--border` `#26282e` |
+| Raios | `--radius-sm` 6 px, `--radius-md` 12 px, `--radius-lg` 20 px, `--radius-xl` 24 px |
+| Tipografia | `--font-sans` Plus Jakarta Sans; `--font-mono` JetBrains Mono; `--text-base` 15 px com altura 1,5; `--tracking-title` −0,02em |
+| Sombras | nenhuma variável; `shadow-lg` padrão do Tailwind no `Dialog` e no `Sheet` |
+| Arquivos de fonte | Plus Jakarta Sans 400 (11.816 bytes), 600 (12.188), 700 (12.244); JetBrains Mono 400 (21.168), 500 (21.832), 600 (21.860); total 101.108 bytes, teto do teste 107.520 |
+
+## Atualização de 2026-12-20 (intent `261221-textos-legais`)
+
+Nenhuma tecnologia nova na área relida. Os textos legais são arquivos de texto puro em UTF-8 e `.properties` no
+classpath da API (Spring Boot, `PathMatchingResourcePatternResolver`), lidos uma vez na subida; as páginas são
+renderizadas no servidor do Next.js (App Router) dos dois apps. A assinatura de login e a verificação de identidade dos
+pedidos usam Ed25519 nativo do Java com Base58 próprio. O cookie de renovação usa `ResponseCookie` do Spring
+(HttpOnly, Secure, SameSite=Strict). Versões das bibliotecas: ver as seções anteriores.

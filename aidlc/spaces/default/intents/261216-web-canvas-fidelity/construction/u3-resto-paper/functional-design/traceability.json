@@ -1,0 +1,38 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-resto-paper",
+  "upstream_ids": [
+    "AC3.1.1", "AC3.1.2",
+    "AC3.2.1", "AC3.2.2",
+    "AC3.3.1", "AC3.3.2",
+    "AC3.4.1",
+    "AC3.5.1", "AC3.5.2", "AC3.5.3", "AC3.5.4",
+    "AC3.6.1",
+    "AC3.7.1", "AC3.7.2",
+    "AC3.8.1",
+    "AC3.9.1",
+    "AC3.10.1"
+  ],
+  "coverage": [
+    { "id": "AC3.1.1", "status": "OK", "target": "BR3.10" },
+    { "id": "AC3.1.2", "status": "OK", "target": "BR3.20" },
+    { "id": "AC3.2.1", "status": "OK", "target": "BR3.11" },
+    { "id": "AC3.2.2", "status": "OK", "target": "BR3.11" },
+    { "id": "AC3.3.1", "status": "OK", "target": "BR3.7, BR3.12" },
+    { "id": "AC3.3.2", "status": "OK", "target": "BR3.13" },
+    { "id": "AC3.4.1", "status": "OK", "target": "BR3.6, BR3.8, BR3.14, BR3.15" },
+    { "id": "AC3.5.1", "status": "OK", "target": "BR3.1, BR3.4, BR3.14, BR3.23" },
+    { "id": "AC3.5.2", "status": "OK", "target": "BR3.4" },
+    { "id": "AC3.5.3", "status": "OK", "target": "BR3.2" },
+    { "id": "AC3.5.4", "status": "OK", "target": "BR3.3, BR3.5, BR3.22" },
+    { "id": "AC3.6.1", "status": "OK", "target": "BR3.9, BR3.16" },
+    { "id": "AC3.7.1", "status": "OK", "target": "BR3.17" },
+    { "id": "AC3.7.2", "status": "OK", "target": "BR3.17" },
+    { "id": "AC3.8.1", "status": "OK", "target": "BR3.18" },
+    { "id": "AC3.9.1", "status": "OK", "target": "BR3.19" },
+    { "id": "AC3.10.1", "status": "Deferred", "target": "Captures da parte adiados para o run completo do fim do intent por decisão do fundador em 2026-12-17 ('Vamos seguir e o run completo será no final'); suspende nesta Unit a regra ALWAYS do project.md de fechar cada parte com o run do captures da parte (D3-11), mudança levada ao ritual de aprendizado do fim do intent; a contagem de casos fica no resumo da code-generation (BR3.21)" }
+  ],
+  "reverse": [
+    { "id": "BR3.21", "status": "N/A", "target": "regra de processo dos testes (Q12), sem critério de aceite próprio" }
+  ]
+}

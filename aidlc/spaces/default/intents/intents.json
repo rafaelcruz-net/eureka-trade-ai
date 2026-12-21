@@ -78,5 +78,21 @@
     "scope": "mvp",
     "status": "complete",
     "request": "4012b5e6"
+  },
+  {
+    "uuid": "01a280d4-7c16-7c58-aea9-735369527b02",
+    "slug": "web-canvas-fidelity",
+    "dirName": "261216-web-canvas-fidelity",
+    "scope": "mvp",
+    "status": "in-flight",
+    "request": "5d1aa71f"
+  },
+  {
+    "uuid": "01a2961e-6c39-7c3a-aa35-eaf0e84f85e7",
+    "slug": "textos-legais",
+    "dirName": "261221-textos-legais",
+    "scope": "express",
+    "status": "complete",
+    "request": "c95900f1"
   }
 ]

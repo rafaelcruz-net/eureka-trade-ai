@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-resto-paper",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.2" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.2" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.4, NFR4.5" },
+    { "id": "NFR5", "status": "OK", "target": "NFR5.2" },
+    { "id": "NFR6", "status": "OK", "target": "NFR6.1" },
+    { "id": "NFR7", "status": "N/A", "target": "o spec canvas-fidelity-slice não muda na U3; o run do captures ficou para o fim do intent por decisão do fundador em 2026-12-17" },
+    { "id": "NFR8", "status": "OK", "target": "NFR8.15, NFR8.16, NFR8.17, NFR8.18, NFR8.19, NFR8.20, NFR8.21, NFR8.22, NFR8.23, NFR8.24, NFR8.25, NFR8.26, NFR8.27" },
+    { "id": "NFR9", "status": "N/A", "target": "a U3 não muda fontes" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.2" }
+  ]
+}

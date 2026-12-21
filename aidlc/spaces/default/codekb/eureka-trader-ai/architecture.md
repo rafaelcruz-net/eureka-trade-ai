@@ -701,6 +701,146 @@ filtro), `counted` (total, excluídos por `unknown` e novos) e a página por com
 - A suíte `e2e-captures` só fotografa o admin no tema claro (`themesOf` devolve `['light']` para `u4-admin`), embora
   o admin já tenha o script do tema; e não fotografa o detalhe do token nem a entrada do admin.
 
+### O app do convidado e a fidelidade ao canvas (2026-12-16)
+
+Releitura do `apps/web` no commit `6d0ecfc` para o intent `261216-web-canvas-fidelity`. O visual de uma tela é a soma de
+cinco camadas, todas no próprio app; nada vem da API.
+
+#### Como o visual de uma tela é montado hoje
+
+```mermaid
+flowchart TD
+    Base["globals.css: camada base (a, p, ul, ol, dl, dd, table, strong, th, h1 a h3, fieldset)"]
+    Theme["theme.css: paletas, raios, fontes, texto-base"]
+    Fonts["layout.tsx + fonts/*.woff2 (next/font/local)"]
+    Kit["components/ui: button, card, input, label, table, alert, badge, dialog, sheet"]
+    Shared["screen-classes.ts, real-classes.ts, dashboard/layout.ts"]
+    Shell["components/shell: AppShell, TopBar, PrimaryNav, SiteFooter"]
+    Screens["features/*: telas"]
+    Admin["apps/admin: theme.css, fonts, components/ui"]
+    Fonts --> Theme
+    Theme --> Base
+    Theme --> Kit
+    Kit --> Shared
+    Kit --> Shell
+    Shared --> Screens
+    Shell --> Screens
+    Base --> Screens
+    Theme -.-|paridade linha a linha| Admin
+    Fonts -.-|mesmos arquivos| Admin
+    Kit -.-|mesmos bytes| Admin
+```
+
+Texto alternativo: as fontes alimentam o tema; o tema alimenta a camada `base` e o kit; o kit alimenta as classes
+compartilhadas e a moldura; as telas usam as classes compartilhadas, a moldura e, para todo elemento sem classe, a
+camada `base`. O tema, as fontes e o kit têm cópias no `apps/admin` conferidas por teste; a camada `base` não.
+
+- **Camada `base`**: no Tailwind v4, a camada `base` perde para `components` e `utilities`, então uma classe da tela
+  ganha da regra por elemento. Mas uma regra só é desfeita se a classe mexer na mesma propriedade: nenhuma classe do kit
+  desliga o sublinhado, então `<Link className={buttonVariants()}>` herda `underline` da regra `a`; um `<p>` com
+  `text-sm` continua com `my-4`. É assim que o app ficou diferente do admin (que não tem essas regras) sem que os testes
+  percebessem.
+- **Tema**: as cores já são as do canvas nas duas paletas; faltam as sombras (o tema não declara nenhuma), e a cor de
+  link (`--link`) existe, mas quase nenhum link a usa.
+- **Kit**: o mesmo código no web e no admin. Os tamanhos de hoje (campo de 14 px, rótulo 14/500, título de cartão
+  18/600, botão 600, cartão com 20 px de respiro, aviso com raio 20 e faixa lateral) diferem da escala do canvas; o
+  admin foi aprovado com esse kit.
+- **Classes compartilhadas e telas**: cada feature combina o kit com `screen-classes.ts` (avisos, títulos, grupos,
+  tabelas nativas, pílulas e segmentados) e o REAL com `real-classes.ts` (largura, cartões, caixas e opções próprios).
+- **Moldura**: barra lateral de 232 px, topo com o h1 da tela e o selo do modo, conteúdo até 1200 px, rodapé legal.
+
+#### Decisões que o desenho de hoje impõe ao intent
+
+- **Tirar a camada `base`** desfaz de uma vez margens, recuos, marcadores, negrito, sublinhado e moldura de `fieldset`
+  em todas as telas; cada tela passa a depender só das classes da prancheta. O `styles-guard.test.ts` exige hoje esses
+  seletores.
+- **Mudar o kit ou criar variante do app**: mudar um arquivo do kit exige a mesma mudança no admin (paridade byte a
+  byte). Duas saídas que o teste aceita: uma variante nova no arquivo comum, que o admin não usa (o admin recebe o
+  arquivo e não muda de visual), ou um arquivo novo só do web em `components/ui`.
+- **Sombras e cor de link no tema**: uma variável nova no `theme.css` do web exige a mesma linha no `theme.css` do admin
+  (paridade linha a linha), ou a mudança na lista `ADMIN_ROWS` do teste.
+- **Fonte 500**: o arquivo entra nos dois apps (a pasta de fontes é comparada) e passa do teto de bytes do
+  `font-guard.test.ts`.
+- **CSP**: tudo por classe do Tailwind e variável do `@theme`; nada de `style`.
+
+#### Travas que o trabalho encontra
+
+| Trava | Onde | Efeito |
+|---|---|---|
+| Seletores exigidos na camada `base` | `app/styles-guard.test.ts` | Tirar `h2`, `h3`, `a`, `fieldset`, `fieldset label` muda o teste |
+| Paridade do tema | `app/theme.test.ts` (web e admin) | Variável nova também no admin |
+| Paridade do kit | `apps/admin/src/lib/theme/parity.test.ts` | Arquivo comum igual nos dois; arquivo só do web aceito |
+| Fontes | `app/font-guard.test.ts`, `app/layout.test.tsx` | Lista de seis arquivos, teto de 107.520 bytes, pasta do admin igual, pesos fixos |
+| Classes nos testes | 39 arquivos Jest com `toHaveClass` | Mudam com o kit, sem apagar caso |
+| h1 só na moldura | `components/shell/h1-guard.test.ts` | Tela com moldura não escreve `<h1` |
+| Sem estilo inline | ESLint e CSP do middleware | Sombra e medida do canvas viram classe ou variável |
+| Capturas | `e2e-captures/captures.spec.ts` | Sem filtro por tela |
+
+### Textos legais, aceite e dados pessoais (2026-12-20)
+
+Seção da varredura do intent `261221-textos-legais`. Os fatos de dado pessoal estão em
+[business-overview.md](business-overview.md#contexto-do-intent-261221-textos-legais-2026-12-20).
+
+#### Como um texto legal chega à tela
+
+```mermaid
+flowchart LR
+  CAT["terms/vN/ (classpath)"] --> READER["LegalCatalogReader"]
+  READER --> ACT["LegalActivation (na subida)"]
+  ENV["memetrade.legal.* (campos de implantação)"] --> ACT
+  RET["RetentionCatalog (privacy)"] -. conferido por teste .-> CAT
+  ACT --> DOCS["ActiveLegalDocuments"]
+  DOCS --> CTRL["LegalDocumentsController /api/v1/legal/*"]
+  DOCS --> TERMS["CurrentTerms"]
+  TERMS --> FILTER["TermsReacceptanceFilter"]
+  TERMS --> ACCEPT["TermsAcceptanceService"]
+  CTRL --> WEB["apps/web /termos e /privacidade (servidor)"]
+  CTRL --> ADMIN["apps/admin /termos e /privacidade"]
+  CTRL --> REAC["apps/web /novo-aceite e convite"]
+```
+
+Texto do diagrama: cada pasta `terms/vN/` é lida pelo `LegalCatalogReader` na subida da API. A `LegalActivation`
+escolhe a versão vigente efetiva com o relógio e os campos de implantação. O resultado (`ActiveLegalDocuments`) alimenta
+as rotas públicas `/api/v1/legal/*`, a porta `CurrentTerms`, a trava de novo aceite e o serviço de aceite. Os dois apps
+montam `/termos` e `/privacidade` no servidor a partir dessas rotas; o convite e `/novo-aceite` também as leem. O
+`retention.tsv` de cada versão é conferido contra o `RetentionCatalog` por teste.
+
+#### Regras da ativação (`LegalActivation`)
+
+- Uma pasta só entra se tiver `version.properties` válido e os arquivos exigidos: termos e aviso de risco sempre; numa
+  versão não legacy também `privacy.txt`, os dois resumos (5 a 7 tópicos) e `retention.tsv` (4 colunas separadas por
+  tabulação). Cada texto não legacy começa com `## Título`; parágrafos são separados por linha em branco; nada é
+  interpretado como marcação. Até 200 KB por arquivo e 100 seções por versão.
+- Exatamente uma pasta tem `current=true`. Ela vale se estiver revisada (`legalReviewedAt` e `legalReviewedBy`, ou
+  `legacy=true`), se o `effectiveAt` já passou e, quando `memetrade.legal.require-publishable` está ligado (produção,
+  `infra/terraform/main.tf`), se os três campos de implantação estão preenchidos. Senão, vale a versão ativável mais
+  recente anterior a ela; sem nenhuma, a API não sobe.
+- Hoje, com `require-publishable` ligado e um campo vazio, a v3 é ignorada e a v1 legacy (só PAPER, provisória) volta a
+  ser a vigente.
+- Um texto novo é sempre uma pasta nova (`terms/v4/`), nunca uma edição.
+
+#### Aceite e novo aceite
+
+- Na entrada por convite, a conta nasce com um aceite `INVITE` da versão vigente; o app manda a versão que a pessoa
+  leu e a API recusa uma versão desatualizada.
+- Quando a vigente muda, todo convidado sem aceite dela recebe `403 TERMS_REACCEPTANCE_REQUIRED`, menos nos prefixos
+  permitidos (`/api/v1/legal/`, `/api/v1/terms/acceptances`, `/api/v1/account`, `/api/v1/auth/logout`,
+  `/api/v1/auth/refresh`, `/api/v1/privacy/`) e na exceção do REAL (`GET /api/v1/real/bot-wallet` e as rotas de
+  saque). Os bots PAPER ativos continuam rodando no worker.
+- `POST /api/v1/terms/acceptances` grava um aceite `REACCEPTANCE` (idempotente, uma linha por pessoa e versão, sem
+  `UPDATE` nem `DELETE`) e publica `TERMS_ACCEPTED` sem a carteira.
+
+#### Decisões que o desenho de hoje impõe ao intent
+
+- O texto novo entra como dados, sem mudança de código, desde que siga as regras acima e passe nos testes do catálogo
+  (`LegalTextContentTest`, `TermsProhibitedTermsTest`, `RetentionConformanceTest`).
+- Mudar um prazo de retenção no texto é mudar o `RetentionCatalog`, a propriedade do expurgo e o `retention.tsv`
+  juntos.
+- Os campos de local de armazenamento, transferência internacional e e-mail do encarregado não ficam no texto: vêm de
+  variáveis de ambiente e aparecem numa caixa própria da página.
+- A faixa "Ambiente de testes PAPER: todas as operações do beta são simuladas" é fixa nos dois apps e não vem do
+  catálogo.
+
 ## Interaction Diagrams
 
 ### Ciclo de um bot PAPER (worker)
@@ -1179,3 +1319,78 @@ Texto: a tela lê os filtros do endereço e chama a lista pelo cliente tipado; o
 chama a consulta única da lista e depois a variação de 24 h da página; o cursor guarda um resumo dos filtros. Uma busca
 entra como parâmetro novo no parser, viaja nos filtros (ou ao lado deles, no `ListingRequest`) até a CTE `cand` e entra
 no resumo do cursor.
+
+### Um link com aparência de botão numa tela do app (2026-12-16)
+
+Como o navegador decide o visual de "Criar bot" (`bots-create`) na lista de bots hoje.
+
+```mermaid
+sequenceDiagram
+    participant Tela as BotList.tsx
+    participant Kit as buttonVariants (components/ui/button.tsx)
+    participant TW as Tailwind (camadas base, components, utilities)
+    participant Base as globals.css (camada base, regra a)
+    participant Nav as Navegador
+    Tela->>Kit: buttonVariants()
+    Kit-->>Tela: classes da pílula (bg-primary, h-11, rounded-full, font-semibold)
+    Tela->>Nav: Link href=/bots/new com essas classes
+    Nav->>TW: aplica as utilidades da pílula
+    Nav->>Base: aplica a regra a (text-primary, underline)
+    TW-->>Nav: a cor e o fundo da utilidade ganham da regra base
+    Base-->>Nav: o sublinhado fica, porque nenhuma utilidade mexe em text-decoration
+    Nav-->>Tela: pílula azul com o texto sublinhado (o canvas pede sem sublinhado)
+```
+
+Texto alternativo: a tela pede as classes da pílula ao kit e as põe num `<Link>`. O navegador aplica as utilidades do
+Tailwind e a regra `a` da camada `base`. A cor e o fundo da pílula ganham, porque as utilidades vêm depois da camada
+`base`; o sublinhado da regra `a` continua, porque nenhuma classe do kit trata de `text-decoration`. O resultado é a
+pílula sublinhada que a prancheta não tem.
+
+### Publicação de uma versão nova dos termos e o novo aceite (2026-12-20)
+
+```mermaid
+sequenceDiagram
+  participant API as API (subida)
+  participant Guest as Convidado (apps/web)
+  participant Filter as TermsReacceptanceFilter
+  participant Accept as TermsAcceptanceService
+  participant DB as terms_acceptance
+  API->>API: LegalActivation escolhe v4 (revisada, vigente, publicável)
+  Guest->>Filter: GET /api/v1/bots
+  Filter->>DB: existe aceite de v4 desta pessoa e tenant?
+  DB-->>Filter: não
+  Filter-->>Guest: 403 TERMS_REACCEPTANCE_REQUIRED (currentVersion=v4)
+  Guest->>Guest: /novo-aceite com os resumos e as duas caixas
+  Guest->>Accept: POST /api/v1/terms/acceptances {version: v4} + Idempotency-Key
+  Accept->>DB: INSERT REACCEPTANCE ON CONFLICT DO NOTHING
+  Accept-->>Guest: 200 TermsStatus upToDate=true
+  Guest->>Filter: GET /api/v1/bots
+  Filter-->>Guest: segue para a rota
+```
+
+Texto do diagrama: na subida a API ativa a v4. O primeiro pedido do convidado fora dos prefixos permitidos recebe 403
+com a versão vigente; o app leva a pessoa para `/novo-aceite`, ela marca as duas caixas e o app grava o aceite. Depois
+disso, a trava deixa passar. A carteira do bot e o saque não passam pela trava.
+
+### Pedido de exclusão até a anonimização (2026-12-20)
+
+```mermaid
+sequenceDiagram
+  participant Person as Titular (Conta)
+  participant Req as DataRequestService
+  participant Admin as Administrador (apps/admin)
+  participant Anon as AnonymizationService
+  participant Mods as Módulos (bots, feedback, identity, REAL)
+  Person->>Req: POST /api/v1/privacy/requests {type: DELETION}
+  Req-->>Person: RECEIVED, prazo de 15 dias
+  Admin->>Req: transição para IN_PROGRESS
+  Admin->>Anon: POST .../anonymization com "ANONIMIZAR"
+  Anon->>Mods: para os bots, apaga o feedback, revoga sessões, apaga endereço e provedor, encerra a carteira do bot
+  Anon-->>Admin: pedido DONE e ACCOUNT_ANONYMIZED na trilha
+```
+
+Texto do diagrama: o titular abre o pedido na Conta (ou pelo e-mail do encarregado, com verificação por assinatura).
+O administrador o coloca em andamento e confirma a anonimização digitando `ANONIMIZAR`. Numa transação, os módulos param
+os bots, apagam o feedback da pessoa, revogam as sessões, apagam o endereço e o provedor da carteira e, no REAL,
+encerram a carteira do bot e apagam os endereços e consentimentos; o pedido fica concluído. A anonimização é recusada
+com saldo, posição, ordem ou saque em andamento na carteira do bot.

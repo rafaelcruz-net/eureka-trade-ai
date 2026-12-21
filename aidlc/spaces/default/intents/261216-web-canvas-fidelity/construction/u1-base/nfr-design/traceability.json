@@ -1,0 +1,21 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-base",
+  "upstream_ids": ["NFR1.1", "NFR1.2", "NFR1.3", "NFR2.1", "NFR2.2", "NFR3.1", "NFR3.2", "NFR4.1", "NFR4.2", "NFR7.1", "NFR9.1", "NFR9.2", "NFR10.1", "NFR10.2"],
+  "coverage": [
+    { "id": "NFR1.1", "status": "OK", "target": "ESLint sem estilo inline também no kit do canvas; spec canvas-fidelity-slice coleta violações de CSP nos dois temas" },
+    { "id": "NFR1.2", "status": "OK", "target": "variáveis do tema para sombras e cores; guarda de cor solta estendida a shadow-[...] e shadow-lg" },
+    { "id": "NFR1.3", "status": "OK", "target": "script do tema como único dangerouslySetInnerHTML; react/no-danger no kit do canvas" },
+    { "id": "NFR2.1", "status": "OK", "target": "kit compartilhado sem mudança; kit do canvas em pasta só do app com lista fechada na paridade" },
+    { "id": "NFR2.2", "status": "OK", "target": "variáveis novas com a mesma linha no tema do admin; teste de paridade do tema" },
+    { "id": "NFR3.1", "status": "OK", "target": "teste de contraste com link, hover e anel de foco nas duas paletas" },
+    { "id": "NFR3.2", "status": "OK", "target": "--btn-border fora do 3:1 com a decisão citada; --input mantém 3:1" },
+    { "id": "NFR4.1", "status": "OK", "target": "TableScroll e specs de 320 e 360 px; captures em 360 px" },
+    { "id": "NFR4.2", "status": "OK", "target": "medidas do canvas a partir de xl (1280 px); painel lateral abaixo" },
+    { "id": "NFR7.1", "status": "OK", "target": "tempo do run completo registrado no resumo da Unit; filtro CAPTURE_SCREENS nas Units seguintes" },
+    { "id": "NFR9.1", "status": "OK", "target": "WOFF2 500 na lista fechada do font-guard, cópia no admin e OFL.txt" },
+    { "id": "NFR9.2", "status": "OK", "target": "next/font/local com display swap; soma abaixo do teto" },
+    { "id": "NFR10.1", "status": "OK", "target": "textos no catálogo; varredura de termos proibidos" },
+    { "id": "NFR10.2", "status": "OK", "target": "frase de aceite só como texto; nenhuma chamada de aceite no login" }
+  ]
+}

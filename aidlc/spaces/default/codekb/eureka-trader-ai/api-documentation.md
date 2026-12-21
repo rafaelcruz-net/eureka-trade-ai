@@ -372,3 +372,74 @@ Releitura do intent `261213-canvas-fidelity` no commit `200ed21`.
 - **Coluna "Decisão"** nos tokens do último ciclo (`WebBot`): a rota `GET /bots/{id}/selection/last-cycle` não traz
   decisão por token; as decisões vêm de `/bots/{id}/decisions`, sem `cycleId` no último ciclo.
 - **"Criar bot PAPER com este token"**: nenhuma rota nova; o assistente já recebe `?chain=&mint=`.
+
+## Superfícies do `apps/web` para a fidelidade ao canvas (2026-12-16)
+
+Este intent não muda nenhuma rota da API nem o contrato `openapi-guest.yaml` (C-01); a releitura do `apps/web` confirmou
+que as telas só consomem o que já existe. As superfícies que o trabalho alcança são internas ao app:
+
+- **Rota própria do app**: `GET /api/health` (`src/app/api/health/route.ts`), usada pelo `HEALTHCHECK` da imagem;
+  não muda.
+- **Cabeçalhos do middleware** (`src/middleware.ts`): `Content-Security-Policy` com `style-src 'self' 'nonce-…'`,
+  `script-src 'nonce-…' 'strict-dynamic'`, `font-src 'self'`, `img-src 'self' data:`; `x-nonce` repassado ao layout;
+  `Cache-Control: no-store` em `/convite`, `/conta` e `/novo-aceite`. O visual novo não pode pedir estilo inline nem
+  fonte de outro site.
+- **Contratos internos do visual** (código que outras telas consomem e que os testes fixam):
+  - `buttonVariants({ variant, size })` — variantes `default`, `secondary`, `outline`, `ghost`, `destructive`, `link`;
+    tamanhos `default` (44 px), `sm` (40 px), `lg` (52 px), `icon`;
+  - `badgeVariants({ variant, size })` — `paper`, `real`, `success`, `warning`, `error`, `neutral`; `size` `default` ou
+    `highlight`;
+  - `cardClasses`, `Card`, `CardSection`, `CardTitle`; `fieldClasses` e `Input`; `nativeControlClasses`; `Table*`;
+    `alertVariants`; `NavItem`; `PageHeading` com `pageHeadingClasses`;
+  - `screen-classes.ts`: `noticeClasses(tone)`, `mutedText`, `fieldErrorText`, `fieldsetClasses`, `legendClasses`,
+    `fieldClasses`, `sectionTitleClasses`, `subTitleClasses`, `pageTitleClasses`, `definitionListClasses`,
+    `plainTableClasses`, `optionCardClasses`, `pillRadioClasses`, `pillRailClasses`, `segmentRailClasses`,
+    `segmentRadioClasses`, `actionsClasses`, `dialogActionsClasses`, `dividedListClasses`, `unknownBadgeClasses`,
+    `signColorClasses`;
+  - `real-classes.ts`: `realMainClasses`, `realNarrowMainClasses`, `realTitleClasses`, `realPanelClasses`,
+    `realPanelCompactClasses`, `realGridClasses`, `realInsetClasses`, `realOptionCardClasses`,
+    `realSegmentRailClasses`, `realSegmentTabClasses` e afins;
+  - `AppShell` (`current`, `titleId`, `title`, `titleTag`, `titleTestId`, `focusTitleKey`, `titleFocusable`,
+    `className`) e `BotsShell` (`title`, `testId`, `tag`).
+- **Variáveis do tema** que as classes leem (`bg-…`, `text-…`, `border-…`): ver
+  [technology-stack.md](technology-stack.md) e [architecture.md](architecture.md). O tema não declara sombra nenhuma.
+- **Superfície da suíte `e2e-captures/`**: variáveis `WEB_BASE_URL`, `ADMIN_BASE_URL`, `SMOKE_WALLET_FILE`,
+  `SMOKE_ADMIN_WALLET_FILE`, `CAPTURES_RECORD_DIR` e `CAPTURES_RUN_ID`; não existe variável nem opção para escolher só
+  algumas telas.
+
+## Superfícies dos textos legais e da privacidade (2026-12-20)
+
+Seção da varredura do intent `261221-textos-legais`. As regras de ativação e de novo aceite estão em
+[architecture.md](architecture.md#textos-legais-aceite-e-dados-pessoais-2026-12-20).
+
+### Rotas públicas dos documentos (sem sessão)
+
+| Método e caminho | O que devolve |
+|---|---|
+| `GET /api/v1/legal/current` | A versão vigente efetiva: termos, política, aviso de risco, resumos, tabela de retenção, campos de implantação, `publishable` e o histórico |
+| `GET /api/v1/legal/versions` | O histórico de versões ativáveis (a vigente e as anteriores) |
+| `GET /api/v1/legal/versions/{version}` | Uma versão do histórico; versão ignorada, futura ou inexistente responde 404 |
+
+Respostas 200 e 304 levam `Cache-Control: public, max-age=300` e `ETag`; as demais, `no-store`. Limite de 60 pedidos
+por IP e minuto (`LegalDocumentsRateLimitFilter`), com as redes internas dos apps isentas. Os textos chegam como seções
+de texto puro (id da âncora, título, parágrafos), nunca HTML.
+
+### Aceite
+
+- `POST /api/v1/terms/acceptances`: corpo `{version}`; pessoa e tenant vêm do token; `Idempotency-Key` obrigatório;
+  versão desatualizada responde `409 TERMS_VERSION_OUTDATED` com `currentVersion`.
+- A situação dos termos da pessoa (`TermsStatus`: versão aceita, versão vigente, instante, `upToDate`) chega pela
+  `GET /api/v1/account`.
+- Erro da trava: `403 TERMS_REACCEPTANCE_REQUIRED` com `currentVersion`.
+
+### Pedidos de titular
+
+- Convidado: `GET /api/v1/privacy/requests`, `POST /api/v1/privacy/requests`, `GET /api/v1/privacy/requests/{requestId}`
+  (tipos `ACCESS`, `CORRECTION`, `DELETION`, `OTHER`; alcançáveis sem o novo aceite).
+- Administrador: `GET` e `POST /api/v1/admin/privacy/requests`, `GET /api/v1/admin/privacy/requests/{requestId}` e os
+  `POST` `.../transitions`, `.../verification`, `.../verification/confirm`, `.../reply-sent` e `.../anonymization`.
+
+### Configuração que muda o que a página mostra
+
+`MEMETRADE_LEGAL_STORAGE_LOCATION`, `MEMETRADE_LEGAL_INTERNATIONAL_TRANSFER`, `MEMETRADE_LEGAL_DPO_EMAIL` (vazio =
+"a definir") e `MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE` (ligado só em produção, pelo Terraform).

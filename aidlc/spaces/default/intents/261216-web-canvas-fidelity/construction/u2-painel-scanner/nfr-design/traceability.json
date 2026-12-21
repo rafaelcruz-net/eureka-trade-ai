@@ -1,0 +1,28 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-painel-scanner",
+  "upstream_ids": ["NFR8.1", "NFR8.2", "NFR8.3", "NFR8.4", "NFR8.5", "NFR8.6", "NFR8.7", "NFR8.8", "NFR8.9", "NFR8.10", "NFR8.11", "NFR8.12", "NFR8.13", "NFR8.14", "NFR4.1", "NFR4.2", "NFR4.3", "NFR1.1", "NFR3.1", "NFR10.1", "NFR5.1"],
+  "coverage": [
+    { "id": "NFR8.1", "status": "OK", "target": "cenário u5 com as rotas novas e a semeadura (performance-design, Carga)" },
+    { "id": "NFR8.2", "status": "OK", "target": "relatório com GC e heap (performance-design, Carga)" },
+    { "id": "NFR8.3", "status": "OK", "target": "run verde do u5 no mesmo SHA antes da publicação (performance-design, Carga)" },
+    { "id": "NFR8.4", "status": "OK", "target": "no máximo duas leituras em lote por página (performance-design, Última ordem)" },
+    { "id": "NFR8.5", "status": "OK", "target": "contas pelo ledger.api e leitura de equity_peak pela chave primária, duas consultas (performance-design, Patrimônio)" },
+    { "id": "NFR8.6", "status": "OK", "target": "índice parcial real_order_bot_confirmed_idx na migração 0037" },
+    { "id": "NFR8.7", "status": "OK", "target": "filtro de tenant e pessoa nas leituras (security-design, Tenant e pessoa)" },
+    { "id": "NFR8.8", "status": "OK", "target": "rota sem id no route-registry com teste negativo (security-design, Tenant e pessoa)" },
+    { "id": "NFR8.9", "status": "OK", "target": "lastOrder opcional e união do patrimônio no contrato (security-design, Contrato)" },
+    { "id": "NFR8.10", "status": "OK", "target": "só interfaces públicas; ArchUnit (security-design, Fronteiras)" },
+    { "id": "NFR8.11", "status": "OK", "target": "tipos Paper* nas listas fechadas (security-design, Fronteiras)" },
+    { "id": "NFR8.12", "status": "OK", "target": "UNKNOWN com log sem segredo; tempo-limite e contador (security-design, Falha; performance-design)" },
+    { "id": "NFR8.13", "status": "OK", "target": "migrações aditivas, sem escrita nova (security-design, Dados)" },
+    { "id": "NFR8.14", "status": "OK", "target": "limite de 5 minutos com relógio injetável (performance-design, Patrimônio)" },
+    { "id": "NFR4.1", "status": "OK", "target": "tabelas com rolagem própria (frontend-components)" },
+    { "id": "NFR4.2", "status": "OK", "target": "pranchetas a partir de 1280 px, conferidas no captures do fim do intent" },
+    { "id": "NFR4.3", "status": "OK", "target": "carregador sem listBotTrades (performance-design, Painel)" },
+    { "id": "NFR1.1", "status": "OK", "target": "CSP sem mudança e sem style (security-design, Interface)" },
+    { "id": "NFR3.1", "status": "OK", "target": "ponto e texto no estado; contraste (security-design, Interface)" },
+    { "id": "NFR10.1", "status": "OK", "target": "textos no catálogo (security-design, Interface)" },
+    { "id": "NFR5.1", "status": "OK", "target": "lista de casos apagados e cobertura da descoberta (security-design, Casos apagados)" }
+  ]
+}

@@ -49,6 +49,8 @@
 
 - Em 360 px, uma tabela larga rola dentro de uma região própria (`TableScroll`: `role="region"`, `aria-label` e `tabIndex=0`), e a página nunca rola para o lado; o spec de ponta a ponta confere a largura de 360 px de cada tela nova. (learned 2026-11-22) <!-- cid:261121-paper-real-unico:code-generation:69f1b8574d4c0c6531685caf4f11e7508fadcc0ec0de542f36eca325e035f075 -->
 
+- Todo token de tamanho novo no `@theme` (texto, larguras) entra também na configuração do `twMerge` em `lib/utils.ts` dos dois apps; sem isso, `cn()` apaga uma das classes quando duas classes de texto se juntam (por exemplo, o tamanho some ao lado da cor). (learned 2026-12-17) <!-- cid:261216-web-canvas-fidelity:code-generation:abdd9a033299f64e9bebe5a1ac831b3f792795552b8bba3c310836e0a0783497 -->
+
 ## Tech Stack
 
 <!-- Technology choices locked for this project. -->
@@ -110,6 +112,8 @@
 
 - NEVER afrouxar a CSP do `apps/web` (por exemplo, `'unsafe-inline'` em `style-src`) sem uma decisão registrada do fundador. (origem: Q2 do Feasibility, C-03 e Q10 da descoberta de práticas do intent 261206-frontend-redesign) (affirmed 2026-12-06)
 
+- NEVER mudar o visual do `apps/admin` por efeito de uma mudança feita para o `apps/web`. (origem: Q12 da descoberta de práticas do intent 261216-web-canvas-fidelity) (affirmed 2026-12-17)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
@@ -160,6 +164,8 @@ None. (affirmed 2026-12-11)
 
 None. (affirmed 2026-12-14)
 
+- ALWAYS fechar cada parte de uma troca de visual que segue um canvas aprovado só depois do run verde do `ci` do commit e do run do `captures` da parte comparado lado a lado com as pranchetas e aprovado pelo fundador. (origem: Q12 da descoberta de práticas do intent 261216-web-canvas-fidelity) (affirmed 2026-12-17)
+
 ## Corrections
 
 <!-- Project-specific corrections from human feedback. -->
@@ -182,3 +188,4 @@ None. (affirmed 2026-12-14)
 - Um erro 429 do Maven Central na CI ou no build da imagem é falha de infraestrutura: repete-se só o job que falhou e registra-se o caso como defeito; o código não muda para contorná-lo, porque o Dockerfile e os workflows são do responsável. (learned 2026-12-01) <!-- cid:261121-paper-real-unico:performance-validation:b9529f5abe8a33e1923460b10ab8e4e883568cb248a5eec7959f1e349429602f -->
 - Correção da regra Forbidden de 2026-11-21 (Q4) sobre a devnet: desde o intent 261201-mainnet-beta-launch não existe devnet na AWS; a parte "a devnet fica para os testes do fundador e a pré-produção" deixa de valer. A pré-produção é o ambiente local, a CI, o load-test e uma janela na mainnet com o REAL desligado, e o primeiro teste com rede real é a carteira do fundador na mainnet com teto baixo. (learned 2026-12-01) <!-- cid:261201-mainnet-beta-launch:practices-discovery:509854b2095e81d2ae1b4777a500a34d8c5a1e5dd4813827d583fd9a6a50448f -->
 - Correção do orçamento: desde o intent 261201-mainnet-beta-launch há uma só conta AWS (`mainnet`), com teto de US$ 400 por mês e alertas a 80% e 100%; os US$ 350 por conta do team.md (Deployment) e da correção do CloudWatch neste arquivo deixam de valer. (learned 2026-12-01) <!-- cid:261201-mainnet-beta-launch:infrastructure-design:6e8476fa9dc47af1b81c35ac1f2e241ac0c9627c0ceaf504b15440b854d82b6c -->
+- Correção da R-04 nos gráficos do `apps/web` (decisão do fundador em 2026-12-20): uma lacuna (ponto `unknown`) nunca vira zero; no gráfico do P&L ela é ligada por uma ponte tracejada e, na tendência do scanner, a linha segue contínua entre os pontos conhecidos. Isso substitui o "nunca uma linha ligando os pontos vizinhos" do `team.md`. (learned 2026-12-21) <!-- cid:261216-web-canvas-fidelity:build-and-test:0dce460d781a0b8e7ac80bf3fd2602a350813fa962f3fc1a5dbf49f2fe200a5b -->

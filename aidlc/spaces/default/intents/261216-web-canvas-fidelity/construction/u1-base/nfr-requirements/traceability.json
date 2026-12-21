@@ -1,0 +1,17 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u1-base",
+  "upstream_ids": ["NFR1", "NFR2", "NFR3", "NFR4", "NFR5", "NFR6", "NFR7", "NFR8", "NFR9", "NFR10"],
+  "coverage": [
+    { "id": "NFR1", "status": "OK", "target": "NFR1.1, NFR1.2, NFR1.3" },
+    { "id": "NFR2", "status": "OK", "target": "NFR2.1, NFR2.2" },
+    { "id": "NFR3", "status": "OK", "target": "NFR3.1, NFR3.2" },
+    { "id": "NFR4", "status": "OK", "target": "NFR4.1, NFR4.2" },
+    { "id": "NFR5", "status": "N/A", "target": "testes de ponta a ponta e cobertura conferidos na geração de código e no build and test desta Unit (contagem de casos e piso de 80%)" },
+    { "id": "NFR6", "status": "N/A", "target": "as guardas de estilo, tema e fontes são cobertas por NFR1.2, NFR2.2 e NFR9.1" },
+    { "id": "NFR7", "status": "OK", "target": "NFR7.1" },
+    { "id": "NFR8", "status": "N/A", "target": "a U1 não muda a API" },
+    { "id": "NFR9", "status": "OK", "target": "NFR9.1, NFR9.2" },
+    { "id": "NFR10", "status": "OK", "target": "NFR10.1, NFR10.2" }
+  ]
+}

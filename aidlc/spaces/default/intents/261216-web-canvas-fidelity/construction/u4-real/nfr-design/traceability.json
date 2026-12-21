@@ -1,0 +1,22 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-real",
+  "upstream_ids": ["NFR1.4", "NFR2.3", "NFR3.3", "NFR3.4", "NFR3.5", "NFR4.6", "NFR4.7", "NFR5.3", "NFR5.4", "NFR5.5", "NFR5.6", "NFR6.2", "NFR7.2", "NFR8.28", "NFR10.3"],
+  "coverage": [
+    { "id": "NFR1.4", "status": "OK", "target": "security-design.md, CSP e diálogos: ModalDialog único sobre o AlertDialogContent, alertdialog, nonce pelo mesmo provedor, teste sem style" },
+    { "id": "NFR2.3", "status": "OK", "target": "security-design.md, Admin e kit: kit compartilhado intocado" },
+    { "id": "NFR3.3", "status": "OK", "target": "security-design.md, Acessibilidade: um h1 por tela, texto no selo; teste de contraste de hoje" },
+    { "id": "NFR3.4", "status": "OK", "target": "security-design.md, Admin e kit: realOptionCardClasses composta com optionCardClasses, grade de hoje, rótulo só com o nome" },
+    { "id": "NFR3.5", "status": "OK", "target": "security-design.md, Acessibilidade: CanvasNotice com role=status e os testids de hoje" },
+    { "id": "NFR4.6", "status": "OK", "target": "performance-design.md, Larguras: grids minmax(0,1fr), TableScroll, cartões abaixo de 768 px" },
+    { "id": "NFR4.7", "status": "OK", "target": "performance-design.md, Larguras: auto-fit como as pranchetas; run completo do captures" },
+    { "id": "NFR5.3", "status": "OK", "target": "security-design.md, Saque: regra de desenho, bordas sem saldo e sem valor, casos novos com KILL_SWITCH e sem balance" },
+    { "id": "NFR5.4", "status": "OK", "target": "security-design.md, Dinheiro: money.ts sem mudança, ESLint do REAL" },
+    { "id": "NFR5.5", "status": "OK", "target": "security-design.md, Classes sobre o kit: testes de presença e ausência" },
+    { "id": "NFR5.6", "status": "OK", "target": "security-design.md, Contagem de casos: lista de títulos por diferença, SHA de partida da U4, referência da B1 no fim" },
+    { "id": "NFR6.2", "status": "OK", "target": "security-design.md, Admin e kit: nenhum arquivo novo no kit; se entrar, lista fechada do parity.test.ts" },
+    { "id": "NFR7.2", "status": "OK", "target": "logical-components.md, Suíte do captures: run completo no fim do intent; canvas-fidelity-slice sem mudança" },
+    { "id": "NFR8.28", "status": "OK", "target": "performance-design.md, Lista fechada de leituras por tela, conferida por teste Jest" },
+    { "id": "NFR10.3", "status": "OK", "target": "security-design.md, Textos: catálogo features/real/messages.ts e prohibited-terms.test.ts" }
+  ]
+}

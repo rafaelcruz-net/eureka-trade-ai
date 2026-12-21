@@ -1,0 +1,28 @@
+{
+  "stage": "nfr-design",
+  "unit": "u3-resto-paper",
+  "upstream_ids": ["NFR8.15", "NFR8.16", "NFR8.17", "NFR8.18", "NFR8.19", "NFR8.20", "NFR8.21", "NFR8.22", "NFR8.23", "NFR8.24", "NFR8.25", "NFR8.26", "NFR8.27", "NFR4.4", "NFR4.5", "NFR1.2", "NFR2.1", "NFR6.1", "NFR3.2", "NFR10.2", "NFR5.2"],
+  "coverage": [
+    { "id": "NFR8.15", "status": "OK", "target": "cenário u5 com GET /api/v1/pnl e GET /api/v1/ledger e a semeadura de execuções e retratos (performance-design, Carga)" },
+    { "id": "NFR8.16", "status": "OK", "target": "relatório com GC, heap e duração (performance-design, Carga)" },
+    { "id": "NFR8.17", "status": "OK", "target": "run verde do u5 e do charts no mesmo SHA antes da publicação (performance-design, Carga)" },
+    { "id": "NFR8.18", "status": "OK", "target": "pointsAt mais firstSnapshotAt, duas consultas (performance-design, Comparação)" },
+    { "id": "NFR8.19", "status": "OK", "target": "paperExecutionCount, uma consulta pelo fill_owner_filled_idx (performance-design, Ordens PAPER)" },
+    { "id": "NFR8.20", "status": "OK", "target": "symbolsOf uma vez por página (performance-design, Símbolo no ledger)" },
+    { "id": "NFR8.21", "status": "OK", "target": "tenant e pessoa do contexto; parâmetro fora da lista com 400 (security-design, Tenant e pessoa)" },
+    { "id": "NFR8.22", "status": "OK", "target": "PnlWindows com os cinco motivos de 400 (security-design, Janela anterior)" },
+    { "id": "NFR8.23", "status": "OK", "target": "mudanças aditivas no openapi-guest.yaml e gen:api (security-design, Contrato)" },
+    { "id": "NFR8.24", "status": "OK", "target": "três tipos nas listas PAPER por decisão do fundador (security-design, Fronteiras e modos)" },
+    { "id": "NFR8.25", "status": "OK", "target": "GuardedRead, UNKNOWN, contadores e log sem segredo (security-design, Falha e registro)" },
+    { "id": "NFR8.26", "status": "OK", "target": "só interfaces públicas; ArchUnit (security-design, Fronteiras e modos)" },
+    { "id": "NFR8.27", "status": "OK", "target": "createdAt de app_user da própria pessoa (security-design, Tenant e pessoa)" },
+    { "id": "NFR4.4", "status": "OK", "target": "tabelas em TableScroll e cartões que se empilham (frontend-components do desenho funcional; specs de 360 px)" },
+    { "id": "NFR4.5", "status": "OK", "target": "pranchetas a partir de 1280 px, conferidas no captures do fim do intent" },
+    { "id": "NFR1.2", "status": "OK", "target": "sem style; teste Jest do diálogo; ESLint (security-design, Interface e admin)" },
+    { "id": "NFR2.1", "status": "OK", "target": "canvas-dialog só do web; --shadow-dialog sem uso no admin (security-design, Interface e admin)" },
+    { "id": "NFR6.1", "status": "OK", "target": "lista fechada do parity.test.ts com os arquivos novos (security-design, Interface e admin)" },
+    { "id": "NFR3.2", "status": "OK", "target": "input nativos com rótulo; contraste; um h1 por tela (security-design, Interface e admin)" },
+    { "id": "NFR10.2", "status": "OK", "target": "textos no catálogo; texto jurídico e aceite sem mudança (security-design, Interface e admin)" },
+    { "id": "NFR5.2", "status": "OK", "target": "lista de casos apagados e testes de risco que continuam (security-design, Casos apagados)" }
+  ]
+}

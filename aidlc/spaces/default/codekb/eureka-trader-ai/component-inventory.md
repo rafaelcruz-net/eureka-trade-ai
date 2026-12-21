@@ -795,3 +795,176 @@ nome acima, ou é nova.
   tendência; o teste `load-test-charts.test.mjs` confere a cadência sem servidor. Nenhum cenário mede uma lista com
   busca.
 - **Profundidade (2026-12-13)**: superficial (a parte do scanner de `charts.mjs`).
+
+## Atualização de 2026-12-16 (intent `261216-web-canvas-fidelity`)
+
+Releitura do `apps/web` no commit `6d0ecfc`, com foco no visual. Releram-se a fundo `web-app` (configuração,
+middleware e layout raiz), `web-styles`, `web-ui-kit`, `web-shell` e a entrada nova `web-captures`; `web-dashboard`,
+`web-bots` e `web-real` só nas peças que compõem o visual (a tela do painel, o `BotsShell`, o `RealArea` e o
+`real-classes.ts`); `web-scanner`, `web-pnl-route`, `web-text-catalogs` e `e2e-tests` foram só percorridos. Cada entrada
+abaixo completa a entrada de mesmo nome acima, ou é nova. O `apps/admin` foi lido só para descrever a paridade.
+
+### web-app (2026-12-16)
+- 20 rotas de página, 244 arquivos de produção (34.046 linhas) e 150 de teste em `src/`; lista fechada de 17
+  dependências de produção; `next.config.ts` com `standalone`, `poweredByHeader: false` e `reactStrictMode`;
+  `middleware.ts` com a CSP (`style-src 'self' 'nonce-…'`, `font-src 'self'`) e `no-store` nas rotas privadas;
+  `layout.tsx` com as duas fontes locais, o `ThemeScript` com nonce como primeiro filho do `<head>`, o link "Pular para o
+  conteúdo", os provedores (nonce, API, sessão, canal ao vivo) e o `DesktopOnlyNotice` (abaixo de 1280 px).
+- **Relevância para o intent `261216-web-canvas-fidelity`**: a CSP e o ESLint impedem estilo inline; o layout é o lugar
+  de um peso novo de fonte.
+- **Profundidade (2026-12-16)**: profunda na configuração, no middleware e no layout raiz; superficial nas telas.
+
+### web-styles (2026-12-16)
+- `globals.css` (98 linhas): ordem das camadas, Tailwind, `theme.css` e a camada `base` em `@apply` com regras para
+  `html`, `body`, `:focus-visible`, `h1` (24/700, −0,02em), `h2` (18/600), `h3` (16/600), `p`/`dl`/`ul`/`ol`/`table`
+  (`my-4`), `ul`/`ol` (`pl-10` e marcadores), `dd` (`ml-10`), `strong`/`b`/`th` (700), `a` (`text-primary`, sublinhado),
+  `select`/`textarea` sem classe, `fieldset` (borda) e `fieldset label` (`ml-2`). O admin só tem `html`, `body`, `h1` e
+  `:focus-visible`.
+- `theme.css` (268 linhas): duas paletas com as mesmas variáveis (inclusive `--link` e os seis papéis do canvas), raios
+  6/12/20/24 px, fontes, texto-base de 15 px com altura 1,5, `tracking-title`, animações de 150 a 200 ms e movimento
+  reduzido; sem sombras. Igual ao do admin menos 5 linhas.
+- `fonts/`: seis WOFF2 (101.108 bytes) e o `OFL.txt`; sem Plus Jakarta Sans 500.
+- **Testes**: `app/theme.test.ts`, `app/styles-guard.test.ts`, `app/font-guard.test.ts`, `app/layout.test.tsx`,
+  `app/durations.test.ts`.
+- **Relevância para o intent `261216-web-canvas-fidelity`**: as regras de base que saem, as sombras, a cor de link e o
+  peso 500 entram aqui; cada mudança alcança os testes de paridade com o admin.
+- **Profundidade (2026-12-16)**: profunda.
+
+### web-ui-kit (2026-12-16)
+- `button` (pílula; `default` 44 px, `sm` 40, `lg` 52; 600 em todas as variantes; `link` em `text-primary`; sem
+  `no-underline`), `card` (raio 20, `p-5 md:p-6`, `gap-4`, `shadow-none`; `CardTitle` 18/600), `badge` (seis variantes,
+  12/600, raio 6), `input` (`fieldClasses`: 44 px, raio 12, `text-sm`), `label` (14/500), `table` (cabeçalho 12/600,
+  linhas com `border-divider`), `alert` (raio 20, faixa lateral de 4 px; variantes `default`, `destructive`, `warning`,
+  `real`), `dialog` e `alert-dialog` (raio 20, `shadow-lg`, sobreposição `--overlay`), `sheet` (232 px, `shadow-lg`),
+  `native-controls`, `nav-item` (44 px, raio 12, ícone de 20 px, ativo em `--accent` no web), `page-heading` (24/700,
+  −0,02em, selo dentro do h1), `separator`, `skeleton`.
+- **Paridade**: cada arquivo do kit do admin é igual byte a byte ao do web (`apps/admin/src/lib/theme/parity.test.ts`);
+  hoje os 15 arquivos de fonte do kit são iguais nos dois apps, e arquivo só do web é aceito.
+- **Relevância para o intent `261216-web-canvas-fidelity`**: os pesos, tamanhos, espaçamentos e sombras do canvas
+  mudam aqui ou numa variante só do app.
+- **Profundidade (2026-12-16)**: profunda nas fontes do kit; os testes pelas asserções de classe.
+
+### web-shell (2026-12-16)
+- `AppShell`: barra lateral fixa de 232 px (`w-58`) a partir de 1280 px com a marca "MemeTrade" e o `PrimaryNav`;
+  `TopBar` com o h1 da tela (`PageHeading`) e o selo do modo dentro dele, "Tema escuro", "Enviar feedback", a carteira
+  (chip mono) e "Sair", fixo a partir de 1280 px com `min-h-16`; faixa de assinatura do REAL, região de avisos, aviso do
+  canal; `main#conteudo` com `max-w-[75rem]` e `px-4 py-6 md:px-8 md:py-8`; `SessionSiteFooter` com os links legais
+  em `text-primary` (sublinhados pela regra base), a versão aceita e a marca.
+- `PrimaryNav`: Painel, Scanner, Bots PAPER, P&L PAPER, Carteira do bot (com o selo REAL, só com o REAL ligado) e
+  Conta, com ícones do `lucide-react`.
+- **Relevância para o intent `261216-web-canvas-fidelity`**: a altura do topo, a largura e o respiro do conteúdo e a
+  cor dos links do rodapé mudam aqui.
+- **Profundidade (2026-12-16)**: profunda nos componentes; superficial nos testes.
+
+### web-dashboard (2026-12-16)
+- `DashboardScreen` monta, numa grade de `gap-6`: `DashboardHeader` (hora da última atualização), `DataNoticesBanner`,
+  `DashboardModeCards`, a linha com `PnlChartCard` e `ScannerTokensCard` (2:1 a partir de 1280 px) e `BotsCard`. O
+  `BotsCard` é uma lista de `BotRow` com links de texto ("Abrir scanner", "Criar bot PAPER", "Continuar rascunho", todos
+  os bots), não a tabela nem o botão "Novo bot" da prancheta Main.
+- **Profundidade (2026-12-16)**: profunda na tela e no `layout.ts`; superficial nos cartões.
+
+### web-bots (2026-12-16)
+- `BotsShell` passa o título, o `testId` e o selo do modo ao `AppShell` (`main` com `grid content-start gap-4`).
+  `BotList` usa `buttonVariants()` em `<Link>` para "Criar bot" e "Abrir".
+- **Profundidade (2026-12-16)**: profunda no `BotsShell`; superficial nas telas.
+
+### web-real (2026-12-16)
+- `RealArea` monta o `AppShell` com o selo REAL dentro do h1 e `realMainClasses`; `real-classes.ts` tem largura própria
+  (1180 e 880 px), cartões próprios (`realPanelClasses`, raio 20, `p-5 md:p-7`), caixas internas com raio 14, opções em
+  cartão com raio 16 e o segmentado em pílula. `OverviewScreen` usa `<Link className={buttonVariants(...)}>` em
+  "Depósito e saque", "Ordens" e "Modo".
+- **Profundidade (2026-12-16)**: profunda no `RealArea` e no `real-classes.ts`; superficial nas telas.
+
+### web-captures
+- **Local**: `apps/web/e2e-captures/` (`captures.spec.ts`, `playwright.config.ts`, `auth-cookies.ts`,
+  `run-captures.sh`, `README.md`)
+- **Responsabilidade**: capturas de tela inteira de cada tela do web (W01 a W20, com o menu, o detalhe do token e os
+  estados do scanner) e do admin, em 1280x900 e 360x800, no Chromium, no Firefox e no WebKit, nos dois temas; confere
+  a tela pronta pelo `data-testid`, a ausência de rolagem lateral em 360 px e o contorno de foco; as telas do REAL saem
+  com respostas simuladas por `page.route`. Roda fora do `verify.sh`, à mão ou pelo workflow manual `captures`, que
+  sobe o ambiente com uma cópia do `verify.sh`.
+- **Dependências**: o ambiente do `verify.sh`, as carteiras descartáveis do smoke, os specs de ponta a ponta (que
+  deixam a conta com bots e ordens).
+- **Relevância para o intent `261216-web-canvas-fidelity`**: é a prova da comparação lado a lado de cada parte; não tem
+  filtro por tela (os casos são agrupados por parte do intent antigo), e o filtro por parte é código novo.
+- **Profundidade (2026-12-16)**: profunda na configuração, no script e na estrutura dos casos; superficial no corpo
+  das capturas.
+
+## Atualização de 2026-12-20 (intent `261221-textos-legais`)
+
+A varredura focada do intent `261221-textos-legais` (profundidade Minimal) releu a fundo o catálogo dos textos legais,
+a ativação das versões, o aceite e o reaceite, o catálogo de retenção, a anonimização e os pedidos de titular, as
+colunas de dado pessoal das migrações e as páginas legais e de novo aceite do `apps/web`. As entradas abaixo trazem uma
+linha "2026-12-20" (`identity`, `privacy`, `db-migrations`, `api-resources`, `project-docs`) ou são novas
+(`web-legal`, `web-reacceptance`). O `apps/admin` foi só percorrido; o restante não foi relido. O inventário de dados
+pessoais que os textos precisam descrever está em
+[business-overview.md](business-overview.md#contexto-do-intent-261221-textos-legais-2026-12-20) e não se repete aqui.
+
+### identity (2026-12-20)
+- **2026-12-20**: 188 arquivos. Documentos legais em `domain/legal/` (`LegalActivation`, `LegalVersion`,
+  `LegalTextParser`, `DeploymentFields`, `LegalSettings`, `ActiveLegalDocuments`) e `infra/LegalCatalogReader`; aceite
+  em `domain/terms/` (`TermsAcceptanceService`, `TermsAcceptanceSource` com `INVITE` e `REACCEPTANCE`, `TermsStatus`,
+  `CurrentTerms`); trava de novo aceite em `web/TermsReacceptanceFilter` com os prefixos de `ReacceptanceProperties` e
+  a exceção do REAL em `domain/realterms/RealTermsRoutes`; rotas públicas em `web/LegalDocumentsController`; cookie de
+  renovação `mt_refresh` em `web/RefreshCookie` (o do admin é `mt_admin_refresh`).
+- **Relevância para o intent `261221-textos-legais`**: é o dono da ativação de uma versão nova (pasta `terms/v4/`) e
+  da trava de novo aceite que ela liga.
+- **Profundidade (2026-12-20)**: profunda em `domain/legal/`, `domain/terms/`, `domain/realterms/` e nas classes de
+  catálogo, propriedades, controladores e filtro citados; superficial no login, sessões, convites e expurgos.
+
+### privacy (2026-12-20)
+- **2026-12-20**: 72 arquivos. `RetentionCatalog` com 22 linhas (13 do PAPER e da base, 9 do REAL), cada uma com quem
+  aplica o prazo (`GUARD` ou `PURGE`); `PendingRetention` vazia; anonimização (`AnonymizationService`, confirmação
+  exata `ANONIMIZAR`, portas `TenantErasure` dos módulos); pedidos de titular (`DataRequestService`, tipos `ACCESS`,
+  `CORRECTION`, `DELETION`, `OTHER`, origem `ACCOUNT` ou `EMAIL`, prazo de 15 dias, 10 pedidos por hora,
+  verificação por assinatura válida 24 horas em `IdentityVerificationService`, alerta de atraso a cada 15 minutos,
+  expurgo dos pedidos 12 meses após concluídos).
+- **Relevância para o intent `261221-textos-legais`**: a tabela de retenção do texto é conferida contra este catálogo
+  (`RetentionConformanceTest`); prazos e ações de fim descritos no texto têm de bater com ele.
+- **Profundidade (2026-12-20)**: profunda em `domain/`; superficial em `infra/` e `web/`.
+
+### db-migrations (2026-12-20)
+- **2026-12-20**: 37 changesets (`0001-identity` a `0037-u2-last-order-index`). Dado pessoal guardado: `wallet`
+  (endereço público e provedor; nulos depois da anonimização, `0015`), `terms_acceptance` (versão e instante, sem
+  `UPDATE` nem `DELETE`, `0007`), `login_challenge` (carteira, domínio, mensagem), `user_session` (só o digest da
+  renovação, sem IP nem agente do navegador), `audit_event` (ator mascarado e `wallet_hmac`), `feedback_entry` (texto
+  livre), `data_subject_request` (texto, contato por e-mail, resposta), `bot_wallet_account` (endereço da carteira do
+  bot e da carteira principal). Nenhuma tabela guarda nome, e-mail de conta, IP ou documento.
+- **Profundidade (2026-12-20)**: profunda em `0001`, `0004`, `0007`, `0014` e `0015`; superficial nas demais.
+
+### api-resources (2026-12-20)
+- **2026-12-20**: `terms/` tem três versões: `v1` (legacy, só PAPER, "Versão provisória, pendente de revisão
+  jurídica", só termos e aviso de risco), `v2` (rascunho nunca publicado, sem revisão registrada) e `v3`
+  (`current=true`, vigente desde 2026-11-20, revisão registrada como "Assessoria jurídica do projeto"; termos com 15
+  seções, aviso de risco com 5, política com 10, resumo dos termos com 7 tópicos e da política com 6 e `retention.tsv` de 22 linhas).
+  Configuração em `application.yml`: `memetrade.terms.location`, `memetrade.terms.reacceptance.allowed-prefixes`,
+  `memetrade.legal.*` (campos de implantação por variável de ambiente) e `memetrade.privacy.*`.
+- **Profundidade (2026-12-20)**: profunda em `terms/`; superficial em `application.yml`.
+
+### web-legal
+- **Local**: `apps/web/src/features/legal/`, `apps/web/src/app/termos/`, `apps/web/src/app/privacidade/`
+- **Responsabilidade**: páginas públicas `/termos` e `/privacidade`, montadas no servidor a partir de
+  `GET /api/v1/legal/*` (`legal-api.ts`, cache de 300 s, limite de 10 s), com `?versao=` para o histórico;
+  `LegalDocument` mostra versão e data, faixa de versão não publicada, faixa fixa do PAPER, resumo, índice, seções, aviso
+  de risco (só nos termos), tabela de retenção, campos de implantação ("a definir" quando vazios), botão "Fazer um
+  pedido" e histórico de versões. Nenhum texto legal vive no app: só os rótulos de `messages.ts`.
+- **Relevância para o intent `261221-textos-legais`**: mostra o texto novo sem mudança de código; a faixa fixa
+  `paperNotice` e a marca `MemeTrade Analytics` ficam no app.
+- **Profundidade**: profunda.
+
+### web-reacceptance
+- **Local**: `apps/web/src/features/reacceptance/`, `apps/web/src/features/auth/acceptance-store.ts`
+- **Responsabilidade**: tela `/novo-aceite` com os dois resumos e os links para os textos completos; as duas caixas
+  ("Li e aceito os termos de uso e a política de privacidade" e "Li e entendi o aviso de risco") compartilhadas com a
+  entrada por convite; painel "Situação dos termos" da Conta; marcas do convite guardadas no `sessionStorage`
+  (`memetrade.invite.acceptance`, só a versão e as duas marcas).
+- **Relevância para o intent `261221-textos-legais`**: é o caminho que cada convidado percorre quando a v4 passa a
+  valer.
+- **Profundidade**: profunda nas mensagens, nas caixas e no armazenamento; superficial no corpo da tela.
+
+### project-docs (2026-12-20)
+- **2026-12-20**: 6 ADRs em `docs/adr/` (CORS com credenciais no login, papéis de banco, recusas sem agregação, duas
+  fontes simuladas, indicador de risco em validação, TxSigner com processo próprio); `docs/privacy/` tem só
+  `u2-retencao-e-auditoria.md` (auditoria com carteira mascarada e HMAC, expurgos, checklist e troca da chave HMAC);
+  o checklist de abertura do beta dos textos legais está em `docs/api/u1-legal-documents.md`.
+- **Profundidade (2026-12-20)**: profunda em `docs/privacy/` e nas seções de contexto e decisão dos ADRs.

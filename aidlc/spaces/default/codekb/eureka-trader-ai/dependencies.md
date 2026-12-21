@@ -365,3 +365,73 @@ Conferido no commit `200ed21`.
   (`scanner-filters`, `dashboard-title`, `bots-counter`, `wizard-step`, `bot-state`, `pnl-modes`, `account-details`,
   `invite-code-form`, `status-guests`, …).
 - `scripts/load/charts.mjs` chama a rota da lista.
+
+## Dependências da área da fidelidade do app ao canvas (2026-12-16)
+
+### Dentro do `apps/web` (quem herda o quê)
+
+```
+globals.css (camada base) ──► todo elemento sem classe de todas as telas (a, p, ul, ol, dl, dd, table, strong, b, th,
+                              h1, h2, h3, fieldset, select/textarea sem classe)
+theme.css ──► @theme inline ──► todas as classes de cor, raio, fonte e tamanho do kit e das telas
+layout.tsx ──► fonts/*.woff2 (next/font/local) ──► --font-plus-jakarta-sans, --font-jetbrains-mono ──► theme.css
+components/ui/input.tsx (fieldClasses) ──► native-controls.ts ──► <select>, rádio e caixa das telas
+components/ui/card.tsx (cardClasses) ──► real-classes.ts (realPanelClasses e afins) ──► telas do REAL
+components/ui/button.tsx (buttonVariants) ──► 45 arquivos de features (Links e botões), ThemeToggle, TopBar
+components/ui/page-heading.tsx ──► TopBar ──► AppShell ──► BotsShell, RealArea e todas as telas com sessão
+components/screen-classes.ts ──► avisos, títulos, campos, tabelas nativas, pílulas e segmentados de todas as features
+components/shell/* ──► features/dashboard/messages (navMessages), features/auth (SignOutButton), features/feedback,
+                       features/live, features/real (RealBadge, SigningBanner, useSessionReal)
+```
+
+### Entre o `apps/web` e o `apps/admin` (paridade conferida por teste)
+
+| O que | Teste | Regra |
+|---|---|---|
+| `theme.css` | `apps/web/src/app/theme.test.ts` (e o espelho no admin) | Linha a linha iguais, exceto 5 linhas `admin_*` (`primary` e `ring` nos dois temas, `muted` no escuro) |
+| Fontes e `OFL.txt` | `apps/web/src/app/font-guard.test.ts` | Mesmos nomes de arquivo e mesmos bytes nas duas pastas `src/app/fonts/` |
+| Kit `components/ui` | `apps/admin/src/lib/theme/parity.test.ts` | Cada arquivo de fonte do kit do admin igual byte a byte ao do web; arquivo só do web é aceito |
+| Runtime do tema, `utils.ts`, varredura de termos | `apps/admin/src/lib/theme/parity.test.ts` | `theme.ts`, `useTheme.ts`, `ThemeScript.tsx`, `contrast.ts`, `ThemeToggle.tsx`, `lib/utils.ts`, `prohibited-terms-scan.ts` iguais |
+| `globals.css` | nenhum | Os dois arquivos são diferentes: o admin só tem `html`, `body`, `h1` e `:focus-visible` |
+
+### Teste ↔ código que o intent alcança
+
+| Código | Testes que o fixam |
+|---|---|
+| `globals.css` | `app/styles-guard.test.ts` (só `@apply`; exige os seletores `body`, `:focus-visible`, `h1`, `h2`, `h3`, `a`, `fieldset`, `fieldset label`) |
+| `theme.css` | `app/theme.test.ts` (variáveis, valores do canvas, contraste, raios, texto-base, cores soltas, paridade) e os testes de contraste das features |
+| `layout.tsx` e `fonts/` | `app/layout.test.tsx` (pesos 400/600/700 e 400/500/600), `app/font-guard.test.ts` (lista de seis arquivos, teto de bytes, origem do 500 do JetBrains Mono, paridade) |
+| `components/ui/*` | `badge-alert.test.tsx`, `button.test.tsx`, `fields.test.tsx`, `layout-parts.test.tsx`, `nav-item.test.tsx`, `overlays.test.tsx`, `page-heading.test.tsx` |
+| `components/shell/*` | `AppShell.test.tsx`, `TopBar.test.tsx`, `SiteFooter.test.tsx`, `ThemeToggle.test.tsx`, `h1-guard.test.ts`, `lib/shell.test.tsx` |
+| Telas | 39 arquivos Jest com `toHaveClass`; 34 specs Playwright (texto, `data-testid`, papéis, `outlineStyle`, largura em 320 e 360 px); `e2e-captures/` |
+
+## Dependências da área dos textos legais (2026-12-20)
+
+### Dentro do backend
+
+- `identity` (documentos legais) → `privacy` pela porta da tabela de retenção (`RetentionTableSource`, servida pelo
+  `RetentionCatalog`); `privacy` → `identity` pelas portas `PersonDataPort` e `AccountAnonymizationPort` (J1) e pela
+  idempotência comum.
+- `privacy` → módulos donos de dado do inquilino pelas portas `TenantErasure` (bots, decisão) e pela porta J3 do
+  `feedback`; a anonimização do REAL vem do módulo da carteira do bot.
+- `TermsReacceptanceFilter` → `CurrentTerms` e `TermsAcceptanceLookup`; a exceção do REAL fica em
+  `identity/domain/realterms/RealTermsRoutes`.
+
+### Entre aplicações
+
+- `apps/web` e `apps/admin` → `GET /api/v1/legal/*` pela origem interna `API_INTERNAL_ORIGIN`, no servidor.
+- `apps/web` (convite e `/novo-aceite`) → `GET /api/v1/legal/current` e `POST /api/v1/terms/acceptances`.
+
+### Teste ↔ dado que o intent alcança
+
+- `LegalTextContentTest` e `TermsProhibitedTermsTest` → todas as pastas de `terms/` e
+  `apps/web/src/content/prohibited-terms.json`.
+- `RetentionConformanceTest` → `RetentionCatalog`, declarações dos expurgos e o `retention.tsv` de toda versão não
+  legacy.
+- `TermsV3*Test`, `CurrentTermsActivationTest`, `TermsCatalogActivationTest` → a v3 como versão marcada.
+
+### Serviços externos citados pelos textos
+
+AWS (hospedagem e KMS, `us-east-1`), CoinGecko (mercado, sem dado de pessoa), Jupiter e provedores de RPC (REAL), rede
+Solana (pública), Phantom e Solflare (no navegador). Detalhe em
+[business-overview.md](business-overview.md#contexto-do-intent-261221-textos-legais-2026-12-20).

@@ -1,0 +1,379 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-resto-paper",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/admin/src/lib/theme/parity.test.ts"
+    },
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AccountRouteIT.java"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotsShell.tsx"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/account/AccountDetailsRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/account/AccountQueryService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcAccountDetailsRepository.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AccountDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/ledger/api/LedgerReadModel.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/ledger/api/PaperCountRead.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/ledger/application/LedgerTokenSymbols.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/ledger/infra/LedgerReadModelImpl.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/ledger/web/LedgerController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/ledger/web/LedgerDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/api/MarketDataQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/marketdata/infra/JdbcMarketDataQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/application/PaperOrders.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/application/PaperOrdersQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/application/PaperPeriodComparison.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/domain/PeriodTotals.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/domain/PnlPeriodComparison.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/domain/PnlSnapshotTotal.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/infra/JdbcPnlSnapshotStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/ModePnlDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PaperBlockSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PnlController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PnlDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PnlViewsParts.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/pnl/web/PnlWindows.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/QueryParameters.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/NeverSumModesArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/domain/account/AccountQueryServiceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/ledger/infra/PaperExecutionCountIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/domain/PeriodTotalsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/web/PaperPeriodComparisonIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/web/PnlNoThirdNumberTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/web/PnlRoutesU3IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/web/PnlWindowsPreviousWindowTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/riskcontrol/real/AbstractRealRiskIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/ControllableMarketData.java"
+    },
+    {
+      "path": "apps/web/e2e/anonymization/smoke.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/u3-identity-access/smoke.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/u5-bots-decision/smoke.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/u7-ledger-pnl/smoke.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-bot-deletion/bot-deletion.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-discovery-paper/discovery-paper.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-paper-real-unico/paper-real-unico.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-real-close-delete/real-close-delete.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-real-discovery/real-discovery.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/zz-u2-screen-width/screen-width.spec.ts"
+    },
+    {
+      "path": "apps/web/src/app/not-found.test.tsx"
+    },
+    {
+      "path": "apps/web/src/app/not-found.tsx"
+    },
+    {
+      "path": "apps/web/src/app/theme.test.ts"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/option-card.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/option-card.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/rule-chip.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/rule-chip.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/segmented-radio-group.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/segmented-radio-group.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/simple-header.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/simple-header.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/stat-card.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/stat-card.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/step-pills.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas/step-pills.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas-dialog.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/ui/canvas-dialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/account/AccountScreen.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/account/AccountScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/InviteScreen.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/InviteScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/test-support.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotCreate.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotCreate.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotFilterPanel.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotFilterPanel.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotList.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotList.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotListTable.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotModeFilter.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotModeFilter.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotScreens.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotSummaryCards.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotWizard.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/Dialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/EditSelectionDialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/LastCycleTokens.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/LastCycleTokens.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/mode-messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/ModeStep.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/SelectionKindField.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/SelectionStep.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/UndoToast.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/WizardStepList.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/WizardSteps.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequestForm.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequestList.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequests.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequestsSection.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/legal/LegalDocument.tsx"
+    },
+    {
+      "path": "apps/web/src/features/legal/LegalLayout.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/legal/LegalPage.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/mode-messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PaperLedger.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/pnl-period.test.ts"
+    },
+    {
+      "path": "apps/web/src/features/pnl/pnl-period.ts"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PnlScreen.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PnlScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/reacceptance/LegalSummary.tsx"
+    },
+    {
+      "path": "apps/web/src/features/reacceptance/ReacceptanceScreen.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/reacceptance/ReacceptanceScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/lib/api/guest-api.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/pnl-routes.test.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "apps/web/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "scripts/load/load-test-u5-dashboard.test.mjs"
+    },
+    {
+      "path": "scripts/load/load-test.mjs"
+    },
+    {
+      "path": "scripts/load/u5-dashboard.mjs"
+    }
+  ]
+}

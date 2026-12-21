@@ -304,3 +304,118 @@ Código lido no commit `200ed21`; o código dos apps é o mesmo do `b08d6de`.
   canvas o chama de "Resolver".
 - Nenhum texto promete lucro: o `prohibited-terms.test.ts` varre o catálogo principal do web, e os textos novos que
   entrarem nele passam pela varredura.
+
+## Contexto do intent `261216-web-canvas-fidelity` (2026-12-16)
+
+O intent faz cada tela do `apps/web` seguir a sua prancheta do canvas (`docs/design/reestilizacao-v2/canvas/*.dc.html`,
+21 pranchetas do app), nos dois temas. Na revisão do fundador em 2026-12-16, o app continuava diferente do canvas
+(links, fontes e quadros), embora o intent `261213-canvas-fidelity` tenha entregado a fidelidade no `apps/admin`. O
+`apps/admin`, a API, o backend, o banco, os contratos e as regras de negócio ficam fora (C-01). A publicação na AWS e os
+convites do beta esperam o fim desta reestilização.
+
+### O que o código tem hoje para isso
+
+- 20 rotas de página no `apps/web` (lista em [code-structure.md](code-structure.md)); as telas com sessão são
+  montadas na moldura única (`AppShell`, `TopBar`, `PrimaryNav`), e as telas sem sessão (entrada, convite, novo
+  aceite, termos e privacidade) montam o próprio cabeçalho com o botão "Tema escuro".
+- O tema já tem as duas paletas do canvas, as seis variantes do selo e os papéis de cor das pranchetas (`--hero`,
+  `--row-selected`, `--segment-active`, `--option-selected`, `--trend-flat`, `--link`); a escolha de tema fica no
+  navegador e vale desde a primeira pintura.
+- O que deixa o app diferente do canvas está no código de apresentação, não nos dados: as regras de base do
+  `globals.css` (link sublinhado em toda âncora, inclusive as que parecem botões; margens de parágrafos, listas e
+  tabelas; negrito em 700), os tamanhos e pesos do kit e das classes compartilhadas, a ausência de sombras no tema e
+  do peso 500 da fonte dos textos. Os detalhes estão em [architecture.md](architecture.md) e
+  [code-quality-assessment.md](code-quality-assessment.md).
+
+### Regras de negócio que valem para a fidelidade ao canvas
+
+- A troca é só de visual: os dados mostrados, os estados (carregando, erro, `unknown`), os modos e os comandos de cada
+  tela continuam os mesmos. Dado de mercado ausente continua um tipo próprio, mostrado como "desconhecido" no selo
+  neutro.
+- PAPER e REAL continuam em blocos separados, cada um na sua unidade (US$ e SOL), sem total geral; o selo de cada modo
+  tem uma cor com um único sentido em todo o site.
+- Nenhum texto promete lucro; todo texto de interface vem do catálogo do app e passa pela varredura de termos
+  proibidos.
+- A acessibilidade básica do beta continua: teclado, foco visível, rótulos visíveis, contraste de 4,5:1 (texto) e 3:1
+  (borda de campo e anel de foco) nos dois temas, um h1 por tela e cor nunca como único sinal; em 360 px a página nunca
+  rola para o lado.
+- A CSP estrita do app continua: sem estilo inline e sem `'unsafe-inline'`.
+
+## Contexto do intent `261221-textos-legais` (2026-12-20)
+
+O fundador pediu os textos reais dos Termos de uso e da Política de privacidade para aprovar antes do lançamento do
+beta. Esta seção diz o que existe hoje e quais fatos do produto os textos precisam descrever com verdade. O detalhe da
+mecânica está em [architecture.md](architecture.md#textos-legais-aceite-e-dados-pessoais-2026-12-20).
+
+### O que existe hoje
+
+- Os textos vivem na API, no catálogo `apps/api/src/main/resources/terms/vN/`, uma pasta imutável por versão. Os apps
+  só mostram o que a API devolve.
+- **v1**: legacy, só PAPER, começa com "Versão provisória, pendente de revisão jurídica"; tem só termos e aviso de
+  risco.
+- **v2**: rascunho nunca publicado, sem revisão registrada; fica só porque uma pasta nunca é apagada.
+- **v3**: a versão marcada como vigente desde 2026-11-20. É um texto completo, escrito pelo projeto a partir do que o
+  sistema faz e aprovado pelo responsável. A revisão está registrada de forma genérica ("Assessoria jurídica do
+  projeto"). Ela traz termos (15 seções), aviso de risco (5), política de privacidade (10), um resumo de cada documento
+  e a tabela de retenção de 22 linhas.
+- O que a v3 não traz e um texto de lançamento costuma trazer: quem é o controlador (nome, CNPJ, endereço), lei
+  aplicável e foro, idade mínima explícita (hoje só "idade e capacidade legal"), limitação de responsabilidade,
+  suspensão e encerramento da conta pelo serviço, propriedade intelectual, a lista completa dos direitos do titular
+  (portabilidade, informação sobre compartilhamento, revogação, reclamação à ANPD) e os operadores pelo nome.
+
+### Dados pessoais que o produto trata (fatos do código)
+
+| Dado | Onde | Prazo e fim (catálogo de retenção) |
+|---|---|---|
+| Endereço público e provedor da carteira (Phantom ou Solflare) | `wallet` | Enquanto a conta existir; apagados na anonimização |
+| Versão e instante do aceite dos termos, convite usado, origem (`INVITE` ou `REACCEPTANCE`) | `terms_acceptance`, `invite` | Enquanto a conta existir; sem vínculo depois da anonimização |
+| Desafios de login (carteira, domínio, mensagem) | `login_challenge` | 24 horas depois de expirar |
+| Sessões (só o digest do token de renovação; nenhum IP nem agente do navegador) | `user_session` | 30 dias depois do fim ou da revogação |
+| Bots, limites, decisões, ordens e P&L PAPER, inclusive os retratos horários | módulos `bots`, `decision`, `ledger`, `pnl` | Enquanto a conta existir; retratos em 31 dias; HOLD e NO_TRADE em 30 dias |
+| Comentários do feedback (texto livre) | `feedback_entry` | 180 dias; apagados na hora na anonimização |
+| Trilha de auditoria (carteira só mascarada, 4+4 caracteres, e HMAC) | `audit_event`, `audit_outbox` | 12 meses; saída 7 dias após a entrega |
+| Pedidos de titular (texto, e-mail de contato quando vêm pelo e-mail do encarregado, resposta) | `data_subject_request` | 12 meses depois de concluídos |
+| Carteira do bot, carteira principal, teto, modo, consentimentos assinados | `bot_wallet_account` e tabelas do REAL | Enquanto a conta existir; apagados na API na anonimização; o TxSigner guarda sem exclusão a política e cada assinatura |
+| Ledger, depósitos e saques do REAL | `real_ledger_entry` | Nunca apagado nem editado; sem vínculo depois da anonimização |
+| Ordens, saídas condicionais, liberações, divergências do REAL | tabelas do REAL | 5 anos; pedidos de decisão, conferências e comandos 13 meses |
+
+Nenhuma tabela guarda nome, e-mail da conta, documento ou dado de pagamento.
+
+### No navegador
+
+- Um único cookie: `mt_refresh` (HttpOnly, Secure, SameSite=Strict, só no caminho `/api/v1/auth/refresh`), com
+  renovação de 8 horas e sessão de no máximo 12 horas; o token de acesso fica só na memória da página (15 minutos).
+- `localStorage` `memetrade.theme` (`light` ou `dark`), que nunca sai do aparelho.
+- `sessionStorage` `memetrade.invite.acceptance` (versão dos termos e as duas marcas de aceite durante a entrada por
+  convite; nunca o código do convite).
+- Nenhuma ferramenta de análise, publicidade ou pixel. A v3 diz isso e cita só o cookie; o `localStorage` e o
+  `sessionStorage` não aparecem no texto.
+
+### Terceiros que recebem dados ou servem o produto
+
+- **AWS** (conta `mainnet`, região `us-east-1`): hospedagem, banco, logs e o KMS da chave da carteira do bot. A
+  transferência internacional e o local aparecem nos campos de implantação da página.
+- **CoinGecko**: fonte de dados de mercado. Recebe só consultas de tokens, nenhum dado de pessoa.
+- **Jupiter** e **provedores de RPC** (primário e secundário): recebem os dados da ordem e o endereço da carteira do
+  bot, no REAL.
+- **Rede Solana**: pública; as transações do REAL ficam visíveis para sempre.
+- **Phantom e Solflare**: rodam no navegador da pessoa; o produto só recebe o endereço público e a assinatura.
+
+### Direitos e pedidos
+
+- Com login, o pedido é feito na Conta ("Fazer um pedido"), nos tipos acesso, correção, exclusão e outro; não há tipo
+  próprio de portabilidade. Prazo de resposta: 15 dias; até 10 pedidos por hora.
+- Sem login (conta anonimizada ou carteira perdida), pelo e-mail do encarregado de dados, que o administrador registra.
+  Para acesso ou exclusão de uma conta ativa, a pessoa confirma a identidade assinando uma mensagem com a carteira
+  (válida por 24 horas).
+- A exclusão é uma anonimização feita pelo administrador. Ela é recusada enquanto a carteira do bot tiver saldo,
+  posição, ordem ou saque em andamento ou houver ordem condicional aberta.
+
+### Regras de negócio que os textos precisam respeitar
+
+- Nunca prometer lucro nem garantia de detecção de fraude. Os testes da API passam a lista de termos proibidos em toda
+  versão do catálogo.
+- O saque para a carteira principal registrada continua disponível sem o novo aceite dos termos.
+- REAL e PAPER nunca se somam; o REAL é liberado por pessoa, com quarentena de 24 horas, e começa fechado para
+  convidados (a primeira leva do beta é só PAPER, até 20 pessoas).
+- Uma versão nova dos termos exige novo aceite de todos os convidados.

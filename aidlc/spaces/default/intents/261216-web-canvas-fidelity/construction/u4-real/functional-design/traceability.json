@@ -1,0 +1,25 @@
+{
+  "stage": "functional-design",
+  "unit": "u4-real",
+  "upstream_ids": [
+    "AC4.1.1",
+    "AC4.2.1",
+    "AC4.3.1", "AC4.3.2",
+    "AC4.4.1",
+    "AC4.5.1",
+    "AC4.6.1", "AC4.6.2"
+  ],
+  "coverage": [
+    { "id": "AC4.1.1", "status": "OK", "target": "BR4.3, BR4.4, BR4.5, BR4.12, BR4.13" },
+    { "id": "AC4.2.1", "status": "OK", "target": "BR4.4, BR4.6, BR4.9, BR4.13" },
+    { "id": "AC4.3.1", "status": "OK", "target": "BR4.2, BR4.4, BR4.7" },
+    { "id": "AC4.3.2", "status": "OK", "target": "BR4.1" },
+    { "id": "AC4.4.1", "status": "OK", "target": "BR4.4, BR4.8, BR4.9" },
+    { "id": "AC4.5.1", "status": "OK", "target": "BR4.4, BR4.10, BR4.11" },
+    { "id": "AC4.6.1", "status": "OK", "target": "BR4.16" },
+    { "id": "AC4.6.2", "status": "OK", "target": "BR4.15, BR4.16" }
+  ],
+  "reverse": [
+    { "id": "BR4.14", "status": "N/A", "target": "fronteira da Unit (unit-of-work U4) e NFR2: sem API, TxSigner nem visual do admin" }
+  ]
+}

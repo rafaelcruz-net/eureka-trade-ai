@@ -32,6 +32,9 @@
     `infra/observability/`;
   - `frontend` e `admin`: lint, formatação, verificação de tipos e Jest com o
     piso de 80% de `apps/web` e `apps/admin`; o `admin` roda também `check:api`;
+    o `frontend` roda também os testes `node:test` de `scripts/load/` e o build
+    do convidado com `check:bundle` (sem código administrativo) [commit
+    `e601f2e`; Q1, 261216-web-canvas-fidelity];
   - `contract`: testes de contrato do OpenAPI e `check:api` do `apps/web`;
   - `smoke`: `bash scripts/verify.sh`;
   - `txsigner`: `mvnw verify` do `apps/txsigner` (testes, JaCoCo 80%, Spotless);
@@ -45,15 +48,25 @@
   (`apps/web/e2e-captures/`) e é a prova visual de cada ponto de controle de uma
   troca de visual. Desde o intent `261210-restyle-v2`, a suíte fotografa cada
   tela nos dois temas num só run [Q5, 261210-restyle-v2]; com os dois temas o
-  run estimado na viabilidade é de 1,5 a 2 h, e por isso o limite do job passa
-  de `timeout-minutes: 90` para 180, mudança que o responsável faz no
-  `captures.yml` (pendência abaixo). Um run por parte e um antes da publicação
+  run estimado na viabilidade é de 1,5 a 2 h, e por isso o job tem
+  `timeout-minutes: 180` (aplicado pelo responsável; no commit `6d0ecfc`)
+  [Q1, 261216-web-canvas-fidelity]. Um run por parte e um antes da publicação
   na AWS (Q7 da viabilidade). Desde o intent `261213-canvas-fidelity`, o
   `apps/admin` também é fotografado nos dois temas, num só run com o web, e a
   suíte ganha a captura do detalhe do token e a da entrada do admin; o tempo do
   primeiro run nos dois temas (fim da parte B1) fica registrado no resumo da
   Unit, e se ele passar de 180 minutos a forma de dividir o run volta ao
   responsável com o tempo medido [Q5, 261213-canvas-fidelity].
+  Desde o intent `261216-web-canvas-fidelity`, a suíte aceita um filtro de
+  telas (uma lista de pranchetas; sem filtro, todas as telas dos dois apps),
+  que chega ao run pela entrada `screens` do disparo manual do `captures.yml`,
+  para que cada parte de uma troca de visual fotografe só as próprias telas, nos
+  dois temas, gravando no registro do intent em andamento [Q2,
+  261216-web-canvas-fidelity]. O run da primeira parte (B1), que muda a base
+  (regras de base, tema, kit e fontes), é completo: todas as telas do app e o
+  `apps/admin`, para provar que o admin não mudou; da B2 em diante, só as telas
+  da parte; o run do fim do intent também é completo, com o `apps/admin`
+  [Q3, 261216-web-canvas-fidelity; Q4 da viabilidade; C-12, R-01, R-02, R-05].
 - **Pendências da CI, com o responsável** [Q5]: melhorias decididas e ainda não
   aplicadas: as ações em Node 24 e o CodeQL v4 (texto pronto no `ci-config.md`
   do intent `261113-trading-real-bot`), a proteção do download do Maven,
@@ -63,10 +76,7 @@
   a partir do texto pronto ajustado neste intent: só o Environment `mainnet`,
   sem a conferência do run `deploy devnet <sha>` do texto antigo
   (`cd-config.md` do intent `261113-trading-real-bot`, seção 4.4), e com o
-  portão de implantação descrito em `## Deployment` [Q4, Q5, 261201]. Antes
-  do primeiro run do `captures` nos dois temas, o responsável sobe o
-  `timeout-minutes` do job do `captures.yml` de 90 para 180
-  [Q5, 261210-restyle-v2].
+  portão de implantação descrito em `## Deployment` [Q4, Q5, 261201].
 - **Revisão**: como trabalhamos sozinhos, não há revisão por outra pessoa no dia
   a dia. Cada mudança é revisada pelo responsável do projeto nos gates de
   aprovação do AI-DLC e pelos portões automáticos da CI.
@@ -113,23 +123,34 @@
 - **Versões e releases**: um único tronco, sem branches de release de longa
   duração. As tags anotadas `vAAAA.MM.DD-N` em `main` marcam versões locais
   (por exemplo, `v2026.11.12-1`) [Q6].
-- **Pendências da CI deste intent, com o responsável** [C-16, D-13, D-20;
-  261211-canvas-charts]: o cenário de carga novo das rotas de série entra no
-  `load-test.yml` pelas mãos do responsável, a partir de um texto pronto que a
-  geração de código entrega; o código do cenário fica em `scripts/load/` com o
-  seu teste `node:test`, como os cenários de hoje. As linhas do `verify.sh` que
-  acrescentam o spec da fatia também são do responsável [Q2, 261211-canvas-charts].
-  Os minutos do Actions do `load-test` ficam por conta do responsável (D-20).
-- **Pendências da CI do intent `261213-canvas-fidelity`, com o responsável**
-  [C-18, C-19, C-20; I-01, I-03; Q5 do escopo, 261213-canvas-fidelity]: antes
-  do fim da parte B1, o responsável sobe o `timeout-minutes` do job do
-  `captures.yml` de 90 para 180 (o primeiro run nos dois temas vem da B1) e
-  acrescenta ao `verify.sh` a linha do spec da fatia; antes da publicação, põe
-  nas opções do `load-test.yml` o cenário do scanner ampliado com a busca de
-  token, a partir do texto pronto que a parte B2 entrega, e o roda no SHA
-  final. O código do cenário fica em `scripts/load/`, ao lado do cenário
-  `charts`, com o seu teste `node:test`. Nenhum workflow muda pelas mãos do
-  AI-DLC.
+- **Cenários de carga e linhas do `verify.sh`** [C-16, D-13, D-20;
+  Q2, 261211-canvas-charts; Q5 do escopo, 261213-canvas-fidelity]: um cenário
+  de carga novo entra no `load-test.yml` pelas mãos do responsável, a partir de
+  um texto pronto que a geração de código entrega; o código do cenário fica em
+  `scripts/load/` com o seu teste `node:test`, como os cenários de hoje. As
+  linhas do `verify.sh` que acrescentam o spec de uma fatia também são do
+  responsável. Os minutos do Actions do `load-test` ficam por conta do
+  responsável (D-20). Nenhum workflow muda pelas mãos do AI-DLC.
+- **Pendência da CI que continua, com o responsável** [C-19, C-20;
+  Q1, 261216-web-canvas-fidelity]: o cenário `charts` (com as rotas de série do
+  intent `261211-canvas-charts` e a busca de token do intent
+  `261213-canvas-fidelity`) já está nas opções do `load-test.yml`, com limite
+  de 180 minutos, e o `zz-admin-default-filter` já está no `verify.sh` (commit
+  `e601f2e`); falta só o run do `charts` no SHA final, antes da publicação.
+- **Pendências da CI do intent `261216-web-canvas-fidelity`, com o
+  responsável** [C-12, C-16, C-17; D-01, D-02; Q4 da viabilidade;
+  Q2, 261216-web-canvas-fidelity]: antes do primeiro run de parte com filtro (o run
+  da parte B2), o responsável aplica no `captures.yml` o texto pronto que a
+  parte B1 entrega: uma entrada `screens` no `workflow_dispatch` (lista de
+  pranchetas separadas por vírgula; vazia = todas), repassada ao
+  `run-captures.sh` como variável de ambiente; a variável
+  `CAPTURES_RECORD_DIR` apontando para o registro do intent em andamento; e o
+  passo "Collect the screenshots" lendo as capturas desse registro (hoje ele
+  só copia as da pasta do intent `261206-frontend-redesign`, onde a suíte grava
+  por padrão). A suíte, o `run-captures.sh` e o `README.md` de
+  `apps/web/e2e-captures/` mudam pelas mãos do AI-DLC; nenhum workflow muda
+  pelas mãos do AI-DLC. Os minutos do Actions dos runs do `captures` ficam por
+  conta do responsável.
 
 ## Walking Skeleton
 
@@ -269,6 +290,43 @@
   `Entrar`, aprovados pelo fundador. As partes B2 a B5 (scanner e painel, o
   resto do PAPER, as telas do REAL e o `apps/admin`) entram depois do esqueleto
   aprovado, e nenhum ambiente na nuvem participa da fatia.
+- **Fatia do intent `261216-web-canvas-fidelity`** [B1 do backlog; C-03,
+  C-04, C-06, C-07, C-12, C-14; R-01, R-02; 261216-web-canvas-fidelity]: a
+  base do `apps/web` no visual do canvas: navegador → `globals.css` só com a
+  entrada do Tailwind, o tema e a base mínima (as regras de base que mudam o
+  visual saem, como no admin) → `theme.css` com os valores do canvas (sombras,
+  raios, pesos, tamanhos e a cor de link) → kit de `src/components/ui`
+  ajustado, com paridade com o `apps/admin` (o visual do admin não muda) → a
+  Plus Jakarta Sans 500 → moldura (pranchetas `WebNav` e `WebTop`) → entrada
+  (`Entrar`) → API → banco, com o adaptador de mercado simulado; o guia
+  `Estilo` é a referência dos valores comuns (fontes, cores, botões, selos,
+  campo, cartão), conferida pelas telas da B1, sem captura própria
+  [Q6, 261216-web-canvas-fidelity]. A fatia prova o risco principal
+  do intent: tirar as regras de base muda todas as telas ao mesmo tempo (R-01).
+  Nenhuma pasta nova de specs entra no `verify.sh`: o spec só de leitura
+  `canvas-fidelity-slice` ganha casos que conferem no navegador, nos dois
+  temas, que um link com aparência de botão não é sublinhado e que a página não
+  tem violação de CSP; o `verify.sh` não muda [Q4, 261216-web-canvas-fidelity].
+  A prova do ponto de controle é o run verde do `ci` do commit, mais um run
+  completo do `captures` nos dois temas (todas as telas do web, porque a base
+  alcança todas, e o `apps/admin`, para provar que ele não mudou)
+  [Q3, 261216-web-canvas-fidelity], com a comparação lado a lado das capturas
+  com as pranchetas entregue numa tabela por tela no resumo da Unit (captura,
+  prancheta e desvios) [Q5, 261216-web-canvas-fidelity], aprovada pelo
+  fundador. As partes B2 a B4 (painel e scanner, o resto do
+  PAPER e as telas do REAL) entram depois do esqueleto aprovado, e nenhum
+  ambiente na nuvem participa da fatia.
+- **Comparação por parte numa troca de visual** [C-12, C-14, R-03;
+  Q10 da captura, 261216-web-canvas-fidelity]: numa troca de visual que segue
+  um canvas, cada parte fecha com o run verde do `ci` do commit e com o run do
+  `captures` das telas da parte, nos dois temas, comparado lado a lado com as
+  pranchetas e aprovado pelo fundador; no fim do intent, um run completo, com o
+  `apps/admin`. A comparação chega ao fundador como as capturas do run e as
+  pranchetas abertas por ele, com uma tabela por tela no resumo da Unit
+  (captura, prancheta e desvios) [Q5, Q12, 261216-web-canvas-fidelity]. A regra de `project.md` que deixou o run do `captures` só para
+  o fim valeu apenas para o intent `261213-canvas-fidelity` e não se repete:
+  foi uma das causas de o app não seguir o canvas [Q9 da captura,
+  261216-web-canvas-fidelity].
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -319,6 +377,12 @@
   scanner sem regra financeira nem dado de cliente, também segue a ordem das
   demais camadas (implementar e, em seguida, testar), com os testes
   obrigatórios por risco listados abaixo [Q3, 261213-canvas-fidelity].
+  O intent `261216-web-canvas-fidelity` (escopo `mvp`) também não muda a
+  metodologia: é só visual no `apps/web`, sem regra de negócio, rota, contrato
+  nem dado, e fica inteiro nas "demais camadas" (implementar a camada e, em
+  seguida, escrever e executar os testes dela); as guardas de estilo, de tema e
+  de fontes mudam junto com o código, por decisão registrada do responsável
+  [261216-web-canvas-fidelity].
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
@@ -327,6 +391,7 @@
   `261206-frontend-redesign` também registra `Standard`, e o
   `261210-restyle-v2` também, e o `261211-canvas-charts` também, e o
   `261213-canvas-fidelity` também.
+  O `261216-web-canvas-fidelity` também registra `Standard`.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -630,6 +695,63 @@
   entregue com a parte B1 e ampliado em B2 e B3; o relatório registra as pausas
   do GC e o heap usado, sem portão. Uma implantação com essas rotas só sai com
   um run verde desse cenário no mesmo SHA.
+- **Referência de casos do intent `261216-web-canvas-fidelity`** [C-11,
+  D-03, R-04; Q13, 261216-web-canvas-fidelity]: medida de novo no commit de
+  partida da parte B1 com `playwright test --list` sobre as 31 pastas do
+  `verify.sh` (desde o commit `e601f2e` o `zz-admin-default-filter` está no
+  `verify.sh` e conta na referência) e registrada no resumo da Unit. No commit
+  `6d0ecfc`, a contagem indicativa por busca é de 33 arquivos de spec e cerca
+  de 112 chamadas `test(`; vale o número da listagem. Se a diferença entre os
+  110 casos do intent `261213-canvas-fidelity` e os 125 do commit `6dab7e7`
+  continuar sem causa, ela vai ao fundador junto com o número medido. No fim
+  de cada parte, os casos são contados contra essa referência, sem perda.
+- **Guardas de estilo, tema e fontes que mudam neste intent** [C-03, C-04,
+  C-06, C-07; I-02; 261216-web-canvas-fidelity]: são mudanças de
+  comportamento decididas no canvas, não ajustes para fazer um teste passar:
+  - o `styles-guard.test.ts` passa a exigir a ausência das regras de base que
+    mudam o visual (`a`, `p`, `ul`, `ol`, `dl`, `dd`, `table`, `strong`, `b`,
+    `th`, `h2`, `h3`, `fieldset` e `fieldset label`) e a presença da base
+    mínima (`html`, `body` e `:focus-visible`), como no admin;
+  - o `theme.test.ts` continua comparando o `theme.css` dos dois apps linha a
+    linha, com as mesmas 5 diferenças aceitas (`admin_*`); toda variável nova do
+    canvas (sombras, pesos, tamanhos) entra com a mesma linha no `theme.css` do
+    admin (o arquivo do admin muda, o visual não), nenhuma variável que o admin
+    usa muda de valor, e quando o app precisa de outro valor cria-se uma
+    variável nova [Q8, 261216-web-canvas-fidelity];
+  - o `font-guard.test.ts` passa a uma lista fechada de sete arquivos, com a
+    Plus Jakarta Sans 500 (`plus-jakarta-sans-latin-500-normal.woff2`), e o teto
+    de bytes sobe de 107.520 para 122.880 bytes (120 KiB) para caber o arquivo
+    novo (cerca de 12 KB; hoje os arquivos somam 101.108 bytes)
+    [Q7, 261216-web-canvas-fidelity]; o arquivo entra também na pasta de fontes
+    do admin, e o `OFL.txt` dos dois apps lista o
+    arquivo com a origem, o tamanho e o SHA-256, como a JetBrains Mono 500, e a
+    pasta de fontes do admin continua igual à do web; o `layout.tsx` do admin
+    não carrega o peso 500 dos textos, para o visual do admin não mudar;
+  - o `layout.test.tsx` do web espera os pesos 400, 500, 600 e 700 da Plus
+    Jakarta Sans;
+  - o `parity.test.ts` do admin continua exigindo o kit do admin igual byte a
+    byte ao do web e passa a listar, numa lista fechada, os arquivos do kit que
+    existem só no web [Q9, 261216-web-canvas-fidelity].
+- **Testes do kit e das telas numa troca de visual com canvas**
+  [C-10, C-11; 261216-web-canvas-fidelity]: os testes Jest que conferem
+  classes com `toHaveClass` (39 arquivos no commit `6d0ecfc`) mudam junto com o
+  kit e com as classes compartilhadas, conferindo o valor da prancheta; cada
+  ajuste confere o mesmo comportamento, não apaga caso, não baixa a cobertura e
+  é listado no resumo da Unit. Um teste Jest do kit confere que o
+  `buttonVariants` nunca deixa um link sublinhado e que o link de texto usa a
+  cor de link do tema.
+- **Capturas por parte** [C-12, C-13, R-03, R-05; D-01;
+  261216-web-canvas-fidelity]: o filtro de telas da suíte
+  `apps/web/e2e-captures/` escolhe as telas pelo nome da prancheta; um filtro
+  com uma prancheta que não existe falha o run, em vez de rodar sem nenhuma
+  tela. As telas do REAL continuam fotografadas com respostas simuladas da
+  API. Cada run registra no resumo da Unit o tempo, as telas fotografadas e o
+  SHA; a comparação lado a lado de cada tela com a sua prancheta, nos dois
+  temas, é uma tabela por tela no resumo da Unit (captura, prancheta e
+  desvios), sem fotografar as pranchetas pela suíte, e vai ao fundador
+  [Q5, 261216-web-canvas-fidelity]. O run da B1 é completo (todas as telas do
+  app e o `apps/admin`); da B2 em diante, só as telas da parte, pela entrada
+  `screens` [Q2, Q3, 261216-web-canvas-fidelity].
 
 ## Guard Policy
 
@@ -763,6 +885,15 @@
   intent é só visual nos apps web e não aciona o portão por si. O run do
   `load-test` e os runs do `captures` da publicação servem também ao intent
   `261211-canvas-charts`, que retoma depois sobre o SHA final deste.
+- **Fidelidade do app ao canvas e publicação** [C-01, C-15, C-16;
+  261216-web-canvas-fidelity]: o intent `261216-web-canvas-fidelity` não
+  implanta nada (a fase de operação fica fora do escopo `mvp`) e não muda API,
+  worker, TxSigner, banco, contrato nem AWS; é só visual no `apps/web` e não
+  aciona o portão do `load-test` por si. A publicação na AWS e os convites
+  esperam o fim deste intent e seguem o fluxo acima: `ci` e `security` verdes
+  no SHA, a aprovação do fundador, o run completo do `captures` aprovado no fim
+  do intent e, porque a publicação leva a busca de token do intent
+  `261213-canvas-fidelity`, o run verde do cenário `charts` no mesmo SHA.
 
 ## Code Style
 
@@ -934,6 +1065,47 @@
   na `RuntimeSettingsGuard`, e cada rota nova entra no `tenancy/route-registry.yml`
   com o seu `negativeTest`. As rotas novas entram no `openapi-guest.yaml`, e os
   tipos do `apps/web` são gerados dele.
+- **Regras de base do `globals.css`** [C-03; I-01;
+  261216-web-canvas-fidelity]: o `globals.css` de cada app fica só com a
+  entrada do Tailwind, a importação do tema e a base mínima: o fundo, a cor e a
+  fonte do `html` e do `body` e o foco visível (`:focus-visible`); o `h1` só
+  entra na base se a prancheta não for atendida pelas classes das telas
+  [Q11, 261216-web-canvas-fidelity]. Nenhuma
+  regra de base dá visual a um elemento sem classe (`a`, `p`, listas, `dl` e
+  `dd`, `table`, `strong` e `b`, `th`, `h2`, `h3`, `fieldset`): o visual vem
+  das classes da tela e do kit, como no admin.
+- **Links** [I-01; 261216-web-canvas-fidelity]: um link com aparência de
+  botão nunca é sublinhado (o `buttonVariants` leva `no-underline`); um link de
+  texto usa a cor de link do tema (`text-link`, a variável `--link`), é
+  sublinhado e fica mais escuro no hover, com a cor do hover também no tema.
+  `text-primary` não é cor de link.
+- **Valores do canvas no tema** [C-05, C-06; 261216-web-canvas-fidelity]:
+  sombras, raios, pesos e tamanhos da escala tipográfica do canvas, e as
+  larguras e alturas que se repetem entre telas (por exemplo, o conteúdo de
+  1180 px, os formulários de 880 px, a conta de 960 px e o topo de 73 px), são
+  variáveis do `theme.css`, ligadas ao Tailwind pelo `@theme`; um valor de uma
+  tela só pode ficar na classe dela [Q10, 261216-web-canvas-fidelity]; nenhuma
+  sombra vem do Tailwind padrão (`shadow-lg`) nem de uma cor solta. Sombra só
+  no cartão da entrada e nos diálogos, como no canvas.
+- **Kit compartilhado e variantes só do app** [C-04; R-02;
+  261216-web-canvas-fidelity]: um arquivo do kit de `src/components/ui` que
+  existe nos dois apps só muda quando o visual do admin fica igual, e a mudança
+  é copiada nos dois; quando o app pede outro visual, a variante fica num
+  arquivo só do web em `src/components/ui`, numa lista fechada do teste de
+  paridade do admin [Q9, 261216-web-canvas-fidelity]. Uma variável do tema que
+  o admin usa nunca muda de valor por causa do app; o app ganha uma variável
+  nova [Q8, 261216-web-canvas-fidelity].
+- **A prancheta vale** [Q2 do escopo; 261216-web-canvas-fidelity]: numa troca
+  de visual que segue um canvas, cada tela é refeita a partir da sua prancheta,
+  não a partir de uma lista de diferenças. Só fica um desvio que a CSP, as
+  regras do projeto ou a estrutura lida pelos specs exigem, cada um registrado
+  na lista de desvios e aprovado pelo fundador; os desvios do app aceitos em
+  intents anteriores deixam de valer.
+- **Peso 500 dos textos** [I-02; 261216-web-canvas-fidelity]: `font-medium`
+  só é usado no `apps/web` com o arquivo 500 da Plus Jakarta Sans carregado
+  pelo `layout.tsx`; no admin, o arquivo existe (paridade das pastas de
+  fontes), mas o peso 500 dos textos não é carregado, para o visual dele não
+  mudar [Q7, 261216-web-canvas-fidelity].
 ## Forbidden
 
 <!-- Team-specific forbidden patterns -->

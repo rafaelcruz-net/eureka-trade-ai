@@ -1,0 +1,270 @@
+{
+  "stage": "code-generation",
+  "unit": "u4-real",
+  "upstream_ids": [
+    "AC4.1.1",
+    "AC4.2.1",
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.4.1",
+    "AC4.5.1",
+    "AC4.6.1",
+    "AC4.6.2",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR4.5",
+    "BR4.6",
+    "BR4.7",
+    "BR4.8",
+    "BR4.9",
+    "BR4.10",
+    "BR4.11",
+    "BR4.12",
+    "BR4.13",
+    "BR4.14",
+    "BR4.15",
+    "BR4.16",
+    "NFR1.4",
+    "NFR2.3",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR4.6",
+    "NFR4.7",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR6.2",
+    "NFR7.2",
+    "NFR8.28",
+    "NFR10.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/OverviewScreen.tsx",
+      "note": "Also components/RealPnlCard.tsx, PauseBanner.tsx, ReleaseStatus.tsx; tests in real-canvas.test.tsx and real-look.test.tsx."
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/ActivationScreen.tsx",
+      "note": "Tests in real-canvas.test.tsx (consent, terms, dashed Pronto)."
+    },
+    {
+      "id": "AC4.3.1",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/DepositWithdrawScreen.tsx",
+      "note": "Tests in real-canvas.test.tsx and real-look.test.tsx."
+    },
+    {
+      "id": "AC4.3.2",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/DepositWithdrawScreen.test.tsx",
+      "note": "The four guards of Step 3, written before the change and green after it."
+    },
+    {
+      "id": "AC4.4.1",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/ModeScreen.tsx",
+      "note": "Also components/ModeSelector.tsx, ModalDialog.tsx, MoneyConfirmDialog.tsx."
+    },
+    {
+      "id": "AC4.5.1",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/OrdersScreen.tsx",
+      "note": "Also components/ConditionalsTab.tsx, FiscalExportPanel.tsx, messages.ts (column order); OrdersScreen.test.tsx."
+    },
+    {
+      "id": "AC4.6.1",
+      "status": "Deferred",
+      "target": "Step 15: run completo do captures no fim do intent"
+    },
+    {
+      "id": "AC4.6.2",
+      "status": "Deferred",
+      "target": "Step 15: run completo do captures no fim do intent"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/DepositWithdrawScreen.tsx",
+      "note": "Only classes changed; guards in DepositWithdrawScreen.test.tsx."
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/DepositWithdrawScreen.tsx",
+      "note": "Sacar is canvasButtonVariants primary with px-[1.375rem]; tests in real-canvas.test.tsx and DepositWithdrawScreen.test.tsx."
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "apps/web/src/features/real/money.ts",
+      "note": "Unchanged; every value of the REAL screens still goes through it with 9 decimals."
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "apps/web/src/features/real/real-canvas.test.tsx",
+      "note": "canvasButtonVariants in every REAL screen and component; the shared kit is unchanged (apps/admin parity.test.ts green)."
+    },
+    {
+      "id": "BR4.5",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/OverviewScreen.tsx",
+      "note": "Also components/RealPnlCard.tsx."
+    },
+    {
+      "id": "BR4.6",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/ActivationScreen.tsx"
+    },
+    {
+      "id": "BR4.7",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/DepositWithdrawScreen.tsx",
+      "note": "The blocks of the withdrawal take two columns from a card of 384 px (container query @sm), code-summary.md deviation 2."
+    },
+    {
+      "id": "BR4.8",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/ModeSelector.tsx",
+      "note": "Also screens/ModeScreen.tsx and components/real-classes.ts (realOptionCardClasses)."
+    },
+    {
+      "id": "BR4.9",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/ModalDialog.tsx",
+      "note": "Also MoneyConfirmDialog.tsx, ConditionalDialog.tsx, SigningDialog.tsx."
+    },
+    {
+      "id": "BR4.10",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/OrdersScreen.tsx",
+      "note": "Also components/real-classes.ts (tabs, table) and FiscalExportPanel.tsx."
+    },
+    {
+      "id": "BR4.11",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/ConditionalsTab.tsx"
+    },
+    {
+      "id": "BR4.12",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/PauseBanner.tsx",
+      "note": "Also ReleaseStatus.tsx and the kill switch and terms notices of DepositWithdrawScreen.tsx."
+    },
+    {
+      "id": "BR4.13",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/RealErrorNotice.tsx",
+      "note": "The states of today keep their behaviour, testids and texts in every screen."
+    },
+    {
+      "id": "BR4.14",
+      "status": "OK",
+      "target": "apps/admin/src/lib/theme/parity.test.ts",
+      "note": "No change in apps/api, apps/txsigner, openapi or apps/admin; theme.test.ts green."
+    },
+    {
+      "id": "BR4.15",
+      "status": "OK",
+      "target": "apps/web/src/features/real/real-look.test.tsx",
+      "note": "No case deleted; playwright --list 112 cases in 33 files before and after (code-summary.md)."
+    },
+    {
+      "id": "BR4.16",
+      "status": "Deferred",
+      "target": "Step 15: run completo do captures no fim do intent"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/ModalDialog.tsx",
+      "note": "Same Radix primitives and nonce; no style attribute (real-canvas.test.tsx); CSP unchanged."
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "apps/admin/src/lib/theme/parity.test.ts"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "apps/web/src/features/real/real-canvas.test.tsx",
+      "note": "One h1 per screen; state of orders and conditionals as text in the badge."
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/ModeSelector.tsx"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "apps/web/src/features/real/real-look.test.tsx",
+      "note": "Also real-canvas.test.tsx; notices in PauseBanner.tsx, ReleaseStatus.tsx and DepositWithdrawScreen.tsx."
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "apps/web/e2e/u3-real-csp/real-csp.spec.ts",
+      "note": "Unchanged spec, runs in CI only; also real-ui case 6 at 320 px."
+    },
+    {
+      "id": "NFR4.7",
+      "status": "OK",
+      "target": "apps/web/src/features/real/components/real-classes.ts",
+      "note": "The visual check at 1280 px is part of the Step 15 captures run."
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "apps/web/src/features/real/screens/DepositWithdrawScreen.test.tsx"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "OK",
+      "target": "apps/web/src/features/real/money.ts"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "OK",
+      "target": "apps/web/src/features/real/real-canvas.test.tsx"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "aidlc/spaces/default/intents/261216-web-canvas-fidelity/construction/u4-real/code-generation/code-summary.md",
+      "note": "The count against the B1 reference is part of Step 15."
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "apps/admin/src/lib/theme/parity.test.ts",
+      "note": "No new file in components/ui."
+    },
+    {
+      "id": "NFR7.2",
+      "status": "Deferred",
+      "target": "Step 15: run completo do captures no fim do intent"
+    },
+    {
+      "id": "NFR8.28",
+      "status": "OK",
+      "target": "apps/web/src/features/real/real-canvas.test.tsx",
+      "note": "Withdrawal reads in DepositWithdrawScreen.test.tsx."
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "apps/web/src/features/real/messages.ts",
+      "note": "No new text; prohibited-terms.test.ts green."
+    }
+  ]
+}
