@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>MemeTrade · site</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#3047D9}a:hover{color:#1F33B0}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: {{t.bg}}; color: {{t.text}}; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; font-size: 15px; line-height: 1.55">
+
+<header style="background: {{t.surface}}; border-bottom: 1px solid {{t.line}}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 14px 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px">
+<a href="#topo" style="display: inline-flex; align-items: center; gap: 10px; color: {{t.text}}; text-decoration: none; min-height: 44px">
+<span style="width: 36px; height: 36px; border-radius: 11px; background: {{accent}}; color: {{onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">M</span>
+<span style="font-weight: 700; font-size: 18px; letter-spacing: -0.01em">MemeTrade</span>
+</a>
+<nav aria-label="Seções do site" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="#funcionalidades" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: {{t.text2}}; text-decoration: none; font-weight: 600; font-size: 14px">Funcionalidades</a>
+<a href="#como-funciona" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: {{t.text2}}; text-decoration: none; font-weight: 600; font-size: 14px">Como funciona</a>
+<a href="#seguranca" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: {{t.text2}}; text-decoration: none; font-weight: 600; font-size: 14px">Segurança</a>
+<a href="#perguntas" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: 999px; color: {{t.text2}}; text-decoration: none; font-weight: 600; font-size: 14px">Perguntas</a>
+</nav>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 10px">
+<button type="button" aria-pressed="{{themePressed}}" onClick="{{toggleTheme}}" style="min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>Tema escuro</button>
+<a href="#" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid {{t.btnBorder}}; color: {{t.text}}; text-decoration: none; font-weight: 600; font-size: 14px">Entrar</a>
+<a href="#convite" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border-radius: 999px; background: {{accent}}; color: {{onAccent}}; text-decoration: none; font-weight: 700; font-size: 14px">Pedir convite</a>
+</div>
+</div>
+</header>
+
+<main id="topo">
+
+<section aria-labelledby="hero-title" style="background: {{t.hero}}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 80px 24px 88px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
+<div style="flex: 1 1 480px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+<h1 id="hero-title" style="margin: 0; font-size: clamp(38px, 5vw, 60px); line-height: 1.06; font-weight: 700; letter-spacing: -0.035em">Memecoins da Solana, com dados que você pode conferir.</h1>
+<p style="margin: 0; font-size: 18px; color: {{t.text2}}; max-width: 540px">Descubra tokens com fonte, horário e cobertura. Teste estratégias com bots no modo simulado. E, quando quiser, opere com SOL numa carteira de bot que só devolve o dinheiro para você.</p>
+<form id="convite" aria-label="Pedir convite" style="display: flex; flex-wrap: wrap; gap: 10px; max-width: 540px">
+<label style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: {{t.text2}}">Seu e-mail
+<input type="email" placeholder="voce@exemplo.com" style="min-height: 52px; border-radius: 14px; border: 1px solid {{t.btnBorder}}; background: {{t.surface}}; color: {{t.text}}; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 400; box-sizing: border-box">
+</label>
+<button type="button" style="align-self: flex-end; min-height: 52px; padding: 0 26px; border-radius: 999px; border: 0; background: {{accent}}; color: {{onAccent}}; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer">Pedir convite</button>
+</form>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">Para maiores de 18 anos. Criptoativos têm alto risco: não há promessa de lucro.</p>
+</div>
+
+<div aria-label="Prévia do app" role="img" style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 24px; padding: 22px; box-shadow: 0 24px 48px rgba(11,13,18,0.10); display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<span style="font-size: 17px; font-weight: 700">Scanner</span>
+<span style="font-size: 12px; color: {{t.muted}}">Fonte: CoinGecko · há 2 min</span>
+</div>
+<div style="display: grid; grid-template-columns: 1.3fr 1fr 0.8fr 1fr; gap: 8px; font-size: 12px; font-weight: 600; color: {{t.muted}}; padding: 0 4px">
+<span>Token</span><span>Preço</span><span>24h</span><span>Cobertura</span>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: 1.3fr 1fr 0.8fr 1fr; gap: 8px; align-items: center; background: {{t.chip}}; border-radius: 12px; padding: 10px 4px 10px 10px; font-size: 14px">
+<span style="display: flex; align-items: center; gap: 8px; font-weight: 600"><span style="width: 26px; height: 26px; border-radius: 999px; background: {{r.dot}}; flex: none"></span>{{r.sym}}</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">{{r.price}}</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: {{r.chgColor}}">{{r.chg}}</span>
+<span><span style="font-size: 12px; font-weight: 600; color: {{r.covFg}}; background: {{r.covBg}}; border-radius: 6px; padding: 2px 8px">{{r.cov}}</span></span>
+</div>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; color: {{t.paperFg}}; background: {{t.paperBg}}; border-radius: 6px; padding: 2px 8px">PAPER</span>
+<span style="font-size: 13px; color: {{t.muted}}">Simulado</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 500">US$ 10.482,16</span>
+</div>
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 6px">
+<span style="align-self: flex-start; font-size: 12px; font-weight: 600; color: {{t.realFg}}; background: {{t.realBg}}; border-radius: 6px; padding: 2px 8px">REAL</span>
+<span style="font-size: 13px; color: {{t.muted}}">Carteira do bot</span>
+<span style="font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 500">2,450000 SOL</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-label="Em resumo" style="border-bottom: 1px solid {{t.line}}; background: {{t.surface}}">
+<ul style="list-style: none; margin: 0 auto; max-width: 1200px; padding: 32px 24px; box-sizing: border-box; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px">
+<li style="display: flex; gap: 14px; align-items: flex-start"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/></svg><span><strong style="display: block; font-weight: 700">Entrada com a carteira</strong><span style="color: {{t.muted}}; font-size: 14px">Sem senha e sem frase secreta.</span></span></li>
+<li style="display: flex; gap: 14px; align-items: flex-start"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 2v20"/><path d="M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg><span><strong style="display: block; font-weight: 700">Simulado em US$</strong><span style="color: {{t.muted}}; font-size: 14px">Teste sem arriscar dinheiro.</span></span></li>
+<li style="display: flex; gap: 14px; align-items: flex-start"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M4 12h6"/><path d="M14 12h6"/><path d="M10 6v12"/><path d="M14 6v12"/></svg><span><strong style="display: block; font-weight: 700">Real em SOL, separado</strong><span style="color: {{t.muted}}; font-size: 14px">Os dois modos nunca são somados.</span></span></li>
+<li style="display: flex; gap: 14px; align-items: flex-start"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span><strong style="display: block; font-weight: 700">Saque a qualquer hora</strong><span style="color: {{t.muted}}; font-size: 14px">Sempre para a sua carteira.</span></span></li>
+</ul>
+</section>
+
+<section id="funcionalidades" aria-labelledby="feat-title">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+<span style="font-size: 13px; font-weight: 700; color: {{accent}}; text-transform: uppercase; letter-spacing: 0.06em">Funcionalidades</span>
+<h2 id="feat-title" style="margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">Tudo o que você precisa para analisar, testar e operar.</h2>
+<p style="margin: 0; font-size: 17px; color: {{t.text2}}">Do primeiro olhar num token até o resultado de cada bot, num só lugar e com a origem de cada número à vista.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px">
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{t.paperBg}}; color: {{accent}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>
+<h3 style="margin: 0; font-size: 19px; font-weight: 700">Scanner com cobertura</h3>
+<p style="margin: 0; color: {{t.text2}}">Lista de tokens com preço, variação de 24 h e tendência, mostrando a fonte, o horário e a cobertura de cada dado. Busque pelo símbolo ou pelo endereço do token.</p>
+</article>
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{t.paperBg}}; color: {{accent}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg></span>
+<h3 style="margin: 0; font-size: 19px; font-weight: 700">Descoberta automática</h3>
+<p style="margin: 0; color: {{t.text2}}">O bot escolhe sozinho os tokens que passam no filtro, com no máximo 10 por ciclo. Token com algum dado desconhecido fica de fora.</p>
+</article>
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{t.paperBg}}; color: {{accent}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4"/><path d="M9 13h.01"/><path d="M15 13h.01"/></svg></span>
+<h3 style="margin: 0; font-size: 19px; font-weight: 700">Bots no modo simulado</h3>
+<p style="margin: 0; color: {{t.text2}}">Crie bots PAPER com saldo virtual em US$, com regra própria ou descoberta automática, e veja como a estratégia se sairia antes de usar dinheiro.</p>
+</article>
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{t.realBg}}; color: {{t.realFg}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M3 7l3-4h10l2 4"/><path d="M16 14h.01"/></svg></span>
+<h3 style="margin: 0; font-size: 19px; font-weight: 700">Bots REAL em SOL</h3>
+<p style="margin: 0; color: {{t.text2}}">Depois de liberado, o bot opera com o SOL que você deposita na carteira dele, dentro do teto que você autoriza. As ordens são enviadas pelo servidor, não pelo navegador.</p>
+</article>
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{t.paperBg}}; color: {{accent}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></span>
+<h3 style="margin: 0; font-size: 19px; font-weight: 700">P&amp;L por bot e por modo</h3>
+<p style="margin: 0; color: {{t.text2}}">Resultado de cada bot com gráficos de 1 dia, 7 dias e 30 dias. Simulado e real aparecem em blocos separados, cada um na própria moeda.</p>
+</article>
+<article style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 28px; display: flex; flex-direction: column; gap: 12px">
+<span style="width: 48px; height: 48px; border-radius: 14px; background: {{t.paperBg}}; color: {{accent}}; display: inline-flex; align-items: center; justify-content: center"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="M9 12h6"/></svg></span>
+<h3 style="margin: 0; font-size: 19px; font-weight: 700">Controles de risco</h3>
+<p style="margin: 0; color: {{t.text2}}">Limites checados antes de cada ordem, inclusive no simulado. Pause um bot quando quiser: pausado, ele não abre nenhuma operação nova.</p>
+</article>
+</div>
+</div>
+</section>
+
+<section id="como-funciona" aria-labelledby="how-title" style="background: {{t.surface}}; border-top: 1px solid {{t.line}}; border-bottom: 1px solid {{t.line}}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+<span style="font-size: 13px; font-weight: 700; color: {{accent}}; text-transform: uppercase; letter-spacing: 0.06em">Como funciona</span>
+<h2 id="how-title" style="margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">Do convite ao primeiro bot em quatro passos.</h2>
+</div>
+<ol style="list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px">
+<li style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 20px; background: {{t.bg}}">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: {{accent}}; color: {{onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">1</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Entre com a sua carteira</h3>
+<p style="margin: 0; color: {{t.text2}}; font-size: 14px">Conecte a Phantom e assine uma mensagem. A assinatura só serve para entrar e não autoriza nenhuma operação.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 20px; background: {{t.bg}}">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: {{accent}}; color: {{onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">2</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Explore o scanner</h3>
+<p style="margin: 0; color: {{t.text2}}; font-size: 14px">Veja os tokens com fonte, horário e cobertura. Quando falta um dado, a tela mostra “desconhecido”, nunca zero.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 20px; background: {{t.bg}}">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: {{accent}}; color: {{onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">3</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Crie um bot PAPER</h3>
+<p style="margin: 0; color: {{t.text2}}; font-size: 14px">Escolha uma regra ou a descoberta automática e acompanhe as operações simuladas, com saldo virtual.</p>
+</li>
+<li style="display: flex; flex-direction: column; gap: 12px; padding: 24px; border-radius: 20px; background: {{t.bg}}">
+<span style="width: 40px; height: 40px; border-radius: 999px; background: {{t.realFg}}; color: {{onReal}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">4</span>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Passe ao REAL, se quiser</h3>
+<p style="margin: 0; color: {{t.text2}}; font-size: 14px">Com a liberação aprovada, deposite SOL na carteira do bot, defina o teto e ligue o bot. Saque quando quiser.</p>
+</li>
+</ol>
+</div>
+</section>
+
+<section aria-labelledby="modes-title">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 56px">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<span style="font-size: 13px; font-weight: 700; color: {{accent}}; text-transform: uppercase; letter-spacing: 0.06em">Simulado e real</span>
+<h2 id="modes-title" style="margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">Lado a lado, nunca misturados.</h2>
+<p style="margin: 0; font-size: 17px; color: {{t.text2}}">Saldo, ordens, posições e resultado de cada modo ficam separados. O simulado aparece em US$ e o real em SOL, e nenhuma tela soma os dois num total.</p>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px">
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.up}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"/></svg>Aviso fixo no simulado: não é dinheiro real.</li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.up}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"/></svg>Selo de modo em cada bot, ordem e saldo.</li>
+<li style="display: flex; gap: 10px; align-items: flex-start"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{t.up}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex: none; margin-top: 2px"><path d="m5 12 5 5 9-10"/></svg>Histórico registrado sem edição: correções viram lançamentos novos.</li>
+</ul>
+</div>
+<div aria-label="Resultado por modo" role="img" style="flex: 1 1 460px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 15px; font-weight: 600; color: {{t.text2}}">Simulado · PAPER</span><span style="font-size: 12px; font-weight: 600; color: {{t.paperFg}}; background: {{t.paperBg}}; border-radius: 6px; padding: 2px 8px">US$</span></div>
+<span style="font-size: 34px; font-weight: 700; letter-spacing: -0.03em">US$ 10.482,16</span>
+<svg aria-hidden="true" viewBox="0 0 400 90" width="100%" height="90" preserveAspectRatio="none"><path d="M0 70 L40 64 L80 68 L120 52 L160 56 L200 40 L240 46 L280 30 L320 34 L360 20 L400 24" fill="none" stroke="{{accent}}" stroke-width="2.5" stroke-linejoin="round"/></svg>
+<span style="font-size: 13px; color: {{t.muted}}">Simulado: não é dinheiro real.</span>
+</div>
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px"><span style="font-size: 15px; font-weight: 600; color: {{t.text2}}">Real · carteira do bot</span><span style="font-size: 12px; font-weight: 600; color: {{t.realFg}}; background: {{t.realBg}}; border-radius: 6px; padding: 2px 8px">SOL</span></div>
+<span style="font-size: 34px; font-weight: 700; letter-spacing: -0.03em">2,450000 SOL</span>
+<span style="font-size: 13px; color: {{t.muted}}">Valores ilustrativos.</span>
+</div>
+</div>
+</div>
+</section>
+
+<section id="seguranca" aria-labelledby="sec-title" style="background: {{t.band}}; color: {{t.bandText}}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 760px">
+<span style="font-size: 13px; font-weight: 700; color: {{t.bandAccent}}; text-transform: uppercase; letter-spacing: 0.06em">Segurança</span>
+<h2 id="sec-title" style="margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">O seu dinheiro só tem um caminho de volta: a sua carteira.</h2>
+<p style="margin: 0; font-size: 17px; color: {{t.bandText2}}">O MemeTrade foi desenhado para que nem nós, nem um invasor, consigamos mandar o seu SOL para outro lugar.</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px">
+<div style="border: 1px solid {{t.bandLine}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.bandAccent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Nunca pedimos a sua chave</h3>
+<p style="margin: 0; font-size: 14px; color: {{t.bandText2}}">Nem frase secreta, nem chave privada. Desconfie de qualquer tela que peça.</p>
+</div>
+<div style="border: 1px solid {{t.bandLine}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.bandAccent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9"/><path d="m17 6 3 3"/></svg>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Chave do bot num cofre</h3>
+<p style="margin: 0; font-size: 14px; color: {{t.bandText2}}">A chave da carteira do bot nasce e fica num cofre de chaves da AWS, sem poder ser exportada.</p>
+</div>
+<div style="border: 1px solid {{t.bandLine}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.bandAccent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Assinatura com regras</h3>
+<p style="margin: 0; font-size: 14px; color: {{t.bandText2}}">Um serviço isolado só assina operações dentro das regras: programas permitidos, saída mínima e o teto que você autorizou.</p>
+</div>
+<div style="border: 1px solid {{t.bandLine}}; border-radius: 20px; padding: 24px; display: flex; flex-direction: column; gap: 10px">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="{{t.bandAccent}}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+<h3 style="margin: 0; font-size: 17px; font-weight: 700">Saque sempre disponível</h3>
+<p style="margin: 0; font-size: 14px; color: {{t.bandText2}}">Só para a sua carteira principal registrada, a qualquer momento, até com o REAL pausado ou o kill switch acionado.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="ease-title">
+<div style="max-width: 1200px; margin: 0 auto; padding: 96px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 40px">
+<div style="display: flex; flex-direction: column; gap: 14px; max-width: 720px">
+<span style="font-size: 13px; font-weight: 700; color: {{accent}}; text-transform: uppercase; letter-spacing: 0.06em">Facilidades</span>
+<h2 id="ease-title" style="margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em">Simples de usar, no computador ou no celular.</h2>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px">
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 16px; font-weight: 700">Sem instalar nada</h3><p style="margin: 0; font-size: 14px; color: {{t.text2}}">Funciona no navegador, com a carteira que você já usa.</p></div>
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 16px; font-weight: 700">Em português</h3><p style="margin: 0; font-size: 14px; color: {{t.text2}}">Telas, avisos e termos escritos em português do Brasil.</p></div>
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 16px; font-weight: 700">Tema claro e escuro</h3><p style="margin: 0; font-size: 14px; color: {{t.text2}}">Troque no topo; a escolha fica guardada no seu aparelho.</p></div>
+<div style="background: {{t.surface}}; border: 1px solid {{t.line}}; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 8px"><h3 style="margin: 0; font-size: 16px; font-weight: 700">Dados honestos</h3><p style="margin: 0; font-size: 14px; color: {{t.text2}}">Dado ausente aparece como “desconhecido” e nunca é tratado como seguro.</p></div>
+</div>
+</div>
+</section>
+
+<section id="perguntas" aria-labelledby="faq-title" style="background: {{t.surface}}; border-top: 1px solid {{t.line}}">
+<div style="max-width: 860px; margin: 0 auto; padding: 96px 24px; box-sizing: border-box; display: flex; flex-direction: column; gap: 32px">
+<h2 id="faq-title" style="margin: 0; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; text-align: center">Perguntas frequentes</h2>
+<div style="display: flex; flex-direction: column; border-top: 1px solid {{t.line}}">
+<sc-for list="{{faq}}" as="f" hint-placeholder-count="6">
+<div style="border-bottom: 1px solid {{t.line}}">
+<h3 style="margin: 0"><button type="button" aria-expanded="{{f.expanded}}" onClick="{{f.toggle}}" style="width: 100%; min-height: 64px; padding: 16px 4px; border: 0; background: transparent; color: {{t.text}}; font: inherit; font-size: 17px; font-weight: 600; text-align: left; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px">{{f.q}}<span aria-hidden="true" style="flex: none; font-size: 22px; font-weight: 400; color: {{t.muted}}">{{f.sign}}</span></button></h3>
+<sc-if value="{{f.open}}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 0 4px 20px; color: {{t.text2}}">{{f.a}}</p></sc-if>
+</div>
+</sc-for>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="cta-title">
+<div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; box-sizing: border-box">
+<div style="background: {{t.hero}}; border-radius: 28px; padding: 56px 40px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 18px">
+<h2 id="cta-title" style="margin: 0; font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; max-width: 680px">Comece no simulado. Decida depois.</h2>
+<p style="margin: 0; font-size: 17px; color: {{t.text2}}; max-width: 560px">As vagas do beta são limitadas. Peça o seu convite e receba o acesso por e-mail.</p>
+<a href="#convite" style="display: inline-flex; align-items: center; min-height: 52px; padding: 0 28px; border-radius: 999px; background: {{accent}}; color: {{onAccent}}; text-decoration: none; font-weight: 700; font-size: 16px">Pedir convite</a>
+</div>
+</div>
+</section>
+
+</main>
+
+<footer style="background: {{t.surface}}; border-top: 1px solid {{t.line}}">
+<div style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 36px">
+<div style="display: flex; flex-wrap: wrap; gap: 40px">
+<div style="flex: 2 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 12px">
+<span style="display: inline-flex; align-items: center; gap: 10px"><span style="width: 32px; height: 32px; border-radius: 10px; background: {{accent}}; color: {{onAccent}}; display: inline-flex; align-items: center; justify-content: center; font-weight: 700">M</span><span style="font-weight: 700; font-size: 17px">MemeTrade</span></span>
+<p style="margin: 0; font-size: 14px; color: {{t.muted}}; max-width: 340px">Análise de memecoins da Solana e bots no modo simulado e real.</p>
+</div>
+<nav aria-label="Produto" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<span style="font-weight: 700">Produto</span>
+<a href="#funcionalidades" style="color: {{t.text2}}; text-decoration: none">Funcionalidades</a>
+<a href="#como-funciona" style="color: {{t.text2}}; text-decoration: none">Como funciona</a>
+<a href="#seguranca" style="color: {{t.text2}}; text-decoration: none">Segurança</a>
+<a href="#perguntas" style="color: {{t.text2}}; text-decoration: none">Perguntas</a>
+</nav>
+<nav aria-label="Legal" style="flex: 1 1 160px; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<span style="font-weight: 700">Legal</span>
+<a href="#" style="color: {{t.text2}}; text-decoration: none">Termos de uso</a>
+<a href="#" style="color: {{t.text2}}; text-decoration: none">Política de privacidade</a>
+<a href="#" style="color: {{t.text2}}; text-decoration: none">Aviso de risco</a>
+</nav>
+<div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; font-size: 14px">
+<span style="font-weight: 700">Contato</span>
+<a href="mailto:administrativo@cubotecnologia.com.br" style="color: {{t.text2}}; text-decoration: none; overflow-wrap: anywhere">administrativo@cubotecnologia.com.br</a>
+</div>
+</div>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}; border-top: 1px solid {{t.line}}; padding-top: 24px">Criptoativos têm alto risco e você pode perder todo o valor depositado. Os indicadores do MemeTrade são estimativas a partir de dados públicos, não são recomendação de investimento e não identificam todas as fraudes. Não há promessa de lucro.</p>
+<p style="margin: 0; font-size: 13px; color: {{t.muted}}">Cubo Tecnologia</p>
+</div>
+</footer>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"accent":{"editor":"color","default":"#3B5BFD","options":["#3B5BFD","#0F766E","#6D28D9","#0B0D12"]},"$preview":{"width":1440,"height":5900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const THEMES = {
+      light: { bg: '#F6F7F9', hero: '#EEF1FF', surface: '#FFFFFF', line: '#E6E8EE', text: '#0B0D12', text2: '#3D4350', muted: '#5B6170', chip: '#F6F7F9', btnBorder: '#D5D9E2', paperFg: '#1F33B0', paperBg: '#EEF1FF', realFg: '#5B21B6', realBg: '#F1EBFF', okFg: '#065F43', okBg: '#E3F7EE', neuFg: '#3D4350', neuBg: '#F1F3F7', warnFg: '#5C4300', warnBg: '#FFF8E6', up: '#067A55', down: '#B42318', band: '#0B0D12', bandText: '#F2F3F5', bandText2: '#C5C9D2', bandLine: '#2A2D35', bandAccent: '#A9B8FF' },
+      dark: { bg: '#0A0B0D', hero: '#11131A', surface: '#141519', line: '#26282E', text: '#F2F3F5', text2: '#C5C9D2', muted: '#9399A5', chip: '#1E2025', btnBorder: '#33363D', paperFg: '#A9B8FF', paperBg: '#1B2140', realFg: '#C9B8FF', realBg: '#261B40', okFg: '#3DD68C', okBg: '#12261D', neuFg: '#C5C9D2', neuBg: '#1E2025', warnFg: '#F5C451', warnBg: '#2A2410', up: '#3DD68C', down: '#FF7A6B', band: '#141519', bandText: '#F2F3F5', bandText2: '#C5C9D2', bandLine: '#33363D', bandAccent: '#A9B8FF' }
+    };
+    const dark = this.state.dark ?? this.props.dark ?? false;
+    const t = dark ? THEMES.dark : THEMES.light;
+    const open = this.state.open ?? 0;
+    const QA = [
+      { q: 'O MemeTrade garante lucro?', a: 'Não. O MemeTrade é uma ferramenta: as decisões de depositar, de ligar um bot e de escolher o teto e o modo são suas. Criptoativos têm alto risco e você pode perder o valor depositado.' },
+      { q: 'Preciso informar a minha frase secreta ou chave privada?', a: 'Nunca. Você entra assinando uma mensagem com a sua carteira, e essa assinatura não autoriza operações. Nenhuma tela do MemeTrade pede frase secreta ou chave privada.' },
+      { q: 'Qual é a diferença entre PAPER e REAL?', a: 'No PAPER as operações são simuladas, com saldo virtual em US$. No REAL o bot opera com o SOL que você deposita na carteira dele. Os dois modos ficam separados e nunca são somados.' },
+      { q: 'Posso sacar o meu SOL a qualquer momento?', a: 'Sim. O saque vai sempre para a carteira principal que você registrou e continua disponível mesmo com o REAL pausado ou o kill switch acionado.' },
+      { q: 'Quem pode participar do beta?', a: 'Maiores de 18 anos, por convite. A primeira turma começa no modo simulado; o REAL é liberado depois, pessoa a pessoa.' },
+      { q: 'Quanto custa?', a: 'Na versão beta, o MemeTrade não tem custos adicionais.' }
+    ];
+    const faq = QA.map((x, i) => ({
+      ...x,
+      open: open === i,
+      expanded: open === i ? 'true' : 'false',
+      sign: open === i ? '−' : '+',
+      toggle: () => this.setState({ open: open === i ? -1 : i })
+    }));
+    const rows = [
+      { sym: 'GATO', price: 'US$ 0,004812', chg: '▲ +12,4%', up: true, cov: 'Completa', ok: true, dot: '#F5A524' },
+      { sym: 'LUA', price: 'US$ 0,000931', chg: '▼ −3,1%', up: false, cov: 'Completa', ok: true, dot: '#7C8CFF' },
+      { sym: 'FOGO', price: 'US$ 0,0127', chg: '▲ +4,8%', up: true, cov: 'Parcial', ok: false, warn: true, dot: '#FF7A6B' },
+      { sym: 'ONDA', price: 'desconhecido', chg: '—', up: null, cov: 'desconhecido', ok: false, dot: '#3DD68C' }
+    ].map((r) => ({
+      ...r,
+      chgColor: r.up === null ? t.muted : (r.up ? t.up : t.down),
+      covFg: r.ok ? t.okFg : (r.warn ? t.warnFg : t.neuFg),
+      covBg: r.ok ? t.okBg : (r.warn ? t.warnBg : t.neuBg)
+    }));
+    return {
+      t,
+      accent: dark ? '#6F86FF' : (this.props.accent ?? '#3B5BFD'),
+      onAccent: dark ? '#0A0B0D' : '#FFFFFF',
+      onReal: dark ? '#0A0B0D' : '#FFFFFF',
+      themePressed: dark ? 'true' : 'false',
+      toggleTheme: () => this.setState({ dark: !dark }),
+      faq,
+      rows
+    };
+  }
+}
+</script>
+</body>
+</html>
