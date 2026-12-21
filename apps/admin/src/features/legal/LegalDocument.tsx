@@ -32,7 +32,7 @@ const SECTION_TITLE = cn(sectionTitleClasses, 'mt-4');
 
 /**
  * One legal page of the administrator app (T1 and T2 of the mockups, BR1.13 to BR1.15), the same document as in the
- * guest app: title, version and date, old-version banner, "not published" notice, PAPER notice, summary, contents
+ * guest app: title, version and date, old-version banner, "not published" notice, summary, contents
  * (collapsed below 768 px) and sections; on the privacy page also the retention table, the deployment fields and the
  * request button. Every text is rendered as TEXT, never as HTML (NFR6.4).
  */
@@ -78,9 +78,6 @@ export function LegalDocument({
           {legalMessages.notPublishable}
         </p>
       )}
-      <p className={noticeClasses()} role="note" data-testid="legal-paper-notice">
-        {legalMessages.paperNotice}
-      </p>
       {text ? (
         <LegalTextBody text={text} />
       ) : (

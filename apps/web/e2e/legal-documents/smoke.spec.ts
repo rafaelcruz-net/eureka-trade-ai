@@ -41,7 +41,8 @@ test('/privacidade opens without a session with version, summary, PAPER notice a
   await expect(
     content(page).getByTestId('legal-summary').getByRole('listitem').first(),
   ).toBeVisible();
-  await expect(content(page).getByTestId('legal-paper-notice')).toContainText('PAPER');
+  // 261221-textos-legais (FR5.1): the fixed PAPER banner left the legal pages.
+  await expect(content(page).getByTestId('legal-paper-notice')).toHaveCount(0);
   await expect(content(page).getByTestId('legal-deployment-storage')).toHaveText('a definir');
   await expect(content(page).getByTestId('legal-deployment-transfer')).toHaveText('a definir');
   await expect(content(page).getByTestId('legal-deployment-dpo')).toHaveText('a definir');

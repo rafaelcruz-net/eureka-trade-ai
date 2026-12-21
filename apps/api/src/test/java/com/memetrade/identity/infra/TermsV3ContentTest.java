@@ -240,14 +240,19 @@ class TermsV3ContentTest {
         assertThat(found).isEmpty();
     }
 
+    /**
+     * 261221-textos-legais (FR1.1): since v4 the marked version is v4 (effective from 2027-06-01); v3 is no longer
+     * marked and keeps its effective date of 2026-11-20, so it stays the effective current version until v4 takes effect.
+     */
     @Test
     void v3IsTheOnlyVersionMarkedCurrentAndV2IsNoLongerMarked() {
         List<LegalVersion> versions = realVersions();
 
-        assertThat(versions).extracting(LegalVersion::version).contains("v1", "v2", "v3");
+        assertThat(versions).extracting(LegalVersion::version).contains("v1", "v2", "v3", "v4");
         assertThat(versions.stream().filter(LegalVersion::markedCurrent))
                 .extracting(LegalVersion::version)
-                .containsExactly("v3");
+                .containsExactly("v4");
+        assertThat(version("v3").markedCurrent()).isFalse();
         assertThat(version("v2").markedCurrent()).isFalse();
         assertThat(version("v3").legacy()).isFalse();
         assertThat(version("v3").effectiveAt()).isEqualTo(Instant.parse("2026-11-20T00:00:00Z"));

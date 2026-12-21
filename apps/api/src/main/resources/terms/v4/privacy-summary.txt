@@ -1,0 +1,7 @@
+A controladora dos seus dados é a Cubo Tecnologia (CNPJ 55.534.251/0001-48), e o encarregado de dados responde em administrativo@cubotecnologia.com.br.
+No PAPER as operações são simuladas; no REAL, o bot opera com o SOL da carteira do bot. Não guardamos dados de pagamento.
+Guardamos o endereço público da carteira, o aceite dos termos, seus bots, o que você envia pelo feedback e, no REAL, a carteira do bot, as ordens, as transações e o ledger.
+Os dados ficam na AWS, nos Estados Unidos (us-east-1), com transferência internacional; Jupiter, Helius e QuickNode recebem só o necessário para as ordens do REAL.
+A tabela de retenção mostra o prazo de cada grupo de dados; o ledger do REAL nunca é apagado nem editado, e o feedback é apagado na anonimização.
+Não vendemos seus dados e não usamos rastreamento; o navegador guarda só o cookie de sessão, a escolha do tema e o aceite do convite em andamento.
+Você tem os direitos da LGPD, inclusive a portabilidade, e pede pela Conta ou pelo e-mail do encarregado; também pode reclamar à ANPD.

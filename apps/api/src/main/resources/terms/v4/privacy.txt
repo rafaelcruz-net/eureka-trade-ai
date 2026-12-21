@@ -1,0 +1,119 @@
+## Quem é a controladora
+
+A controladora dos seus dados pessoais no MemeTrade é a Cubo Tecnologia, inscrita no CNPJ 55.534.251/0001-48, com endereço na Rua dos Macaxas, 130, São Paulo, SP, CEP 04282-000. O contato é o e-mail administrativo@cubotecnologia.com.br.
+
+Esta política segue a Lei Geral de Proteção de Dados (LGPD, Lei nº 13.709/2018).
+
+## O que é simulado e o que é real
+
+O MemeTrade tem dois modos separados. No PAPER, as operações são simuladas, com saldo virtual. No REAL, o bot opera com o SOL que você deposita na carteira do bot. Não guardamos dados de pagamento, como cartão ou conta bancária.
+
+## Dados que tratamos e finalidade
+
+Endereço público da carteira e provedor da carteira (Phantom ou Solflare): para identificar sua conta na entrada e, no REAL, como a carteira principal, o único destino permitido para o saque.
+
+Versão dos termos aceita e horário do aceite: para provar o aceite e pedir um novo aceite quando os termos mudarem.
+
+Convite usado: para controlar o acesso ao beta fechado.
+
+Bots, limites e histórico de operações simuladas (PAPER), inclusive os retratos horários do resultado simulado: para executar a simulação e mostrar seus resultados.
+
+Endereço da carteira do bot e mensagens de consentimento assinadas na sua carteira principal: para criar a carteira do bot, provar que você autorizou a ativação e cada subida de modo, e operar no REAL. A chave da carteira do bot fica só dentro do KMS e nunca é vista por nós.
+
+Ordens, envios à rede, vendas totais, ordens condicionais de saída, depósitos, saques e transações do REAL, com a assinatura de cada transação na rede, o token, a quantidade, o preço e as taxas: para executar as ordens, conferir o resultado na rede e permitir que você exporte o seu histórico.
+
+Ledger do REAL (lançamentos de saldo, posições e resultado): para mostrar seu saldo e seu resultado e para a conferência com a rede, que detecta divergências.
+
+Pedidos de decisão do bot, conferências com a rede, divergências e comandos ao serviço de assinatura: para levar a decisão do bot até a ordem, provar como cada divergência foi resolvida e criar, ajustar e encerrar a carteira do bot.
+
+Teto, modo escolhido e liberação do REAL: para aplicar os limites e as regras de cada ordem e provar quem liberou o REAL para você.
+
+Avaliações da barreira de risco das ordens do modo REAL, com os limites, os valores e o token de cada ordem: para provar o controle de risco aplicado às ordens com dinheiro real.
+
+Comentários enviados pelo botão de feedback: para melhorar o produto.
+
+Pedidos de titular e o e-mail informado num pedido feito sem login: para atender e comprovar o atendimento.
+
+Registros de segurança e trilha de auditoria: para proteger as contas e atender a pedidos de titulares. Na trilha de auditoria, o endereço da carteira aparece só mascarado.
+
+## Base legal
+
+Tratamos os dados para executar o contrato de uso do beta que você aceita nestes termos, inclusive as operações do REAL que você autoriza, para cumprir obrigações legais e, no caso da trilha de auditoria e dos registros de segurança, por legítimo interesse na segurança das contas e no exercício de direitos.
+
+## Retenção
+
+A tabela de retenção desta página mostra, para cada grupo de dados, por quanto tempo ele fica guardado e o que acontece no fim do prazo: o dado é apagado ou deixa de ter vínculo com você. Os dados do REAL têm linhas próprias na tabela.
+
+O ledger do REAL e os depósitos nunca são apagados nem editados. O ledger só recebe lançamentos novos, e uma correção é feita por um lançamento compensatório. Eles ficam guardados enquanto a conta existir e, depois da anonimização, sem vínculo com você.
+
+A anonimização da conta é recusada enquanto houver ordem condicional de saída ainda aberta, ou enquanto a carteira do bot tiver saldo, posição, ordem ou saque em andamento, para você encerrar ou sacar primeiro. Na anonimização, a carteira do bot é encerrada e, na API, o endereço, a carteira principal e as mensagens de consentimento ligados a ela são apagados, as liberações são revogadas e a trilha de auditoria perde o endereço da carteira do bot.
+
+Na anonimização, os comentários de feedback são apagados na hora, sem esperar o prazo de 180 dias da tabela.
+
+O serviço de assinatura guarda, sem exclusão, a política da carteira do bot e o registro de cada assinatura: o endereço da carteira do bot, a carteira principal registrada e as transações assinadas. Esses registros não são apagados na anonimização nem depois dela, como prova do que foi assinado. Eles ficam num serviço separado e não aparecem nas telas.
+
+Transações já registradas na rede Solana são públicas e não podem ser apagadas por nós nem por ninguém.
+
+## Compartilhamento
+
+Não vendemos nem alugamos seus dados. Não os compartilhamos com anunciantes.
+
+Usamos estes operadores, cada um só para a sua finalidade:
+
+Amazon Web Services (AWS): hospedagem da infraestrutura do MemeTrade, na região dos Estados Unidos (us-east-1). Todos os dados que esta política descreve ficam guardados nela.
+
+CoinGecko: preços de mercado dos tokens. Os pedidos de preço saem dos nossos servidores e não levam dados seus.
+
+Jupiter: cotação e roteamento das trocas do REAL. Ela recebe os dados da ordem e o endereço da carteira do bot, mas nunca a chave.
+
+Helius e QuickNode: acesso à rede Solana (RPC), para enviar e conferir as transações do REAL. Eles recebem as transações e o endereço da carteira do bot, mas nunca a chave.
+
+No REAL, as transações são enviadas à rede Solana, que é pública: o endereço da carteira do bot e as transações dela ficam visíveis na rede para qualquer pessoa.
+
+Os dados também podem ser entregues a autoridades quando a lei exigir.
+
+## Seus direitos e como pedir
+
+A LGPD (art. 18) dá a você estes direitos sobre os seus dados: confirmação de que tratamos seus dados; acesso aos dados; correção de dados incompletos, inexatos ou desatualizados; anonimização, bloqueio ou eliminação de dados desnecessários, excessivos ou tratados em desacordo com a lei; portabilidade dos dados; eliminação dos dados tratados com o seu consentimento; informação sobre o compartilhamento dos seus dados e com quem; informação sobre a possibilidade de não dar o consentimento e sobre as consequências disso; e revogação do consentimento.
+
+Com login, faça o pedido na sua Conta, pelo botão "Fazer um pedido". Para a portabilidade, escolha o tipo "outro" e diga que quer a portabilidade: você recebe os seus dados num arquivo legível por máquina. Respondemos em até 15 dias corridos.
+
+Se você não consegue entrar (conta anonimizada ou carteira perdida), faça o pedido pelo e-mail do encarregado de dados.
+
+Alguns dados não podem ser apagados por obrigação legal ou para provar o que foi feito, como o ledger do REAL e os registros do serviço de assinatura. Nesses casos, eles deixam de ter vínculo com você, e explicamos o motivo na resposta.
+
+Você também pode apresentar uma reclamação à Autoridade Nacional de Proteção de Dados (ANPD).
+
+## Encarregado de dados
+
+O encarregado de dados (DPO) é Admin, pelo e-mail administrativo@cubotecnologia.com.br. Ele recebe pedidos de titulares e dúvidas sobre esta política. O e-mail também aparece nesta página, junto dos dados de implantação.
+
+## Local de armazenamento e transferência internacional
+
+Os dados ficam guardados nos Estados Unidos, na AWS, região us-east-1. Por isso, há transferência internacional dos seus dados para os Estados Unidos.
+
+A transferência é necessária para executar o contrato de uso do beta e segue a LGPD. Como salvaguardas, os dados são criptografados no armazenamento e no tráfego, o acesso é restrito a quem opera o serviço e a AWS se compromete por contrato a proteger os dados que hospeda.
+
+O local de armazenamento e a transferência internacional também aparecem nesta página, junto dos dados de implantação.
+
+## Armazenamento no navegador
+
+O MemeTrade guarda no seu navegador só o necessário para funcionar:
+
+Cookie mt_refresh: renova a sua sessão para manter você conectado. É um cookie essencial, protegido (HttpOnly, Secure, SameSite=Strict), enviado só à rota de renovação, e dura no máximo 12 horas. Ele é apagado quando você sai.
+
+Escolha do tema, no localStorage (memetrade.theme): lembra se você escolheu o tema escuro. Fica só no seu aparelho, nunca é enviada aos nossos servidores e dura até você limpar os dados do navegador.
+
+Aceite do convite em andamento, no sessionStorage (memetrade.invite.acceptance): guarda as duas marcas de aceite e a versão dos termos enquanto você cria a conta pelo convite. Nunca guarda o código do convite e é apagado quando a conta é criada ou quando você fecha a aba.
+
+## Não usamos rastreamento
+
+Não usamos cookies de publicidade, pixels de rastreamento nem ferramentas de análise de terceiros. O único cookie é o mt_refresh, necessário para manter você conectado.
+
+## Menores de idade
+
+O MemeTrade é só para maiores de 18 anos. Não tratamos de propósito dados de crianças ou adolescentes. Se soubermos de uma conta de menor de idade, ela é encerrada.
+
+## Mudanças nesta política
+
+Quando esta política mudar, publicaremos uma nova versão com data de vigência, e o histórico de versões continua disponível nesta página.

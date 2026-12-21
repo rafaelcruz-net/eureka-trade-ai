@@ -40,7 +40,7 @@ const SECTION_BOX = cn(canvasCardVariants(), 'grid gap-3');
 
 /**
  * One legal page (T1 and T2 of the mockups, BR1.13 to BR1.15): title, version and effective date, the banner of an old
- * version, the "not published" notice, the PAPER notice, the summary, the table of contents (collapsed below 768 px)
+ * version, the "not published" notice, the summary, the table of contents (collapsed below 768 px)
  * and the sections; on the privacy page also the retention table, the deployment fields and the request button. Every
  * text is rendered as TEXT, never as HTML (NFR6.4). Each link of the contents moves the focus to its section heading.
  */
@@ -94,10 +94,6 @@ export function LegalDocument({
           {legalMessages.notPublishable}
         </p>
       )}
-      {/* 261216-web-canvas-fidelity U3 (Q11, D3-9): the notice of the PAPER mode is the first box. */}
-      <p className={cn(SECTION_BOX, 'block')} role="note" data-testid="legal-paper-notice">
-        {legalMessages.paperNotice}
-      </p>
       {text ? (
         <LegalTextBody
           text={text}

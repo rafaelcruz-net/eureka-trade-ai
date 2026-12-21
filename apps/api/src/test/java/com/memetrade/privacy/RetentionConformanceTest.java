@@ -238,8 +238,11 @@ class RetentionConformanceTest {
             }
         }
 
-        assertThat(current).as("the non-legacy version marked current").containsExactly("v3");
-        assertThat(earlier).as("earlier non-legacy versions").contains("v2");
+        // 261221-textos-legais (FR1.1, FR3.7): v4 is now the marked version; v3 becomes an earlier version whose table
+        // is
+        // still the whole catalog (a prefix of full length).
+        assertThat(current).as("the non-legacy version marked current").containsExactly("v4");
+        assertThat(earlier).as("earlier non-legacy versions").contains("v2", "v3");
         assertThat(problems).as(String.join("\n", problems)).isEmpty();
     }
 

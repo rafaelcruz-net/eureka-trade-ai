@@ -89,10 +89,11 @@ describe('LegalDocument', () => {
     expect(screen.queryByTestId('legal-not-publishable')).not.toBeInTheDocument();
   });
 
-  it('always shows the PAPER notice and the summary of the document', () => {
+  // 261221-textos-legais (FR5.1): the fixed PAPER banner left the legal pages; the summary stays.
+  it('shows no fixed PAPER banner and always the summary of the document', () => {
     render(<LegalDocument document={CURRENT} kind="privacy" isCurrent />);
 
-    expect(screen.getByTestId('legal-paper-notice')).toHaveTextContent('PAPER');
+    expect(screen.queryByTestId('legal-paper-notice')).toBeNull();
     expect(within(screen.getByTestId('legal-summary')).getAllByRole('listitem')).toHaveLength(6);
   });
 
@@ -144,7 +145,8 @@ describe('LegalDocument', () => {
     expect(screen.getByTestId('legal-missing-dpo')).toHaveTextContent('a definir');
     expect(screen.getByTestId('slot')).toBeInTheDocument();
     expect(screen.queryByTestId('legal-retention')).not.toBeInTheDocument();
-    expect(screen.getByTestId('legal-paper-notice')).toBeInTheDocument();
+    // 261221-textos-legais (FR5.1): no fixed PAPER banner, even without the policy.
+    expect(screen.queryByTestId('legal-paper-notice')).toBeNull();
   });
 
   it('a legacy policy with a configured e-mail shows it as mailto', () => {

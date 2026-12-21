@@ -57,12 +57,13 @@ describe('LegalDocument of the administrator app', () => {
     expect(screen.getByTestId('legal-version')).toHaveTextContent('(versão provisória)');
   });
 
-  it('a publishable current version has neither banner nor notice, but always the PAPER notice', () => {
+  // 261221-textos-legais (FR5.1): the fixed PAPER banner left the legal pages.
+  it('a publishable current version has neither banner nor notice, and no fixed PAPER banner', () => {
     render(<LegalDocument document={CONFIGURED} kind="privacy" isCurrent />);
 
     expect(screen.queryByTestId('legal-old-version-banner')).not.toBeInTheDocument();
     expect(screen.queryByTestId('legal-not-publishable')).not.toBeInTheDocument();
-    expect(screen.getByTestId('legal-paper-notice')).toHaveTextContent('PAPER');
+    expect(screen.queryByTestId('legal-paper-notice')).toBeNull();
   });
 
   it('the terms show the risk notice with one h3 per section when it has several', () => {

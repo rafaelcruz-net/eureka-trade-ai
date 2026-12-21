@@ -14,8 +14,6 @@ export const legalMessages = {
   notCurrent: 'Esta não é a versão vigente.',
   seeCurrent: 'Ver a versão vigente',
   notPublishable: 'Esta versão ainda não foi publicada para convidados.',
-  paperNotice:
-    'Ambiente de testes PAPER: todas as operações do beta são simuladas e nenhuma usa dinheiro real.',
   summaryHeading: 'Resumo',
   tocLabel: 'Nesta página',
   tocToggleOpen: 'Mostrar o índice',

@@ -22,9 +22,11 @@ certificate_arn = "<ACM certificate of the region covering the three hosts>"
 
 admin_wallet_addresses       = "<public address of the founder's admin wallet>"
 founder_user_id              = "<UUID of the founder's user, required on the mainnet>"
-legal_storage_location       = "<to define>"
-legal_international_transfer = "<to define>"
-legal_dpo_email              = "<to define>"
+# 261221-textos-legais (FR6.1): the three deployment fields of the privacy policy of v4. Without any of them the api
+# in production (MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE=true) falls back to the provisional legacy v1.
+legal_storage_location       = "Estados Unidos (AWS, região us-east-1)"
+legal_international_transfer = "Há transferência internacional: os dados ficam nos Estados Unidos, na AWS (região us-east-1), para executar o contrato de uso do beta, com criptografia no armazenamento e no tráfego, acesso restrito a quem opera o serviço e o compromisso contratual da AWS de proteger os dados."
+legal_dpo_email              = "administrativo@cubotecnologia.com.br"
 
 alarm_email = "<e-mail of the founder>"
 
