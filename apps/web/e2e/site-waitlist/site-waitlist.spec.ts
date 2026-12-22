@@ -1,18 +1,26 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
  * 261221-site-comercial U1, the slice of the commercial site (BR4.1 to BR4.11, BR5.4; NFR1.6, NFR2.1 to NFR2.3;
  * US1.2 to US1.7, US2.1 to US2.3): the page served by the container `site`, with the theme before the first paint, the
  * form in every state, the four widths, the keyboard, and axe (WCAG 2.1 AA) in five states and two themes.
  *
- * Only ONE case talks to the real api, with two sends: the public route accepts 5 per minute from one origin, and the
- * limit is the shipped one here. The others answer in the browser. It touches no account, so the folder has no `zz-`
- * prefix. The owner adds it to scripts/verify.sh, which exports SITE_BASE_URL.
+ * Only TWO cases send to the real api, two requests each: the public route accepts 5 per minute from one origin, and
+ * the limit is the shipped one here, so there is room for one more send and no other. The others answer in the browser.
  *
- * Every case ends with the same check: no CSP violation, no cookie, no request to another origin, and no e-mail in the
- * address of the page nor in the storage of the browser.
+ * 261221-site-comercial U3 (S14; US4.1 to US4.3): the last case follows two requests to the administrator app, where
+ * one becomes an invitation and the other is deleted. Its link is never opened, so no account is created and the
+ * account of the smoke does not change: the folder has no `zz-` prefix. The invitation stays pending. The request of
+ * the case "a real request" stays in the list, for the capture A18 of e2e-captures. It needs SMOKE_ADMIN_WALLET_FILE
+ * and ADMIN_BASE_URL.
+ *
+ * The folder is in the line of scripts/verify.sh, which exports the three variables.
+ *
+ * On the site, every case ends with the same check: no CSP violation, no cookie, no request to another origin, and no
+ * e-mail in the address of the page nor in the storage of the browser.
  */
 const SITE = process.env.SITE_BASE_URL ?? 'http://localhost:3002';
 const INVITE_PATH = '/api/v1/waitlist/requests';
@@ -364,4 +372,65 @@ test('the keyboard reaches every control in order, with a visible focus, and sen
   await page.getByTestId('site-ask-invite').click();
   await expect(page.getByRole('status')).toBeFocused();
   await watched.check();
+});
+
+test('a request of the site reaches the administrator, who invites one person and deletes the other', async ({
+  page,
+  context,
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
+  const adminBaseUrl = process.env.ADMIN_BASE_URL;
+  if (!adminWalletFile || !adminBaseUrl) {
+    throw new Error(
+      'The waitlist case needs SMOKE_ADMIN_WALLET_FILE and ADMIN_BASE_URL (set by scripts/verify.sh).',
+    );
+  }
+  const invited = `convidar-${randomUUID()}@example.com`;
+  const deleted = `apagar-${randomUUID()}@example.com`;
+  const watched = await watch(page, context);
+  for (const email of [invited, deleted]) {
+    await open(page);
+    await send(page, email);
+    await expect(page.getByRole('status')).toHaveText(RECEIVED);
+  }
+  await watched.check();
+
+  const adminContext = await browser.newContext({ baseURL: adminBaseUrl, locale: 'pt-BR' });
+  const admin = await adminContext.newPage();
+  await installTestWallet(admin, loadSmokeWallet(adminWalletFile));
+  await admin.goto('/');
+  await admin.getByTestId('admin-sign-in-connect-phantom').click();
+  await admin.getByTestId('admin-nav-waitlist').click();
+  await expect(admin).toHaveURL(/\/lista-de-espera$/);
+  const row = (email: string) => admin.getByRole('row').filter({ hasText: email });
+  await expect(row(invited)).toHaveCount(1);
+  await expect(row(deleted)).toHaveCount(1);
+  await expect(row(invited)).toContainText(/\d{2}\/\d{2}\/\d{4}.*até \d{2}\/\d{2}\/\d{4}/);
+
+  await admin.getByRole('button', { name: `Emitir convite para ${invited}` }).click();
+  const invite = admin.getByTestId('waitlist-invite-dialog');
+  await expect(invite).toContainText(invited);
+  await admin.getByTestId('waitlist-invite-tenant').selectOption({ index: 1 });
+  await admin.getByTestId('waitlist-invite-submit').click();
+  await expect(admin.getByTestId('waitlist-invite-link')).toHaveValue(/\/convite\/[A-Za-z0-9_-]+$/);
+  await expect(invite).toContainText(invited);
+  await admin.getByTestId('waitlist-invite-close').click();
+  await expect(row(invited)).toHaveCount(0);
+
+  await admin.getByRole('button', { name: `Apagar o pedido de ${deleted}` }).click();
+  await expect(admin.getByTestId('waitlist-delete-dialog')).toContainText(deleted);
+  await admin.getByTestId('waitlist-delete-confirm').click();
+  await expect(admin.getByTestId('waitlist-notice')).toHaveText('Pedido apagado.');
+  await expect(row(deleted)).toHaveCount(0);
+
+  // Both left the server, not only the screen.
+  await admin.reload();
+  await expect(
+    admin.getByTestId('waitlist-table').or(admin.getByTestId('waitlist-empty')),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(row(invited)).toHaveCount(0);
+  await expect(row(deleted)).toHaveCount(0);
+  await adminContext.close();
 });

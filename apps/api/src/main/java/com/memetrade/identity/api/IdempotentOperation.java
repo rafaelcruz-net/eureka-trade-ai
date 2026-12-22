@@ -126,7 +126,14 @@ public enum IdempotentOperation {
     /** U7 (R5): the authorization of the main wallet for a conditional. */
     REAL_CONDITIONAL_SIGN("real.conditional.sign", Retention.DEFAULT),
     /** U7 (R5, S48): the cancellation of a conditional by the person. */
-    REAL_CONDITIONAL_CANCEL("real.conditional.cancel", Retention.DEFAULT);
+    REAL_CONDITIONAL_CANCEL("real.conditional.cancel", Retention.DEFAULT),
+    /**
+     * 261221-site-comercial U3 (BR2.5): a request for an invite becomes an invitation. The stored response is the
+     * invitation without its code and without the e-mail; a refusal is never stored.
+     */
+    ADMIN_WAITLIST_INVITE("admin.waitlist.invite", Retention.DEFAULT),
+    /** 261221-site-comercial U3 (BR3.2): a request for an invite deleted by hand; a 404 is never stored. */
+    ADMIN_WAITLIST_DELETE("admin.waitlist.delete", Retention.DEFAULT);
 
     public enum Retention {
         DEFAULT,

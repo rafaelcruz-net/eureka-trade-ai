@@ -73,6 +73,14 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
     revokeInvite: jest.fn(async () => {
       throw new Error('no invitation configured');
     }),
+    // 261221-site-comercial U3 (C3): an empty waitlist unless a test says otherwise.
+    listWaitlist: jest.fn(async () => ({ items: [], nextCursor: null })),
+    inviteFromWaitlist: jest.fn(async () => {
+      throw new Error('no waitlist request configured');
+    }),
+    deleteWaitlistRequest: jest.fn(async () => {
+      throw new Error('no waitlist request configured');
+    }),
     listTenants: jest.fn(async () => [{ tenantId: 't-1', name: 'Beta' }]),
     listFeedback: jest.fn(async () => ({ items: [], nextCursor: null })),
     // u4-data-requests (P2): no request unless a test says otherwise.

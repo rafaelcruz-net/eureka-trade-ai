@@ -57,11 +57,27 @@ Só depois da confirmação do advogado. Nunca preencha a revisão antes dela.
    - em `terms/v5/version.properties`: `legalReviewedAt`, `legalReviewedBy`, a data em `effectiveAt` e `current=true`;
    - em `terms/v4/version.properties`: `current=false`. Os textos da v4 não mudam;
    - em `application.yml`: `memetrade.real.required-terms-version: v5`;
-   - nos testes que fixam a versão atual: v5 no lugar da v4.
+   - nos testes que fixam a versão atual: v5 no lugar da v4 (a lista está em "Testes que mudam com a v5", abaixo).
+
+   **Essa mudança só entra em `main` na data da v5 ou depois dela.** Qualquer implantação sai de `main`: se a mudança entrasse antes, o REAL já exigiria a v5 enquanto a API ainda oferece a v4 para o aceite, e ninguém conseguiria operar no REAL até a data. Até lá, ela fica pronta fora de `main`.
 3. Implante na data da v5 ou depois dela, nunca antes. A API escolhe a versão só na subida: a que sobe antes da data continua com a v4 até a próxima subida.
 4. Confira em `/privacidade` que a versão mostrada é a v5. Durante a troca, a API antiga e a nova convivem por alguns minutos, e cada uma mostra a versão dela.
 5. O app pede o novo aceite a todos, e o REAL passa a exigir a v5. A leitura da carteira do bot e o saque continuam disponíveis.
 6. Só depois do passo 4, ligue o pedido de convite, numa implantação própria, e publique o site. As outras condições estão em [`apps/site/README.md`](../../apps/site/README.md).
+
+#### Testes que mudam com a v5
+
+A lista saiu de uma simulação dessa mudança numa cópia do código, com os testes de unidade. Todos ficam em `apps/api/src/test/java/com/memetrade/`.
+
+| Teste | O que muda |
+|---|---|
+| `identity/infra/TermsV3ContentTest` | a versão marcada passa a ser a v5 |
+| `identity/infra/TermsV4ActivationTest` | a v4 deixa de ser a marcada, mas continua valendo de 2027-01-01 até a data da v5 |
+| `identity/infra/TermsV5ActivationTest` | os casos da v5 em preparação viram os da v5 aprovada: revisão, marca e data reais. Os casos com a cópia aprovada passam a ler o catálogo real |
+| `privacy/RetentionConformanceTest` | a versão não legacy marcada passa a ser a v5 |
+| `botwallet/AbstractRealIT`, `bots/web/AbstractRealCloseRoutesIT`, `realexecution/web/RealRoutesIT`, `realexecution/web/SigningSessionServerTimeIT` | a conta de teste aceita também a v5, que o REAL passa a exigir. Estes são de integração e não rodaram na simulação |
+
+O `RequiredTermsVersionTest` não muda: ele confere que a versão exigida pelo REAL é a marcada no catálogo e falha se só uma das duas mudar. O `TermsV5ContentTest` só muda se o advogado mudar o texto.
 
 **Rollback:** desligue antes o pedido de convite. Depois volte a implantação anterior: a v4 volta a valer, junto com a exigência dela no REAL.
 

@@ -36,6 +36,13 @@ export interface RequestOptions {
   credentials?: boolean;
   /** Adds the in-memory Bearer token. */
   authenticated?: boolean;
+  /** 261221-site-comercial U3 (BR4.1): another wait for this call only; the default is the one of the client. */
+  timeoutMs?: number;
+  /**
+   * 261221-site-comercial U3 (BR4.1): `false` makes a single attempt, for a call whose first answer carries something
+   * shown only once (the code of an invitation). The default keeps the retries of today.
+   */
+  retry?: boolean;
 }
 
 export interface ClientSettings {
@@ -63,9 +70,9 @@ export function createApiClient(settings: ClientSettings) {
   const sleep = settings.sleep ?? realSleep;
   const newId = settings.newId ?? (() => crypto.randomUUID());
 
-  async function attempt(path: string, init: RequestInit): Promise<Response> {
+  async function attempt(path: string, init: RequestInit, waitMs: number): Promise<Response> {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), waitMs);
     try {
       return await doFetch(`${settings.baseUrl}${path}`, { ...init, signal: controller.signal });
     } finally {
@@ -95,12 +102,13 @@ export function createApiClient(settings: ClientSettings) {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       credentials: options.credentials ? 'include' : 'omit',
     };
-    const retryable = method === 'GET' || Boolean(options.idempotencyKey);
+    const retryable =
+      options.retry !== false && (method === 'GET' || Boolean(options.idempotencyKey));
 
     for (let tries = 0; ; tries++) {
       let response: Response;
       try {
-        response = await attempt(path, init);
+        response = await attempt(path, init, options.timeoutMs ?? timeoutMs);
       } catch (failure) {
         const timedOut = failure instanceof Error && failure.name === 'AbortError';
         if (timedOut && retryable && tries < maxRetries) {

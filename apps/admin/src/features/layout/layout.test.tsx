@@ -31,6 +31,8 @@ describe('administrator layout and kill switch banner (BR7.1, BR1.6, AC7.4.2)', 
     ).toEqual([
       'Estado',
       'Convites',
+      // 261221-site-comercial U3 (BR4.8): the waitlist.
+      'Lista de espera',
       'Kill switch',
       'REAL',
       'Feedback',

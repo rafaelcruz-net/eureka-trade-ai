@@ -108,6 +108,28 @@ class TermsV5ContentTest {
         assertThat(section(privacy, BROWSER).paragraphs()).contains(THEME_V5).doesNotContain(THEME_V4);
     }
 
+    /**
+     * 261221-site-comercial U3, Step 11 (US6.1): the approved place, not only the approved section. Each block of new
+     * paragraphs stands together, right after one paragraph of v4 and right before another one, or at the end.
+     */
+    @Test
+    void everyNewPassageIsInItsApprovedPlaceInsideTheSection() {
+        assertPlace(
+                DATA,
+                "Pedidos de titular e o e-mail informado",
+                ADDED.get(DATA),
+                "Registros de segurança e trilha de auditoria:");
+        assertPlace(LEGAL_BASIS, "Tratamos os dados para executar o contrato", ADDED.get(LEGAL_BASIS), null);
+        assertPlace(RETENTION, "Transações já registradas na rede Solana", ADDED.get(RETENTION), null);
+        assertPlace(
+                SHARING,
+                "Helius e QuickNode:",
+                ADDED.get(SHARING),
+                "No REAL, as transações são enviadas à rede Solana");
+        assertPlace(SHARING, "Usamos estes operadores", List.of(AWS_V5), "CoinGecko:");
+        assertPlace(BROWSER, "Cookie mt_refresh:", List.of(THEME_V5), "Aceite do convite em andamento");
+    }
+
     @Test
     void withoutTheNewPassagesThePolicyEqualsTheOneOfV4() {
         LegalText v5 = version("v5").privacy();
@@ -187,6 +209,22 @@ class TermsV5ContentTest {
     }
 
     // ----- helpers -----
+
+    private static void assertPlace(String id, String before, List<String> passages, String after) {
+        List<String> paragraphs = section(version("v5").privacy(), id).paragraphs();
+        int first = paragraphs.indexOf(passages.get(0));
+        assertThat(first).as("%s: the first new paragraph", id).isPositive();
+        int end = first + passages.size();
+        assertThat(paragraphs.subList(first, end)).as(id).isEqualTo(passages);
+        assertThat(paragraphs.get(first - 1)).as("%s: the paragraph before", id).startsWith(before);
+        if (after == null) {
+            assertThat(paragraphs)
+                    .as("%s: nothing after the new paragraphs", id)
+                    .hasSize(end);
+        } else {
+            assertThat(paragraphs.get(end)).as("%s: the paragraph after", id).startsWith(after);
+        }
+    }
 
     private static LegalVersion version(String name) {
         return LegalCatalogReader.read(new PathMatchingResourcePatternResolver(), CATALOG).stream()

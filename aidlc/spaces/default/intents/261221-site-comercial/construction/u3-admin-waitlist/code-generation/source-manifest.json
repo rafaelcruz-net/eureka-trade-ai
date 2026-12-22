@@ -1,0 +1,130 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-admin-waitlist",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/admin/src/app/lista-de-espera/page.tsx"
+    },
+    {
+      "path": "apps/admin/src/app/route-titles.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/layout/AdminNav.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/layout/layout.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/DeleteWaitlistRequestDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/InviteFromWaitlistDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/RequestEmail.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/action-result.ts"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/waitlist.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/lib/api/admin-api.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/client.test.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/client.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/format.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "apps/admin/src/test-support.tsx"
+    },
+    {
+      "path": "apps/api/openapi/openapi-admin.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/api/AuditActions.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/IdempotentOperation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/error/ErrorCode.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistAdministrationConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/AdminWaitlistController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/AdminWaitlistDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/RequiredTermsVersionTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/TermsV5ContentTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/tenancy/RouteRegistryTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/AdminWaitlistRouteIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistAdministrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistRouteIT.java"
+    },
+    {
+      "path": "apps/web/e2e-captures/README.md"
+    },
+    {
+      "path": "apps/web/e2e-captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.test.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.ts"
+    },
+    {
+      "path": "apps/web/e2e/site-waitlist/site-waitlist.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/u4-admin-width/admin-width.spec.ts"
+    },
+    {
+      "path": "docs/api/u1-legal-documents.md"
+    }
+  ]
+}

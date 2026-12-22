@@ -17,6 +17,9 @@ export type Invite = components['schemas']['Invite'];
 export type InvitePage = components['schemas']['InvitePage'];
 export type IssueInviteRequest = components['schemas']['IssueInviteRequest'];
 export type TenantOption = components['schemas']['TenantOption'];
+// 261221-site-comercial U3 (C3): the requests for an invite of the site.
+export type WaitlistPage = components['schemas']['WaitlistPage'];
+export type WaitlistRequest = components['schemas']['WaitlistRequest'];
 export type FeedbackItem = components['schemas']['FeedbackItem'];
 export type FeedbackPage = components['schemas']['FeedbackPage'];
 // u4-data-requests (P2): the data subject requests.
@@ -180,6 +183,42 @@ export function adminApi(client: ApiClient) {
     listTenants() {
       return withRenewal(() =>
         client.request<TenantOption[]>('/api/v1/admin/tenants', { authenticated: true }),
+      );
+    },
+    /** 261221-site-comercial U3 (C3, US4.1): one page of the requests for an invite, oldest first. */
+    listWaitlist(cursor: string | null) {
+      return withRenewal(() =>
+        client.request<WaitlistPage>(`/api/v1/admin/waitlist/requests${query({ cursor })}`, {
+          authenticated: true,
+        }),
+      );
+    },
+    /**
+     * 261221-site-comercial U3 (C3, US4.2, BR4.1): the invitation of a request, which leaves the list. One attempt of
+     * 30 s and no automatic retry, because only the first answer carries the code.
+     */
+    inviteFromWaitlist(requestId: string, body: IssueInviteRequest, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<Invite>(
+          `/api/v1/admin/waitlist/requests/${encodeURIComponent(requestId)}/invite`,
+          {
+            method: 'POST',
+            body,
+            idempotencyKey,
+            authenticated: true,
+            timeoutMs: 30_000,
+            retry: false,
+          },
+        ),
+      );
+    },
+    /** 261221-site-comercial U3 (C3, US4.3): the deletion by hand; repeating it with the same key is safe. */
+    deleteWaitlistRequest(requestId: string, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<void>(
+          `/api/v1/admin/waitlist/requests/${encodeURIComponent(requestId)}/delete`,
+          { method: 'POST', idempotencyKey, authenticated: true },
+        ),
       );
     },
     listFeedback(cursor: string | null) {

@@ -539,6 +539,57 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/waitlist/requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Pedidos de convite do site, mais antigos primeiro (US4.1) */
+    get: operations['listWaitlistRequests'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/waitlist/requests/{requestId}/delete': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Apaga um pedido à mão (US4.3); auditado só com o requestId */
+    post: operations['deleteWaitlistRequest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/waitlist/requests/{requestId}/invite': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Emite o convite e apaga o pedido na mesma transação (US4.2); o código só vem nesta resposta */
+    post: operations['inviteFromWaitlist'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legal/current': {
     parameters: {
       query?: never;
@@ -1331,6 +1382,24 @@ export interface components {
       message: string;
       /** @enum {string} */
       state: 'PENDING' | 'CONFIRMED' | 'EXPIRED';
+    };
+    WaitlistPage: {
+      items: components['schemas']['WaitlistRequest'][];
+      /** @description null quando não há próxima página */
+      nextCursor?: string | null;
+    };
+    WaitlistRequest: {
+      /**
+       * Format: date-time
+       * @description requestedAt mais o prazo de guarda que a limpeza aplica, 90 dias (UTC)
+       */
+      deleteBy: string;
+      /** @description Dado pessoal: só nesta resposta; mostrar como texto, nunca interpretar */
+      email: string;
+      /** Format: uuid */
+      requestId: string;
+      /** Format: date-time */
+      requestedAt: string;
     };
   };
   responses: never;
@@ -2956,6 +3025,207 @@ export interface operations {
       };
       /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listWaitlistRequests: {
+    parameters: {
+      query?: {
+        /** @description Cursor opaco devolvido em nextCursor */
+        cursor?: string;
+        /** @description Itens por página */
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Página sem os pedidos que completaram o prazo de guarda */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WaitlistPage'];
+        };
+      };
+      /** @description VALIDATION_FAILED em limit ou cursor */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  deleteWaitlistRequest: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        requestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Apagado; repetir com a mesma chave devolve 204 */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED: Idempotency-Key ausente ou requestId inválido */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description WAITLIST_REQUEST_NOT_FOUND: o pedido já saiu da lista */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description IDEMPOTENCY_CONFLICT: mesma chave para outro pedido ou ainda em andamento */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  inviteFromWaitlist: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        requestId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['IssueInviteRequest'];
+      };
+    };
+    responses: {
+      /** @description Convite emitido com o código completo; o pedido saiu da lista; repetir com a mesma chave devolve o mesmo convite sem o código */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Invite'];
+        };
+      };
+      /** @description VALIDATION_FAILED: Idempotency-Key ausente, requestId ou corpo inválido */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description WAITLIST_REQUEST_NOT_FOUND: o pedido já saiu da lista ou completou o prazo; nada é emitido */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description IDEMPOTENCY_CONFLICT: mesma chave com outro conteúdo (DIFFERENT_CONTENT) ou ainda em andamento (IN_PROGRESS) */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description VALIDATION_FAILED nos campos tenantId (tenant inexistente ou não ativo) ou expiresAt (fora de 1 hora a 30 dias); o pedido fica */
+      422: {
         headers: {
           [name: string]: unknown;
         };

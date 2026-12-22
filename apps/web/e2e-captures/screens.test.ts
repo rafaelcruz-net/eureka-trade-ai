@@ -64,6 +64,17 @@ describe('the filter of screens of the capture suite (CAPTURE_SCREENS)', () => {
     expect(wantsAny(parseScreenFilter(''), 'U2')).toBe(true);
   });
 
+  it('takes the waitlist of the administrator app alone (261221-site-comercial U3)', () => {
+    const waitlist = parseScreenFilter('A18-lista-de-espera');
+
+    expect(ALL_CAPTURE_NAMES.filter((name) => wants(waitlist, name))).toEqual([
+      'A18-lista-de-espera',
+    ]);
+    expect(
+      (['U1', 'U2', 'U3', 'U4'] as const).filter((group) => wantsAny(waitlist, group)),
+    ).toEqual(['U4']);
+  });
+
   it('lists every capture name of captures.spec.ts once, and no other', () => {
     const spec = readFileSync(join(__dirname, 'captures.spec.ts'), 'utf8');
     const inSpec = [

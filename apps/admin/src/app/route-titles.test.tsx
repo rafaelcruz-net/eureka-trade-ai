@@ -6,6 +6,7 @@ import FeedbackRoute from '@/app/feedback/page';
 import DefaultFilterRoute from '@/app/filtro-padrao/page';
 import KillSwitchRoute from '@/app/kill-switch/page';
 import BetaGoalsRoute from '@/app/metas/page';
+import WaitlistRoute from '@/app/lista-de-espera/page';
 import DataRequestsRoute from '@/app/pedidos/page';
 import RegisterDataRequestRoute from '@/app/pedidos/novo/page';
 import DataRequestRoute from '@/app/pedidos/[id]/page';
@@ -36,6 +37,8 @@ jest.mock('next/navigation', () => ({
 const ROUTES: ReadonlyArray<[string, ComponentType, string | RegExp, string, boolean]> = [
   ['/', StatusRoute, messages.status.title, 'status-title', false],
   ['/convites', InvitesRoute, messages.invites.title, 'invites-title', false],
+  // 261221-site-comercial U3 (BR4.8): the waitlist.
+  ['/lista-de-espera', WaitlistRoute, messages.waitlist.title, 'waitlist-title', false],
   ['/feedback', FeedbackRoute, messages.feedback.title, 'feedback-title', false],
   [
     '/filtro-padrao',
@@ -84,9 +87,9 @@ const ROUTES: ReadonlyArray<[string, ComponentType, string | RegExp, string, boo
 describe('the title of each route of the admin', () => {
   beforeEach(() => tokenStore.clear());
 
-  it('covers the 15 routes of BR2.10', () => {
-    expect(ROUTES).toHaveLength(15);
-    expect(new Set(ROUTES.map(([path]) => path)).size).toBe(15);
+  it('covers the 15 routes of BR2.10 and the waitlist', () => {
+    expect(ROUTES).toHaveLength(16);
+    expect(new Set(ROUTES.map(([path]) => path)).size).toBe(16);
   });
 
   it.each(ROUTES)('%s shows its h1 in the top bar', async (_path, Route, title, id, real) => {

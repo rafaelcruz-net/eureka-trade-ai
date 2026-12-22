@@ -274,5 +274,19 @@ public final class AuditActions {
      */
     public static final String DEFAULT_FILTER_VERSION_REFUSED = "DEFAULT_FILTER_VERSION_REFUSED";
 
+    /**
+     * 261221-site-comercial U3 (FR4.8, BR4.5): a request for an invite became an invitation and left the list, besides
+     * the {@link #INVITE_ISSUED} of the same transaction. Actor the administrator, no tenant, target
+     * {@code waitlist-request:<id>}, details {@code inviteId} only, never the e-mail. Never published for a repetition.
+     */
+    public static final String WAITLIST_REQUEST_INVITED = "WAITLIST_REQUEST_INVITED";
+
+    /**
+     * 261221-site-comercial U3 (FR4.8, BR4.5): the administrator deleted a request for an invite by hand. Actor the
+     * administrator, no tenant, target {@code waitlist-request:<id>}, no details, never the e-mail. Never published for
+     * a repetition.
+     */
+    public static final String WAITLIST_REQUEST_DELETED = "WAITLIST_REQUEST_DELETED";
+
     private AuditActions() {}
 }

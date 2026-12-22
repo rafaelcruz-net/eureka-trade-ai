@@ -63,6 +63,7 @@ export const CAPTURE_GROUPS = {
     'A15-real-tokens',
     'A16-termos',
     'A17-privacidade',
+    'A18-lista-de-espera',
   ],
 } as const;
 

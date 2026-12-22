@@ -1533,6 +1533,185 @@ paths:
       summary: "Tenants ativos para o formulário de convite (acréscimo da U8, BR5.1)"
       tags:
       - admin-system-controller
+  /api/v1/admin/waitlist/requests:
+    get:
+      operationId: listWaitlistRequests
+      parameters:
+      - description: Cursor opaco devolvido em nextCursor
+        in: query
+        name: cursor
+        schema:
+          type: string
+      - description: Itens por página
+        in: query
+        name: limit
+        schema:
+          type: integer
+          default: 50
+          maximum: 100
+          minimum: 1
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistPage"
+          description: Página sem os pedidos que completaram o prazo de guarda
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: VALIDATION_FAILED em limit ou cursor
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+      security:
+      - accessToken: []
+      summary: "Pedidos de convite do site, mais antigos primeiro (US4.1)"
+      tags:
+      - admin-waitlist-controller
+  /api/v1/admin/waitlist/requests/{requestId}/delete:
+    post:
+      operationId: deleteWaitlistRequest
+      parameters:
+      - in: path
+        name: requestId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: Apagado; repetir com a mesma chave devolve 204
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: Idempotency-Key ausente ou requestId invá\
+            lido"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "WAITLIST_REQUEST_NOT_FOUND: o pedido já saiu da lista"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "IDEMPOTENCY_CONFLICT: mesma chave para outro pedido ou ainda\
+            \ em andamento"
+      security:
+      - accessToken: []
+      summary: Apaga um pedido à mão (US4.3); auditado só com o requestId
+      tags:
+      - admin-waitlist-controller
+  /api/v1/admin/waitlist/requests/{requestId}/invite:
+    post:
+      operationId: inviteFromWaitlist
+      parameters:
+      - in: path
+        name: requestId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueInviteRequest"
+        required: true
+      responses:
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Invite"
+          description: Convite emitido com o código completo; o pedido saiu da lista;
+            repetir com a mesma chave devolve o mesmo convite sem o código
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: Idempotency-Key ausente, requestId ou corpo\
+            \ inválido"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "WAITLIST_REQUEST_NOT_FOUND: o pedido já saiu da lista ou completou\
+            \ o prazo; nada é emitido"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "IDEMPOTENCY_CONFLICT: mesma chave com outro conteúdo (DIFFERENT_CONTENT)\
+            \ ou ainda em andamento (IN_PROGRESS)"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: VALIDATION_FAILED nos campos tenantId (tenant inexistente ou
+            não ativo) ou expiresAt (fora de 1 hora a 30 dias); o pedido fica
+      security:
+      - accessToken: []
+      summary: Emite o convite e apaga o pedido na mesma transação (US4.2); o código
+        só vem nesta resposta
+      tags:
+      - admin-waitlist-controller
   /api/v1/legal/current:
     get:
       operationId: getCurrentLegalDocuments
@@ -3317,6 +3496,45 @@ components:
       - expiresAt
       - message
       - state
+    WaitlistPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaitlistRequest"
+        nextCursor:
+          type:
+          - string
+          - "null"
+          description: null quando não há próxima página
+      required:
+      - items
+    WaitlistRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        deleteBy:
+          type: string
+          format: date-time
+          description: "requestedAt mais o prazo de guarda que a limpeza aplica, 90\
+            \ dias (UTC)"
+        email:
+          type: string
+          description: "Dado pessoal: só nesta resposta; mostrar como texto, nunca\
+            \ interpretar"
+        requestId:
+          type: string
+          format: uuid
+        requestedAt:
+          type: string
+          format: date-time
+      required:
+      - deleteBy
+      - email
+      - requestId
+      - requestedAt
   securitySchemes:
     accessToken:
       scheme: bearer

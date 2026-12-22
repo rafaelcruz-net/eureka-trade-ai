@@ -1,0 +1,230 @@
+{
+  "stage": "code-generation",
+  "unit": "u3-admin-waitlist",
+  "upstream_ids": [
+    "AC4.1.1",
+    "AC4.1.2",
+    "AC4.1.3",
+    "AC4.1.4",
+    "AC4.1.5",
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.2.4",
+    "AC4.2.5",
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.3.3",
+    "AC4.3.4",
+    "BR1.1",
+    "BR1.2",
+    "BR1.3",
+    "BR1.4",
+    "BR1.5",
+    "BR1.6",
+    "BR2.1",
+    "BR2.2",
+    "BR2.3",
+    "BR2.4",
+    "BR2.5",
+    "BR2.6",
+    "BR2.7",
+    "BR3.1",
+    "BR3.2",
+    "BR4.1",
+    "BR4.2",
+    "BR4.3",
+    "BR4.4",
+    "BR4.5",
+    "BR4.6",
+    "BR4.7",
+    "BR4.8"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "AC4.1.2",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "AC4.1.3",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "AC4.1.4",
+      "status": "OK",
+      "target": "apps/admin/src/lib/format.ts"
+    },
+    {
+      "id": "AC4.1.5",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/InviteFromWaitlistDialog.tsx"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/InviteFromWaitlistDialog.tsx"
+    },
+    {
+      "id": "AC4.2.4",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "AC4.2.5",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "AC4.3.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "AC4.3.2",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/DeleteWaitlistRequestDialog.tsx"
+    },
+    {
+      "id": "AC4.3.3",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/DeleteWaitlistRequestDialog.tsx"
+    },
+    {
+      "id": "AC4.3.4",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "BR1.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/web/AdminWaitlistController.java"
+    },
+    {
+      "id": "BR1.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/web/AdminWaitlistController.java"
+    },
+    {
+      "id": "BR1.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/web/AdminWaitlistDtos.java"
+    },
+    {
+      "id": "BR1.4",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "BR1.5",
+      "status": "OK",
+      "target": "apps/admin/src/lib/format.ts"
+    },
+    {
+      "id": "BR1.6",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "BR2.1",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "BR2.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "BR2.3",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "BR2.4",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "BR2.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "BR2.6",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/InviteFromWaitlistDialog.tsx"
+    },
+    {
+      "id": "BR2.7",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/InviteFromWaitlistDialog.tsx"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/DeleteWaitlistRequestDialog.tsx"
+    },
+    {
+      "id": "BR3.2",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistAdministration.java"
+    },
+    {
+      "id": "BR4.1",
+      "status": "OK",
+      "target": "apps/admin/src/lib/api/client.ts"
+    },
+    {
+      "id": "BR4.2",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/action-result.ts"
+    },
+    {
+      "id": "BR4.3",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "BR4.4",
+      "status": "OK",
+      "target": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "id": "BR4.5",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/audit/api/AuditActions.java"
+    },
+    {
+      "id": "BR4.6",
+      "status": "OK",
+      "target": "apps/api/src/main/java/com/memetrade/waitlist/web/AdminWaitlistController.java"
+    },
+    {
+      "id": "BR4.7",
+      "status": "OK",
+      "target": "apps/api/openapi/openapi-admin.yaml"
+    },
+    {
+      "id": "BR4.8",
+      "status": "OK",
+      "target": "apps/admin/src/features/layout/AdminNav.tsx"
+    }
+  ]
+}

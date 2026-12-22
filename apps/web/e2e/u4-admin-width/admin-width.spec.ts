@@ -3,7 +3,8 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
  * 261206-frontend-redesign U4 (nfr-design/security-design.md section 1; BR4.7, BR4.17; NFR6.3; AC4.1.3, AC5.1.3,
- * AC5.1.6): the seventeen screens of the administrator app with the new look at 360 px. The administrator enters with
+ * AC5.1.6): the eighteen screens of the administrator app with the new look at 360 px (the last one, A18, is the waitlist
+ * of 261221-site-comercial U3, AC4.1.5). The administrator enters with
  * the throw-away wallet of scripts/verify.sh (as e2e/u8-admin-feedback); for each screen the spec waits for a
  * data-testid of the screen READY (never the loading state), then checks that the page does not scroll sideways; every
  * CSP violation the browser reports fails the test that saw it; and the menu opens the navigation in its side panel and
@@ -11,7 +12,7 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
  * refuses `style` in the code, so the spec does not look for `style=` attributes.
  *
  * Navigation: each screen is opened with page.goto and the session comes back through the refresh cookie, one renewal
- * per screen (about 17 in the spec). The admin renewal (/api/v1/admin/auth/refresh) has no rate limit: the admin limiter
+ * per screen (about 18 in the spec). The admin renewal (/api/v1/admin/auth/refresh) has no rate limit: the admin limiter
  * of the API counts only the challenge and the verification, so goto is safe here.
  *
  * Order dependency: Playwright runs the files in alphabetical order (workers: 1, fullyParallel: false), whatever their
@@ -118,6 +119,22 @@ test.describe.serial('the administrator app at 360 px (U4)', () => {
     await open('/convites', 'invites-table', 'invites-empty');
     await open('/feedback', 'feedback-list', 'feedback-empty');
     await open('/kill-switch', 'kill-switch-state');
+  });
+
+  test('A18 waitlist does not scroll sideways, and its table scrolls inside its own region', async () => {
+    await open('/lista-de-espera', 'waitlist-table', 'waitlist-empty');
+    const table = page.getByTestId('waitlist-table');
+    if ((await table.count()) > 0) {
+      const region = page.getByRole('region', { name: 'Pedidos de convite' });
+      await expect(region).toHaveAttribute('tabindex', '0');
+      expect(await region.evaluate((box) => box.clientWidth)).toBeLessThanOrEqual(NARROW.width);
+      // A dialog with an e-mail fits the width too; nothing is sent.
+      await page.locator('[data-testid^="waitlist-invite-"]').first().click();
+      await expect(page.getByTestId('waitlist-invite-dialog')).toBeVisible();
+      expect(await sideScroll(page), 'the open dialog scrolls sideways').toBeLessThanOrEqual(0);
+      await page.getByTestId('waitlist-invite-cancel').click();
+      await expect(page.getByTestId('waitlist-invite-dialog')).toHaveCount(0);
+    }
   });
 
   test('A4 default filter and A5 goals of the beta do not scroll sideways', async () => {

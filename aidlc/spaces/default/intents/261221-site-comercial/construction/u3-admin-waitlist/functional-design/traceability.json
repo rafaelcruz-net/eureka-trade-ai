@@ -1,0 +1,109 @@
+{
+  "stage": "functional-design",
+  "unit": "u3-admin-waitlist",
+  "upstream_ids": [
+    "AC4.1.1",
+    "AC4.1.2",
+    "AC4.1.3",
+    "AC4.1.4",
+    "AC4.1.5",
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.2.4",
+    "AC4.2.5",
+    "AC4.3.1",
+    "AC4.3.2",
+    "AC4.3.3",
+    "AC4.3.4"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.2, BR1.3, BR4.8"
+    },
+    {
+      "id": "AC4.1.2",
+      "status": "OK",
+      "target": "BR1.4"
+    },
+    {
+      "id": "AC4.1.3",
+      "status": "OK",
+      "target": "BR1.4"
+    },
+    {
+      "id": "AC4.1.4",
+      "status": "OK",
+      "target": "BR1.5"
+    },
+    {
+      "id": "AC4.1.5",
+      "status": "OK",
+      "target": "BR1.6"
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "BR2.4, BR2.6"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "BR2.1, BR2.4, BR4.5"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "BR2.5, BR4.1, BR4.2"
+    },
+    {
+      "id": "AC4.2.4",
+      "status": "OK",
+      "target": "BR2.2, BR2.3, BR4.3"
+    },
+    {
+      "id": "AC4.2.5",
+      "status": "OK",
+      "target": "BR4.4"
+    },
+    {
+      "id": "AC4.3.1",
+      "status": "OK",
+      "target": "BR3.1, BR3.2, BR4.5"
+    },
+    {
+      "id": "AC4.3.2",
+      "status": "OK",
+      "target": "BR3.1"
+    },
+    {
+      "id": "AC4.3.3",
+      "status": "OK",
+      "target": "BR3.2, BR4.2, BR4.3"
+    },
+    {
+      "id": "AC4.3.4",
+      "status": "OK",
+      "target": "BR4.4"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR2.7",
+      "status": "N/A",
+      "target": "caso que as histórias não descrevem: convite emitido com a resposta perdida (FR4.4, FR4.6)"
+    },
+    {
+      "id": "BR4.6",
+      "status": "N/A",
+      "target": "regra de privacidade, vem de NFR3 e FR4.8"
+    },
+    {
+      "id": "BR4.7",
+      "status": "N/A",
+      "target": "regra técnica do contrato, vem de NFR6"
+    }
+  ]
+}

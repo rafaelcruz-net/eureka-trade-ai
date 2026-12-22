@@ -129,14 +129,19 @@ class RouteRegistryTest {
                 .allMatch(s -> Set.of("GLOBAL", "SESSION", "ADMIN", "CLIENT").contains(s));
     }
 
-    /** U3 (NFR5.2): tenantFromClient is a named exception of ADMIN routes only; today only the issuance has it. */
+    /**
+     * U3 (NFR5.2): tenantFromClient is a named exception of ADMIN routes only; only the two issuances have it (the
+     * second one from a request of the waitlist, 261221-site-comercial U3).
+     */
     @Test
     @org.junit.jupiter.api.Tag("u3")
     void theTenantFromClientMarkIsOnlyOnTheInvitationIssuanceAndOnlyInAdminEntries() throws Exception {
         RouteRegistry registry = RouteRegistry.load();
 
         assertThat(registry.tenantFromClientOutsideAdmin()).isEmpty();
-        assertThat(registry.tenantFromClientRoutes()).containsExactly("POST /api/v1/admin/invites");
+        assertThat(registry.tenantFromClientRoutes())
+                .containsExactlyInAnyOrder(
+                        "POST /api/v1/admin/invites", "POST /api/v1/admin/waitlist/requests/{requestId}/invite");
     }
 
     @Test
@@ -174,7 +179,10 @@ class RouteRegistryTest {
         assertThat(registry.adminEntriesWithoutNegativeTest()).isEmpty();
     }
 
-    /** 261221-site-comercial U1 (BR2.9): the only route of the waitlist open to the public, and its two tasks. */
+    /**
+     * 261221-site-comercial U1 (BR2.9) and U3 (C3): the only route of the waitlist open to the public, the three of the
+     * administrator, and its two tasks.
+     */
     @Test
     void theRequestForAnInviteIsTheOnlyPublicRouteOfTheWaitlist() throws Exception {
         RouteRegistry registry = RouteRegistry.load();
@@ -182,7 +190,13 @@ class RouteRegistryTest {
         assertThat(registry.routes())
                 .filteredOn(entry -> entry.key().contains("/waitlist"))
                 .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)
-                .containsExactly(org.assertj.core.groups.Tuple.tuple("POST /api/v1/waitlist/requests", "GLOBAL"));
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("POST /api/v1/waitlist/requests", "GLOBAL"),
+                        org.assertj.core.groups.Tuple.tuple("GET /api/v1/admin/waitlist/requests", "ADMIN"),
+                        org.assertj.core.groups.Tuple.tuple(
+                                "POST /api/v1/admin/waitlist/requests/{requestId}/invite", "ADMIN"),
+                        org.assertj.core.groups.Tuple.tuple(
+                                "POST /api/v1/admin/waitlist/requests/{requestId}/delete", "ADMIN"));
         assertThat(registry.jobs())
                 .filteredOn(entry -> entry.key().startsWith("Waitlist"))
                 .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)

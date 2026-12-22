@@ -13,6 +13,10 @@ routes:
   - { method: GET, path: /api/v1/admin/invites, scope: ADMIN, negativeTest: com.memetrade.identity.AdminInviteRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   - { method: POST, path: /api/v1/admin/invites, scope: ADMIN, tenantFromClient: true, negativeTest: com.memetrade.identity.AdminInviteRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   - { method: POST, path: '/api/v1/admin/invites/{inviteId}/revoke', scope: ADMIN, negativeTest: com.memetrade.identity.AdminInviteRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
+  # 261221-site-comercial U3 (C3): the waitlist. The administrator picks the tenant of the invitation here too.
+  - { method: GET, path: /api/v1/admin/waitlist/requests, scope: ADMIN, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
+  - { method: POST, path: '/api/v1/admin/waitlist/requests/{requestId}/invite', scope: ADMIN, tenantFromClient: true, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
+  - { method: POST, path: '/api/v1/admin/waitlist/requests/{requestId}/delete', scope: ADMIN, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   # U8 (C8): the administrator entry. challenge, verify and refresh read no access token (public by the normalised path);
   # their negative tests prove that a wallet outside the list, a guest wallet and a guest cookie never get an
   # administrator session. Every other administrative route of U8 refuses a guest token (one REQUEST_FORBIDDEN).

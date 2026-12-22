@@ -53,6 +53,9 @@ class WaitlistRouteIT extends AbstractPostgresIT {
     @Autowired
     private MeterRegistry registry;
 
+    @Autowired
+    private com.memetrade.testsupport.AdminSessions adminSessions;
+
     @LocalServerPort
     private int port;
 
@@ -85,6 +88,26 @@ class WaitlistRouteIT extends AbstractPostgresIT {
                 .containsExactly("ana@example.com");
         assertThat(WaitlistTables.total(jdbc, TODAY)).isEqualTo(1);
         assertThat(counted("accepted") - before).isEqualTo(1);
+    }
+
+    /** U3 (C3, BR1.1): the administrator reads what the public route received; with it off, AdminWaitlistRouteIT. */
+    @Test
+    void theAdministratorSeesTheRequestReceivedByThePublicRoute() throws Exception {
+        WaitlistCalls.email("Ana@Example.COM").send(mvc);
+
+        MockHttpServletResponse list = mvc.perform(
+                        org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get(
+                                        "/api/v1/admin/waitlist/requests")
+                                .header(
+                                        "Authorization",
+                                        adminSessions.openAdminSession().bearer()))
+                .andReturn()
+                .getResponse();
+
+        assertThat(list.getStatus()).isEqualTo(200);
+        assertThat(json.readTree(list.getContentAsString()).get("items"))
+                .extracting(item -> item.get("email").asText())
+                .containsExactly("ana@example.com");
     }
 
     @Test

@@ -230,6 +230,11 @@ public enum ErrorCode {
     EXIT_CANCELLING(409, "conflict", "The automatic exit is being cancelled"),
     /** BR6.9: the anonymization is refused while a conditional is not final. */
     OPEN_CONDITIONALS(409, "real", "Conditional exits are still open"),
+    /**
+     * 261221-site-comercial U3 (C3, BR2.3, BR3.2): the request for an invite is no longer in the list (invited, deleted
+     * or, for an invitation, past its term); nothing was issued or deleted.
+     */
+    WAITLIST_REQUEST_NOT_FOUND(404, "not-found", "Waitlist request not found"),
     UPSTREAM_UNAVAILABLE(503, "unavailable", "Upstream unavailable");
 
     private static final String TYPE_BASE = "https://memetrade.app/problems/";

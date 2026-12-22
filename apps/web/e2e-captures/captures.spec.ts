@@ -752,7 +752,7 @@ test.describe('captures of the administrator app (U4)', () => {
     const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
     const adminBaseUrl = process.env.ADMIN_BASE_URL;
     if (!adminWalletFile || !adminBaseUrl) {
-      albumOf('u4-admin').skip('A01-A17', missingAdmin);
+      albumOf('u4-admin').skip('A01-A18', missingAdmin);
       return;
     }
     page = await browser.newPage({
@@ -772,7 +772,7 @@ test.describe('captures of the administrator app (U4)', () => {
     await page?.close();
   });
 
-  test('U4: A1 to A17 and the menu at 360 px', async ({ browser }) => {
+  test('U4: A1 to A18 and the menu at 360 px', async ({ browser }) => {
     test.skip(!wantsAny(SCREENS, 'U4'), NOT_REQUESTED);
     test.skip(!page, missingAdmin);
     const admin = page as Page;
@@ -864,6 +864,10 @@ test.describe('captures of the administrator app (U4)', () => {
     );
     await capture(admin, album, 'A17-privacidade', '/privacidade', (p) =>
       anyTestId(p, 'legal-title', 'legal-error'),
+    );
+    // 261221-site-comercial U3 (AC4.1.5): the waitlist, with the request left by e2e/site-waitlist.
+    await capture(admin, album, 'A18-lista-de-espera', '/lista-de-espera', (p) =>
+      anyTestId(p, 'waitlist-table', 'waitlist-empty'),
     );
   });
 

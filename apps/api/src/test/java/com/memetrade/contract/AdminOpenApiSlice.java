@@ -53,7 +53,9 @@ import org.springframework.transaction.support.TransactionTemplate;
             com.memetrade.administration.web.RealAdminController.class,
             // 261201-bot-delete-discovery U5 (C5): the default filter of the discovery and the goals of the beta.
             com.memetrade.administration.web.AdminDiscoveryController.class,
-            com.memetrade.administration.web.AdminBetaGoalsController.class
+            com.memetrade.administration.web.AdminBetaGoalsController.class,
+            // 261221-site-comercial U3 (C3): the waitlist of the administrator.
+            com.memetrade.waitlist.web.AdminWaitlistController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -158,6 +160,13 @@ public abstract class AdminOpenApiSlice {
     /** 261221-site-comercial U1: the collaborators of the gate of the waitlist, a filter of the web slice. */
     @MockitoBean
     com.memetrade.waitlist.infra.WaitlistProperties waitlistProperties;
+
+    /** 261221-site-comercial U3 (C3): the list and the two actions of the administrator. */
+    @MockitoBean
+    com.memetrade.waitlist.api.WaitlistRequests waitlistRequests;
+
+    @MockitoBean
+    com.memetrade.waitlist.domain.WaitlistAdministration waitlistAdministration;
 
     @MockitoBean
     com.memetrade.waitlist.web.WaitlistIpLimiter waitlistIpLimiter;

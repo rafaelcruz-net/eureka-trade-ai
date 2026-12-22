@@ -203,6 +203,31 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
         assertThat(share.get("type")).isEqualTo("string");
     }
 
+    /** 261221-site-comercial U3 (C3): the three routes of the waitlist, with the invitation schemas of today. */
+    @Test
+    void theWaitlistRoutesFollowC3AndReuseTheInvitationSchemas() {
+        Map<String, Object> list = operation("/api/v1/admin/waitlist/requests", "get");
+        assertThat(keys(list.get("responses"))).contains("200", "400", "401", "403");
+        assertThat(String.valueOf(list.get("parameters")))
+                .contains("name=cursor", "name=limit", "default=50", "maximum=100");
+        assertThat(keys(schema("WaitlistPage").get("properties"))).containsExactlyInAnyOrder("items", "nextCursor");
+        assertThat(keys(schema("WaitlistRequest").get("properties")))
+                .containsExactlyInAnyOrder("requestId", "email", "requestedAt", "deleteBy");
+
+        Map<String, Object> invite = operation("/api/v1/admin/waitlist/requests/{requestId}/invite", "post");
+        assertThat(keys(invite.get("responses"))).contains("201", "400", "401", "403", "404", "409", "422");
+        assertThat(String.valueOf(invite.get("requestBody"))).contains("#/components/schemas/IssueInviteRequest");
+        assertThat(String.valueOf(((Map<?, ?>) invite.get("responses")).get("201")))
+                .contains("#/components/schemas/Invite}");
+        Map<String, Object> delete = operation("/api/v1/admin/waitlist/requests/{requestId}/delete", "post");
+        assertThat(keys(delete.get("responses"))).contains("204", "400", "401", "403", "404", "409");
+        for (Map<String, Object> write : List.of(invite, delete)) {
+            assertThat(String.valueOf(write.get("parameters"))).contains("name=Idempotency-Key", "required=true");
+            assertThat(String.valueOf(write.get("responses"))).contains("WAITLIST_REQUEST_NOT_FOUND");
+        }
+        assertThat(generated).doesNotContain("Invite_", "Invite1", "IssueInviteRequest1");
+    }
+
     @Test
     void everyAdministrativeOperationIsInTheRouteRegistryAsAdmin() throws Exception {
         Set<String> operations = new HashSet<>();

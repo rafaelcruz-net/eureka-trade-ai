@@ -4,6 +4,7 @@ import {
   Activity,
   FileText,
   Filter,
+  Inbox,
   Mail,
   MessageSquare,
   Power,
@@ -31,6 +32,8 @@ export const ADMIN_NAV_ITEMS: ReadonlyArray<{
 }> = [
   { href: '/', label: text.status, testId: 'admin-nav-status', icon: Activity },
   { href: '/convites', label: text.invites, testId: 'admin-nav-invites', icon: Mail },
+  // 261221-site-comercial U3 (BR4.8): the requests for an invite of the site, apart from "Pedidos LGPD".
+  { href: '/lista-de-espera', label: text.waitlist, testId: 'admin-nav-waitlist', icon: Inbox },
   { href: '/kill-switch', label: text.killSwitch, testId: 'admin-nav-kill-switch', icon: Power },
   { href: '/real', label: text.real, testId: 'admin-nav-real', icon: Wallet },
   { href: '/feedback', label: text.feedback, testId: 'admin-nav-feedback', icon: MessageSquare },
