@@ -1,0 +1,110 @@
+{
+  "stage": "code-generation",
+  "unit": "u4-full-page",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.1.4",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.4.1",
+    "AC1.4.2",
+    "AC1.4.3",
+    "AC1.4.4",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "OK",
+      "target": "apps/site/src/Page.tsx"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "OK",
+      "target": "apps/site/src/features/preview/AppPreview.tsx"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "OK",
+      "target": "apps/site/src/lib/i18n/messages.test.ts"
+    },
+    {
+      "id": "AC1.1.4",
+      "status": "Deferred",
+      "target": "a comparação com o canvas acontece uma vez, no fim do intent, por decisão do fundador em 2026-12-22; a tabela já está no resumo da Unit"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "apps/site/src/sections/layout.tsx"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "apps/site/src/sections/Header.tsx"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "apps/site/src/features/preview/AppPreview.tsx"
+    },
+    {
+      "id": "AC1.4.1",
+      "status": "OK",
+      "target": "apps/site/src/Page.tsx"
+    },
+    {
+      "id": "AC1.4.2",
+      "status": "OK",
+      "target": "apps/site/src/features/faq/FaqAccordion.tsx"
+    },
+    {
+      "id": "AC1.4.3",
+      "status": "OK",
+      "target": "apps/web/e2e/site-waitlist/site-waitlist.spec.ts"
+    },
+    {
+      "id": "AC1.4.4",
+      "status": "OK",
+      "target": "apps/site/src/app/theme.test.ts"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "apps/site/src/sections/Header.tsx"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "apps/site/src/sections/Footer.tsx"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "apps/site/src/activate.tsx"
+    },
+    {
+      "id": "AC1.6.1",
+      "status": "OK",
+      "target": "apps/site/src/features/faq/FaqAccordion.tsx"
+    },
+    {
+      "id": "AC1.6.2",
+      "status": "OK",
+      "target": "apps/site/src/sections/Hero.tsx"
+    },
+    {
+      "id": "AC1.6.3",
+      "status": "OK",
+      "target": "apps/site/src/Page.tsx"
+    }
+  ]
+}

@@ -2,7 +2,7 @@ import { CircleAlert, CircleCheck } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { primaryPill } from '@/components/pill';
 import { parseEmail } from '@/features/invite/email';
-import { INVITE_FIELD_ID, INVITE_ID, INVITE_RECEIVED_ID } from '@/features/invite/ids';
+import { INVITE_FIELD_ID, INVITE_RECEIVED_ID } from '@/features/invite/ids';
 import { sendInvite } from '@/features/invite/send-invite';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
@@ -61,7 +61,6 @@ export function InviteForm({ apiOrigin }: { apiOrigin: string }) {
   if (phase === 'received') {
     return (
       <p
-        id={INVITE_ID}
         className="m-0 flex max-w-hero-text items-start gap-2.5 rounded-inner bg-badge-success-bg px-4 py-3.5 text-base font-semibold text-badge-success-fg"
         data-testid="invite-received"
       >
@@ -80,7 +79,6 @@ export function InviteForm({ apiOrigin }: { apiOrigin: string }) {
   return (
     <div className="max-w-hero-text">
       <form
-        id={INVITE_ID}
         aria-label={text.formName}
         noValidate
         className="grid grid-cols-1 gap-x-2.5 min-[480px]:grid-cols-[minmax(0,1fr)_auto]"

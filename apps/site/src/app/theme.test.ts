@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import {
+  BADGE_PAIRS,
   TEXT_PAIRS,
   UI_PAIRS,
   contrastRatio,
@@ -23,8 +24,33 @@ const WEB = join(__dirname, '..', '..', '..', 'web', 'src');
 const CSS = normalizeLineEndings(readFileSync(join(__dirname, 'theme.css'), 'utf8'));
 const SITE_CSS = readFileSync(join(__dirname, 'site-theme.css'), 'utf8');
 const palettes = themePalettes(CSS);
-const sitePalettes = themePalettes(SITE_CSS);
 const PALETTES: PaletteName[] = ['light', 'dark'];
+
+/** The variables of a palette of site-theme.css. The reader of apps/web skips a name with a digit (--site-dot-1). */
+function siteVariables(palette: PaletteName): Record<string, string> {
+  const block = palette === 'light' ? /:root\s*\{([^}]*)\}/ : /:root\.dark\s*\{([^}]*)\}/;
+  const body = block.exec(SITE_CSS)?.[1] ?? '';
+  return Object.fromEntries(
+    [...body.matchAll(/--([a-z0-9-]+)\s*:\s*([^;]+);/g)].map((match) => [match[1], match[2]]),
+  );
+}
+const sitePalettes = { light: siteVariables('light'), dark: siteVariables('dark') };
+
+/** The closed list of what the palettes of the site add to the theme of the app (design-system-mapping.md). */
+const SITE_COLORS = [
+  'field-border',
+  'site-chip',
+  'site-band',
+  'site-band-text',
+  'site-band-text-2',
+  'site-band-line',
+  'site-band-accent',
+  'site-dot-1',
+  'site-dot-2',
+  'site-dot-3',
+  'site-dot-4',
+];
+const SITE_SHADOW = 'site-preview-shadow';
 
 /** The texts of the hero, the field with an error, the received message and the buttons. */
 const SITE_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
@@ -32,7 +58,31 @@ const SITE_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ['link', 'hero'],
   ['link-hover', 'hero'],
   ['destructive', 'hero'],
-  ['badge-success-fg', 'badge-success-bg'],
+  // U4 (R-04 of the review of the design): the six kinds of badge, which the shared list of texts does not have.
+  ...BADGE_PAIRS,
+  // The rows of the preview of the app.
+  ...['foreground', 'text-secondary', 'muted-foreground', 'gain', 'loss'].map(
+    (text) => [text, 'site-chip'] as const,
+  ),
+  // The three texts of the band of "Segurança".
+  ...['site-band-text', 'site-band-text-2', 'site-band-accent'].map(
+    (text) => [text, 'site-band'] as const,
+  ),
+  // The number of the fourth step, on the color of REAL.
+  ['primary-foreground', 'badge-real-fg'],
+];
+/**
+ * Pairs of the R-04 that the list of apps/web already checks; they stay named here, so a change of that list never
+ * takes them out of the site: the label of a section on each background, the texts of the footer and of the questions.
+ */
+const SHARED_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
+  ['primary', 'background'],
+  ['primary', 'card'],
+  ['foreground', 'card'],
+  ['text-secondary', 'card'],
+  ['muted-foreground', 'card'],
+  ['text-secondary', 'background'],
+  ['text-secondary', 'hero'],
 ];
 /** The border of the field, inside (card) and outside (hero), also when it is marked invalid. */
 const SITE_UI_PAIRS: ReadonlyArray<readonly [string, string]> = [
@@ -88,12 +138,23 @@ describe('the theme of the site', () => {
     expect(paletteVariables(CSS, 'dark')).toEqual(paletteVariables(CSS, 'light'));
   });
 
-  it('site-theme.css adds one color, in both palettes, and changes no variable of the theme', () => {
-    expect(Object.keys(sitePalettes.light)).toEqual(['field-border']);
-    expect(Object.keys(sitePalettes.dark)).toEqual(['field-border']);
+  it('keeps in the list of the site the pairs of the page that the list of apps/web has (R-04)', () => {
+    const shared = TEXT_PAIRS.map((pair) => pair.join(' on '));
+    expect(shared).toEqual(expect.arrayContaining(SHARED_TEXT_PAIRS.map((p) => p.join(' on '))));
+  });
+
+  it('site-theme.css adds only the closed list, in both palettes, and changes no variable of the theme', () => {
+    const fonts = ['font-plus-jakarta-sans', 'font-jetbrains-mono'];
+    expect(Object.keys(sitePalettes.light)).toEqual([...fonts, ...SITE_COLORS, SITE_SHADOW]);
+    expect(Object.keys(sitePalettes.dark)).toEqual([...SITE_COLORS, SITE_SHADOW]);
     const rules = SITE_CSS.replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(rules.match(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(|oklch\(/gi)).toHaveLength(2);
-    const own = [...SITE_CSS.matchAll(/^\s*(--[a-z-]+)\s*:/gm)].map((match) => match[1] as string);
+    // One value per variable and palette: no color outside the two blocks.
+    expect(rules.match(/#[0-9a-f]{3,8}\b|rgb\(|hsl\(|oklch\(/gi)).toHaveLength(
+      2 * (SITE_COLORS.length + 1),
+    );
+    const own = [...SITE_CSS.matchAll(/^\s*(--[a-z0-9-]+)\s*:/gm)].map(
+      (match) => match[1] as string,
+    );
     expect(own.length).toBeGreaterThan(0);
     expect(own.filter((name) => new RegExp(`^\\s*${name}\\s*:`, 'm').test(CSS))).toEqual([]);
   });

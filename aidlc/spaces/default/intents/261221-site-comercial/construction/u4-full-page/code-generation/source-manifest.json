@@ -1,0 +1,100 @@
+{
+  "stage": "code-generation",
+  "unit": "u4-full-page",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/site/README.md"
+    },
+    {
+      "path": "apps/site/captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/site/src/Page.test.tsx"
+    },
+    {
+      "path": "apps/site/src/Page.tsx"
+    },
+    {
+      "path": "apps/site/src/activate.tsx"
+    },
+    {
+      "path": "apps/site/src/app/site-theme.css"
+    },
+    {
+      "path": "apps/site/src/app/theme.test.ts"
+    },
+    {
+      "path": "apps/site/src/features/invite/InviteForm.test.tsx"
+    },
+    {
+      "path": "apps/site/src/features/invite/InviteForm.tsx"
+    },
+    {
+      "path": "apps/site/src/features/invite/ids.ts"
+    },
+    {
+      "path": "apps/site/src/islands.ts"
+    },
+    {
+      "path": "apps/site/src/lib/i18n/messages.test.ts"
+    },
+    {
+      "path": "apps/site/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "apps/web/e2e/site-waitlist/site-waitlist.spec.ts"
+    },
+    {
+      "path": "apps/site/src/components/Badge.tsx"
+    },
+    {
+      "path": "apps/site/src/components/BrandMark.tsx"
+    },
+    {
+      "path": "apps/site/src/components/CanvasIcon.tsx"
+    },
+    {
+      "path": "apps/site/src/features/faq/FaqAccordion.test.tsx"
+    },
+    {
+      "path": "apps/site/src/features/faq/FaqAccordion.tsx"
+    },
+    {
+      "path": "apps/site/src/features/preview/AppPreview.tsx"
+    },
+    {
+      "path": "apps/site/src/features/preview/scroll-region.test.ts"
+    },
+    {
+      "path": "apps/site/src/features/preview/scroll-region.ts"
+    },
+    {
+      "path": "apps/site/src/sections/Closing.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/Footer.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/Header.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/Hero.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/Modes.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/Product.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/Trust.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/layout.tsx"
+    },
+    {
+      "path": "apps/site/src/sections/section-links.ts"
+    }
+  ]
+}

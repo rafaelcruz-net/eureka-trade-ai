@@ -17,6 +17,10 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
  * the case "a real request" stays in the list, for the capture A18 of e2e-captures. It needs SMOKE_ADMIN_WALLET_FILE
  * and ADMIN_BASE_URL.
  *
+ * 261221-site-comercial U4 (T1 to T11, F1 to F5; US1.1, US1.3 to US1.6): five cases of the whole page, and none of them
+ * sends a request: the links, the questions, the preview, the arrangement by width and the final call. Only the three
+ * legal links open the app, in a browser context of their own, because the check of the site allows no other origin.
+ *
  * The folder is in the line of scripts/verify.sh, which exports the three variables.
  *
  * On the site, every case ends with the same check: no CSP violation, no cookie, no request to another origin, and no
@@ -31,6 +35,14 @@ const INVALID = 'Digite um e-mail válido, como voce@exemplo.com.';
 const FAILED = 'Não foi possível enviar agora. Tente de novo mais tarde.';
 const NOT_LOADED = 'Não foi possível carregar o formulário. Recarregue a página.';
 const NO_SCRIPT = 'Para pedir o convite, ative o JavaScript no navegador.';
+
+/** The four sections with an address: the end of the data-testid of each link, the address and the title. */
+const SECTIONS = [
+  ['features', 'funcionalidades', 'Tudo o que você precisa para analisar, testar e operar.'],
+  ['how', 'como-funciona', 'Do convite ao primeiro bot em quatro passos.'],
+  ['security', 'seguranca', 'O seu dinheiro só tem um caminho de volta: a sua carteira.'],
+  ['questions', 'perguntas', 'Perguntas frequentes'],
+] as const;
 
 type Seen = { violations: string[]; darkSeen: boolean; darkBeforeBody: boolean };
 
@@ -264,6 +276,20 @@ test('without JavaScript the page says what to do and shows no form that would n
   await expect(page.getByTestId('theme-toggle')).toBeHidden();
   await expect(page.getByText(NOT_LOADED)).toBeHidden();
   await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+
+  // U4 (T9): the six answers are open and there is no button that would do nothing.
+  const questions = page.getByTestId('faq');
+  await expect(questions.getByRole('heading', { level: 3 })).toHaveCount(6);
+  for (const answer of await questions.locator('p').all()) {
+    await expect(answer).toBeVisible();
+  }
+  await expect(questions.locator('p')).toHaveCount(6);
+  await expect(questions.getByRole('button')).toHaveCount(0);
+
+  // U4 (R-01): the form is hidden, so "Pedir convite" leads to the block that says what to do.
+  await page.getByTestId('site-ask-invite-final').click();
+  await expect(page).toHaveURL(`${SITE}/#convite`);
+  await expect(notice).toBeInViewport();
   await watched.check();
   await context.close();
 });
@@ -288,14 +314,14 @@ test('with the script of the site blocked the notice comes after 10 seconds, and
   await watched.check();
 });
 
-test('at 320, 360, 768 and 1440 px nothing scrolls sideways, in any state', async ({
+test('at 320, 360, 768, 1120, 1280 and 1440 px nothing scrolls sideways, in any state', async ({
   page,
   context,
 }) => {
   const watched = await watch(page, context);
   await answer(page, 429);
   const expectNoSideScroll = async (state: string) => {
-    for (const width of [320, 360, 768, 1440]) {
+    for (const width of [320, 360, 768, 1120, 1280, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const dark of [false, true]) {
         const extra = await page.evaluate((on) => {
@@ -312,6 +338,16 @@ test('at 320, 360, 768 and 1440 px nothing scrolls sideways, in any state', asyn
         expect(box?.height, `${id} at ${width} px`).toBeGreaterThanOrEqual(44);
         expect(box?.width, `${id} at ${width} px`).toBeGreaterThanOrEqual(44);
       }
+      // U4 (T11): what is touched in the new sections; the links of the footer follow the canvas from 1120 px on.
+      const heights = await page
+        .locator(
+          width < 1120
+            ? '[data-testid^="faq-question-"], [data-testid="site-ask-invite-final"], footer a'
+            : '[data-testid^="faq-question-"], [data-testid="site-ask-invite-final"]',
+        )
+        .evaluateAll((all) => all.map((element) => element.getBoundingClientRect().height));
+      expect(heights).toHaveLength(width < 1120 ? 15 : 7);
+      expect(Math.min(...heights), `the touch at ${width} px`).toBeGreaterThanOrEqual(44);
     }
   };
   await open(page);
@@ -338,12 +374,17 @@ test('the keyboard reaches every control in order, with a visible focus, and sen
   const order = [
     'skip-to-content-link',
     'site-brand',
+    ...SECTIONS.map(([name]) => `site-nav-${name}`),
     'theme-toggle',
     'site-sign-in',
     'site-ask-invite',
     'invite-email',
     'invite-submit',
     'site-privacy-link',
+    ...[1, 2, 3, 4, 5, 6].map((number) => `faq-question-${number}`),
+    'site-ask-invite-final',
+    ...SECTIONS.map(([name]) => `site-footer-${name}`),
+    ...['terms', 'privacy', 'risk', 'contact'].map((name) => `site-footer-${name}`),
   ];
   for (const id of order) {
     await page.keyboard.press('Tab');
@@ -371,6 +412,138 @@ test('the keyboard reaches every control in order, with a visible focus, and sen
   await expect(page.getByRole('status')).toBeFocused();
   await page.getByTestId('site-ask-invite').click();
   await expect(page.getByRole('status')).toBeFocused();
+  await watched.check();
+});
+
+test('the links of the header and of the footer reach their sections, and the legal ones the pages of the app', async ({
+  page,
+  context,
+  browser,
+}) => {
+  const watched = await watch(page, context);
+  await open(page);
+  for (const place of ['nav', 'footer']) {
+    for (const [name, id, title] of SECTIONS) {
+      await page.getByTestId(`site-${place}-${name}`).click();
+      await expect(page).toHaveURL(`${SITE}/#${id}`);
+      const heading = page.getByRole('heading', { level: 2, name: title });
+      await expect(heading, `${name} from the ${place}`).toBeInViewport();
+    }
+  }
+  await watched.check();
+
+  // The app is another origin, so its pages open in a context of their own.
+  const appContext = await browser.newContext({ locale: 'pt-BR' });
+  const visitor = await appContext.newPage();
+  const document = visitor.getByRole('main', { name: /\S/ });
+  for (const [name, address, title] of [
+    ['terms', /\/termos$/, 'Termos de uso'],
+    ['privacy', /\/privacidade$/, 'Política de privacidade'],
+    ['risk', /\/termos#legal-risk-heading$/, 'Termos de uso'],
+  ] as const) {
+    await visitor.goto(`${SITE}/`);
+    await visitor.getByTestId(`site-footer-${name}`).click();
+    await expect(visitor).toHaveURL(address);
+    await expect(document.getByRole('heading', { level: 1, name: title })).toBeVisible();
+  }
+  const risk = document.locator('#legal-risk-heading');
+  await expect(risk).toHaveText('Aviso de risco');
+  await expect(risk).toBeInViewport();
+  await appContext.close();
+});
+
+test('the questions open one at a time by the keyboard, and pass axe with another one open', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await open(page);
+  const question = (number: number) => page.getByTestId(`faq-question-${number}`);
+  const answer = (number: number) => page.getByTestId(`faq-answer-${number}`);
+  await expect(question(1)).toHaveAttribute('aria-expanded', 'true');
+  await expect(answer(1)).toBeVisible();
+  await expect(answer(2)).toBeHidden();
+
+  await question(1).focus();
+  await page.keyboard.press('Tab');
+  await expect(question(2)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(question(2)).toBeFocused();
+  await expect(question(2)).toHaveAttribute('aria-expanded', 'true');
+  await expect(answer(2)).toBeVisible();
+  await expect(question(1)).toHaveAttribute('aria-expanded', 'false');
+  await expect(answer(1)).toBeHidden();
+  await expectAccessible(page, 'the second question open');
+
+  await page.keyboard.press('Space');
+  await expect(question(2)).toHaveAttribute('aria-expanded', 'false');
+  await expect(answer(2)).toBeHidden();
+  await watched.check();
+});
+
+test('the preview scrolls by the keyboard at 320 px, not the page, and takes no focus at 1440 px', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await page.setViewportSize({ width: 320, height: 900 });
+  await open(page);
+  const region = page.getByRole('region', { name: 'Tabela da prévia do app' });
+  await expect(region).toHaveAttribute('tabindex', '0');
+  await page.getByTestId('site-privacy-link').focus();
+  await page.keyboard.press('Tab');
+  await expect(region).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect.poll(() => region.evaluate((element) => element.scrollLeft)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollX)).toBe(0);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(region).not.toHaveAttribute('tabindex');
+  await page.getByTestId('site-privacy-link').focus();
+  await page.keyboard.press('Tab');
+  await expect(page.getByTestId('faq-question-1')).toBeFocused();
+  await watched.check();
+});
+
+test('from 1120 px on the header is one line and the preview stands beside the text; at 1119 px, below it', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await open(page);
+  const top = async (id: string) => (await page.getByTestId(id).boundingBox())?.y ?? Number.NaN;
+  const menu = page.getByRole('navigation', { name: 'Seções do site' });
+  const preview = page.getByTestId('preview-region');
+  const form = page.getByTestId('invite-form');
+  for (const width of [1120, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(menu).toBeVisible();
+    const line = await top('site-brand');
+    for (const id of [...SECTIONS.map(([name]) => `site-nav-${name}`), 'site-ask-invite']) {
+      expect(Math.abs((await top(id)) - line), `${id} at ${width} px`).toBeLessThan(2);
+    }
+    const [left, right] = [await form.boundingBox(), await preview.boundingBox()];
+    expect(right?.x, `the preview at ${width} px`).toBeGreaterThan(
+      (left?.x ?? Number.NaN) + (left?.width ?? Number.NaN),
+    );
+  }
+
+  await page.setViewportSize({ width: 1119, height: 900 });
+  await expect(menu).toBeHidden();
+  const [above, below] = [await form.boundingBox(), await preview.boundingBox()];
+  expect(below?.y).toBeGreaterThan((above?.y ?? Number.NaN) + (above?.height ?? Number.NaN));
+  await watched.check();
+});
+
+test('"Pedir convite" of the final call takes the focus to the field', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await open(page);
+  await page.getByTestId('site-ask-invite-final').click();
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toBeInViewport();
   await watched.check();
 });
 

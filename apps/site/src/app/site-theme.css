@@ -55,33 +55,72 @@
 }
 
 /*
- * The names theme.css reads in --font-sans and --font-mono (in the app, next/font sets them), and the only color of the
- * site: the border of the field. The --input of the theme (#868c9c) keeps 3:1 on the card but gives 2.99:1 on the light
- * hero, where the field of the site sits; this one, a hair darker, keeps 3:1 on both (BR4.11). In the dark palette it
- * is the --input itself.
+ * The names theme.css reads in --font-sans and --font-mono (in the app, next/font sets them), and the colors only the
+ * site has, with the same names in both palettes:
+ *
+ * - the border of the field. The --input of the theme (#868c9c) keeps 3:1 on the card but gives 2.99:1 on the light
+ *   hero, where the field of the site sits; this one, a hair darker, keeps 3:1 on both (BR4.11). In the dark palette it
+ *   is the --input itself;
+ * - 261221-site-comercial U4 (design-system-mapping.md; canvas): the rows of the preview of the app (chip), the band of
+ *   "Segurança", dark in both themes, the four dots of the made-up tokens (decoration, hidden from the screen reader)
+ *   and the shadow of the preview, the only shadow of the page, the same in both palettes as in the canvas.
  */
 :root {
   --font-plus-jakarta-sans: 'Plus Jakarta Sans';
   --font-jetbrains-mono: 'JetBrains Mono';
   --field-border: #848a9a;
+  --site-chip: #f6f7f9;
+  --site-band: #0b0d12;
+  --site-band-text: #f2f3f5;
+  --site-band-text-2: #c5c9d2;
+  --site-band-line: #2a2d35;
+  --site-band-accent: #a9b8ff;
+  --site-dot-1: #f5a524;
+  --site-dot-2: #7c8cff;
+  --site-dot-3: #ff7a6b;
+  --site-dot-4: #3dd68c;
+  --site-preview-shadow: 0 24px 48px rgb(11 13 18 / 0.1);
 }
 :root.dark {
   --field-border: #666c7a;
+  --site-chip: #1e2025;
+  --site-band: #141519;
+  --site-band-text: #f2f3f5;
+  --site-band-text-2: #c5c9d2;
+  --site-band-line: #33363d;
+  --site-band-accent: #a9b8ff;
+  --site-dot-1: #f5a524;
+  --site-dot-2: #7c8cff;
+  --site-dot-3: #ff7a6b;
+  --site-dot-4: #3dd68c;
+  --site-preview-shadow: 0 24px 48px rgb(11 13 18 / 0.1);
 }
 
 @theme inline {
   --color-field-border: var(--field-border);
+  --color-site-chip: var(--site-chip);
+  --color-site-band: var(--site-band);
+  --color-site-band-text: var(--site-band-text);
+  --color-site-band-text-2: var(--site-band-text-2);
+  --color-site-band-line: var(--site-band-line);
+  --color-site-band-accent: var(--site-band-accent);
+  --color-site-dot-1: var(--site-dot-1);
+  --color-site-dot-2: var(--site-dot-2);
+  --color-site-dot-3: var(--site-dot-3);
+  --color-site-dot-4: var(--site-dot-4);
 }
 
 /*
- * Measures of the canvas of the site (docs/design/site-comercial/canvas): the frame of 1200 px, the column of the hero
- * beside the preview of the app (558 px at 1440 px; the preview itself is U4), its texts and form of 540 px and the
- * radius of the logo.
+ * Measures of the canvas of the site (docs/design/site-comercial/canvas): the frame of 1200 px, the texts and the form
+ * of the hero (540 px), the opening of a section (720 px), the questions (860 px), the least width of the table of the
+ * preview (R-03 of the review: below it the region scrolls) and the radius of the logo.
  */
 @theme {
   --container-site: 1200px;
-  --container-hero-column: 558px;
   --container-hero-text: 540px;
+  --container-section-text: 720px;
+  --container-questions: 860px;
+  --container-preview-table: 440px;
   --radius-logo: 11px;
 
   /*

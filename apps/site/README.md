@@ -16,11 +16,11 @@ A página abre em `http://localhost:3002`. Use `localhost`, e não `127.0.0.1`, 
 
 O Docker Compose da raiz também sobe o site, no serviço `site`, na mesma porta.
 
-| Valor do build    | O que é                                                             |
-| ----------------- | ------------------------------------------------------------------- |
-| `SITE_API_ORIGIN` | origem da API; entra no formulário e na CSP                         |
-| `SITE_APP_ORIGIN` | origem do app; entra nos links "Entrar" e "Política de privacidade" |
-| `BUILD_SHA`       | commit do build; pode ficar vazio                                   |
+| Valor do build    | O que é                                                                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SITE_API_ORIGIN` | origem da API; entra no formulário e na CSP                                                                                                                                |
+| `SITE_APP_ORIGIN` | origem do app; entra no link "Entrar", no link "Política de privacidade" do formulário e nos links "Termos de uso", "Política de privacidade" e "Aviso de risco" do rodapé |
+| `BUILD_SHA`       | commit do build; pode ficar vazio                                                                                                                                          |
 
 Os três são públicos e ficam na página. Se um endereço mudar, gere o site de novo.
 

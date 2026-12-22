@@ -53,7 +53,7 @@ Como Visitante no celular, quero ler a página inteira sem arrastar para o lado,
 
 - **Prioridade**: Must · **Requisitos**: FR1.3, FR1.4 · **Depende de**: US1.1.
 - **AC1.3.1** Dada a página em 320 px, 360 px e 768 px, nos dois temas, quando a largura do documento é medida, então ela não passa a largura da janela.
-- **AC1.3.2** Dada uma tela abaixo de 1440 px, quando a página abre, então ela está em coluna única, e o topo mostra a marca, o botão de tema, "Entrar" e "Pedir convite", sem os links das seções.
+- **AC1.3.2** Dada uma tela abaixo de 1120 px, quando a página abre, então ela está em coluna única [desenho funcional da U4, Q1], e o topo mostra a marca, o botão de tema, "Entrar" e "Pedir convite", sem os links das seções.
 - **AC1.3.3** Dada a prévia do app e o bloco "Resultado por modo" numa tela estreita, quando não cabem, então eles empilham ou rolam dentro de uma região própria com nome acessível, e a página continua sem rolar para o lado.
 
 ### US1.4 Usar a página pelo teclado ou por leitor de tela

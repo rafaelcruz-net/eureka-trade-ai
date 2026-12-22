@@ -5,7 +5,7 @@ import { expect, test, type Page } from '@playwright/test';
 /**
  * 261221-site-comercial U1 (BR6.5, NFR2.2): four states of the page, in two themes and two widths, 4 pictures per state
  * in each engine. It fails when the page scrolls sideways. The names say what each file shows, for the table of the
- * summary of the Unit.
+ * summary of the Unit. U4: the picture is of the whole page, so every section is there before it is taken.
  */
 const FOLDER = fileURLToPath(new URL('../test-results/captures/', import.meta.url));
 const THEME_KEY = 'memetrade.theme';
@@ -46,6 +46,28 @@ const STATES: Record<string, (page: Page) => Promise<void>> = {
   },
 };
 
+const SECTION_TITLES = [
+  'Tudo o que você precisa para analisar, testar e operar.',
+  'Do convite ao primeiro bot em quatro passos.',
+  'Lado a lado, nunca misturados.',
+  'O seu dinheiro só tem um caminho de volta: a sua carteira.',
+  'Simples de usar, no computador ou no celular.',
+  'Perguntas frequentes',
+  'Comece no simulado. Decida depois.',
+];
+
+/** Every section of the page, with the questions already turned on by the script. */
+async function expectWholePage(page: Page) {
+  await expect(page.getByTestId('preview-region')).toBeVisible();
+  await expect(page.getByTestId('site-summary')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(SECTION_TITLES);
+  for (const title of SECTION_TITLES) {
+    await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
+  }
+  await expect(page.getByTestId('faq-question-1')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.getByTestId('site-footer')).toBeVisible();
+}
+
 for (const [state, reach] of Object.entries(STATES)) {
   for (const theme of ['claro', 'escuro']) {
     for (const width of [1280, 360]) {
@@ -58,6 +80,7 @@ for (const [state, reach] of Object.entries(STATES)) {
         await page.goto('/');
         await expect(page.getByTestId('invite-email')).toBeEnabled();
         await reach(page);
+        await expectWholePage(page);
         await page.evaluate(() => document.fonts.ready);
 
         const extra = await page.evaluate(

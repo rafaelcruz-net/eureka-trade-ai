@@ -10,10 +10,14 @@ import { messages } from '@/lib/i18n/messages';
 /**
  * 261221-site-comercial U1 (BR4.12): the texts of the site carry no prohibited term, by the same list and the same scan
  * of the app; the two sentences the law and the policy need are on the page, word for word; and no component writes a
- * text of its own.
+ * text of its own. U4 (T3, T4): the sections have the texts of the canvas, word for word, but the one of the P&L.
  */
 const TERMS = [...catalog.terms, ...catalog.proposedTerms];
 const SRC = join(__dirname, '..', '..');
+const CANVAS = readFileSync(
+  join(SRC, '..', '..', '..', 'docs', 'design', 'site-comercial', 'canvas', 'Main.dc.html'),
+  'utf8',
+).replaceAll('&amp;', '&');
 
 function components(folder: string): string[] {
   return readdirSync(folder).flatMap((name) => {
@@ -42,6 +46,51 @@ describe('the catalog of the site', () => {
     );
     expect(messages.hero.policyBefore + messages.hero.policyLink + messages.hero.policyAfter).toBe(
       'Usamos o seu e-mail só para mandar o convite. Veja a Política de privacidade.',
+    );
+  });
+
+  it('is scanned in the new sections too, down to the answers of the questions (U4)', () => {
+    const [first, ...others] = messages.faq.items;
+    const planted = {
+      ...messages,
+      faq: { ...messages.faq, items: [{ ...first, answer: 'É um token seguro.' }, ...others] },
+    };
+    expect(findProhibited(catalogTexts(planted), TERMS)).toEqual([
+      { path: 'messages.faq.items.0.answer', text: 'É um token seguro.', term: 'token seguro' },
+    ]);
+  });
+
+  it('has the texts of the canvas, word for word, in every section (T3)', () => {
+    // Out: the texts of the form (`invite`), and the title and the description of the page, which the canvas has not.
+    const { app, header, links, hero, preview, summary, features, how } = messages;
+    const { modes, security, ease, faq, finalCall, footer } = messages;
+    const heroOfCanvas = { title: hero.title, text: hero.text, risk: hero.risk };
+    const texts = catalogTexts([
+      ...[app.name, header, links, heroOfCanvas, preview, summary, features, how],
+      ...[modes, security, ease, faq, finalCall, footer],
+    ]);
+    const own = texts.filter(({ text }) => !CANVAS.includes(text)).map(({ text }) => text);
+    // Only the names for the screen reader, the tag of the preview (D1, D7, D12) and the text of the P&L (D9).
+    expect(own).toEqual([
+      messages.preview.tag,
+      messages.preview.region,
+      messages.preview.image,
+      messages.preview.balances,
+      messages.features.pnl.text,
+      messages.modes.results.image,
+    ]);
+    expect(texts.length).toBeGreaterThan(100);
+  });
+
+  it('says of the P&L only what the app does, without a chart per bot (T4)', () => {
+    expect(messages.features.pnl.text).toBe(
+      'Resultado de cada bot em números e um gráfico do total do simulado em 1 dia, 7 dias e 30 dias. Simulado e real aparecem em blocos separados, cada um na própria moeda.',
+    );
+  });
+
+  it('keeps the risk notice of the footer (T3)', () => {
+    expect(messages.footer.risk).toBe(
+      'Criptoativos têm alto risco e você pode perder todo o valor depositado. Os indicadores do MemeTrade são estimativas a partir de dados públicos, não são recomendação de investimento e não identificam todas as fraudes. Não há promessa de lucro.',
     );
   });
 

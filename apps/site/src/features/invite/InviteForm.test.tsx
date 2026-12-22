@@ -78,7 +78,8 @@ describe('the form after the script', () => {
 
   it('has its names: the form, the visible label and the kind of the field', () => {
     render(<InviteForm apiOrigin={API} />);
-    expect(screen.getByRole('form', { name: text.formName })).toHaveAttribute('id', 'convite');
+    // U4 (R-01): `convite` is the block around the form (Page.test.tsx), never the form itself.
+    expect(screen.getByRole('form', { name: text.formName })).not.toHaveAttribute('id');
     expect(screen.getByLabelText(text.label)).toBe(field());
     expect(field()).toHaveAttribute('type', 'email');
     expect(field()).toHaveAttribute('autocomplete', 'email');
