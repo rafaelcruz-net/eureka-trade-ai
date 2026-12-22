@@ -10,7 +10,7 @@
 #   argument (a local build) the seed is this empty stage and the dependencies come from Maven Central.
 FROM scratch AS maven-repository
 
-FROM maven:3.9.11-eclipse-temurin-21-alpine@sha256:922927df2c662cdd47ddb116443d6bec4696cfae3de1a0ddac8fcc7b87ce61ae AS build
+FROM maven:3.10.2-eclipse-temurin-27-alpine@sha256:6fdeb96964873346e2e93372cd271dd7519251575add06a39b3a8d4268b2de44 AS build
 WORKDIR /src
 COPY pom.xml ./
 COPY src src
