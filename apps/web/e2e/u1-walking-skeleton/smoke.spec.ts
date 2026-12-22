@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { expect, test } from '@playwright/test';
 import { waitForAuditAction } from '../support/audit-trail';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
-import { onScannerPages } from '../support/scanner-pages';
+import { holdersUnknownOnList, onScannerPages } from '../support/scanner-pages';
 
 const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
 
@@ -42,27 +42,22 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
   }
   // 261213-canvas-fidelity U1 (BR3.3): the screen text of a missing value is "desconhecido"; data-status stays UNKNOWN.
   // 261213-canvas-fidelity U2 (BR3.1, BR4.2; Q2; table BR6.1): Holders left the table for the token detail, so the
-  // rows are chosen until the detail shows a holders field UNKNOWN.
+  // row whose holders the list says are UNKNOWN is opened, one detail only, and the detail must show it.
   // 261216-web-canvas-fidelity U2 (BR2.10, BR2.11): the scanner opens on Volume 24h with one page only, so the rows are
   // narrowed by the search first: the simulated token #0 (no holders) is a "BONK" and token #1 (liquidity 0) a "MOON".
+  const holdersUnknown = holdersUnknownOnList(page);
   const search = page.getByTestId('scanner-filter-search');
   await search.fill('BONK');
   await page.getByTestId('scanner-filters-apply').click();
   await expect(page.getByTestId('scanner-table')).toBeVisible();
   const detailHolders = page.getByTestId('assessment-panel').getByTestId('assessment-holders');
-  const rowButtons = page.locator('[data-testid^="scanner-row-select-"]');
   // 261216-web-canvas-fidelity (manual validation; adjusted): 10 tokens a page, so the rows of every page are tried.
-  const holdersUnknownSeen = await onScannerPages(page, async () => {
-    for (let i = 0; i < (await rowButtons.count()); i++) {
-      await rowButtons.nth(i).click();
-      await expect(detailHolders).toBeVisible();
-      if ((await detailHolders.getAttribute('data-status')) === 'UNKNOWN') {
-        return true;
-      }
-    }
-    return false;
-  });
+  const holdersUnknownSeen = await onScannerPages(
+    page,
+    async () => (await holdersUnknown.open()) !== null,
+  );
   expect(holdersUnknownSeen, 'a token with holders unknown in the detail').toBe(true);
+  await expect(detailHolders).toHaveAttribute('data-status', 'UNKNOWN');
   await expect(detailHolders).toContainText('desconhecido');
   await page.keyboard.press('Escape');
   await search.fill('MOON');

@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { signInWithinLoginLimit } from '../support/login-limit';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
-import { onScannerPages } from '../support/scanner-pages';
+import { holdersUnknownOnList, onScannerPages } from '../support/scanner-pages';
 
 /**
  * 261213-canvas-fidelity U1, the walking skeleton slice (US1.5; BR7.1; NFR3.1, NFR12.6; F6 of functional-spec.md):
@@ -106,8 +106,9 @@ async function checkFrameAndScanner(page: Page, knownMint?: string): Promise<str
   await expect(page.getByTestId('app-logo')).not.toContainText('Analytics');
 
   await expect(page.getByTestId('scanner-table')).toBeVisible();
-  // 261213-canvas-fidelity U2 (BR3.1, BR4.2; table BR6.1): Holders is in the token detail now; the rows are chosen
-  // until it shows a holders field UNKNOWN.
+  // 261213-canvas-fidelity U2 (BR3.1, BR4.2; table BR6.1): Holders is in the token detail now; the row whose holders
+  // the list says are UNKNOWN is opened, one detail only, and the detail must show it.
+  const holdersUnknown = holdersUnknownOnList(page);
   // 261216-web-canvas-fidelity U2 (BR2.10, BR2.11): the scanner opens on Volume 24h with one page only, so the rows are
   // narrowed by the search first: the simulated token #0, without holders, is a "BONK".
   const search = page.getByTestId('scanner-filter-search');
@@ -123,21 +124,12 @@ async function checkFrameAndScanner(page: Page, knownMint?: string): Promise<str
   let mint = '';
   // 261216-web-canvas-fidelity (manual validation; adjusted): 10 tokens a page, so the rows of every page are tried.
   const seen = await onScannerPages(page, async () => {
-    for (let i = 0; i < (await rowButtons.count()); i++) {
-      await rowButtons.nth(i).click();
-      await expect(missing).toBeVisible();
-      if ((await missing.getAttribute('data-status')) === 'UNKNOWN') {
-        mint = ((await rowButtons.nth(i).getAttribute('data-testid')) ?? '').replace(
-          'scanner-row-select-',
-          '',
-        );
-        return true;
-      }
-    }
-    return false;
+    mint = (await holdersUnknown.open()) ?? '';
+    return mint !== '';
   });
   expect(seen, 'a token with holders unknown in the detail').toBe(true);
   expect(mint, 'the mint of the token with holders unknown').toBeTruthy();
+  await expect(missing).toHaveAttribute('data-status', 'UNKNOWN');
   await expect(missing).toContainText('desconhecido');
   await expect(missing).not.toContainText('unknown');
   await page.keyboard.press('Escape');
