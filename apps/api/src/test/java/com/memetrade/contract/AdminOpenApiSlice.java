@@ -155,6 +155,16 @@ public abstract class AdminOpenApiSlice {
     @MockitoBean
     com.memetrade.feedback.infra.FeedbackProperties feedbackProperties;
 
+    /** 261221-site-comercial U1: the collaborators of the gate of the waitlist, a filter of the web slice. */
+    @MockitoBean
+    com.memetrade.waitlist.infra.WaitlistProperties waitlistProperties;
+
+    @MockitoBean
+    com.memetrade.waitlist.web.WaitlistIpLimiter waitlistIpLimiter;
+
+    @MockitoBean
+    com.memetrade.waitlist.web.WaitlistRouteMetrics waitlistRouteMetrics;
+
     /** u1-legal-documents (L1): the public legal documents, read by the administrator app too. */
     @MockitoBean
     com.memetrade.identity.web.LegalDocumentsView legalDocumentsView;

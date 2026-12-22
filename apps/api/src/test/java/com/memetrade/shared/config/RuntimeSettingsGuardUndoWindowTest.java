@@ -18,7 +18,7 @@ class RuntimeSettingsGuardUndoWindowTest {
     private static MockEnvironment api(String window) {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty(RuntimeSettingsGuard.POOL_PROPERTY, "20")
-                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "23");
+                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "25");
         if (window != null) {
             environment.withProperty(RuntimeSettingsGuard.UNDO_WINDOW_PROPERTY, window);
         }

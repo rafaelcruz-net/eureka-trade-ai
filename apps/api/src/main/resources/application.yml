@@ -33,10 +33,11 @@ spring:
       # evaluations (1); U5 the live channel mark poller of the api (1); U8 the kill switch reconciliation and the
       # feedback purge (2); u2-retention the login challenge purge and the session purge (2); u4-data-requests the
       # timers of the data subject requests, their purge and the refresher of their counts (3); 261113-trading-real-bot
-      # U5 the purge of the REAL operations (1, U5-NFR3.7). RuntimeSettingsGuard refuses less than 22 in the api
-      # (SCHEDULER_POOL_SIZE); the worker (application-worker.yml) has its own.
+      # U5 the purge of the REAL operations (1, U5-NFR3.7) and U7 the purge of the REAL exits (1); 261221-site-comercial
+      # U1 the purge of the requests for an invite and their total of the day (2). RuntimeSettingsGuard refuses less than
+      # 25 in the api (SCHEDULER_POOL_SIZE); the worker (application-worker.yml) has its own.
       pool:
-        size: ${SCHEDULER_POOL_SIZE:23}
+        size: ${SCHEDULER_POOL_SIZE:25}
   jackson:
     time-zone: UTC
     default-property-inclusion: non_null
@@ -429,6 +430,19 @@ memetrade:
     default-retention: 24h
     cleanup-interval: 1h
     cleanup-batch-size: 1000
+  waitlist:
+    # 261221-site-comercial U1 (BR2.1, SD-3): the public request for an invite of the commercial site. The route is off
+    # by default; it is turned on only after the lawyer approves the privacy policy that names this purpose.
+    enabled: ${MEMETRADE_WAITLIST_ENABLED:false}
+    # The only origin the route accepts: https with an exact host, or http only on localhost and 127.0.0.1. With the
+    # route on, the production profile refuses to start with an http origin.
+    site-origin: ${SITE_ORIGIN:http://localhost:3002}
+    # Attempts per origin and minute (an IPv6 counts by its /64); raised only by the loadtest profile.
+    ip-limit-per-minute: 5
+    # A request expires at this age (1 to 90 days); the write, the list, the purge and the retention read this value.
+    retention: 90d
+    # At most 1 hour between two rounds of the purge.
+    purge-interval: 1h
   market:
     # U4 (infrastructure-specification.md): only simulated adapters exist in the beta (C-06). Each value is checked at
     # start-up; a value out of range stops the api with a message naming the variable.

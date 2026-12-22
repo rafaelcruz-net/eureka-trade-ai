@@ -50,8 +50,8 @@ class AuditPropertiesTest {
         // challenge and session purges.
         // u4-data-requests: 21, the request timers, the request purge and the count refresher.
         // 261113-trading-real-bot: 22 with the REAL purges of U4 and U5, 23 with the purge of the conditional exits
-        // (U7).
-        assertThat(value(yml, "spring.task.scheduling.pool.size")).isEqualTo("${SCHEDULER_POOL_SIZE:23}");
+        // (U7). 261221-site-comercial U1: 25, the purge of the requests for an invite and their total of the day.
+        assertThat(value(yml, "spring.task.scheduling.pool.size")).isEqualTo("${SCHEDULER_POOL_SIZE:25}");
     }
 
     @Test

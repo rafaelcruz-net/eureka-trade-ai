@@ -16,15 +16,17 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 
 /**
  * 261216-web-canvas-fidelity U2, Step 2 (NFR8.6, NFR8.13; team.md Rollback): the migration 0037 has one changeset, the
- * partial index of the last CONFIRMED order of a REAL bot, the last of the master changelog. It is additive (no column
+ * partial index of the last CONFIRMED order of a REAL bot, the last before the 0038. It is additive (no column
  * nor index removed) and its rollback drops only that index; the migration applies again.
  */
 class Migration0037IT extends AbstractPostgresIT {
 
     @Test
-    void theOneChangesetIsTheLastOne() throws Exception {
+    void theOneChangesetIsTheLastBeforeThe0038() throws Exception {
+        // 261221-site-comercial U1: the 0038 (three: the two tables of the waitlist and their privileges) comes after
+        // it.
         assertThat(AnonymizationMigrationIT.changesetsFrom("0037-u2-last-order-index.sql"))
-                .isEqualTo(1);
+                .isEqualTo(1 + 3);
     }
 
     @Test

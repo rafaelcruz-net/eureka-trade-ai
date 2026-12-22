@@ -1,0 +1,26 @@
+/*
+ * 261221-site-comercial U1: the entry of Tailwind CSS v4, the theme of the app and what only the site needs. The base
+ * is the minimal one of apps/web (background, color and font of html and body, the visible focus); the look of the page
+ * comes from the classes of the components. Tailwind reads the classes of src only.
+ */
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss' source('..');
+@import './theme.css';
+@import './site-theme.css';
+
+@layer base {
+  html {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* 15 px with a line height of 1.55, as in the canvas of the site. */
+  body {
+    @apply min-h-screen bg-background text-foreground font-sans text-base leading-[1.55];
+  }
+
+  /* Visible focus on every interactive element (BR4.11), with the ring of the theme (3:1). */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}

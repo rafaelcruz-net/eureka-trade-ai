@@ -29,8 +29,10 @@ class LoginLimiterEvictionJobTest {
         LegalDocumentsRateLimiter legal = new LegalDocumentsRateLimiter(60, clock, InternalNetworks.none());
         legal.acquire("10.0.0.4", "10.0.0.4");
         clock.advance(Duration.ofMinutes(1).plusSeconds(1));
+        int[] evictedOfOtherModules = {0};
 
-        new LoginLimiterEvictionJob(login, lookups, admins, legal).evict();
+        new LoginLimiterEvictionJob(login, lookups, admins, legal, java.util.List.of(() -> evictedOfOtherModules[0]++))
+                .evict();
 
         assertThat(login.trackedKeys()).isZero();
         assertThat(lookups.trackedKeys()).isZero();
@@ -38,6 +40,8 @@ class LoginLimiterEvictionJobTest {
         assertThat(admins.trackedKeys()).isZero();
         // u1-legal-documents: so is the limiter of the legal documents.
         assertThat(legal.trackedKeys()).isZero();
+        // 261221-site-comercial U1: so is every limiter of another module.
+        assertThat(evictedOfOtherModules[0]).isEqualTo(1);
     }
 
     @Test
@@ -52,7 +56,8 @@ class LoginLimiterEvictionJobTest {
                         login,
                         lookups,
                         new com.memetrade.identity.domain.ratelimit.AdminLoginLimiter(5, 5, clock),
-                        new LegalDocumentsRateLimiter(60, clock, InternalNetworks.none()))
+                        new LegalDocumentsRateLimiter(60, clock, InternalNetworks.none()),
+                        java.util.List.of())
                 .evict();
 
         assertThat(lookups.trackedKeys()).isEqualTo(1);

@@ -52,7 +52,9 @@ public final class RetentionDeclarations {
                         // 261201-bot-delete-discovery U1 (BR2.5): the purge of the cycle selection records.
                         com.memetrade.decision.infra.DecisionRetentionDeclarationConfig.class,
                         // 261211-canvas-charts U1 (BR4.3): the purge of the hourly snapshots of the P&L PAPER.
-                        com.memetrade.pnl.infra.PnlRetentionDeclarationConfig.class);
+                        com.memetrade.pnl.infra.PnlRetentionDeclarationConfig.class,
+                        // 261221-site-comercial U1 (BR3.4): the purge of the requests for an invite.
+                        com.memetrade.waitlist.infra.WaitlistRetentionDeclarationConfig.class);
     }
 
     /** The declarations of {@link #context()}, in bean-name order. */
@@ -77,7 +79,8 @@ public final class RetentionDeclarations {
         RiskControlProperties.class,
         IdempotencyProperties.class,
         IdentityPurgeProperties.class,
-        com.memetrade.privacy.infra.PrivacyProperties.class
+        com.memetrade.privacy.infra.PrivacyProperties.class,
+        com.memetrade.waitlist.infra.WaitlistProperties.class
     })
     static class PurgeProperties {}
 }

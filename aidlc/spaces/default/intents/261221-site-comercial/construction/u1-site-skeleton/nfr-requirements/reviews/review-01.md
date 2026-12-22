@@ -1,0 +1,28 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-22T00:25:10Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261221-site-comercial/construction/u1-site-skeleton/nfr-requirements/tech-stack-decisions.md > Demais escolhas, linhas "Acessibilidade" e "Ponta a ponta" (e security-requirements.md > NFR9.1) | Não está dito onde fica o spec da fatia. `@axe-core/playwright` entra "no pacote que roda o spec", e o `scripts/verify.sh` roda hoje o Playwright só em `apps/web`, que não tem o axe. Se o spec ficar em `apps/web/e2e`, mudam `apps/web/package.json` e o lockfile, e o NFR9.1 ("nenhum arquivo do apps/web muda, fora o spec novo") reprova na própria conferência pela diferença do commit. Se ficar em `apps/site`, faltam o Playwright nesse pacote, a instalação do navegador e a linha nova do `verify.sh`. | Escolher o pacote do spec. Se for `apps/web`, incluir `package.json` e o lockfile nas exceções do NFR9.1 (o visual não muda). Se for `apps/site`, dizer que o Playwright entra nele e como o `verify.sh`, que só o responsável muda, roda esse spec. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u1-site-skeleton/nfr-requirements/observability-requirements.md > Alertas e Indicadores | A meta de 99,5% sem 5xx (NFR8.1) é contada pela métrica da rota, mas nenhum dos três alertas olha o resultado "falha". O alarme de 5xx da API inteira dilui uma rota de poucas dezenas de chamadas por dia: a rota pode falhar sempre e nenhum pedido chegar sem aviso. A métrica da rota também não vê a API fora do ar, embora o NFR diga que acompanha a disponibilidade dela. | Acrescentar um alerta de falhas da rota (por exemplo, qualquer falha repetida em 1 hora) ou registrar que o alarme de 5xx da API basta, com o risco aceito pelo fundador. Dizer que a queda da API é coberta pelos alarmes dela. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u1-site-skeleton/nfr-requirements/performance-requirements.md > NFR7.1 e NFR7.2 | Como estão, os alvos não podem ser cumpridos: 20 usuários saindo do mesmo IP contra o limite de 5 por minuto (NFR4.1) recebem 429, e com a trava desligada, o padrão, recebem 404. A regra BR6.6 manda aumentar o limite no ambiente de carga, mas o requisito não diz. Também não há vazão mínima nem intervalo entre envios, então "p95 de 1 s" vale para qualquer carga, mesmo quase nenhuma. | Escrever no requisito que o cenário roda com a trava ligada e o limite por IP aumentado só no ambiente de carga, e fixar a carga (intervalo entre envios ou pedidos por segundo) e a proporção de e-mails repetidos. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u1-site-skeleton/nfr-requirements/scalability-requirements.md > NFR7.9, NFR7.11 e NFR4.8 | O alvo é "100.000 pedidos sem mudar os alvos", mas a conferência usa 10.000 linhas e só olha o plano de consulta. O teto de 10 MB do NFR4.8 é conferido por um teste que só conta origens e não mede memória. | Alinhar o número do alvo ao do teste (ou semear 100.000 no cenário de carga) e dizer como os 10 MB são medidos, ou ficar só com o teto de 10.000 origens. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u1-site-skeleton/nfr-requirements/reliability-requirements.md > NFR8.5 e Cópia e recuperação (e scalability-requirements.md > NFR7.11) | A limpeza, a descarga do contador e o total do dia são tarefas agendadas novas no processo da API, que hoje tem uma linha de execução por tarefa (mínimo 23, conferido na partida). Os requisitos não dizem que esse mínimo sobe. "Com o mesmo prazo" também não dá número: a cópia diária fica 30 dias, então um e-mail apagado aos 90 dias pode continuar em cópia até cerca de 120 dias. | Dizer que o pool de agendamento e a conferência de partida crescem com as tarefas novas, dentro do orçamento de conexões de hoje. Escrever o prazo das cópias (7 dias de recuperação pontual e 30 dias da cópia diária) para o texto da política da U2 levar em conta. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u1-site-skeleton/nfr-requirements/security-requirements.md > NFR3.3, NFR2.3 e NFR10.5 | Três conferências não provam o que pedem. Os cabeçalhos nunca são iguais entre duas respostas, porque a data e o identificador de correlação mudam. O axe não mostra que o aviso revelado por CSS é anunciado pelo leitor de tela. O lockfile não mostra que uma versão tinha pelo menos 5 dias. | No NFR3.3, excluir a data e o identificador de correlação da comparação. No NFR2.3, dizer o que o teste confere (o texto visível e na árvore de acessibilidade) e se o anúncio é conferido à mão. No NFR10.5, registrar a data de publicação de cada pacote novo no resumo da Unit. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| sensor-traceability (nfr-requirements) | PASS: sem lacunas, sem órfãos, sem alvos inválidos | NFR1 a NFR11 estão declarados. O sensor não confere se os alvos são mensuráveis ou coerentes. |
+
+### Summary
+
+Os alvos são em geral mensuráveis e coerentes com o desenho funcional e o contrato, e o log do banco já está configurado sem valores de parâmetros nem detalhes de erro, como o NFR3.2 supõe. O ponto a resolver antes de construir é onde fica o spec da fatia, porque disso dependem o pacote do axe e a conferência do NFR9.1; os demais achados são de precisão dos alvos e das conferências.

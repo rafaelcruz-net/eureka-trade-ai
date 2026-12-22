@@ -1,0 +1,547 @@
+{
+  "stage": "code-generation",
+  "unit": "u1-site-skeleton",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".env.example"
+    },
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/LoginLimiterEvictionJob.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AdminCorsPolicy.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AuthenticationFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/ClientIpResolver.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/CorsConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/GuestCorsPolicy.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/RetentionCatalog.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/RetentionRule.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/SinceTermsVersion.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/PrivacyRetentionTableSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/config/RuntimeSettingsGuard.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/ClientOrigin.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/ExpiringWindows.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/FilterOrder.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/api/DailyCount.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/api/WaitlistDailyTotals.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/api/WaitlistPageView.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/api/WaitlistRequestView.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/api/WaitlistRequests.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/api/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/domain/EmailAddress.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/domain/InviteRequest.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistStorageException.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/domain/WaitlistStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/JdbcWaitlistDailyTotals.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/JdbcWaitlistRequests.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/JdbcWaitlistStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistDailyTotalRefresher.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistProperties.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistPurgeJob.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistPurgeMetrics.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/infra/WaitlistRetentionDeclarationConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/loadtest/WaitlistLoadSeed.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistGateFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistIpLimiter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistRouteMetrics.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/application-loadtest.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/application.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0038-waitlist.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/db.changelog-master.yaml"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/WaitlistArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/audit/infra/AuditPropertiesTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/ProcessRoleContextIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U4ContextIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U4SettingsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U5SettingsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U6ContextIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U6SettingsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U7ContextIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U7SettingsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/config/U8SettingsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/AnonymizationMigrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0026IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0032IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0033IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0034IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0036IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0037IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0038IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AdminGuestRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/TermsReacceptanceRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/LoginLimiterEvictionJobTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/AuthenticationFilterTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/GuestCorsPolicyTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/infra/ComposeFilesTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/RetentionConformanceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/domain/RetentionCatalogTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/infra/RetentionTableSourceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardMismatchPoolTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardTrendReadTimeoutTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/config/RuntimeSettingsGuardUndoWindowTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/retention/RetentionEnforcerDeclarationTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/tenancy/RouteRegistryTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/AbstractPostgresIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/RetentionDeclarations.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistCalls.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistDailyTotalsIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistPrivacyIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistPurgeIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistRequestsIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistRouteIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistRouteOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistStoreIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistTables.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/domain/EmailAddressTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/domain/WaitlistServiceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/infra/WaitlistDailyTotalRefresherTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/infra/WaitlistPlanIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/infra/WaitlistPropertiesTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/infra/WaitlistPurgeJobTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/loadtest/WaitlistLoadSeedIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/web/WaitlistGateFilterTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/web/WaitlistIpLimiterTest.java"
+    },
+    {
+      "path": "apps/api/src/test/resources/waitlist/email-cases.json"
+    },
+    {
+      "path": "apps/site/.dockerignore"
+    },
+    {
+      "path": "apps/site/.prettierignore"
+    },
+    {
+      "path": "apps/site/.prettierrc.json"
+    },
+    {
+      "path": "apps/site/Dockerfile"
+    },
+    {
+      "path": "apps/site/README.md"
+    },
+    {
+      "path": "apps/site/captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/site/captures/playwright.config.ts"
+    },
+    {
+      "path": "apps/site/eslint.config.mjs"
+    },
+    {
+      "path": "apps/site/jest.config.ts"
+    },
+    {
+      "path": "apps/site/jest.setup.ts"
+    },
+    {
+      "path": "apps/site/package.json"
+    },
+    {
+      "path": "apps/site/pnpm-lock.yaml"
+    },
+    {
+      "path": "apps/site/postcss.config.mjs"
+    },
+    {
+      "path": "apps/site/scripts/assemble.ts"
+    },
+    {
+      "path": "apps/site/scripts/build.test.ts"
+    },
+    {
+      "path": "apps/site/scripts/build.ts"
+    },
+    {
+      "path": "apps/site/scripts/csp.test.ts"
+    },
+    {
+      "path": "apps/site/scripts/csp.ts"
+    },
+    {
+      "path": "apps/site/scripts/output.ts"
+    },
+    {
+      "path": "apps/site/scripts/server.ts"
+    },
+    {
+      "path": "apps/site/scripts/settings.ts"
+    },
+    {
+      "path": "apps/site/scripts/site-server.test.ts"
+    },
+    {
+      "path": "apps/site/scripts/site-server.ts"
+    },
+    {
+      "path": "apps/site/scripts/weight.ts"
+    },
+    {
+      "path": "apps/site/src/Page.test.tsx"
+    },
+    {
+      "path": "apps/site/src/Page.tsx"
+    },
+    {
+      "path": "apps/site/src/activate.tsx"
+    },
+    {
+      "path": "apps/site/src/app/font-guard.test.ts"
+    },
+    {
+      "path": "apps/site/src/app/fonts/OFL.txt"
+    },
+    {
+      "path": "apps/site/src/app/fonts/jetbrains-mono-latin-400-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/fonts/jetbrains-mono-latin-500-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/fonts/jetbrains-mono-latin-600-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/fonts/plus-jakarta-sans-latin-400-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/fonts/plus-jakarta-sans-latin-500-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/fonts/plus-jakarta-sans-latin-600-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/fonts/plus-jakarta-sans-latin-700-normal.woff2"
+    },
+    {
+      "path": "apps/site/src/app/globals.css"
+    },
+    {
+      "path": "apps/site/src/app/icon.svg"
+    },
+    {
+      "path": "apps/site/src/app/site-theme.css"
+    },
+    {
+      "path": "apps/site/src/app/theme.css"
+    },
+    {
+      "path": "apps/site/src/app/theme.test.ts"
+    },
+    {
+      "path": "apps/site/src/client.tsx"
+    },
+    {
+      "path": "apps/site/src/components/ThemeToggle.test.tsx"
+    },
+    {
+      "path": "apps/site/src/components/ThemeToggle.tsx"
+    },
+    {
+      "path": "apps/site/src/components/pill.ts"
+    },
+    {
+      "path": "apps/site/src/features/invite/InviteForm.test.tsx"
+    },
+    {
+      "path": "apps/site/src/features/invite/InviteForm.tsx"
+    },
+    {
+      "path": "apps/site/src/features/invite/email.test.ts"
+    },
+    {
+      "path": "apps/site/src/features/invite/email.ts"
+    },
+    {
+      "path": "apps/site/src/features/invite/ids.ts"
+    },
+    {
+      "path": "apps/site/src/features/invite/send-invite.ts"
+    },
+    {
+      "path": "apps/site/src/islands.ts"
+    },
+    {
+      "path": "apps/site/src/lib/dependencies.test.ts"
+    },
+    {
+      "path": "apps/site/src/lib/i18n/messages.test.ts"
+    },
+    {
+      "path": "apps/site/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "apps/site/src/lib/theme/ThemeScript.tsx"
+    },
+    {
+      "path": "apps/site/src/lib/theme/theme-script-guard.test.ts"
+    },
+    {
+      "path": "apps/site/src/lib/theme/theme.ts"
+    },
+    {
+      "path": "apps/site/src/lib/theme/useTheme.ts"
+    },
+    {
+      "path": "apps/site/src/lib/utils.ts"
+    },
+    {
+      "path": "apps/site/src/prerender.tsx"
+    },
+    {
+      "path": "apps/site/tsconfig.json"
+    },
+    {
+      "path": "apps/site/vite.config.ts"
+    },
+    {
+      "path": "apps/web/e2e/site-waitlist/site-waitlist.spec.ts"
+    },
+    {
+      "path": "apps/web/package.json"
+    },
+    {
+      "path": "apps/web/pnpm-lock.yaml"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "docker-compose.yml"
+    },
+    {
+      "path": "infra/docker-compose.test.yml"
+    },
+    {
+      "path": "infra/observability/tests/waitlist-alerts.test.yml"
+    },
+    {
+      "path": "infra/observability/waitlist-alerts.yml"
+    },
+    {
+      "path": "infra/terraform/main.tf"
+    },
+    {
+      "path": "scripts/load-test.sh"
+    },
+    {
+      "path": "scripts/load/load-test-waitlist.test.mjs"
+    },
+    {
+      "path": "scripts/load/load-test.mjs"
+    },
+    {
+      "path": "scripts/load/waitlist.mjs"
+    }
+  ]
+}

@@ -15,6 +15,12 @@ public final class FilterOrder {
      */
     public static final int LEGAL_RATE_LIMIT = Ordered.HIGHEST_PRECEDENCE + 3;
 
+    /**
+     * 261221-site-comercial U1 (SD-1): the entry of the public request for an invite (normal path, switch, limit per
+     * origin and body size), after CORS and before authentication (the route needs no session).
+     */
+    public static final int WAITLIST_GATE = Ordered.HIGHEST_PRECEDENCE + 4;
+
     public static final int AUTHENTICATION = Ordered.HIGHEST_PRECEDENCE + 10;
     /** U2: only an administrator passes {@code /api/v1/admin/**}, right after authentication (C8). */
     public static final int ADMIN_ROUTE = Ordered.HIGHEST_PRECEDENCE + 15;

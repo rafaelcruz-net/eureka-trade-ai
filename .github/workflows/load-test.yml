@@ -30,7 +30,7 @@ on:
   workflow_dispatch:
     inputs:
       scenario:
-        description: Load scenario (u1, u4, u3, growth, u7, u7-jobs, u6, u5, legal, reacceptance, data-requests, real, pnl-by-mode or charts)
+        description: Load scenario (u1, u4, u3, growth, u7, u7-jobs, u6, u5, legal, reacceptance, data-requests, real, pnl-by-mode, charts or waitlist)
         type: choice
         options:
           - u1
@@ -47,6 +47,7 @@ on:
           - real
           - pnl-by-mode
           - charts
+          - waitlist
         default: u1
 
 permissions:

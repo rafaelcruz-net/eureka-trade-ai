@@ -154,8 +154,17 @@ case "$LOAD_SCENARIO" in
     export MARKET_SIMULATED_TOKENS_PER_SOURCE="${MARKET_SIMULATED_TOKENS_PER_SOURCE:-200}" DURATION_S="${DURATION_S:-600}"
     export LOADTEST_PNL_PEOPLE="${LOADTEST_PNL_PEOPLE:-20}" CHARTS_WARMUP_S="${CHARTS_WARMUP_S:-60}"
     ;;
-  *) echo "LOAD_SCENARIO must be u1, u4, u3, growth, u7, u7-jobs, u6, u5, legal, reacceptance, data-requests, real, pnl-by-mode or charts" >&2; exit 1 ;;
+  # 261221-site-comercial U1 (performance-design.md PD-6): waitlist runs 20 people for 5 minutes, one public request for
+  # an invite every 2 s each, over 100000 seeded requests, 1200 of which complete their 90 days during the sends (the
+  # gates in scripts/load/waitlist.mjs). The limit per origin is raised by application-loadtest.yml only, never by a
+  # variable.
+  waitlist)
+    export MARKET_SIMULATED_TOKENS_PER_SOURCE="${MARKET_SIMULATED_TOKENS_PER_SOURCE:-200}" DURATION_S="${DURATION_S:-300}"
+    export LOADTEST_WAITLIST_SEED="${LOADTEST_WAITLIST_SEED:-100000}"
+    ;;
+  *) echo "LOAD_SCENARIO must be u1, u4, u3, growth, u7, u7-jobs, u6, u5, legal, reacceptance, data-requests, real, pnl-by-mode, charts or waitlist" >&2; exit 1 ;;
 esac
+[ "$LOAD_SCENARIO" = "waitlist" ] || export LOADTEST_WAITLIST_SEED=0
 [ "$LOAD_SCENARIO" = "pnl-by-mode" ] || [ "$LOAD_SCENARIO" = "charts" ] || export LOADTEST_PNL_PEOPLE=0
 # Only data-requests seeds the synthetic requests, and data-requests and real need an administrator: its throw-away
 # wallet has the format of scripts/verify.sh (test-scope tool), the key file lives in the temporary directory of this
@@ -210,6 +219,15 @@ WAIT_TIMEOUT_S=300
 "${COMPOSE[@]}" up -d --build --wait --wait-timeout "$WAIT_TIMEOUT_S"
 API_CONTAINER="$("${COMPOSE[@]}" ps -q api)"
 POSTGRES_CONTAINER="$("${COMPOSE[@]}" ps -q postgres)"
+# waitlist: the api logs this line when the seed is done; without it in 2 minutes the run stops before any send.
+if [ "$LOAD_SCENARIO" = "waitlist" ]; then
+  for attempt in $(seq 1 61); do
+    API_LOG="$("${COMPOSE[@]}" logs --no-color api)"
+    case "$API_LOG" in *waitlist_load_seed_completed*) break ;; esac
+    [ "$attempt" -lt 61 ] || { echo "the seed of the waitlist did not finish in 2 minutes" >&2; exit 1; }
+    sleep 2
+  done
+fi
 # real: the TxSigner publishes no port (NFR1.2); its actuator is read inside its own container (wget of the image).
 TXSIGNER_CONTAINER=""
 [ "$LOAD_SCENARIO" = "real" ] && TXSIGNER_CONTAINER="$("${COMPOSE[@]}" ps -q txsigner)"

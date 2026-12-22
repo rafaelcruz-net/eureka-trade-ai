@@ -1,0 +1,35 @@
+# Alert rules of the request for an invite of the commercial site (261221-site-comercial U1, monitoring-design.md;
+# BR2.8, OD-4), in the Prometheus format, for the meters the api exposes on /actuator/prometheus. Checked by
+# `promtool check rules infra/observability/waitlist-alerts.yml` and tested by
+# `promtool test rules infra/observability/tests/waitlist-alerts.test.yml`. Severity: medium (e-mail).
+# With more than one api process the counts are added and the instants and the total of the day, which every process
+# reads from the same table, use the largest one. The names and the limits become CloudWatch alarms in the U5.
+groups:
+  - name: waitlist
+    rules:
+      - alert: WaitlistIpLimitHigh
+        expr: sum(increase(waitlist_requests_total{outcome="ip_limit"}[1h])) > 100
+        labels: { severity: medium }
+        annotations:
+          summary: More than 100 requests for an invite were refused by the limit per origin in 1 hour; check for abuse of the public route.
+      - alert: WaitlistNewRequestsHigh
+        expr: max(waitlist_new_requests_today) > 100
+        labels: { severity: medium }
+        annotations:
+          summary: More than 100 new requests for an invite today (UTC); check for a list filled by abuse.
+      # The gauge exists from the start of the api, with the instant of the start. The second part covers a metric that
+      # is gone while the api answers the collection: 36 readings of 5 minutes are 3 hours. With the api down only its
+      # own alert fires.
+      - alert: WaitlistPurgeStale
+        expr: >-
+          time() - max(waitlist_purge_last_success_seconds) > 10800
+          or
+          count_over_time((absent(waitlist_purge_last_success_seconds) and on() max(up{job="api"} == 1))[3h:5m]) >= 36
+        labels: { severity: medium }
+        annotations:
+          summary: The purge of the requests for an invite has not succeeded for more than 3 hours; a request may outlive its 90 days.
+      - alert: WaitlistRouteFailing
+        expr: sum(increase(waitlist_requests_total{outcome="failure"}[1h])) >= 5
+        labels: { severity: medium }
+        annotations:
+          summary: The route of the request for an invite failed 5 or more times in 1 hour; check the database and the log of the api.

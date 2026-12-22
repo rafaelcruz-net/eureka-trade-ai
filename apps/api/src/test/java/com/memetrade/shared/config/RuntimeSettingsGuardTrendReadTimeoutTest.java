@@ -18,7 +18,7 @@ class RuntimeSettingsGuardTrendReadTimeoutTest {
     private static MockEnvironment api(String timeout) {
         MockEnvironment environment = new MockEnvironment()
                 .withProperty(RuntimeSettingsGuard.POOL_PROPERTY, "20")
-                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "23");
+                .withProperty(RuntimeSettingsGuard.SCHEDULER_PROPERTY, "25");
         if (timeout != null) {
             environment.withProperty(RuntimeSettingsGuard.TREND_READ_TIMEOUT_PROPERTY, timeout);
         }

@@ -1,0 +1,29 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-21T22:11:52Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261221-site-comercial/inception/domain-design/components.md > componente Shared (behaviour, responsibilities) e componente Identity (responsibilities) | O catálogo diz que o Shared "ganha" a política de CORS e o limitador por IP das rotas do site. No código de hoje, o filtro único de CORS (`CorsConfig`, `AdminCorsPolicy.combined`, `GuestCorsPolicy`) e os limitadores por IP (`identity/domain/ratelimit/*`) ficam no módulo `identity`; em `shared/web` só existe o `FilterOrder`. A isenção da `AuthenticationFilter` também é do identity. Waitlist e SiteVisits dependeriam de classes web do identity, ou o Shared teria de receber código que hoje não está nele. O Identity não lista essa responsabilidade, e os dois componentes não declaram a dependência real. | Reatribuir a dono: ou o Identity assume, nas responsabilidades e nas dependências de Waitlist e SiteVisits, a política de CORS, o limitador por IP e a isenção da autenticação das rotas do site; ou registrar que esse código migra para o `shared` e qual regra ArchUnit permite o uso pelos módulos novos. Ajustar o Shared, o Identity e as arestas do diagrama. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261221-site-comercial/inception/domain-design/components.md > componentes Waitlist e SiteVisits (depends_on Identity, "usa a idempotência comum") e Identity (responsibilities); decisions.md > ADR-003 | O `IdempotencyScope` só tem `preLogin(carteira, operação)` e `authenticated(principal, operação)`. As duas rotas públicas do site não têm carteira nem principal, então o escopo da chave não existe hoje. Também faltam as operações novas em `IdempotentOperation`. O catálogo trata isso como "usar a idempotência comum", sem dizer que o Identity ganha um escopo público nem como a chave anônima se isola entre chamadores. O ADR-003 só trata o filtro (`IdempotencyKeyFilter`), não o `IdempotencyGuard`. | Declarar no Identity a responsabilidade de um escopo público (por operação, sem tenant nem carteira) e as duas operações novas. Registrar no ADR-003, ou num ADR novo, o que acontece em colisão de chave entre navegadores e o que o registro de idempotência guarda do pedido (só o hash do conteúdo, nunca o e-mail), com o prazo de retenção dele. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/domain-design/decisions.md > ADR-002 (Decision e Consequences) | O ADR diz que a emissão do `identity` "passa a aceitar participar da transação de quem chama". `IdentityAdministration.issue` já exige a transação do chamador (`@Transactional(propagation = MANDATORY)` no `InviteService`). A mudança descrita não existe; o que falta é o chamador abrir a transação. `issue` também exige `tenantId` de conta ativa e o `Principal` do ADMIN, e o convite não guarda e-mail, o que o texto não registra. | Corrigir o ADR e o comportamento do Identity: a interface atual já serve. Dizer de onde vem o `tenantId` (escolha do admin no diálogo) e que o `Principal` do ADMIN é repassado pela Waitlist. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/domain-design/components.md > componentes Waitlist e Privacy (RetentionRule.enforcer, references) | No código, cada módulo declara o próprio expurgo com um bean `RetentionEnforcerDeclaration` (como o feedback). O catálogo não lista essa declaração entre as responsabilidades da Waitlist, e a Privacy referencia `InviteRequest` sem dizer como o `enforcer` da regra (nome do lock) liga os dois módulos sem dependência de código. | Acrescentar às responsabilidades da Waitlist a declaração do expurgo (nome do lock, prazo, âncora) e registrar que o `RetentionRule.enforcer` é só um nome, para a Privacy não depender da Waitlist. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/domain-design/traceability.json > coverage; components.md > Assumptions & Open Questions | As histórias US7.x e US8.x ficam como `Deferred` com destino nos estágios seguintes, o que é coerente com a nota do catálogo. Nenhuma história fica sem dono. O destino `ci-pipeline` aparece no JSON, mas o catálogo só diz "pipeline de CI". | Usar o mesmo nome de estágio nos dois arquivos. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| Verificação manual do YAML do catálogo | Nomes únicos (10); depends_on e dependents simétricos em todas as arestas (por exemplo, Administration e AdminWaitlistScreen, Identity e Privacy); um dono por entidade (8 entidades); referências de RetentionRule resolvem (InviteRequest em Waitlist, LegalTextVersion em Identity); grafo acíclico | Estrutura do catálogo sã. |
+| Conferência no código (`IdempotencyScope`, `IdempotencyKeyFilter`, `IdentityAdministration`, `CorsConfig`, `FeedbackRetentionDeclarationConfig`) | Dois pontos do catálogo não casam com o código: onde moram o CORS e o limitador por IP, e o escopo de idempotência sem principal | Origem dos dois achados Major. |
+| Ferramentas de validação do estágio | Não rodei validadores automáticos de modelo de domínio; a conferência acima foi manual | Registrado como ressalva, não como motivo de NOT-READY. |
+
+### Summary
+
+O desenho é coerente e acíclico, e a coordenação da emissão pela Waitlist cabe na transação que o `identity` já exige. Dois pontos pedem correção antes de implementar: o CORS e o limitador por IP estão atribuídos ao Shared, mas vivem no identity; e a idempotência comum não tem escopo para rotas sem carteira nem principal. Com dois achados Major e o resto Minor, o veredito é READY pelas regras de severidade, com a ressalva de que um desenvolvedor teria de adivinhar esses dois pontos.

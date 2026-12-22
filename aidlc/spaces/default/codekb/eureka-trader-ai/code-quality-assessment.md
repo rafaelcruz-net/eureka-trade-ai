@@ -628,3 +628,64 @@ intent (`ideation/rough-mockups/wireframes.md`).
 - **Verdade dos textos**: a v3 não cita o `localStorage` do tema nem o `sessionStorage` do convite, não diz que o
   feedback é apagado na hora da anonimização, não nomeia os operadores, não traz controlador, foro, idade mínima nem a
   lista completa de direitos, e não há tipo de pedido de portabilidade.
+
+## Área da superfície pública, dos convites e da borda (2026-12-21)
+
+### Avaliação rápida
+
+| Critério | Nota | Evidência |
+|---|---|---|
+| Clareza dos nomes | boa | `LegalDocumentsRateLimitFilter`, `ClientIpResolver`, `InviteCodes`, `ADMIN_NAV_ITEMS` |
+| Tamanho das funções | boa | filtros com `shouldNotFilter` e `doFilterInternal` curtos; `AdminInviteController` é longo só pelas anotações do OpenAPI |
+| Tratamento de erros | boa | `ProblemWriter` em todo filtro; a trava de novo aceite falha fechada com 503; logs sem IP nem corpo |
+| Presença de testes | boa | `GuestCorsPolicyTest`, `LegalDocumentsRateLimiterTest`/`IT`, `AdminInviteRouteIT`, `InvitesPage.test.tsx`, `middleware.test.ts` dos dois apps, guardas de tema e paridade |
+| Duplicação | razoável | o runtime do tema, `utils.ts` e o kit são cópias entre os apps, de propósito, travadas por `parity.test.ts` |
+| Código morto | boa | nenhum bloco comentado na área |
+
+### Testes de guarda que o intent alcança
+
+- `RouteRegistryTest`: toda rota dos dois OpenAPI precisa estar em `tenancy/route-registry.yml`; `ADMIN` e `CLIENT`
+  exigem `negativeTest`.
+- `RetentionConformanceTest` e `PrivacyRetentionConformanceTest`: catálogo, declarações dos expurgos, lista pendente e
+  `retention.tsv` de v2, v3 e v4 iguais linha a linha.
+- `RetentionEnforcerDeclarationTest` e os `RuntimeSettingsGuard*Test` (o pool de agendamento conta cada `@Scheduled`
+  da API).
+- `MigrationNNNNIT`: contagem de changesets por arquivo.
+- `GuestCorsPolicyTest`: as políticas de CORS e a ordem dos padrões.
+- `theme-script-guard.test.ts`, `parity.test.ts`, `theme.test.ts`, `font-guard.test.ts`, `styles-guard.test.ts`:
+  qualquer arquivo copiado entre os apps ou para um terceiro lugar.
+- `prohibited-terms.test.ts` dos dois apps: só varre os catálogos dos dois apps; um terceiro app não entra sozinho.
+- `WorkflowsTest`: permissões mínimas e ações por SHA em todo workflow; um job novo do site é do responsável.
+
+### Dívida técnica da área
+
+- `IdempotencyKeyFilter` compara a URI crua com a lista de isentos, enquanto os outros filtros usam
+  `RequestPaths.normalized`.
+- Os limitadores por IP guardam os contadores na memória de cada tarefa da API; com mais de uma tarefa, o limite real
+  por IP é o limite vezes o número de tarefas.
+- O admin mantém `style-src 'unsafe-inline'` (R-07 aceito).
+- `infra/terraform/environments/devnet.tfvars.example` continua no repositório, embora não exista devnet.
+- O certificado e o DNS ficam fora do Terraform (variável `certificate_arn`), então nada no código prova que o
+  certificado cobre um host novo.
+
+### Riscos para o intent `261221-site-comercial`
+
+- **Imutabilidade dos textos**: `terms/v4/version.properties` diz que um texto novo é uma pasta nova, e a memória do
+  projeto registra o v4 aprovado na íntegra pelo advogado em 2026-12-21. Pôr a finalidade "pedido de convite" e o
+  prazo de 90 dias no v4 contradiz essa regra e reabre a aprovação; um v5 exige novo aceite de todos. E a linha nova
+  do `RetentionCatalog` precisa aparecer também no `retention.tsv` de v2 e v3, que são não legacy.
+- **"Não usamos rastreamento"**: a seção do v4 diz que não há ferramentas de análise; a contagem própria de visitas,
+  mesmo sem cookie e sem IP gravado, precisa ser descrita no texto para não contradizê-lo.
+- **Chave de idempotência**: um `POST` público hoje exige `Idempotency-Key`; um beacon por `navigator.sendBeacon` não
+  manda cabeçalho próprio, e o mecanismo comum não tem escopo anônimo.
+- **Convite sem e-mail e sem envio**: emitir um convite a partir da lista de espera exige escolher um tenant ativo e
+  enviar o link à mão; o convite não guarda o e-mail do pedido, então "apagar o pedido quando o convite é emitido"
+  depende de um vínculo novo.
+- **Formulário do canvas**: só o campo de e-mail, sem aviso de privacidade nem link para a política ao lado; os links
+  "Entrar" e legais estão em aberto.
+- **Tema em outra origem**: a escolha de tema do app (`localStorage`, chave `memetrade.theme`) não vale no domínio
+  raiz, e vice-versa.
+- **CI e Dependabot**: não há job nem diretório do Dependabot para um terceiro app web; os arquivos de
+  `.github/workflows/` são só do responsável.
+- **Nome da tela**: `/pedidos` do admin já são os pedidos de titular; a lista de espera precisa de rota e rótulo
+  próprios.

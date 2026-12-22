@@ -1,0 +1,367 @@
+import { randomUUID } from 'node:crypto';
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+
+/**
+ * 261221-site-comercial U1, the slice of the commercial site (BR4.1 to BR4.11, BR5.4; NFR1.6, NFR2.1 to NFR2.3;
+ * US1.2 to US1.7, US2.1 to US2.3): the page served by the container `site`, with the theme before the first paint, the
+ * form in every state, the four widths, the keyboard, and axe (WCAG 2.1 AA) in five states and two themes.
+ *
+ * Only ONE case talks to the real api, with two sends: the public route accepts 5 per minute from one origin, and the
+ * limit is the shipped one here. The others answer in the browser. It touches no account, so the folder has no `zz-`
+ * prefix. The owner adds it to scripts/verify.sh, which exports SITE_BASE_URL.
+ *
+ * Every case ends with the same check: no CSP violation, no cookie, no request to another origin, and no e-mail in the
+ * address of the page nor in the storage of the browser.
+ */
+const SITE = process.env.SITE_BASE_URL ?? 'http://localhost:3002';
+const INVITE_PATH = '/api/v1/waitlist/requests';
+const EMAIL = 'visitante@example.com';
+
+const RECEIVED = 'Pedido recebido. Os convites saem aos poucos, sem data marcada.';
+const INVALID = 'Digite um e-mail válido, como voce@exemplo.com.';
+const FAILED = 'Não foi possível enviar agora. Tente de novo mais tarde.';
+const NOT_LOADED = 'Não foi possível carregar o formulário. Recarregue a página.';
+const NO_SCRIPT = 'Para pedir o convite, ative o JavaScript no navegador.';
+
+type Seen = { violations: string[]; darkSeen: boolean; darkBeforeBody: boolean };
+
+/** Watches the page from before its first script; `check` is the end of every case. */
+async function watch(page: Page, context: BrowserContext) {
+  const consoleViolations: string[] = [];
+  const requests: string[] = [];
+  page.on('console', (message) => {
+    if (/Content Security Policy/i.test(message.text())) {
+      consoleViolations.push(message.text());
+    }
+  });
+  page.on('request', (request) => requests.push(request.url()));
+  await page.addInitScript(() => {
+    const seen: Seen = { violations: [], darkSeen: false, darkBeforeBody: false };
+    (window as unknown as { __seen: Seen }).__seen = seen;
+    document.addEventListener('securitypolicyviolation', (event) => {
+      seen.violations.push(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+    new MutationObserver(() => {
+      if (!seen.darkSeen && document.documentElement?.classList.contains('dark')) {
+        seen.darkSeen = true;
+        seen.darkBeforeBody = document.body === null;
+      }
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ['class'] });
+  });
+
+  return {
+    async check() {
+      const inPage = await page.evaluate(() => ({
+        violations: (window as unknown as { __seen?: Seen }).__seen?.violations ?? [],
+        apiOrigin: document.querySelector<HTMLElement>('[data-api-origin]')?.dataset.apiOrigin,
+        storage: JSON.stringify([{ ...localStorage }, { ...sessionStorage }]),
+        stored: Object.keys(localStorage),
+      }));
+      expect(inPage.violations, 'CSP violations seen by the page').toEqual([]);
+      expect(consoleViolations, 'CSP errors in the console').toEqual([]);
+      expect(await context.cookies(), 'cookies').toEqual([]);
+      const allowed = [new URL(SITE).origin, inPage.apiOrigin];
+      expect(
+        requests.filter((url) => !allowed.includes(new URL(url).origin)),
+        'requests to another origin',
+      ).toEqual([]);
+      expect(`${page.url()} ${requests.join(' ')}`, 'an e-mail in an address').not.toMatch(/@|%40/);
+      expect(inPage.storage, 'an e-mail in the storage').not.toContain('@');
+      expect(
+        inPage.stored.filter((key) => key !== 'memetrade.theme'),
+        'the storage has only the theme',
+      ).toEqual([]);
+    },
+  };
+}
+
+/** Answers the sends in the browser, without the api; returns what was sent. */
+async function answer(page: Page, status: number | 'no network') {
+  const sent: { email: string; key: string | undefined }[] = [];
+  await page.route(`**${INVITE_PATH}`, async (route) => {
+    const request = route.request();
+    const headers = {
+      'Access-Control-Allow-Origin': new URL(SITE).origin,
+      'Access-Control-Allow-Headers': 'content-type, idempotency-key',
+      'Access-Control-Allow-Methods': 'POST',
+    };
+    if (request.method() === 'OPTIONS') {
+      await route.fulfill({ status: 204, headers });
+      return;
+    }
+    sent.push({
+      email: (request.postDataJSON() as { email: string }).email,
+      key: request.headers()['idempotency-key'],
+    });
+    if (status === 'no network') {
+      await route.abort('internetdisconnected');
+      return;
+    }
+    await route.fulfill({ status, headers });
+  });
+  return sent;
+}
+
+const field = (page: Page) => page.getByLabel('Seu e-mail');
+const submit = (page: Page) => page.getByTestId('invite-submit');
+const status = (page: Page) => page.getByTestId('invite-form').getByRole('status');
+
+async function open(page: Page) {
+  await page.goto(`${SITE}/`);
+  await expect(field(page)).toBeEnabled();
+}
+
+async function send(page: Page, email: string) {
+  await field(page).fill(email);
+  await submit(page).click();
+}
+
+/** WCAG 2.1 AA of the page as it is, in the light and in the dark theme; the theme goes back to the light one. */
+async function expectAccessible(page: Page, state: string) {
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(
+      (dark) => document.documentElement.classList.toggle('dark', dark),
+      theme === 'dark',
+    );
+    const { violations } = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+      .analyze();
+    expect(
+      violations.map((item) => `${item.id}: ${item.nodes.map((node) => node.html).join(' | ')}`),
+      `${state}, ${theme} theme`,
+    ).toEqual([]);
+  }
+  await page.evaluate(() => document.documentElement.classList.remove('dark'));
+}
+
+test('the light theme on the first visit and the dark one, once chosen, on the first paint after a reload', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  const seen = () => page.evaluate(() => (window as unknown as { __seen: Seen }).__seen);
+  await open(page);
+  const toggle = page.getByRole('button', { name: 'Tema escuro' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  expect((await seen()).darkSeen).toBe(false);
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+
+  await page.reload({ waitUntil: 'load' });
+  expect(await seen()).toMatchObject({ darkSeen: true, darkBeforeBody: true });
+  await expect(toggle).toBeEnabled();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(
+    'dark',
+  );
+  await watched.check();
+});
+
+test('a real request and the same e-mail again get the same answer', async ({ page, context }) => {
+  const watched = await watch(page, context);
+  const email = `Spec-${randomUUID()}@example.com`;
+  const statuses: number[] = [];
+  page.on('response', (response) => {
+    if (response.url().endsWith(INVITE_PATH) && response.request().method() === 'POST') {
+      statuses.push(response.status());
+    }
+  });
+  for (const attempt of [1, 2]) {
+    await open(page);
+    await send(page, email);
+    const message = page.getByRole('status');
+    await expect(message, `send ${attempt}`).toHaveText(RECEIVED);
+    await expect(message).toBeFocused();
+    await expect(page.getByTestId('invite-form')).toHaveCount(0);
+  }
+  expect(statuses).toEqual([202, 202]);
+  await watched.check();
+});
+
+test('an incomplete e-mail shows the error at the field and sends nothing', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  const sent = await answer(page, 202);
+  await open(page);
+  await expectAccessible(page, 'default');
+
+  await send(page, 'visitante@example');
+  await expect(page.getByText(INVALID)).toBeVisible();
+  await expect(field(page)).toBeFocused();
+  await expect(field(page)).toHaveAttribute('aria-invalid', 'true');
+  await expect(field(page)).toHaveAccessibleDescription(INVALID);
+  await expectAccessible(page, 'error at the field');
+  expect(sent).toEqual([]);
+
+  await send(page, `  ${EMAIL.toUpperCase()} `);
+  await expect(page.getByRole('status')).toHaveText(RECEIVED);
+  await expectAccessible(page, 'received');
+  expect(sent.map((item) => item.email)).toEqual([EMAIL]);
+  await watched.check();
+});
+
+test('without network the failure keeps the e-mail, and a new try is a new request', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  const sent = await answer(page, 'no network');
+  await open(page);
+  await send(page, EMAIL);
+  await expect(status(page)).toHaveText(FAILED);
+  await expect(field(page)).toHaveValue(EMAIL);
+  await expect(submit(page)).toBeFocused();
+  await expectAccessible(page, 'failure');
+
+  await submit(page).click();
+  await expect.poll(() => sent.length).toBe(2);
+  await expect(status(page)).toHaveText(FAILED);
+  expect(sent[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(sent[1]?.key).not.toBe(sent[0]?.key);
+  await watched.check();
+});
+
+test('the limit of the api shows the same failure, and nothing is sent again alone', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  const sent = await answer(page, 429);
+  await open(page);
+  await send(page, EMAIL);
+  await expect(status(page)).toHaveText(FAILED);
+  await expect(field(page)).toHaveValue(EMAIL);
+  await page.waitForTimeout(2_000);
+  expect(sent).toHaveLength(1);
+  await watched.check();
+});
+
+test('without JavaScript the page says what to do and shows no form that would not work', async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const watched = await watch(page, context);
+  await page.goto(`${SITE}/`);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  // The text locators of Playwright skip what is inside <noscript>, so the paragraph is found by its place.
+  const notice = page.locator('noscript p');
+  await expect(notice).toBeVisible();
+  expect(await notice.evaluate((element) => element.textContent)).toBe(NO_SCRIPT);
+  await expect(page.getByTestId('invite-form')).toBeHidden();
+  await expect(page.getByTestId('theme-toggle')).toBeHidden();
+  await expect(page.getByText(NOT_LOADED)).toBeHidden();
+  await expect(page.getByRole('link', { name: 'Entrar' })).toBeVisible();
+  await watched.check();
+  await context.close();
+});
+
+test('with the script of the site blocked the notice comes after 10 seconds, and nothing can be sent', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await page.route('**/assets/*.js', (route) => route.abort());
+  await page.goto(`${SITE}/`);
+  const notice = page.getByTestId('invite-not-loaded');
+  await expect(field(page)).toBeDisabled();
+  await expect(submit(page)).toBeDisabled();
+  await expect(page.getByTestId('theme-toggle')).toBeDisabled();
+  await page.waitForTimeout(7_000);
+  await expect(notice).toBeHidden();
+  await expect(notice).toBeVisible({ timeout: 6_000 });
+  await expect(notice).toHaveText(NOT_LOADED);
+  await expectAccessible(page, 'form not loaded');
+  await expect(field(page)).toBeDisabled();
+  await watched.check();
+});
+
+test('at 320, 360, 768 and 1440 px nothing scrolls sideways, in any state', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await answer(page, 429);
+  const expectNoSideScroll = async (state: string) => {
+    for (const width of [320, 360, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const dark of [false, true]) {
+        const extra = await page.evaluate((on) => {
+          const root = document.documentElement;
+          root.classList.toggle('dark', on);
+          const { scrollWidth, clientWidth } = root;
+          root.classList.remove('dark');
+          return scrollWidth - clientWidth;
+        }, dark);
+        expect(extra, `${state} at ${width} px, dark: ${dark}`).toBeLessThanOrEqual(0);
+      }
+      for (const id of ['theme-toggle', 'site-sign-in', 'site-ask-invite', 'invite-submit']) {
+        const box = await page.getByTestId(id).boundingBox();
+        expect(box?.height, `${id} at ${width} px`).toBeGreaterThanOrEqual(44);
+        expect(box?.width, `${id} at ${width} px`).toBeGreaterThanOrEqual(44);
+      }
+    }
+  };
+  await open(page);
+  await expectNoSideScroll('default');
+  await page.setViewportSize({ width: 360, height: 900 });
+  await expect(page.getByRole('button', { name: 'Tema escuro' })).toBeVisible();
+  await send(page, 'visitante');
+  await expectNoSideScroll('error at the field');
+  await send(page, EMAIL);
+  await expect(status(page)).toHaveText(FAILED);
+  await expectNoSideScroll('failure');
+  await watched.check();
+});
+
+test('the keyboard reaches every control in order, with a visible focus, and sends the request', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  await answer(page, 202);
+  await open(page);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+
+  const order = [
+    'skip-to-content-link',
+    'site-brand',
+    'theme-toggle',
+    'site-sign-in',
+    'site-ask-invite',
+    'invite-email',
+    'invite-submit',
+    'site-privacy-link',
+  ];
+  for (const id of order) {
+    await page.keyboard.press('Tab');
+    const control = page.getByTestId(id);
+    await expect(control).toBeFocused();
+    await expect(control).toBeVisible();
+    const outline = await control.evaluate((element) => {
+      const { outlineStyle, outlineWidth } = getComputedStyle(element);
+      return outlineStyle === 'none' ? 0 : Number.parseInt(outlineWidth, 10);
+    });
+    expect(outline, `the outline of ${id}`).toBeGreaterThan(0);
+  }
+
+  // "Pular para o conteúdo" and "Pedir convite" move the focus, not only the scroll.
+  await page.getByTestId('skip-to-content-link').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('main')).toBeFocused();
+  await page.getByTestId('site-ask-invite').focus();
+  await page.keyboard.press('Enter');
+  await expect(field(page)).toBeFocused();
+
+  await page.keyboard.type(EMAIL);
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('status')).toHaveText(RECEIVED);
+  await expect(page.getByRole('status')).toBeFocused();
+  await page.getByTestId('site-ask-invite').click();
+  await expect(page.getByRole('status')).toBeFocused();
+  await watched.check();
+});

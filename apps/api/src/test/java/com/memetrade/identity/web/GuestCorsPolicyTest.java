@@ -15,6 +15,9 @@ import org.springframework.web.filter.CorsFilter;
 class GuestCorsPolicyTest {
 
     private static final String GUEST = "http://localhost:3000";
+    private static final String ADMIN = "http://localhost:3001";
+    private static final String SITE = "http://localhost:3002";
+    private static final String INVITE_REQUEST = "/api/v1/waitlist/requests";
 
     private final CorsFilter filter = new CorsFilter(GuestCorsPolicy.source(URI.create(GUEST + "/")));
 
@@ -100,7 +103,7 @@ class GuestCorsPolicyTest {
     @Test
     void theLegalDocumentsAreOnlyReadFromBothAppOriginsWithoutCredentials() throws Exception {
         String admin = "http://localhost:3001";
-        CorsFilter combined = new CorsFilter(AdminCorsPolicy.combined(URI.create(admin), URI.create(GUEST + "/")));
+        CorsFilter combined = combined(admin);
 
         for (String origin : java.util.List.of(GUEST, admin)) {
             MockHttpServletResponse read = new MockHttpServletResponse();
@@ -198,7 +201,7 @@ class GuestCorsPolicyTest {
     @Test
     void theAdministrativePolicyTakesNoPatchButTakesTheDeleteOfTheR4() throws Exception {
         String admin = "http://localhost:3001";
-        CorsFilter combined = new CorsFilter(AdminCorsPolicy.combined(URI.create(admin), URI.create(GUEST + "/")));
+        CorsFilter combined = combined(admin);
 
         MockHttpServletResponse patch = new MockHttpServletResponse();
         combined.doFilter(
@@ -220,6 +223,70 @@ class GuestCorsPolicyTest {
         assertThat(delete.getHeader("Access-Control-Allow-Methods")).contains("DELETE");
         assertThat(guestOnAdmin.getStatus()).isEqualTo(403);
         assertThat(cookieDelete.getStatus()).isEqualTo(403);
+    }
+
+    /** 261221-site-comercial U1 (BR2.6, SD-3): only the site, only POST, only its two headers, never credentials. */
+    @Test
+    void theRequestForAnInviteAcceptsOnlyTheSite() throws Exception {
+        MockHttpServletRequest request = preflightRequest(SITE, INVITE_REQUEST, "POST");
+        request.addHeader("Access-Control-Request-Headers", "content-type, idempotency-key");
+        MockHttpServletResponse accepted = new MockHttpServletResponse();
+        combined(ADMIN).doFilter(request, accepted, new MockFilterChain());
+
+        assertThat(accepted.getStatus()).isEqualTo(200);
+        assertThat(accepted.getHeader("Access-Control-Allow-Origin")).isEqualTo(SITE);
+        assertThat(accepted.getHeader("Access-Control-Allow-Methods")).isEqualTo("POST");
+        assertThat(accepted.getHeader("Access-Control-Allow-Headers"))
+                .isEqualToIgnoringCase("content-type, idempotency-key");
+        assertThat(accepted.getHeader("Access-Control-Max-Age")).isEqualTo("600");
+        assertThat(accepted.getHeader("Access-Control-Allow-Credentials")).isNull();
+
+        for (String origin : java.util.List.of(GUEST, ADMIN, "https://evil.example", "null")) {
+            assertThat(combinedPreflight(origin, INVITE_REQUEST, "POST").getStatus())
+                    .as(origin)
+                    .isEqualTo(403);
+        }
+        for (String method : java.util.List.of("GET", "PUT", "PATCH", "DELETE")) {
+            assertThat(combinedPreflight(SITE, INVITE_REQUEST, method).getStatus())
+                    .as(method)
+                    .isEqualTo(403);
+        }
+        MockHttpServletRequest otherHeader = preflightRequest(SITE, INVITE_REQUEST, "POST");
+        otherHeader.addHeader("Access-Control-Request-Headers", "authorization");
+        MockHttpServletResponse refused = new MockHttpServletResponse();
+        combined(ADMIN).doFilter(otherHeader, refused, new MockFilterChain());
+        assertThat(refused.getStatus()).isEqualTo(403);
+    }
+
+    /** BR2.6: every other registered route still refuses the origin of the site, whatever its method. */
+    @Test
+    void noOtherRouteAcceptsTheSite() throws Exception {
+        java.util.List<String> keys = com.memetrade.tenancy.RouteRegistry.load().routes().stream()
+                .map(com.memetrade.tenancy.RouteRegistry.Entry::key)
+                .filter(key -> !key.equals("POST " + INVITE_REQUEST))
+                .toList();
+
+        assertThat(keys).hasSizeGreaterThan(50);
+        for (String key : keys) {
+            String[] parts = key.split(" ", 2);
+            String path = parts[1].replaceAll("\\{[^}]+}", "0dde0000-0000-4000-8000-000000000001");
+            MockHttpServletResponse response = combinedPreflight(SITE, path, parts[0]);
+            assertThat(response.getStatus()).as(key).isEqualTo(403);
+            assertThat(response.getHeader("Access-Control-Allow-Origin"))
+                    .as(key)
+                    .isNull();
+        }
+    }
+
+    private static CorsFilter combined(String admin) {
+        return new CorsFilter(AdminCorsPolicy.combined(URI.create(admin), URI.create(GUEST + "/"), URI.create(SITE)));
+    }
+
+    private static MockHttpServletResponse combinedPreflight(String origin, String path, String method)
+            throws Exception {
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        combined(ADMIN).doFilter(preflightRequest(origin, path, method), response, new MockFilterChain());
+        return response;
     }
 
     private MockHttpServletResponse preflight(String origin, String path, String method) throws Exception {

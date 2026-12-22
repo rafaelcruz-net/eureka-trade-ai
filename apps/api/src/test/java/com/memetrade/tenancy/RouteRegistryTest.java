@@ -174,6 +174,23 @@ class RouteRegistryTest {
         assertThat(registry.adminEntriesWithoutNegativeTest()).isEmpty();
     }
 
+    /** 261221-site-comercial U1 (BR2.9): the only route of the waitlist open to the public, and its two tasks. */
+    @Test
+    void theRequestForAnInviteIsTheOnlyPublicRouteOfTheWaitlist() throws Exception {
+        RouteRegistry registry = RouteRegistry.load();
+
+        assertThat(registry.routes())
+                .filteredOn(entry -> entry.key().contains("/waitlist"))
+                .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("POST /api/v1/waitlist/requests", "GLOBAL"));
+        assertThat(registry.jobs())
+                .filteredOn(entry -> entry.key().startsWith("Waitlist"))
+                .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)
+                .containsExactlyInAnyOrder(
+                        org.assertj.core.groups.Tuple.tuple("WaitlistPurgeJob", "GLOBAL"),
+                        org.assertj.core.groups.Tuple.tuple("WaitlistDailyTotalRefresher", "GLOBAL"));
+    }
+
     @Test
     void theCheckFailsForAClientRouteWithoutOrWithAMissingNegativeTest() {
         RouteRegistry registry = RouteRegistry.of(

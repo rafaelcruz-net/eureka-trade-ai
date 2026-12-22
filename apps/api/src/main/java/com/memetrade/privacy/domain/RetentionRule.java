@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
  * @param id stable upper-case identifier, for example {@code LOGIN_CHALLENGES}
  * @param order display order in the policy, from 1
  * @param dataItem, purpose, endAction the texts of the policy table, in Brazilian Portuguese
+ * @param sinceTermsVersion from which version of the texts the row is in the policy table (BR3.5 of 261221-site-comercial)
  */
 public record RetentionRule(
         String id,
@@ -19,7 +20,8 @@ public record RetentionRule(
         String purpose,
         RetentionPeriod period,
         String endAction,
-        Enforcer enforcer) {
+        Enforcer enforcer,
+        SinceTermsVersion sinceTermsVersion) {
 
     private static final Pattern ID = Pattern.compile("^[A-Z][A-Z0-9_]{1,63}$");
 
@@ -35,9 +37,22 @@ public record RetentionRule(
         requireText(endAction, id, "endAction");
         Objects.requireNonNull(period, "period");
         Objects.requireNonNull(enforcer, "enforcer");
+        Objects.requireNonNull(sinceTermsVersion, "sinceTermsVersion");
         if (enforcer.kind() == Enforcer.Kind.GUARD && period.kind() != RetentionPeriod.Kind.WHILE_ACCOUNT_EXISTS) {
             throw new IllegalArgumentException("GUARD holds only while the account exists: " + id);
         }
+    }
+
+    /** A row that is part of every version of the texts, as every row was before 261221-site-comercial U1. */
+    public RetentionRule(
+            String id,
+            int order,
+            String dataItem,
+            String purpose,
+            RetentionPeriod period,
+            String endAction,
+            Enforcer enforcer) {
+        this(id, order, dataItem, purpose, period, endAction, enforcer, SinceTermsVersion.always());
     }
 
     /** The row as the J5 port shows it in the privacy policy. */

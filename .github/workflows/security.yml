@@ -125,6 +125,9 @@ jobs:
       # U8 (R-03 of the Infrastructure Design): the administrator app has its own lockfile.
       - name: Administrator app dependency audit (High/Critical blocks)
         run: pnpm --dir apps/admin audit --audit-level high
+      # 261221-site-comercial U1: the commercial site has its own lockfile too.
+      - name: Commercial site dependency audit (High/Critical blocks)
+        run: pnpm --dir apps/site audit --audit-level high
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

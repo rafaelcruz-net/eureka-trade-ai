@@ -459,7 +459,7 @@ module "services" {
     ADMIN_APP_ORIGIN                             = "https://${var.admin_domain}"
     ADMIN_WALLET_ADDRESSES                       = var.admin_wallet_addresses
     DB_POOL_MAX_SIZE                             = "20"
-    SCHEDULER_POOL_SIZE                          = "23"
+    SCHEDULER_POOL_SIZE                          = "25"
     MEMETRADE_LEGAL_STORAGE_LOCATION             = var.legal_storage_location
     MEMETRADE_LEGAL_INTERNATIONAL_TRANSFER       = var.legal_international_transfer
     MEMETRADE_LEGAL_DPO_EMAIL                    = var.legal_dpo_email

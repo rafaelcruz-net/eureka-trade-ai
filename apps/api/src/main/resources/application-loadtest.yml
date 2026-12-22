@@ -12,6 +12,12 @@ memetrade:
   # limit per person and hour is raised here only (never by a variable of the test overlay).
   privacy:
     requests-per-hour: 100000
+  # 261221-site-comercial U1 (PD-6): the scenario "waitlist" measures the public route for real from one host, so the
+  # limit per origin is raised here only, and the purge runs every minute so that it deletes during the sends (never by
+  # a variable of the test overlay).
+  waitlist:
+    ip-limit-per-minute: 100000
+    purge-interval: 1m
   # U7 (cicd-pipeline.md, Passo 23): the load cycle driver of com.memetrade.ledger.loadtest. With people at 0 (the
   # default, every scenario but u7 and u7-jobs) it does nothing; scripts/load-test.sh sets the values of u7 and u7-jobs.
   loadtest:
@@ -20,6 +26,10 @@ memetrade:
     # nothing.
     data-requests:
       seed: ${LOADTEST_DATA_REQUESTS_SEED:0}
+    # 261221-site-comercial U1 (PD-6): synthetic requests for an invite kept at the start by
+    # com.memetrade.waitlist.loadtest.WaitlistLoadSeed; 0 (the default, every scenario but waitlist) seeds nothing.
+    waitlist:
+      seed: ${LOADTEST_WAITLIST_SEED:0}
     ledger:
       people: ${LOADTEST_LEDGER_PEOPLE:0}
       fills-per-person: ${LOADTEST_FILLS_PER_PERSON:0}

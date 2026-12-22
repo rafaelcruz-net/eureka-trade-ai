@@ -48,11 +48,14 @@ class RetentionTableSourceTest {
     void itServesTheRowsOfTheCatalogInTheirOrderNotTheTableOfTheLegalCatalog() {
         runner.run(context -> assertThat(
                         context.getBean(RetentionTableSource.class).items())
-                .containsExactlyElementsOf(RetentionCatalog.rules().stream()
+                .containsExactlyElementsOf(RetentionCatalog.publishedRules().stream()
                         .map(RetentionRule::toItem)
                         .toList())
                 .extracting(RetentionItem::dataItem)
-                .doesNotContain("Dado de teste A"));
+                .doesNotContain("Dado de teste A")
+                // 261221-site-comercial U1 (BR3.5): the row that waits for the next version of the texts.
+                .doesNotContain(
+                        RetentionCatalog.find("WAITLIST_REQUEST").orElseThrow().dataItem()));
     }
 
     @Test

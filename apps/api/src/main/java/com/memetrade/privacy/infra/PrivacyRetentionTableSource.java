@@ -25,8 +25,9 @@ public class PrivacyRetentionTableSource implements RetentionTableSource {
     private final List<RetentionItem> items;
 
     public PrivacyRetentionTableSource(ObjectProvider<RetentionEnforcerDeclaration> declarations) {
-        this.items =
-                RetentionCatalog.rules().stream().map(RetentionRule::toItem).toList();
+        this.items = RetentionCatalog.publishedRules().stream()
+                .map(RetentionRule::toItem)
+                .toList();
         log.info(
                 "Retention catalog loaded: rows={}, purgeDeclarations={}",
                 items.size(),

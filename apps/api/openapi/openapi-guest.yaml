@@ -2699,6 +2699,68 @@ paths:
       summary: Série de preço do token por janela (FR3.4)
       tags:
       - token-price-history-controller
+  /api/v1/waitlist/requests:
+    post:
+      operationId: requestInvite
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/InviteRequestBody"
+        required: true
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteRequestReceipt"
+          description: "Recebido. Mesmo corpo para pedido novo e para e-mail que já\
+            \ estava na lista; a chave é exigida e nunca guardada: repetir o envio\
+            \ cai no pedido único por e-mail e devolve o mesmo 202"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED em email (formato, espaço, controle, mais\
+            \ de 254) ou campo desconhecido; corpo acima de 1 KiB; Idempotency-Key\
+            \ ausente ou fora do formato"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Outra origem no navegador, ou o pedido declara um modo de\
+            \ operação (guarda comum da API)"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Trava desligada; NOT_FOUND, sem ler o corpo"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: 5 por minuto por IP (IPv6 por bloco /64); contado\
+            \ antes de ler o corpo, então não diz nada sobre o e-mail"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
+      security: []
+      summary: Pedido de convite pelo site; sem sessão; o e-mail nunca vai para log
+      tags:
+      - waitlist-controller
 components:
   schemas:
     AcceptTermsRequest:
@@ -4335,6 +4397,27 @@ components:
       - status
       - termsText
       - termsVersion
+    InviteRequestBody:
+      type: object
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          description: "Um @, texto antes e depois, domínio com ponto, sem espaço\
+            \ nem caractere de controle; normalizado por trim e minúsculas"
+          maxLength: 254
+      required:
+      - email
+    InviteRequestReceipt:
+      type: object
+      additionalProperties: false
+      properties:
+        status:
+          type: string
+          enum:
+          - RECEIVED
+      required:
+      - status
     KnownValue:
       type: object
       additionalProperties: false

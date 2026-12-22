@@ -2,6 +2,7 @@ package com.memetrade.identity.web;
 
 import com.memetrade.identity.domain.ratelimit.InternalNetworks;
 import com.memetrade.identity.infra.IdentityProperties;
+import com.memetrade.shared.web.ClientOrigin;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import org.slf4j.Logger;
@@ -22,7 +23,7 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @com.memetrade.shared.config.ProcessRole(com.memetrade.shared.config.ProcessRole.Kind.API)
-public class ClientIpResolver {
+public class ClientIpResolver implements ClientOrigin {
 
     /** The setting named when an entry of the trusted proxies is invalid. */
     public static final String TRUSTED_PROXIES_SETTING = "TRUSTED_PROXIES";
@@ -45,6 +46,7 @@ public class ClientIpResolver {
         this.trustedProxies = InternalNetworks.parse(TRUSTED_PROXIES_SETTING, trustedProxies);
     }
 
+    @Override
     public String resolve(HttpServletRequest request) {
         String direct = request.getRemoteAddr();
         if (!trustedProxies.contains(direct)) {

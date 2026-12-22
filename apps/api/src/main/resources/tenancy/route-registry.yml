@@ -85,6 +85,9 @@ routes:
   - { method: GET, path: /api/v1/legal/current, scope: GLOBAL }
   - { method: GET, path: /api/v1/legal/versions, scope: GLOBAL }
   - { method: GET, path: '/api/v1/legal/versions/{version}', scope: GLOBAL }
+  # 261221-site-comercial U1 (C1): the request for an invite of the commercial site, without a session; it writes an
+  # e-mail that belongs to no tenant and never tells whether that e-mail was already in the list (BR1.5).
+  - { method: POST, path: /api/v1/waitlist/requests, scope: GLOBAL }
   # U3: personal data of the caller's own account (wallet, acceptance); person and tenant from the token only.
   - { method: GET, path: /api/v1/account, scope: CLIENT, negativeTest: com.memetrade.identity.AccountRouteIT#anotherTenantsSessionNeverSeesThisAccount }
   # u3-reacceptance (L2, BR3.4): acceptance of the current terms by the caller; person and tenant from the token only,
@@ -278,3 +281,8 @@ jobs:
   # U7 (U7-NFR3.7): daily purge of the conditionals ended more than 5 years ago, through the retention pool; reads no
   # tenant input and logs only totals.
   - { name: RealExitsPurgeJob, scope: GLOBAL }
+  # 261221-site-comercial U1 (BR3.1): hourly purge of the requests for an invite older than 90 days; the table has no
+  # tenant and the log has only totals.
+  - { name: WaitlistPurgeJob, scope: GLOBAL }
+  # 261221-site-comercial U1 (OD-2): the total of the day for the alert; reads only a count by day.
+  - { name: WaitlistDailyTotalRefresher, scope: GLOBAL }

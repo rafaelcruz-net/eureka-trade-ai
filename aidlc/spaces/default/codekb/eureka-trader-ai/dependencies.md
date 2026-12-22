@@ -435,3 +435,41 @@ components/shell/* ──► features/dashboard/messages (navMessages), features
 AWS (hospedagem e KMS, `us-east-1`), CoinGecko (mercado, sem dado de pessoa), Jupiter e provedores de RPC (REAL), rede
 Solana (pública), Phantom e Solflare (no navegador). Detalhe em
 [business-overview.md](business-overview.md#contexto-do-intent-261221-textos-legais-2026-12-20).
+
+## Dependências da área do site comercial (2026-12-21)
+
+### Dentro do backend
+
+- `identity/web` (filtros e CORS) → `shared/web` (`FilterOrder`, `ProblemWriter`, `RequestPaths`) e
+  `identity/domain/ratelimit`; `CorsConfig` → `IdentityProperties.guestAppOrigin()` e `memetrade.admin.app-origin`.
+- `AdminInviteController` → `IdentityAdministration` (porta pública do `identity`), `AdminAccess`, `IdempotencyGuard`,
+  `TransactionTemplate`; `InviteService` → `InviteRepository` e a lista de tenants ativos.
+- `privacy/domain/RetentionCatalog` → `shared/retention` (as declarações dos expurgos de todos os módulos chegam como
+  lista; o `privacy` não depende de nenhum módulo).
+- `identity/infra/LegalCatalogReader` → `classpath:terms/` (cada versão não legacy precisa do `retention.tsv`).
+
+### Entre aplicações
+
+- `apps/admin` → API: `/api/v1/admin/**` (CORS do admin) e `/api/v1/legal/**`; tipos de `openapi-admin.yaml`.
+- `apps/admin` → `apps/web`: o link do convite usa `GUEST_APP_ORIGIN` (rota `/convite/<código>` do web); os testes de
+  paridade e de tema leem arquivos de `apps/web/src`.
+- `apps/web` → API: `connect-src` só `API_ORIGIN`; CORS do convidado só com `GUEST_APP_ORIGIN`.
+- Um site no domínio raiz seria uma origem nova: nenhuma política de CORS, nenhuma CSP e nenhuma regra do ALB a
+  conhece hoje.
+
+### Teste ↔ código que o intent alcança
+
+| Mudança | Testes de lista fechada ou de guarda que a alcançam |
+|---|---|
+| Rota pública nova | `RouteRegistryTest` (toda rota do OpenAPI no registro), `GuestOpenApiContractTest`/`AdminOpenApiContractTest`, `U7ContractsTest`, `GuestCorsPolicyTest`, `check:api` dos apps, testes da `AuthenticationFilter` e do `IdempotencyKeyFilter` |
+| Tabela e expurgo novos | `RetentionConformanceTest`, `PrivacyRetentionConformanceTest`, `RetentionEnforcerDeclarationTest`, um `Migration0038IT` (contagem de changesets), `RuntimeSettingsGuard` (tamanho do pool de agendamento conta cada `@Scheduled`), regras ArchUnit do módulo |
+| Texto da política | `LegalTextContentTest`, `TermsProhibitedTermsTest`, os testes que citam versões pelo nome |
+| Tela nova no admin | `app/routes.test.tsx`, `app/route-titles.test.tsx`, `features/layout/h1-guard.test.ts`, `lib/i18n/prohibited-terms.test.ts`, piso de 80% do Jest |
+| Arquivo copiado entre apps | `apps/admin/src/lib/theme/parity.test.ts`, `src/app/theme.test.ts` dos dois apps, `font-guard.test.ts` |
+| Script do tema reaproveitado | `theme-script-guard.test.ts` (texto aprovado e exceção única da `react/no-danger`) |
+| Workflows | `WorkflowsTest` (permissões mínimas, ações por SHA); os arquivos de `.github/workflows/` são só do responsável |
+
+### Serviços externos
+
+Nenhum serviço novo hoje. O site comercial pediria CloudFront, S3, ACM (certificado em `us-east-1` cobrindo o domínio
+raiz e o `www`) e o DNS do domínio, que hoje o fundador gerencia fora do Terraform.

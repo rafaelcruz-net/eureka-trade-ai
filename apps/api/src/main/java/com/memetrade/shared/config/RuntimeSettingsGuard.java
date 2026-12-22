@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
  *
  * <ul>
  *   <li><b>api</b>: main connection pool ({@code DB_POOL_MAX_SIZE}) 10 to 50, scheduler pool
- *       ({@code SCHEDULER_POOL_SIZE}) 23 to 32 - one thread per {@code @Scheduled} method of the api: U1 to U3 (5)
+ *       ({@code SCHEDULER_POOL_SIZE}) 25 to 32 - one thread per {@code @Scheduled} method of the api: U1 to U3 (5)
  *       audit relay, idempotency cleanup, audit retention purge, audit outbox cleanup, login limiter eviction; U4 (3)
  *       collection dispatcher, history cleanup, scanner limiter eviction; U7 (4) marking, pending close,
  *       reconciliation, "check now" limiter eviction; U6 (1) purge of the old approved evaluations; U5 (1) the live
@@ -19,7 +19,9 @@ import org.springframework.stereotype.Component;
  *       purge of the data subject requests ({@code PrivacyJobSchedule}) and the refresher of their counts
  *       ({@code DataRequestCountsRefresher}); the U5 of 261113-trading-real-bot (1) the purge of the REAL operations
  *       ({@code RealOpsPurgeJob}); the U7 of 261113-trading-real-bot (1) the purge of the REAL exits
- *       ({@code RealExitsPurgeJob}). U8 also checks the origin of
+ *       ({@code RealExitsPurgeJob}); the U1 of 261221-site-comercial (2) the purge of the requests for an invite
+ *       ({@code WaitlistPurgeJob}) and the refresher of their total of the day
+ *       ({@code WaitlistDailyTotalRefresher}). U8 also checks the origin of
  *       the administrator app ({@code ADMIN_APP_ORIGIN}): an http or https origin, never a wildcard. The U2 of
  *       261121-paper-real-unico checks the pool {@code pnl-mismatch-audit} ({@code memetrade.pnl.mismatch-audit.pool-size},
  *       1 to 2), the 2 connections of the bounded write of the event of a REAL P&L mismatch.
@@ -48,12 +50,12 @@ public class RuntimeSettingsGuard {
     static final String ADMIN_ORIGIN_PROPERTY = "memetrade.admin.app-origin";
 
     /**
-     * The smallest scheduler pool of the api: its 23 scheduled jobs (13 of U1 to U7, the U5 mark poller, the two jobs
+     * The smallest scheduler pool of the api: its 25 scheduled jobs (13 of U1 to U7, the U5 mark poller, the two jobs
      * of U8, the login challenge and session purges of u2-retention, the timers, purge and count refresher of
      * u4-data-requests, the purge of the REAL operations of the U5 and the purge of the REAL exits of the U7 of
-     * 261113-trading-real-bot).
+     * 261113-trading-real-bot, the purge and the daily total of the requests for an invite of 261221-site-comercial).
      */
-    public static final int MIN_SCHEDULER_POOL = 23;
+    public static final int MIN_SCHEDULER_POOL = 25;
 
     /**
      * The smallest scheduler pool of the worker: its 30 scheduled methods (28 since the U7 of 261113-trading-real-bot,

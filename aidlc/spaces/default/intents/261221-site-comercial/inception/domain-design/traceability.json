@@ -1,0 +1,30 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": ["US1.1","US1.7","US2.1","US2.4","US3.1","US4.1","US4.3","US5.1","US5.2","US6.1","US6.2","US7.1","US7.2","US8.1","US8.3","US8.2","US1.2","US1.3","US1.4","US1.5","US1.6","US2.2","US2.3","US4.2"],
+  "coverage": [
+    {"id":"US1.1","status":"OK","target":"CommercialSite"},
+    {"id":"US1.2","status":"OK","target":"CommercialSite"},
+    {"id":"US1.3","status":"OK","target":"CommercialSite"},
+    {"id":"US1.4","status":"OK","target":"CommercialSite"},
+    {"id":"US1.5","status":"OK","target":"CommercialSite"},
+    {"id":"US1.6","status":"OK","target":"CommercialSite"},
+    {"id":"US1.7","status":"OK","target":"SiteSecurityPolicy, ContentSecurityPolicy"},
+    {"id":"US2.1","status":"OK","target":"Waitlist, InviteRequest, CommercialSite"},
+    {"id":"US2.2","status":"OK","target":"Waitlist, InviteRequest, InviteRequestDailyTotal"},
+    {"id":"US2.3","status":"OK","target":"CommercialSite, Waitlist"},
+    {"id":"US2.4","status":"OK","target":"Waitlist, Shared, SiteVisits"},
+    {"id":"US3.1","status":"OK","target":"Waitlist, RetentionRule"},
+    {"id":"US4.1","status":"OK","target":"AdminWaitlistScreen, Waitlist"},
+    {"id":"US4.2","status":"OK","target":"Waitlist, Identity, Invite, AdminWaitlistScreen"},
+    {"id":"US4.3","status":"OK","target":"Waitlist, AuditEvent, AdminWaitlistScreen"},
+    {"id":"US5.1","status":"OK","target":"SiteVisits, SiteVisitDay"},
+    {"id":"US5.2","status":"OK","target":"Administration, AdminWaitlistScreen"},
+    {"id":"US6.1","status":"OK","target":"Identity, LegalTextVersion, Privacy"},
+    {"id":"US6.2","status":"OK","target":"Waitlist"},
+    {"id":"US7.1","status":"Deferred","target":"infrastructure-design"},
+    {"id":"US7.2","status":"Deferred","target":"infrastructure-design"},
+    {"id":"US8.1","status":"Deferred","target":"ci-pipeline"},
+    {"id":"US8.2","status":"Deferred","target":"ci-pipeline"},
+    {"id":"US8.3","status":"Deferred","target":"code-generation"}
+  ]
+}

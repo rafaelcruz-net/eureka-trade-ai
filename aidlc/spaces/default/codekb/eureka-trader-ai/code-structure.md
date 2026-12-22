@@ -604,3 +604,52 @@ Uma versão nova é dado, não código: os testes do catálogo leem as pastas re
 qualquer pasta nova. Testes que citam a v3 pelo nome (`TermsV3ContentTest`, `TermsV3ReacceptanceTest`,
 `TermsV3RealRoutesTest`, `CurrentTermsActivationTest`, `TermsCatalogActivationTest`) usam relógio fixo e podem depender
 de a v3 ser a marcada.
+
+## Atualização de 2026-12-21 (intent `261221-site-comercial`)
+
+### Onde vivem as peças que o site comercial toca
+
+| Peça | Caminho | Classificação |
+|---|---|---|
+| CSP e cabeçalhos do app do convidado | `apps/web/src/middleware.ts` (+ `middleware.test.ts`) | Middleware |
+| Saída do build do app | `apps/web/next.config.ts` (`output: 'standalone'`, sem cabeçalhos próprios) | Configuração |
+| Tema (duas paletas, escala tipográfica, raios, larguras) | `apps/web/src/app/theme.css`, cópia em `apps/admin/src/app/theme.css` | Static/Asset |
+| Base mínima do CSS | `apps/web/src/app/globals.css` (`html`, `body`, `:focus-visible`, `h1`) | Static/Asset |
+| Fontes WOFF2 e licença | `apps/web/src/app/fonts/` (Plus Jakarta Sans 400/500/600/700, JetBrains Mono 400/500/600, `OFL.txt`) | Static/Asset |
+| Script e runtime do tema | `apps/web/src/lib/theme/ThemeScript.tsx`, `theme.ts`, `useTheme.ts` (chave `memetrade.theme`) | Utility |
+| CSP e cabeçalhos do admin | `apps/admin/src/middleware.ts` | Middleware |
+| Menu do admin | `apps/admin/src/features/layout/AdminNav.tsx` (`ADMIN_NAV_ITEMS`, 8 itens com ícone do `lucide-react`) | Controller (UI) |
+| Convites no admin | `apps/admin/src/features/invites/` (`InvitesPage`, `IssueInviteDialog`, `RevokeInviteDialog`) e `apps/admin/src/app/convites/page.tsx` | Controller (UI) |
+| Cliente da API do admin | `apps/admin/src/lib/api/client.ts`, `admin-api.ts`, `schema.d.ts` (gerado de `openapi-admin.yaml`) | Utility / Model |
+| CORS da API | `apps/api/.../identity/web/{CorsConfig,GuestCorsPolicy,AdminCorsPolicy}.java` | Configuration |
+| Filtros públicos | `identity/web/{AuthenticationFilter,AdminRouteFilter,TermsReacceptanceFilter,IdempotencyKeyFilter,LegalDocumentsRateLimitFilter,ClientIpResolver}.java`; ordem em `shared/web/FilterOrder.java` | Middleware |
+| Limitadores por IP | `identity/domain/ratelimit/{LegalDocumentsRateLimiter,InviteLookupRateLimiter,LoginRateLimiter,AdminLoginLimiter,InternalNetworks}.java`; montados em `identity/infra/RateLimitConfig.java` | Service |
+| Convites | `identity/domain/invite/` (`Invite`, `InviteCodes`, `InviteService`, `InviteRepository`); `identity/infra/JdbcInviteRepository.java`; `identity/web/AdminInviteController.java`, `AdminInviteDtos.java`, `InviteLookupController.java` | Model / Service / Repository / Controller |
+| Catálogo de retenção | `privacy/domain/{RetentionCatalog,RetentionRule,RetentionPeriod,Enforcer,PendingRetention,RetentionConformance}.java`; declarações em `shared/retention/` | Model / Service |
+| Registro de rotas | `apps/api/src/main/resources/tenancy/route-registry.yml` | Configuration |
+| Configuração | `apps/api/src/main/resources/application.yml` (+ `-worker`, `-test`, `-loadtest`, `-migrate`) | Configuration |
+| Migrações | `apps/api/src/main/resources/db/changelog/db.changelog-master.yaml` e `changes/0001-…sql` a `0037-u2-last-order-index.sql` | Migration |
+| Textos legais vigentes | `apps/api/src/main/resources/terms/v4/` (`privacy.txt` com 13 seções `##`, `retention.tsv` com 22 linhas) | Static/Asset |
+| ALB e serviços web/admin | `infra/terraform/modules/services/{alb,web-admin}.tf` | Configuration (IaC) |
+| ECR, OIDC e papel de implantação | `infra/terraform/modules/delivery/main.tf` | Configuration (IaC) |
+| Canvas do site | `docs/design/site-comercial/` (`README.md`, `canvas/canvas.json`, `canvas/Main.dc.html`, `canvas/SiteEscuro.dc.html`) | Static/Asset (referência) |
+
+### Layout das migrações
+
+- Um arquivo SQL formatado do Liquibase por mudança, `NNNN-<assunto>.sql`, incluído em ordem no
+  `db.changelog-master.yaml`; o último é `0037-u2-last-order-index.sql`, então a próxima é `0038`.
+- Cada changeset é `--changeset memetrade:<NNNN>-<nome>` com `--rollback`; as mudanças são só de expansão
+  (expand-contract). As permissões vêm dos privilégios padrão do dono do esquema (`infra/postgres/bootstrap/`).
+- Uma migração nova costuma ganhar um `MigrationNNNNIT` que conta os changesets do arquivo
+  (`AnonymizationMigrationIT.changesetsFrom(...)`) e exercita o rollback.
+
+### Padrões que o código novo segue (2026-12-21)
+
+- Rota pública: constante de padrão no próprio filtro, comparação sempre sobre `RequestPaths.normalized(request)`
+  (exceto o `IdempotencyKeyFilter`, que usa a URI crua), resposta de erro pelo `ProblemWriter` no formato RFC 7807.
+- Log sem IP, sem e-mail e sem corpo: só o modelo da rota (por exemplo, `route=/api/v1/legal/**`).
+- Tela nova do admin: página em `apps/admin/src/app/<rota>/page.tsx` dentro de `AdminShell` com `title` e `titleId`,
+  feature em `src/features/<nome>/`, textos em `src/lib/i18n/messages.ts`, item em `ADMIN_NAV_ITEMS` com `testId`
+  `admin-nav-<nome>` e ícone do `lucide-react`.
+- Nenhum app web tem um terceiro irmão: o site comercial seria a primeira saída estática (hoje os dois apps são
+  servidores Next.js `standalone` renderizados por requisição).

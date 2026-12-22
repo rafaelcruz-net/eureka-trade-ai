@@ -333,6 +333,27 @@ class RetentionConformanceTest {
         assertThat(tableDivergences("v3", v3)).isEmpty();
     }
 
+    /**
+     * 261221-site-comercial U1 (BR3.4, BR3.5): the request for an invite is checked against its purge although no version
+     * of the texts names it yet; another period in the setting fails.
+     */
+    @Test
+    void theRequestForAnInviteIsCheckedAgainstItsPurgeBeforeItIsInTheTexts() {
+        List<RetentionEnforcerDeclaration> changed = new ArrayList<>();
+        RetentionDeclarations.context()
+                .withPropertyValues("memetrade.waitlist.retention=60d")
+                .run(context -> changed.addAll(context.getBeansOfType(RetentionEnforcerDeclaration.class)
+                        .values()));
+
+        assertThat(RetentionConformance.check(RetentionCatalog.rules(), changed, PendingRetention.entries()))
+                .singleElement()
+                .satisfies(divergence -> {
+                    assertThat(divergence.ruleId()).isEqualTo("WAITLIST_REQUEST");
+                    assertThat(divergence.declared()).isEqualTo("90 days from CREATED");
+                    assertThat(divergence.applied()).isEqualTo("60 days from CREATED (waitlist-request-purge)");
+                });
+    }
+
     @Test
     void theRealRowWithoutItsPurgeOrWithAnotherPeriodFails() {
         List<RetentionEnforcerDeclaration> without = RetentionDeclarations.fromApplicationYml().stream()
@@ -358,7 +379,8 @@ class RetentionConformanceTest {
 
     /** BR2.11: the rows of a version, compared with the catalog in order, field by field. */
     private static List<String> tableDivergences(String version, List<RetentionItem> table) {
-        List<RetentionRule> rules = RetentionCatalog.rules();
+        // 261221-site-comercial U1 (BR3.5): a row that waits for a later version is not in the table of this one.
+        List<RetentionRule> rules = RetentionCatalog.rulesOf(version);
         List<String> problems = new ArrayList<>();
         if (table.size() != rules.size()) {
             problems.add(version + " has " + table.size() + " retention rows; the catalog has " + rules.size());
@@ -378,7 +400,7 @@ class RetentionConformanceTest {
 
     /** An earlier version: at most as many rows as the catalog, each equal to the catalog row of the same position. */
     private static List<String> prefixDivergences(String version, List<RetentionItem> table) {
-        List<RetentionRule> rules = RetentionCatalog.rules();
+        List<RetentionRule> rules = RetentionCatalog.rulesOf(version);
         if (table.size() > rules.size()) {
             return List.of(version + " has " + table.size() + " retention rows; the catalog has only " + rules.size());
         }
@@ -394,7 +416,9 @@ class RetentionConformanceTest {
     }
 
     private static List<RetentionItem> catalogItems() {
-        return RetentionCatalog.rules().stream().map(RetentionRule::toItem).toList();
+        return RetentionCatalog.publishedRules().stream()
+                .map(RetentionRule::toItem)
+                .toList();
     }
 
     private static List<RetentionEnforcerDeclaration> replace(

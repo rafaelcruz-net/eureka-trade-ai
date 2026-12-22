@@ -55,6 +55,7 @@ import {
   u5Selection,
 } from './u5-discovery.mjs';
 import { legalMarkdown, runLegal } from './legal.mjs';
+import { runWaitlist, waitlistMarkdown } from './waitlist.mjs';
 import { reacceptanceMarkdown, runReacceptance } from './reacceptance.mjs';
 import { dataRequestsMarkdown, runDataRequests, walletFromSmokeFile } from './data-requests.mjs';
 import { REAL_DEFAULTS, realMarkdown, runReal } from './real.mjs';
@@ -1765,6 +1766,46 @@ async function runLegalScenario() {
 
 if (SCENARIO === 'legal') {
   await runLegalScenario();
+}
+
+// ----- 261221-site-comercial U1 scenario "waitlist" (performance-design.md PD-6) -----
+//   LOAD_SCENARIO=waitlist  20 people for DURATION_S (300 s), one request for an invite every 2 s each, over the 100000
+//                           requests seeded by the loadtest profile. Fails with a p95 above 1 s, any answer other than
+//                           202, a container at 900 MB, a wait for a connection above 2 s or no purge during the sends.
+//                           Report: docs/perf/u1-site-waitlist-<date>.md (scripts/load/waitlist.mjs).
+async function runWaitlistScenario() {
+  const report = await runWaitlist({
+    users: USERS,
+    durationS: DURATION_S,
+    io: {
+      fetch: (url, init) => fetch(url, init),
+      metrics: async () => {
+        const response = await fetch(`${MANAGEMENT}/actuator/prometheus`);
+        if (response.status !== 200) throw new Error(`the metrics answered ${response.status}`);
+        return response.text();
+      },
+      now: () => Date.now(),
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      uuid: () => randomUUID(),
+      run: randomUUID().slice(0, 8),
+      apiBase: API,
+      siteOrigin: process.env.SITE_ORIGIN || 'http://localhost:3002',
+      watch: async (deadline) => {
+        const machine = { maxMemoryMb: {}, gcPauseMaxSeconds: 0, maxHeapMb: 0 };
+        await Promise.all([watchMemory(deadline, machine), watchJvm(deadline, machine)]);
+        return machine;
+      },
+      warn: (line) => console.warn(line),
+    },
+  });
+  mkdirSync('docs/perf', { recursive: true });
+  writeFileSync(`docs/perf/u1-site-waitlist-${report.date}.md`, waitlistMarkdown(report));
+  console.warn(JSON.stringify(report));
+  process.exit(report.passed ? 0 : 1);
+}
+
+if (SCENARIO === 'waitlist') {
+  await runWaitlistScenario();
 }
 
 // ----- u3-reacceptance scenario (performance-design.md NFR3.1, NFR3.2) -----

@@ -138,12 +138,18 @@ public abstract class AbstractPostgresIT {
     @Autowired
     private com.memetrade.identity.domain.ratelimit.InviteLookupRateLimiter inviteLookupRateLimiter;
 
+    /** 261221-site-comercial U1: only the API process has the limiter of the request for an invite. */
+    @Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.memetrade.waitlist.web.WaitlistIpLimiter>
+            waitlistIpLimiters;
+
     @org.junit.jupiter.api.BeforeEach
     void resetSharedState() {
         clock.set(MutableClock.DEFAULT_START);
         loginRateLimiter.clear();
         scannerRateLimiter.clear();
         inviteLookupRateLimiter.clear();
+        waitlistIpLimiters.ifAvailable(com.memetrade.waitlist.web.WaitlistIpLimiter::clear);
     }
 
     /** Runs the versioned role bootstrap as the container superuser against {@code database}. */

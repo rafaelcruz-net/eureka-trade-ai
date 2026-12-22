@@ -44,6 +44,25 @@ public final class GuestCorsPolicy {
         source.registerCorsConfiguration(LEGAL_ROUTES, config);
     }
 
+    /** 261221-site-comercial U1: the request for an invite, registered BEFORE {@code /api/v1/**} (first match wins). */
+    static final String INVITE_REQUEST_ROUTE = "/api/v1/waitlist/requests";
+
+    /**
+     * 261221-site-comercial U1 (BR2.6, SD-3): the request for an invite accepts ONLY the origin of the commercial site,
+     * only {@code POST}, only the two headers the site sends and never with credentials; no other route admits that
+     * origin. Must be registered before any wider pattern that also matches the route.
+     */
+    static void registerInviteRequest(UrlBasedCorsConfigurationSource source, URI siteOrigin) {
+        CorsConfiguration config = new CorsConfiguration();
+        config.setAllowedOrigins(List.of(siteOrigin.toString()));
+        config.setAllowedMethods(List.of("POST"));
+        config.setAllowedHeaders(List.of("Content-Type", "Idempotency-Key"));
+        config.setExposedHeaders(List.of("Retry-After", "X-Correlation-Id"));
+        config.setAllowCredentials(false);
+        config.setMaxAge(600L);
+        source.registerCorsConfiguration(INVITE_REQUEST_ROUTE, config);
+    }
+
     /** U8: the guest patterns appended to a shared source, after the administrative ones (AdminCorsPolicy). */
     static void register(UrlBasedCorsConfigurationSource source, URI guestAppOrigin) {
         String origin = guestAppOrigin.toString().replaceAll("/+$", "");

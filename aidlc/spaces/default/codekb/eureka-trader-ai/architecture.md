@@ -841,6 +841,77 @@ montam `/termos` e `/privacidade` no servidor a partir dessas rotas; o convite e
 - A faixa "Ambiente de testes PAPER: todas as operações do beta são simuladas" é fixa nos dois apps e não vem do
   catálogo.
 
+### Superfície pública, convites e borda na nuvem (2026-12-21)
+
+Fatos lidos no commit `cbb6f99` para o intent `261221-site-comercial` (site estático no domínio raiz, pedido de convite
+e contagem de visitas pela API, tela "Lista de espera" no admin).
+
+#### Como uma rota pública da API é montada hoje
+
+Não há Spring Security: a cadeia é de filtros `OncePerRequestFilter` numa ordem fixa
+(`apps/api/src/main/java/com/memetrade/shared/web/FilterOrder.java`):
+
+| Ordem | Filtro | O que faz numa rota pública |
+|---|---|---|
+| `CORRELATION` | `CorrelationIdFilter` | `X-Correlation-Id` em toda resposta |
+| `SECURITY_HEADERS` | `SecurityHeadersFilter` | `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Cache-Control: no-store` em toda resposta |
+| `CORS` | `CorsFilter` com `AdminCorsPolicy.combined` | uma única fonte: documentos legais (origens do web e do admin, só `GET`/`HEAD`, sem credenciais) → rotas do admin → rotas do convidado → `/api/v1/**` só com a origem do web; o primeiro padrão que casa vence |
+| `LEGAL_RATE_LIMIT` | `LegalDocumentsRateLimitFilter` | 60 pedidos por minuto e IP em `/api/v1/legal/**`, contador próprio, `429 RATE_LIMITED` com `Retry-After` |
+| `AUTHENTICATION` | `AuthenticationFilter` | pula `PUBLIC_ROUTES` (desafio, verificação e renovação), `OPTIONS`, `GET /api/v1/invites/{código}` e `GET`/`HEAD` em `/api/v1/legal/`; o resto sem token é `401` |
+| `ADMIN_ROUTE` | `AdminRouteFilter` | sem sessão passa; token de convidado em `/api/v1/admin/**` é `403`; token de admin em rota de convidado é `403` |
+| `TERMS_REACCEPTANCE` | `TermsReacceptanceFilter` | sem principal passa |
+| `RATE_LIMIT` | `ScannerRateLimitFilter` | limite por pessoa, só com sessão |
+| `IDEMPOTENCY_KEY` | `IdempotencyKeyFilter` | todo `POST`, `PUT`, `PATCH` e `DELETE` sob `/api/v1/` exige `Idempotency-Key` UUID, exceto as duas renovações |
+
+O IP do cliente vem só do `ClientIpResolver` (`X-Forwarded-For` lido da direita para a esquerda, só quando o par
+direto está em `TRUSTED_PROXIES`); a isenção das redes internas dos limitadores compara só o par direto. Os contadores
+ficam na memória de cada instância da API.
+
+#### Convites hoje
+
+- Domínio em `identity/domain/invite/`: código de 256 bits em base64url (43 caracteres); só o SHA-256 e os 4 últimos
+  caracteres são gravados; estados `PENDING`, `USED`, `EXPIRED` (derivado no instante), `REVOKED`; validade de 1 hora a
+  30 dias; o convite pertence a um tenant `ACTIVE` escolhido pelo administrador (a única rota que recebe tenant do
+  cliente, `tenantFromClient: true` no `route-registry.yml`).
+- `AdminInviteController`: emissão e revogação numa transação com o mecanismo comum de idempotência; a resposta
+  guardada não tem o código, então uma repetição nunca o mostra.
+- Admin: `features/invites/` (lista, `IssueInviteDialog` que monta o link com `GUEST_APP_ORIGIN`, `RevokeInviteDialog`).
+  Não há e-mail no convite nem envio de e-mail no projeto.
+
+#### Os frontends e a CSP
+
+- `apps/web/src/middleware.ts`: nonce novo por requisição; `script-src 'nonce-…' 'strict-dynamic'`,
+  `style-src 'self' 'nonce-…'`, `connect-src 'self' <API_ORIGIN>`, `font-src 'self'`, `img-src 'self' data:`,
+  `frame-ancestors 'none'`, `form-action 'self'`; `Cache-Control: no-store` só em `/convite`, `/conta` e
+  `/novo-aceite`. O layout é `force-dynamic` para o nonce valer; `next.config.ts` usa `output: 'standalone'`.
+- `apps/admin/src/middleware.ts`: nonce também, mas `style-src 'self' 'unsafe-inline'` (limitação R-07 aceita),
+  `Permissions-Policy` e `no-store` em toda página.
+- O script do tema (`src/lib/theme/ThemeScript.tsx`) é de texto fixo, menor que 1 KB, sem `src`; hoje entra com nonce.
+  Num site estático com CSP por hash, o mesmo texto pode ser liberado pelo SHA-256 dele, porque não muda nunca
+  (`theme-script-guard.test.ts` trava o texto).
+
+#### Borda na nuvem hoje
+
+- `infra/terraform/modules/services/alb.tf`: um ALB público, HTTP só redireciona para HTTPS, HTTPS com
+  `ELBSecurityPolicy-TLS13-1-2-2021-06` e o certificado da variável `certificate_arn`; regras por host `api` (10),
+  `web` (20) e `admin` (30); host desconhecido responde `404 Not found`. Sem WAF.
+- `modules/delivery/main.tf`: ECR das imagens, provedor OIDC do GitHub e papel de implantação; não tem CloudFront nem
+  bucket de site.
+- Nenhum `aws_cloudfront_*`, bucket de site estático, `aws_acm_certificate` ou `aws_route53_*` existe no Terraform; o
+  certificado e o DNS são feitos à mão pelo fundador. O exemplo da `mainnet` usa `api.<domínio>`, `app.<domínio>` e
+  `admin.<domínio>`.
+
+#### Decisões que o desenho de hoje impõe ao intent
+
+- Uma rota pública nova pede: o padrão de CORS registrado antes de `/api/v1/**` (com a origem do domínio raiz, sem
+  credenciais), a isenção na `AuthenticationFilter`, um limitador por IP com contador próprio numa posição nova do
+  `FilterOrder`, a entrada no `route-registry.yml` e no OpenAPI do convidado, e uma decisão sobre o `Idempotency-Key`
+  (um `POST` público hoje exige o cabeçalho, o que força preflight e impede `navigator.sendBeacon`).
+- O e-mail do pedido de convite é dado pessoal novo: entra no `RetentionCatalog` com um expurgo declarado
+  (`RetentionEnforcerDeclaration`), no `retention.tsv` de toda versão não legacy e no texto da política.
+- A tela "Lista de espera" do admin passa pelo `AdminRouteFilter`, pelo `AdminAuthorization.requireAdministrator`, pela
+  entrada `ADMIN` com `negativeTest` no `route-registry.yml` e pelo `openapi-admin.yaml` com os tipos gerados.
+
 ## Interaction Diagrams
 
 ### Ciclo de um bot PAPER (worker)
@@ -1394,3 +1465,85 @@ O administrador o coloca em andamento e confirma a anonimização digitando `ANO
 os bots, apagam o feedback da pessoa, revogam as sessões, apagam o endereço e o provedor da carteira e, no REAL,
 encerram a carteira do bot e apagam os endereços e consentimentos; o pedido fica concluído. A anonimização é recusada
 com saldo, posição, ordem ou saque em andamento na carteira do bot.
+
+### Administrador emite um convite (2026-12-21)
+
+```mermaid
+sequenceDiagram
+  participant Admin as Administrador (apps/admin /convites)
+  participant Dialog as IssueInviteDialog
+  participant Filters as Filtros da API
+  participant Ctrl as AdminInviteController
+  participant Idem as IdempotencyGuard
+  participant Svc as InviteService
+  participant DB as PostgreSQL (invite)
+  Admin->>Dialog: abre "Emitir convite"
+  Dialog->>Dialog: gera Idempotency-Key
+  Dialog->>Filters: GET /api/v1/admin/tenants
+  Filters-->>Dialog: tenants ACTIVE
+  Dialog->>Filters: POST /api/v1/admin/invites {tenantId, expiresAt} + Idempotency-Key
+  Filters->>Filters: CORS do admin, token, AdminRouteFilter (só ADMIN), chave UUID
+  Filters->>Ctrl: issue
+  Ctrl->>Idem: execute(ADMIN_INVITE_ISSUE)
+  Idem->>Svc: issue(tenantId, expiresAt, admin)
+  Svc->>DB: grava digest SHA-256 e 4 últimos caracteres
+  Svc-->>Ctrl: convite com o código completo
+  Idem-->>Ctrl: resposta guardada SEM o código
+  Ctrl-->>Dialog: 201 com o código (só se não for repetição)
+  Dialog-->>Admin: código e "Copiar link" (app/convite/código)
+```
+
+Texto do diagrama: o diálogo de emissão gera a chave de idempotência ao abrir, lista os tenants ativos e envia o tenant
+e a validade. A API passa pelo CORS do admin, pela autenticação, pela regra da rota administrativa e pela chave de
+idempotência. Numa transação, o serviço grava só o digest e o sufixo do código; o mecanismo de idempotência guarda a
+resposta sem o código. O código completo volta só na primeira resposta 201, e o administrador copia o link para enviar
+por fora do produto, porque o projeto não envia e-mail.
+
+### Leitura pública de um documento legal com limite por IP (2026-12-21)
+
+```mermaid
+sequenceDiagram
+  participant Browser as Navegador (web ou admin)
+  participant ALB as ALB (host api)
+  participant Cors as CorsFilter
+  participant Limit as LegalDocumentsRateLimitFilter
+  participant Ip as ClientIpResolver
+  participant Auth as AuthenticationFilter
+  participant Ctrl as LegalDocumentsController
+  Browser->>ALB: GET /api/v1/legal/current (Origin do app)
+  ALB->>Cors: X-Forwarded-For com o IP do cliente
+  Cors->>Limit: origem aceita, sem credenciais
+  Limit->>Ip: resolve o IP (só com par direto em TRUSTED_PROXIES)
+  alt passou de 60 por minuto
+    Limit-->>Browser: 429 RATE_LIMITED com Retry-After e no-store
+  else dentro do limite
+    Limit->>Auth: segue
+    Auth->>Ctrl: GET público, sem sessão
+    Ctrl-->>Browser: 200 com ETag
+  end
+```
+
+Texto do diagrama: o navegador do web ou do admin lê o documento vigente. O CORS aceita só as origens dos dois apps,
+sem credenciais e expondo só o `ETag`. O limitador usa o IP resolvido pelo `ClientIpResolver` como chave e isenta só
+as redes internas pelo par direto; acima de 60 pedidos por minuto responde `429` com `Retry-After`. Dentro do limite, a
+autenticação deixa passar o `GET` público e o controlador devolve o documento com `ETag`. Uma rota pública nova do
+site comercial seguiria o mesmo caminho, com CORS do domínio raiz e um limitador próprio.
+
+### Onde o pedido de convite e a contagem de visitas entrariam (2026-12-21)
+
+```mermaid
+flowchart LR
+  Site["Site estático no domínio raiz (ainda não existe)"] -->|"POST pedido de convite (novo)"| Api["API: filtros CORS, limite por IP, autenticação"]
+  Site -->|"beacon de visita (novo)"| Api
+  Api --> Idem{"IdempotencyKeyFilter exige Idempotency-Key em POST"}
+  Idem --> Store[("Tabela nova de pedidos, expurgo em 90 dias")]
+  Admin["apps/admin: Lista de espera (nova)"] -->|"rotas /api/v1/admin/** (novas)"| Api
+  Admin -->|"emitir convite (existente)"| Invite["POST /api/v1/admin/invites"]
+  Store -.->|"linha nova"| Catalog["RetentionCatalog + retention.tsv"]
+```
+
+Texto do diagrama: hoje nada disso existe. O site estático enviaria o pedido de convite e o beacon de visita à API;
+os dois passariam pela cadeia de filtros de hoje, inclusive o `IdempotencyKeyFilter`, que exige a chave em todo `POST`.
+O pedido seria gravado numa tabela nova com expurgo em 90 dias, que entra no catálogo de retenção e no `retention.tsv`.
+A tela "Lista de espera" do admin leria e apagaria os pedidos por rotas administrativas novas e reutilizaria a emissão
+de convite que já existe.

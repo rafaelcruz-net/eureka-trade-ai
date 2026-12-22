@@ -968,3 +968,104 @@ pessoais que os textos precisam descrever está em
   `u2-retencao-e-auditoria.md` (auditoria com carteira mascarada e HMAC, expurgos, checklist e troca da chave HMAC);
   o checklist de abertura do beta dos textos legais está em `docs/api/u1-legal-documents.md`.
 - **Profundidade (2026-12-20)**: profunda em `docs/privacy/` e nas seções de contexto e decisão dos ADRs.
+
+## Atualização de 2026-12-21 (intent `261221-site-comercial`)
+
+Varredura focada no que o site comercial toca ou reaproveita. Os componentes já existentes ganham uma linha
+"2026-12-21"; `infra-terraform-services`, `infra-terraform-delivery` e `site-comercial-canvas` são entradas novas. O
+handoff completo está em
+`aidlc/spaces/default/intents/261221-site-comercial/inception/reverse-engineering/developer-scan.md`.
+
+### identity (2026-12-21)
+- **2026-12-21**: dono do CORS (`CorsConfig`, `GuestCorsPolicy`, `AdminCorsPolicy`), da autenticação e das isenções
+  públicas (`AuthenticationFilter`), da regra das rotas administrativas (`AdminRouteFilter`, `AdminAuthorization`, a
+  única classe de produção que cita `Role.ADMIN`), da trava de novo aceite, da chave de idempotência
+  (`IdempotencyKeyFilter`, `IdempotencyGuard`), do IP do cliente (`ClientIpResolver`) e dos limitadores por IP
+  (`domain/ratelimit/`). Dono dos convites: `domain/invite/` e `AdminInviteController`. Um pedido de convite e um
+  beacon de visita públicos passariam por todos esses filtros.
+- **Profundidade (2026-12-21)**: profunda em `web/`, `domain/invite/` e `domain/ratelimit/`; superficial no resto.
+
+### privacy (2026-12-21)
+- **2026-12-21**: o `RetentionCatalog` tem 22 regras (`ACCOUNT` … comandos do REAL), cada uma com `Enforcer`
+  `GUARD`, `PURGE` (por id de expurgo) ou `PLANNED`; `RetentionConformance` confere o catálogo contra as declarações
+  `RetentionEnforcerDeclaration` dos expurgos, a lista `PendingRetention` e o `retention.tsv` de toda versão não legacy
+  dos textos legais. Os pedidos de titular têm origem `ACCOUNT` ou `EMAIL` (o e-mail fica em `contact`, até 254
+  caracteres). Um expurgo de 90 dias dos pedidos de convite entraria aqui como regra nova.
+- **Profundidade (2026-12-21)**: profunda em `domain/`; superficial em `infra/` e `web/`.
+
+### administration (2026-12-21)
+- **2026-12-21**: kill switch, estado do sistema, metas do beta, filtro padrão e administração do REAL; a lista de
+  tenants ativos (`GET /api/v1/admin/tenants`) vem do `AdminSystemController`. Nenhum convite mora aqui.
+- **Profundidade (2026-12-21)**: superficial (só a lista de pacotes e controladores).
+
+### db-migrations (2026-12-21)
+- **2026-12-21**: `db.changelog-master.yaml` inclui `0001` a `0037`; a próxima migração é `0038`. Cada arquivo tem
+  changesets `memetrade:<NNNN>-<nome>` com rollback e só expande o esquema; `Migration0037IT` conta 1 changeset no
+  arquivo dele.
+- **Profundidade (2026-12-21)**: profunda no layout e na `0014` (pedidos de titular); as demais só pelo nome.
+
+### api-resources (2026-12-21)
+- **2026-12-21**: `application.yml` fixa `guest-app-origin` (`GUEST_APP_ORIGIN`), `admin.app-origin`
+  (`ADMIN_APP_ORIGIN`), os limites por IP (login 10, consulta de convite 10, documentos legais 60 por minuto), as redes
+  internas dos documentos legais, `trusted-proxies` e a lista `terms.reacceptance.allowed-prefixes`.
+  `tenancy/route-registry.yml` lista toda rota com escopo `CLIENT`, `SESSION`, `GLOBAL` ou `ADMIN`. `terms/v4/` é a
+  versão marcada (`current=true`, vigente a partir de 2027-01-01).
+- **Profundidade (2026-12-21)**: profunda nos três itens acima.
+
+### web-app (2026-12-21)
+- **2026-12-21**: `middleware.ts` monta a CSP com nonce por requisição (`style-src 'self' 'nonce-…'`,
+  `connect-src 'self' <API_ORIGIN>`, sem `'unsafe-inline'`) e põe `no-store` nas páginas privadas; `next.config.ts`
+  usa `output: 'standalone'` e não declara cabeçalhos; o layout é `force-dynamic`, carrega as fontes por
+  `next/font/local` e põe o `ThemeScript` com o nonce como primeiro filho do `<head>`.
+- **Profundidade (2026-12-21)**: profunda no middleware, no `next.config.ts`, no layout e em `src/lib/theme/`.
+
+### web-styles (2026-12-21)
+- **2026-12-21**: `theme.css` tem a paleta clara em `:root` e a escura em `:root.dark` com as mesmas variáveis (as
+  cores do canvas do site comercial são as mesmas: fundo `#f6f7f9`/`#0a0b0d`, primária `#3b5bfd`/`#6f86ff`, borda dos
+  botões `#d5d9e2`/`#33363d`), a escala tipográfica, os raios e as larguras do canvas; `globals.css` tem só a base
+  mínima. O texto do script do tema é fixo e travado por `theme-script-guard.test.ts`.
+- **Profundidade (2026-12-21)**: profunda.
+
+### admin-app (2026-12-21)
+- **2026-12-21**: `middleware.ts` com nonce, `style-src 'self' 'unsafe-inline'`, `Permissions-Policy` e `no-store`;
+  `features/invites/` (lista, emissão, revogação); `app/convites/page.tsx` lê `GUEST_APP_ORIGIN` no servidor para
+  montar o link do convite; `app/pedidos/` são os pedidos de titular; `lib/api/` com o cliente que manda
+  `Idempotency-Key` e os tipos gerados de `openapi-admin.yaml`; `lib/theme/parity.test.ts` exige cópia byte a byte do
+  runtime do tema, de `lib/utils.ts`, da varredura de termos proibidos e do kit, com a lista fechada dos arquivos só do
+  web.
+- **Profundidade (2026-12-21)**: profunda nas pastas citadas; superficial no resto.
+
+### admin-shell (2026-12-21)
+- **2026-12-21**: `ADMIN_NAV_ITEMS` tem 8 itens (`/`, `/convites`, `/kill-switch`, `/real`, `/feedback`, `/pedidos`,
+  `/filtro-padrao`, `/metas`), cada um com `href`, rótulo do catálogo, `testId` `admin-nav-*` e ícone do `lucide-react`; a tela
+  nova entra aqui e nos testes de rotas e títulos (`app/routes.test.tsx`, `app/route-titles.test.tsx`).
+- **Profundidade (2026-12-21)**: profunda em `AdminNav.tsx`.
+
+### infra-terraform-services
+- **Responsabilidade**: ALB público (HTTP → HTTPS, TLS 1.2+, certificado de `certificate_arn`, regras por host `api`,
+  `web` e `admin`, host desconhecido 404, logs de acesso num bucket de 90 dias, sem WAF), serviços ECS da API, do
+  worker, do web e do admin, IAM, segredos, logs e o agente de métricas.
+- **Caminho**: `infra/terraform/modules/services/`.
+- **Dependências**: módulos `network`, `data`, `kms`, `observability`; variáveis `api_domain`, `web_domain`,
+  `admin_domain`, `certificate_arn` da raiz.
+- **Profundidade (2026-12-21)**: profunda em `alb.tf` e `web-admin.tf`; superficial no resto.
+
+### infra-terraform-delivery
+- **Responsabilidade**: repositórios ECR das imagens (tag = SHA, imutável, varredura no push), provedor OIDC do
+  GitHub e um papel de implantação por ambiente, que não assina, não lê segredo e não implanta o TxSigner. Não tem
+  CloudFront, bucket de site nem certificado.
+- **Caminho**: `infra/terraform/modules/delivery/main.tf`.
+- **Profundidade (2026-12-21)**: profunda nos recursos e no cabeçalho de segurança.
+
+### site-comercial-canvas
+- **Responsabilidade**: referência visual do site comercial (Claude Design, 2026-12-21): `Main.dc.html` (tema claro,
+  1440 × 5900, botão de tema e perguntas frequentes interativos), `SiteEscuro.dc.html` (importa o `Main` com
+  `dark: true`), `canvas.json` (índice das duas pranchetas) e `README.md` (regras de uso: referência de visual, não
+  código; dados fictícios; destino do formulário e links em aberto).
+- **Caminho**: `docs/design/site-comercial/`.
+- **Profundidade (2026-12-21)**: profunda (estrutura, formulário, cores e fontes; o texto longo não foi copiado).
+
+### project-docs (2026-12-21)
+- **2026-12-21**: `docs/privacy/u2-retencao-e-auditoria.md` diz como mudar o catálogo de retenção: a linha do
+  `RetentionCatalog`, a propriedade do expurgo e o `retention.tsv` de cada versão não legacy mudam juntos.
+- **Profundidade (2026-12-21)**: profunda em `docs/privacy/`.

@@ -69,7 +69,8 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 || PUBLIC_ROUTES.contains(path)
                 || "OPTIONS".equals(request.getMethod())
                 || isInvitationLookup(request.getMethod(), path)
-                || isLegalDocumentRead(request.getMethod(), path);
+                || isLegalDocumentRead(request.getMethod(), path)
+                || isInviteRequest(request.getMethod(), path);
     }
 
     /**
@@ -80,6 +81,16 @@ public class AuthenticationFilter extends OncePerRequestFilter {
     static boolean isLegalDocumentRead(String method, String normalizedPath) {
         return ("GET".equals(method) || "HEAD".equals(method)) && normalizedPath.startsWith(LEGAL_PREFIX);
     }
+
+    /**
+     * 261221-site-comercial U1 (SD-1): the request for an invite of the commercial site is public ONLY for POST; a token
+     * sent with it is not read. The switch, the limit and the size are checked before, by the gate of the waitlist.
+     */
+    static boolean isInviteRequest(String method, String normalizedPath) {
+        return "POST".equals(method) && INVITE_REQUEST.equals(normalizedPath);
+    }
+
+    static final String INVITE_REQUEST = "/api/v1/waitlist/requests";
 
     static final String LEGAL_PREFIX = "/api/v1/legal/";
 

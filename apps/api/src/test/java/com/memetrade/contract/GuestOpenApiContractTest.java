@@ -40,6 +40,32 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         assertThat(generated).isEqualTo(normalize(Files.readString(VERSIONED, StandardCharsets.UTF_8)));
     }
 
+    /** 261221-site-comercial U1 (C1, BR2.9): the request for an invite, public and with the same receipt for all. */
+    @Test
+    void theRequestForAnInviteIsPublicAndHasOneReceipt() {
+        Map<String, Object> operation = operation("/api/v1/waitlist/requests", "post");
+
+        assertThat(keys(paths().get("/api/v1/waitlist/requests"))).containsExactly("post");
+        assertThat(operation.get("operationId")).isEqualTo("requestInvite");
+        assertThat(operation.get("summary"))
+                .isEqualTo("Pedido de convite pelo site; sem sessão; o e-mail nunca vai para log");
+        assertThat(operation.get("security")).as("no session").isIn(null, List.of());
+        assertThat(String.valueOf(operation.get("parameters"))).contains("Idempotency-Key", "required=true", "uuid");
+        Map<String, Object> responses = map(operation.get("responses"));
+        assertThat(responses.keySet()).containsExactlyInAnyOrder("202", "400", "403", "404", "429");
+        assertThat(String.valueOf(responses.get("202"))).contains("InviteRequestReceipt", "application/json");
+        assertThat(String.valueOf(responses.get("429"))).contains("Retry-After", "application/problem+json");
+        Map<String, Object> body = schema("InviteRequestBody");
+        assertThat(body.get("required")).isEqualTo(List.of("email"));
+        assertThat(body.get("additionalProperties")).isEqualTo(false);
+        assertThat(keys(body.get("properties"))).containsExactly("email");
+        assertThat(map(map(body.get("properties")).get("email")).get("maxLength"))
+                .isEqualTo(254);
+        assertThat(map(map(schema("InviteRequestReceipt").get("properties")).get("status"))
+                        .get("enum"))
+                .isEqualTo(List.of("RECEIVED"));
+    }
+
     @Test
     void c1RoutesExistAndTheChallengeRequestRejectsUndeclaredFields() {
         assertThat(paths())

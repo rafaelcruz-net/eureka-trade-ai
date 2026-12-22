@@ -1,0 +1,21 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-product-lead-agent
+**Date:** 2026-12-21T21:40:21Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261221-site-comercial/inception/requirements-analysis/requirements.md > FR6.4, FR2.2, Out of scope | O portão jurídico (FR6.4) só impede a publicação do site. A rota pública do pedido de convite vai à mainnet antes (a publicação da API precede a do site, conforme NFR7 e D-04) e aceita e-mails de qualquer cliente HTTP, não só do navegador, porque o CORS não protege contra chamadas diretas. Nesse intervalo o e-mail seria coletado com uma finalidade que a política vigente ainda não declara. Nenhum requisito diz que a rota fica desligada, ou recusa o pedido, até a aprovação da política. | Acrescentar um requisito: a rota do pedido de convite fica atrás de uma flag desligada por padrão (ou outra trava equivalente) até a política com a finalidade "pedido de convite" estar aprovada e vigente, com um teste de que desligada ela não guarda nada. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/requirements-analysis/requirements.md > FR2.1, FR2.4 | "Fora do formato" não tem regra. Não está dito o que é um e-mail válido (um `@` só, domínio com ponto, caracteres de controle, quebra de linha, Unicode), e o navegador e a API podem divergir. O QA não consegue escrever os casos de borda de 400 e de recusa no navegador. | Fixar a regra de formato (padrão simples, igual no navegador e na API) e listar casos de teste: sem `@`, dois `@`, espaço no meio, quebra de linha, 254 e 255 caracteres. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/requirements-analysis/requirements.md > FR5.4, FR5.5, FR4.2 | A conversão fica ambígua em três pontos. (1) Não diz se um segundo pedido do mesmo e-mail conta como pedido no total diário. (2) Não diz o que a tela mostra se os pedidos passarem das visitas, o que é possível com robôs filtrados, visitas sem JavaScript e falha da contagem (FR5.3); a conversão passaria de 100%. (3) Os dias do resumo são em UTC, mas as datas da tabela estão "no fuso do fundador", sem dizer qual é esse fuso. | Definir que só o pedido novo conta no total diário, dizer como a conversão acima de 100% aparece, e fixar o fuso das datas da tabela, com "Apagado em" coerente com o instante exato da limpeza. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/requirements-analysis/requirements.md > FR3.1, NFR4 | Faltam dois detalhes de dado pessoal. A frequência da limpeza não está dita; sem ela, "Apagado em" pode ficar horas ou dias antes da apagada de fato. O contador de 3 por hora por e-mail guarda o e-mail de algum modo, e a NFR3 não diz como: em memória, com hash, e por quanto tempo. | Dizer a frequência mínima da limpeza (por exemplo, uma vez por dia) e que o contador por e-mail usa só memória, ou um hash, com validade de 1 hora e sem e-mail em claro em disco, e acrescentar um teste dessa regra. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/requirements-analysis/requirements.md > FR4.3, FR4.6, FR4.4 | Os estados da tela cobrem a lista vazia e a falha das ações, mas não o carregamento nem a falha ao carregar a lista e o resumo de visitas. Falta também dizer que, quando o convite sai e o diálogo fecha sem copiar o link, o e-mail do pedido já foi apagado: a saída "emitir outro com o e-mail que ainda tem" só vale se o fundador o copiou antes. | Acrescentar o estado de carregamento e o de erro da lista e do resumo (em texto, com nova tentativa), e um aviso no diálogo de que o e-mail some da lista ao emitir. | New |
+
+### Summary
+
+Os requisitos são testáveis em quase todos os pontos, rastreiam as respostas Q1 a Q9 e as regras do projeto, e as 8 questões RV-01 a RV-08 do esboço estão fechadas (FR1.1, FR1.3, FR1.4, FR1.8, FR2.2, FR2.3, FR4.2, FR4.4, FR4.6 e FR4.7). O `traceability.json` bate com os IDs e com os `of` do `requirements.md`. A lacuna principal é a janela em que a rota do pedido de convite já coleta e-mail antes de a política aprovada valer; os demais pontos são ajustes de precisão que o desenho ainda pode fechar.

@@ -443,3 +443,47 @@ de texto puro (id da âncora, título, parágrafos), nunca HTML.
 
 `MEMETRADE_LEGAL_STORAGE_LOCATION`, `MEMETRADE_LEGAL_INTERNATIONAL_TRANSFER`, `MEMETRADE_LEGAL_DPO_EMAIL` (vazio =
 "a definir") e `MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE` (ligado só em produção, pelo Terraform).
+
+## Superfícies públicas, convites e CORS (2026-12-21)
+
+Lido no commit `cbb6f99` para o intent `261221-site-comercial`.
+
+### Rotas públicas de hoje (sem sessão)
+
+| Método e caminho | Como é público | Limite | CORS |
+|---|---|---|---|
+| `GET`/`HEAD /api/v1/legal/current`, `/legal/versions`, `/legal/versions/{version}` | `AuthenticationFilter.isLegalDocumentRead` | 60 por minuto e IP (`memetrade.legal.rate-limit-per-minute`), `LegalDocumentsRateLimitFilter` | origens do web e do admin, só `GET`/`HEAD`, sem credenciais, cabeçalhos `If-None-Match` e `X-Correlation-Id`, expõe `ETag` |
+| `GET /api/v1/invites/{code}` | `AuthenticationFilter.PUBLIC_INVITE_LOOKUP` (um segmento de 1 a 128) | 10 por minuto e IP (`invite-lookup-rate-limit-per-minute`), no controlador | origem do web |
+| `POST /api/v1/auth/challenge`, `/verify`, `/refresh` | `PUBLIC_ROUTES` | 10 por minuto e IP (`login-rate-limit-per-minute`) | origem do web; credenciais só em verify, refresh e logout |
+| `POST /api/v1/admin/auth/challenge`, `/verify`, `/refresh` | `PUBLIC_ROUTES` e `ADMIN_PUBLIC_ROUTES` | limitador do login do admin | origem do admin |
+
+Todas as respostas levam `Cache-Control: no-store`, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`
+e `X-Correlation-Id`. Erros seguem o `ProblemDetail` (RFC 7807) do `ProblemWriter`, com `code` estável
+(`RATE_LIMITED` 429 com `Retry-After`, `VALIDATION_FAILED` 400, `UNPROCESSABLE_FIELDS` 422, `NOT_FOUND` 404,
+`IDEMPOTENCY_CONFLICT` 409) e `correlationId`.
+
+### Convites do administrador
+
+| Operação | Rota | Corpo e resposta |
+|---|---|---|
+| `listInvites` | `GET /api/v1/admin/invites?cursor&limit` (1 a 100, padrão 20) | `InvitePage` sem código e sem quem emitiu |
+| `issueInvite` | `POST /api/v1/admin/invites` + `Idempotency-Key` UUID | `{tenantId, expiresAt}` (tenant `ACTIVE`; validade de 1 hora a 30 dias); `201 Invite` com `code` (43 caracteres) só na primeira resposta; repetição com a mesma chave devolve o convite sem `code`; `422` em `tenantId` ou `expiresAt`; `409 IDEMPOTENCY_CONFLICT` |
+| `revokeInvite` | `POST /api/v1/admin/invites/{inviteId}/revoke` + `Idempotency-Key` | `200 Invite`; `409 INVITE_NOT_REVOCABLE` com `reason` `USED` ou `EXPIRED`; `404` |
+| (tenants) | `GET /api/v1/admin/tenants` | `TenantOption[]` ativos, usados pelo diálogo de emissão |
+
+O schema `Invite` tem `inviteId`, `tenantId`, `status` (`PENDING`, `USED`, `EXPIRED`, `REVOKED`), `expiresAt`,
+`createdAt`, `usedAt`, `revokedAt`, `codeSuffix` (4) e `code` (opcional). Não há campo de e-mail.
+
+### O que uma rota pública nova precisa cumprir (fatos do código)
+
+- Registro de CORS antes de `/api/v1/**`: hoje esse padrão só aceita a origem do web (`GUEST_APP_ORIGIN`); a origem do
+  domínio raiz não está em nenhuma política, e o `RuntimeSettingsGuard` recusa curinga na origem do admin.
+- Isenção explícita na `AuthenticationFilter.shouldNotFilter`, por método e caminho normalizado.
+- `Idempotency-Key` UUID obrigatório em todo `POST` sob `/api/v1/` (`IdempotencyKeyFilter`), salvo isenção na lista
+  `EXEMPT`; o cabeçalho não é "CORS-safelisted", então o navegador faz preflight, e `navigator.sendBeacon` não consegue
+  enviá-lo.
+- O mecanismo comum de idempotência tem escopos `preLogin(wallet, …)` e `authenticated(principal, …)`
+  (`IdempotencyScope`); não há escopo anônimo por e-mail ou por IP.
+- Entrada `GLOBAL` (ou `CLIENT` com `negativeTest`) em `tenancy/route-registry.yml` e a operação no
+  `openapi-guest.yaml` (ou no `openapi-admin.yaml`, grupo `admin`, para `/api/v1/admin/**`), com os tipos gerados de
+  novo e o `check:api` dos apps.

@@ -2,48 +2,121 @@
 
 ## Run Record
 
-- Date: 2026-12-20
-- Commit: 77299966dde47461ff2b0c1556632c3d72d739db
+- Date: 2026-12-21
+- Commit: cbb6f9906137a471295258ad4455a58832247c8c
 
-Varredura focada para o intent `261221-textos-legais`, profundidade Minimal, feita só por leitura de arquivos (nenhum
-teste, build ou programa do projeto executado). Ela mescla na base de conhecimento existente, cujo estado era
-UNVERIFIED: a base anterior era de 2026-12-16 (intent `261216-web-canvas-fidelity`, commit `6d0ecfc`). A prosa anterior
-foi preservada; as seções novas "2026-12-20" descrevem onde os textos legais vivem, como são servidos, versionados,
-aceitos e reaceitos, e quais fatos de dado pessoal os textos precisam descrever.
+Varredura focada para o intent `site-comercial` (registro `261221-site-comercial`), profundidade Standard, feita só
+por leitura de arquivos (nenhum teste, build ou programa do projeto executado). Ela mescla na base de conhecimento
+existente, cujo estado era STALE: a base anterior era de 2026-12-20 (intent `261221-textos-legais`, commit `7729996`).
+A prosa anterior foi preservada; as seções novas "2026-12-21" descrevem a superfície pública da API (CORS, filtros,
+limites por IP, chave de idempotência), os convites e a tela do admin, a CSP e o tema dos dois apps, o catálogo de
+retenção, o layout das migrações, a borda na AWS (ALB, ECR, sem CloudFront) e o canvas do site comercial.
 
-Área analisada a fundo nesta execução: o catálogo `apps/api/src/main/resources/terms/` (v1, v2 e v3); no módulo
-`identity`, `domain/legal/`, `domain/terms/`, `domain/realterms/`, o `LegalCatalogReader`, as propriedades dos termos,
-do reaceite e dos documentos legais, os controladores dos documentos e do aceite, a trava de novo aceite e o cookie de
-renovação; o `domain/` do módulo `privacy` (catálogo de retenção, anonimização, pedidos de titular); as migrações
-`0001`, `0004`, `0007`, `0014` e `0015` (colunas de dado pessoal); no `apps/web`, as features `legal` e `reacceptance`,
-o armazenamento das marcas do convite e as rotas `/termos` e `/privacidade`; `docs/privacy/` e `docs/adr/`.
+Área analisada a fundo nesta execução: o middleware e o `next.config.ts` do `apps/web`, o layout, o `globals.css`, o
+`theme.css` e o script do tema; o middleware, os convites, o menu, o cliente da API e o teste de paridade do
+`apps/admin`; no `identity`, o CORS, os filtros públicos e administrativos, a chave de idempotência, o IP do cliente,
+o limitador dos documentos legais e o domínio dos convites; no `privacy`, o catálogo de retenção, o `Enforcer` e a
+origem dos pedidos de titular; o `application.yml`, o `route-registry.yml`, a v4 dos textos (política, tabela de
+retenção, propriedades) e o changelog do Liquibase; o `alb.tf` e o `web-admin.tf` do módulo `services` e o módulo
+`delivery`; `docs/design/site-comercial/` e `docs/privacy/`. O bloco abaixo lista os arquivos lidos, não as pastas
+inteiras.
 
-Percorridos sem leitura a fundo: o restante do `identity` (login, sessões, convites, expurgos), `infra/` e `web/` do
-`privacy`, as demais migrações, o `application.yml`, o adaptador da CoinGecko (só a existência), os nomes dos testes da
-API, as telas de convite e de entrada, o armazenamento do tema e do token, as rotas do `apps/web`, o `apps/admin/src/`
-(features `legal`, `data-requests`, `accounts`), o checklist `docs/api/u1-legal-documents.md`, as variáveis do
-Terraform e o `.env.example`.
+Percorridos sem leitura a fundo: o restante de `apps/web/src/` e `apps/admin/src/`, o restante do `identity` e do
+`privacy`, o `administration` (só a lista de controladores), o `shared` da API, o `ScannerRateLimitFilter`, os nomes e
+as asserções de lista fechada dos testes da API, os `package.json` e o ESLint dos apps, o restante do Terraform,
+`.github/workflows/`, `.github/dependabot.yml` e `docs/adr/`.
 
-Ficaram fora, sem abrir: `node_modules/`, `.next/`, `coverage/`, `target/`, `playwright-report/`, `test-results/`, os
-tipos gerados do OpenAPI e a instalação do AI-DLC.
+Ficaram fora, sem abrir: `node_modules/`, `.next/`, `coverage/`, `target/`, `playwright-report/`, `test-results/`,
+`tsconfig.tsbuildinfo`, as pastas `aidlc/` dentro dos apps, os tipos gerados do OpenAPI (`schema.d.ts`) e a
+instalação do AI-DLC.
 
-Os caminhos analisados a fundo na execução de 2026-12-16 não foram reverificados nesta e passam para a lista
-superficial, ao lado da lista superficial anterior.
+Os caminhos analisados a fundo na execução de 2026-12-20 não foram reverificados nesta (salvo `docs/privacy/`, lido de
+novo) e passam para a lista superficial, ao lado da lista superficial anterior.
 
 A cobertura detalhada está no handoff
-`aidlc/spaces/default/intents/261221-textos-legais/inception/reverse-engineering/developer-scan.md`. A profundidade de
-cada componente está em [component-inventory.md](component-inventory.md): `identity`, `privacy`, `db-migrations`,
-`api-resources` e `project-docs` ganharam uma linha "2026-12-20"; `web-legal` e `web-reacceptance` são entradas novas.
+`aidlc/spaces/default/intents/261221-site-comercial/inception/reverse-engineering/developer-scan.md`. A profundidade de
+cada componente está em [component-inventory.md](component-inventory.md), seção "Atualização de 2026-12-21":
+`identity`, `privacy`, `administration`, `db-migrations`, `api-resources`, `web-app`, `web-styles`, `admin-app`,
+`admin-shell` e `project-docs` ganharam uma linha "2026-12-21"; `infra-terraform-services`,
+`infra-terraform-delivery` e `site-comercial-canvas` são entradas novas.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: 261221-textos-legais
-fingerprint: f47988ced2313ce21461de5670a26578f875a407
+intent: site-comercial
+fingerprint: 87264c78080221793b1e8853226bac547aa8180d
 analyzed:
   paths:
+    - apps/web/src/middleware.ts
+    - apps/web/next.config.ts
+    - apps/web/src/app/layout.tsx
+    - apps/web/src/app/globals.css
+    - apps/web/src/app/theme.css
+    - apps/web/src/lib/theme/ThemeScript.tsx
+    - apps/web/src/lib/theme/theme.ts
+    - apps/web/src/lib/theme/theme-script-guard.test.ts
+    - apps/admin/src/middleware.ts
+    - apps/admin/src/features/invites/
+    - apps/admin/src/features/layout/AdminNav.tsx
+    - apps/admin/src/lib/api/client.ts
+    - apps/admin/src/lib/api/admin-api.ts
+    - apps/admin/src/lib/theme/parity.test.ts
+    - apps/admin/src/app/convites/
+    - apps/api/src/main/java/com/memetrade/identity/web/CorsConfig.java
+    - apps/api/src/main/java/com/memetrade/identity/web/GuestCorsPolicy.java
+    - apps/api/src/main/java/com/memetrade/identity/web/AdminCorsPolicy.java
+    - apps/api/src/main/java/com/memetrade/identity/web/AuthenticationFilter.java
+    - apps/api/src/main/java/com/memetrade/identity/web/AdminRouteFilter.java
+    - apps/api/src/main/java/com/memetrade/identity/web/AdminAuthorization.java
+    - apps/api/src/main/java/com/memetrade/identity/web/TermsReacceptanceFilter.java
+    - apps/api/src/main/java/com/memetrade/identity/web/IdempotencyKeyFilter.java
+    - apps/api/src/main/java/com/memetrade/identity/web/ClientIpResolver.java
+    - apps/api/src/main/java/com/memetrade/identity/web/LegalDocumentsRateLimitFilter.java
+    - apps/api/src/main/java/com/memetrade/identity/web/AdminInviteController.java
+    - apps/api/src/main/java/com/memetrade/identity/web/AdminInviteDtos.java
+    - apps/api/src/main/java/com/memetrade/identity/domain/invite/
+    - apps/api/src/main/java/com/memetrade/identity/domain/ratelimit/LegalDocumentsRateLimiter.java
+    - apps/api/src/main/java/com/memetrade/privacy/domain/RetentionCatalog.java
+    - apps/api/src/main/java/com/memetrade/privacy/domain/Enforcer.java
+    - apps/api/src/main/java/com/memetrade/privacy/domain/request/DataRequestOrigin.java
+    - apps/api/src/main/resources/application.yml
+    - apps/api/src/main/resources/tenancy/route-registry.yml
+    - apps/api/src/main/resources/terms/v4/privacy.txt
+    - apps/api/src/main/resources/terms/v4/retention.tsv
+    - apps/api/src/main/resources/terms/v4/version.properties
+    - apps/api/src/main/resources/db/changelog/db.changelog-master.yaml
+    - apps/api/src/main/resources/db/changelog/changes/0014-data-requests.sql
+    - infra/terraform/modules/services/alb.tf
+    - infra/terraform/modules/services/web-admin.tf
+    - infra/terraform/modules/delivery/main.tf
+    - docs/design/site-comercial/
+    - docs/privacy/
+  components:
+    - identity
+    - privacy
+    - administration
+    - db-migrations
+    - api-resources
+    - web-app
+    - web-styles
+    - admin-app
+    - admin-shell
+    - project-docs
+    - infra-terraform-services
+    - infra-terraform-delivery
+    - site-comercial-canvas
+shallow:
+  paths:
+    - apps/web/src/
+    - apps/admin/src/
+    - apps/api/src/main/java/com/memetrade/shared/
+    - apps/api/src/main/java/com/memetrade/scanner/web/
+    - infra/terraform/modules/services/
+    - apps/admin/package.json
+    - .github/workflows/
+    - .github/dependabot.yml
     - apps/api/src/main/resources/terms/
     - apps/api/src/main/java/com/memetrade/identity/domain/legal/
     - apps/api/src/main/java/com/memetrade/identity/domain/terms/
@@ -54,43 +127,25 @@ analyzed:
     - apps/api/src/main/java/com/memetrade/identity/infra/ReacceptanceProperties.java
     - apps/api/src/main/java/com/memetrade/identity/web/LegalDocumentsController.java
     - apps/api/src/main/java/com/memetrade/identity/web/TermsAcceptanceController.java
-    - apps/api/src/main/java/com/memetrade/identity/web/TermsReacceptanceFilter.java
     - apps/api/src/main/java/com/memetrade/identity/web/RefreshCookie.java
     - apps/api/src/main/java/com/memetrade/privacy/domain/
     - apps/api/src/main/resources/db/changelog/changes/0001-identity.sql
     - apps/api/src/main/resources/db/changelog/changes/0004-audit.sql
     - apps/api/src/main/resources/db/changelog/changes/0007-identity-access.sql
-    - apps/api/src/main/resources/db/changelog/changes/0014-data-requests.sql
     - apps/api/src/main/resources/db/changelog/changes/0015-anonymization.sql
     - apps/web/src/features/legal/
     - apps/web/src/features/reacceptance/
     - apps/web/src/features/auth/acceptance-store.ts
     - apps/web/src/app/termos/
     - apps/web/src/app/privacidade/
-    - docs/privacy/
     - docs/adr/
-  components:
-    - identity
-    - privacy
-    - db-migrations
-    - api-resources
-    - web-legal
-    - web-reacceptance
-    - project-docs
-shallow:
-  paths:
     - apps/web/package.json
-    - apps/web/next.config.ts
     - apps/web/postcss.config.mjs
     - apps/web/jest.config.ts
     - apps/web/jest.setup.ts
     - apps/web/.prettierrc.json
     - apps/web/Dockerfile
     - apps/web/playwright.config.ts
-    - apps/web/src/middleware.ts
-    - apps/web/src/app/globals.css
-    - apps/web/src/app/theme.css
-    - apps/web/src/app/layout.tsx
     - apps/web/src/app/fonts/
     - apps/web/src/app/theme.test.ts
     - apps/web/src/app/font-guard.test.ts
@@ -125,7 +180,6 @@ shallow:
     - apps/admin/src/app/theme.css
     - apps/admin/src/app/fonts/
     - apps/admin/src/components/ui/
-    - apps/admin/src/lib/theme/parity.test.ts
     - scripts/verify.sh
     - apps/web/src/lib/i18n/
     - apps/web/src/features/dashboard/messages.ts
@@ -136,7 +190,6 @@ shallow:
     - apps/web/src/features/scanner/AssessmentPanel.tsx
     - apps/web/e2e/u1-walking-skeleton/
     - apps/admin/src/features/layout/AdminLayout.tsx
-    - apps/admin/src/features/layout/AdminNav.tsx
     - apps/api/src/main/java/com/memetrade/scanner/domain/ScannerQueryParser.java
     - apps/api/src/main/java/com/memetrade/scanner/domain/ScannerQuery.java
     - apps/api/src/main/java/com/memetrade/scanner/domain/ScannerService.java
@@ -147,7 +200,6 @@ shallow:
     - apps/api/src/main/java/com/memetrade/marketdata/infra/ListingMembership.java
     - apps/web/src/lib/theme/
     - apps/web/src/lib/api/guest-api.ts
-    - apps/admin/src/
     - apps/api/src/main/java/com/memetrade/scanner/
     - apps/api/src/test/java/com/memetrade/scanner/
     - apps/api/src/test/java/com/memetrade/contract/
@@ -196,9 +248,7 @@ shallow:
     - apps/api/src/main/java/com/memetrade/riskassessment/
     - apps/api/src/test/
     - apps/api/src/test/java/com/memetrade/architecture/
-    - apps/api/src/main/resources/application.yml
     - apps/api/src/main/resources/application-worker.yml
-    - apps/api/src/main/resources/tenancy/route-registry.yml
     - infra/postgres/
     - README.md
     - PromptInicial.txt

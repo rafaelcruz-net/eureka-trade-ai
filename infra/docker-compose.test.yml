@@ -44,6 +44,10 @@ services:
       LOADTEST_U5_PEOPLE: ${LOADTEST_U5_PEOPLE:-20}
       # u4-data-requests: the synthetic requests of the load scenario data-requests, read only by the loadtest profile.
       LOADTEST_DATA_REQUESTS_SEED: ${LOADTEST_DATA_REQUESTS_SEED:-0}
+      # 261221-site-comercial U1: the route of the request for an invite, off everywhere else, and the synthetic
+      # requests of the load scenario waitlist, read only by the loadtest profile.
+      MEMETRADE_WAITLIST_ENABLED: 'true'
+      LOADTEST_WAITLIST_SEED: ${LOADTEST_WAITLIST_SEED:-0}
       MARKET_SIMULATED_SCENARIO: ${MARKET_SIMULATED_SCENARIO:-STANDARD}
       # U8 (cicd-pipeline.md): the public address of the throw-away administrator wallet of the smoke, exported by
       # scripts/verify.sh before the `up`; empty by default, so no administrator exists outside that run.

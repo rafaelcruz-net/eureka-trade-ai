@@ -19,10 +19,11 @@ import org.junit.jupiter.api.Test;
 class RetentionCatalogTest {
 
     @Test
-    void theCatalogHasExactlyTheTwentyTwoRowsOfThePolicyInTheirOrder() {
+    void theCatalogHasExactlyTheTwentyTwoRowsOfThePolicyInTheirOrderAndTheOneOfTheNextVersion() {
         List<RetentionRule> rules = RetentionCatalog.rules();
 
-        assertThat(rules).hasSize(22);
+        assertThat(rules).hasSize(23);
+        assertThat(RetentionCatalog.publishedRules()).hasSize(22).isEqualTo(rules.subList(0, 22));
         assertThat(rules)
                 .extracting(RetentionRule::id)
                 .containsExactly(
@@ -49,10 +50,62 @@ class RetentionCatalogTest {
                         "REAL_RELEASES",
                         "REAL_RECONCILIATIONS",
                         "REAL_DIVERGENCES",
-                        "REAL_TXSIGNER_COMMANDS");
+                        "REAL_TXSIGNER_COMMANDS",
+                        // 261221-site-comercial U1 (BR3.5): in the purges since its first Unit, in the texts later.
+                        "WAITLIST_REQUEST");
         assertThat(rules)
                 .extracting(RetentionRule::order)
-                .containsExactlyElementsOf(IntStream.rangeClosed(1, 22).boxed().toList());
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, 23).boxed().toList());
+    }
+
+    /**
+     * 261221-site-comercial U1 (BR3.5): the rows that no version of the texts has yet. While this list is not empty, the
+     * policy still has to name them: U2 of that intent puts the request for an invite in the texts and empties it.
+     */
+    @Test
+    void theRowsThatWaitForTheNextVersionOfTheTextsAreListedHere() {
+        List<String> waiting = RetentionCatalog.rules().stream()
+                .filter(rule -> rule.sinceTermsVersion().kind() == SinceTermsVersion.Kind.NEXT_VERSION)
+                .map(RetentionRule::id)
+                .toList();
+
+        assertThat(waiting).containsExactly("WAITLIST_REQUEST");
+        for (String version : List.of("v2", "v3", "v4", "v5")) {
+            assertThat(RetentionCatalog.rulesOf(version)).as(version).hasSize(22);
+        }
+        assertThat(RetentionCatalog.publishedRules())
+                .allMatch(rule -> rule.sinceTermsVersion().equals(SinceTermsVersion.always()));
+    }
+
+    /** 261221-site-comercial U1 (BR3.4, C9). */
+    @Test
+    void theRequestForAnInviteStaysNinetyDaysOrUntilTheInvite() {
+        RetentionRule request = RetentionCatalog.find("WAITLIST_REQUEST").orElseThrow();
+
+        assertThat(request.toItem())
+                .isEqualTo(new RetentionItem(
+                        "Pedido de convite feito no site (e-mail e horário)",
+                        "Mandar o convite do beta",
+                        "90 dias, ou até o convite ser emitido",
+                        "Apagar"));
+        assertThat(request.period().term()).contains(RetentionTerm.days(90));
+        assertThat(request.period().anchor()).contains(RetentionAnchor.CREATED);
+        assertThat(request.enforcer().purgeId()).contains("waitlist-request-purge");
+    }
+
+    @Test
+    void aNamedVersionHoldsFromItselfOn() {
+        SinceTermsVersion fromFive = SinceTermsVersion.named("v5");
+
+        assertThat(fromFive.covers("v4")).isFalse();
+        assertThat(fromFive.covers("v5")).isTrue();
+        assertThat(fromFive.covers("v10")).isTrue();
+        assertThat(SinceTermsVersion.always().covers("v1")).isTrue();
+        assertThat(SinceTermsVersion.nextVersion().covers("v99")).isFalse();
+        assertThatThrownBy(() -> SinceTermsVersion.named("5")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(
+                        () -> new SinceTermsVersion(SinceTermsVersion.Kind.NAMED_VERSION, java.util.Optional.empty()))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -84,7 +137,8 @@ class RetentionCatalogTest {
                         "real-ops-purge/releases",
                         "real-ops-purge/reconciliations",
                         "real-ops-purge/divergences",
-                        "real-ops-purge/txsigner-commands");
+                        "real-ops-purge/txsigner-commands",
+                        "waitlist-request-purge");
     }
 
     /**

@@ -113,6 +113,21 @@ class AuthenticationFilterTest {
                 .isEqualTo(401);
     }
 
+    /** 261221-site-comercial U1 (SD-1): the request for an invite needs no session, only for POST on its own path. */
+    @Test
+    void onlyThePostOfTheRequestForAnInvitePassesWithoutToken() throws Exception {
+        assertThat(AuthenticationFilter.isInviteRequest("POST", "/api/v1/waitlist/requests"))
+                .isTrue();
+        assertThat(AuthenticationFilter.isInviteRequest("POST", "/api/v1/waitlist/requests/x"))
+                .isFalse();
+        for (String method : new String[] {"GET", "HEAD", "PUT", "PATCH", "DELETE"}) {
+            assertThat(run(new MockHttpServletRequest(method, "/api/v1/waitlist/requests"))
+                            .getStatus())
+                    .as(method)
+                    .isEqualTo(401);
+        }
+    }
+
     @Test
     void aProtectedRouteWithoutBearerTokenIs401() throws Exception {
         MockHttpServletResponse response = run(new MockHttpServletRequest("GET", "/api/v1/scanner/tokens"));

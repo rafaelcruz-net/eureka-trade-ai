@@ -1,0 +1,140 @@
+# 261221-site-comercial U1, Step 21 (monitoring-design.md, BR2.8): for each alert of waitlist-alerts.yml one case that
+# fires and one just below the limit; for the purge also a metric that is gone, with the api up and with the api down.
+# Run with `promtool test rules infra/observability/tests/waitlist-alerts.test.yml`. Every case that expects an alert
+# carries its labels and its summary exactly as the rule writes it.
+rule_files:
+  - ../waitlist-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 1. 110 refusals in the hour, added over two api processes, fire.
+  - interval: 1m
+    input_series:
+      - series: 'waitlist_requests_total{outcome="ip_limit",instance="a"}'
+        values: '0+1x60'
+      - series: 'waitlist_requests_total{outcome="ip_limit",instance="b"}'
+        values: '0+1x50 50x10'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: WaitlistIpLimitHigh
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "More than 100 requests for an invite were refused by the limit per origin in 1 hour; check for abuse of the public route."
+
+  # 2. 98 refusals do not, nor do many accepted requests.
+  - interval: 1m
+    input_series:
+      - series: 'waitlist_requests_total{outcome="ip_limit"}'
+        values: '0+2x49 98x11'
+      - series: 'waitlist_requests_total{outcome="accepted"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: WaitlistIpLimitHigh
+        exp_alerts: []
+
+  # 3. 101 new requests of the day fire; two processes that read the same table are not added.
+  - interval: 1m
+    input_series:
+      - series: 'waitlist_new_requests_today{instance="a"}'
+        values: '101x10'
+      - series: 'waitlist_new_requests_today{instance="b"}'
+        values: '99x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: WaitlistNewRequestsHigh
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "More than 100 new requests for an invite today (UTC); check for a list filled by abuse."
+
+  # 4. 100 in each of two processes do not.
+  - interval: 1m
+    input_series:
+      - series: 'waitlist_new_requests_today{instance="a"}'
+        values: '100x10'
+      - series: 'waitlist_new_requests_today{instance="b"}'
+        values: '100x10'
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: WaitlistNewRequestsHigh
+        exp_alerts: []
+
+  # 5. The last success at 0: silent at exactly 3 hours, fires one minute later. The process that did not hold the lock
+  #    keeps an older instant and does not count.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x200'
+      - series: 'waitlist_purge_last_success_seconds{instance="a"}'
+        values: '0x200'
+      - series: 'waitlist_purge_last_success_seconds{instance="b"}'
+        values: '-7200x200'
+    alert_rule_test:
+      - eval_time: 180m
+        alertname: WaitlistPurgeStale
+        exp_alerts: []
+      - eval_time: 181m
+        alertname: WaitlistPurgeStale
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The purge of the requests for an invite has not succeeded for more than 3 hours; a request may outlive its 90 days."
+
+  # 6. The metric is gone and the api answers: silent before 3 hours, fires after.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x240'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: WaitlistPurgeStale
+        exp_alerts: []
+      - eval_time: 185m
+        alertname: WaitlistPurgeStale
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The purge of the requests for an invite has not succeeded for more than 3 hours; a request may outlive its 90 days."
+
+  # 7. The metric is gone because the api is down: only the alert of the api, never this one.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '0x300'
+      - series: 'up{job="worker"}'
+        values: '1x300'
+    alert_rule_test:
+      - eval_time: 300m
+        alertname: WaitlistPurgeStale
+        exp_alerts: []
+
+  # 8. 5 failures in the hour fire.
+  - interval: 1m
+    input_series:
+      - series: 'waitlist_requests_total{outcome="failure"}'
+        values: '0x20 1+1x4 5x35'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: WaitlistRouteFailing
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The route of the request for an invite failed 5 or more times in 1 hour; check the database and the log of the api."
+
+  # 9. 4 failures do not.
+  - interval: 1m
+    input_series:
+      - series: 'waitlist_requests_total{outcome="failure"}'
+        values: '0x20 1+1x3 4x36'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: WaitlistRouteFailing
+        exp_alerts: []

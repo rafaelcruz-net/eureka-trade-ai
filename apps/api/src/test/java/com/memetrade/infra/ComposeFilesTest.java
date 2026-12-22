@@ -49,9 +49,9 @@ class ComposeFilesTest {
         Map<String, Object> services =
                 (Map<String, Object>) yaml("docker-compose.yml").get("services");
 
-        // U8: the administrator app is the seventh service.
+        // U8: the administrator app is the seventh service; 261221-site-comercial U1: the commercial site, the eighth.
         assertThat(services)
-                .containsOnlyKeys("postgres", "db-bootstrap", "db-migrate", "api", "worker", "web", "admin");
+                .containsOnlyKeys("postgres", "db-bootstrap", "db-migrate", "api", "worker", "web", "admin", "site");
         // U5 (NFR10.9): the worker publishes no port in the base file.
         assertThat((Map<String, Object>) services.get("worker")).doesNotContainKey("ports");
         for (String oneShot : List.of("db-bootstrap", "db-migrate")) {
@@ -103,8 +103,12 @@ class ComposeFilesTest {
 
     @Test
     void everyBaseImageIsPinnedByDigest() throws IOException {
-        for (String file :
-                List.of("docker-compose.yml", "apps/api/Dockerfile", "apps/web/Dockerfile", "apps/admin/Dockerfile")) {
+        for (String file : List.of(
+                "docker-compose.yml",
+                "apps/api/Dockerfile",
+                "apps/web/Dockerfile",
+                "apps/admin/Dockerfile",
+                "apps/site/Dockerfile")) {
             Matcher images =
                     Pattern.compile("(?m)^\\s*(?:image:|FROM)\\s+(\\S+)").matcher(read(file));
             while (images.find()) {
@@ -124,6 +128,7 @@ class ComposeFilesTest {
         assertThat(read("apps/api/Dockerfile")).containsPattern("(?m)^USER memetrade$");
         assertThat(read("apps/web/Dockerfile")).containsPattern("(?m)^USER memetrade$");
         assertThat(read("apps/admin/Dockerfile")).containsPattern("(?m)^USER memetrade$");
+        assertThat(read("apps/site/Dockerfile")).containsPattern("(?m)^USER memetrade$");
     }
 
     /**
@@ -152,7 +157,7 @@ class ComposeFilesTest {
             assertThat(String.valueOf(environment(services, "api").get("ADMIN_APP_ORIGIN")))
                     .isEqualTo("${ADMIN_APP_ORIGIN:-http://localhost:3001}");
             assertThat(String.valueOf(environment(services, "api").get("SCHEDULER_POOL_SIZE")))
-                    .isEqualTo("${SCHEDULER_POOL_SIZE:-23}");
+                    .isEqualTo("${SCHEDULER_POOL_SIZE:-25}");
         }
         assertThat(String.valueOf(environment(services(true), "api").get("ADMIN_WALLET_ADDRESSES")))
                 .isEqualTo("${ADMIN_WALLET_ADDRESSES:-}");
@@ -160,6 +165,51 @@ class ComposeFilesTest {
                 .contains("pnpm install --frozen-lockfile")
                 .contains("NEXT_TELEMETRY_DISABLED=1")
                 .contains("/api/health");
+    }
+
+    /**
+     * 261221-site-comercial U1 (SD-3, SD-15): the site on loopback 3002, with 128 MB, a read-only root, the public
+     * addresses only as build arguments, no variable at run time and no wait for the api.
+     */
+    @Test
+    @Tag("u1-site-skeleton")
+    @SuppressWarnings("unchecked")
+    void theSiteIsAServiceOfItsOwnWithoutVariablesNorSecrets() throws IOException {
+        for (Map<String, Map<String, Object>> services : List.of(services(false), services(true))) {
+            Map<String, Object> site = services.get("site");
+            assertThat((List<String>) site.get("ports")).containsExactly("127.0.0.1:3002:3000");
+            assertThat(site)
+                    .doesNotContainKeys("environment", "depends_on", "volumes", "networks")
+                    .containsEntry("read_only", true)
+                    .containsEntry("mem_limit", "128m");
+            assertThat(String.valueOf(site.get("healthcheck"))).contains("http://127.0.0.1:3000/healthz");
+            assertThat((Map<String, Object>) ((Map<String, Object>) site.get("build")).get("args"))
+                    .containsOnly(
+                            Map.entry("SITE_API_ORIGIN", "${SITE_API_ORIGIN:-http://localhost:8080}"),
+                            Map.entry("SITE_APP_ORIGIN", "${SITE_APP_ORIGIN:-http://localhost:3000}"),
+                            Map.entry("BUILD_SHA", "${BUILD_SHA:-}"));
+        }
+        assertThat(read("apps/site/Dockerfile")).contains("pnpm install --frozen-lockfile");
+    }
+
+    /** 261221-site-comercial U1 (SD-3): the route of the request for an invite is on only in the test composition. */
+    @Test
+    @Tag("u1-site-skeleton")
+    void onlyTheTestOverlayTurnsOnTheRequestForAnInvite() throws IOException {
+        Map<String, Object> base = environment(services(false), "api");
+        Map<String, Object> test = environment(services(true), "api");
+
+        assertThat(base).doesNotContainKeys("MEMETRADE_WAITLIST_ENABLED", "LOADTEST_WAITLIST_SEED");
+        assertThat(test)
+                .containsEntry("MEMETRADE_WAITLIST_ENABLED", "true")
+                .containsEntry("LOADTEST_WAITLIST_SEED", "${LOADTEST_WAITLIST_SEED:-0}");
+        for (Map<String, Object> api : List.of(base, test)) {
+            assertThat(api).containsEntry("SITE_ORIGIN", "${SITE_ORIGIN:-http://localhost:3002}");
+        }
+        assertThat(environment(services(true), "worker"))
+                .doesNotContainKeys("SITE_ORIGIN", "MEMETRADE_WAITLIST_ENABLED", "LOADTEST_WAITLIST_SEED");
+        assertThat(read("infra/terraform/main.tf")).doesNotContain("WAITLIST_ENABLED");
+        assertThat(read("apps/api/src/main/resources/application.yml")).contains("${MEMETRADE_WAITLIST_ENABLED:false}");
     }
 
     @Test
@@ -298,6 +348,8 @@ class ComposeFilesTest {
                 "LOADTEST_U5_PEOPLE",
                 // u4-data-requests (Passo 11): the synthetic requests of the scenario data-requests (loadtest only).
                 "LOADTEST_DATA_REQUESTS_SEED",
+                // 261221-site-comercial U1: the synthetic requests for an invite of the scenario waitlist (loadtest).
+                "LOADTEST_WAITLIST_SEED",
                 // 261121-paper-real-unico U2 (Etapa 25): the people of the seed of the scenario pnl-by-mode (loadtest).
                 "LOADTEST_PNL_PEOPLE",
                 // U5 (Passo 20): the frequent-signal scenario, accepted by the test profile only.
@@ -332,8 +384,9 @@ class ComposeFilesTest {
         // login challenge and session purges; u4-data-requests (Passo 1): 21, the request timers, the request purge
         // and the refresher of the request counts; 261113-trading-real-bot U5: 22, the purge of the REAL operations;
         // U7: 23,
-        // the purge of the REAL exits.
-        defaults.put("SCHEDULER_POOL_SIZE", "23");
+        // the purge of the REAL exits; 261221-site-comercial U1: 25, the purge and the daily total of the requests for
+        // an invite.
+        defaults.put("SCHEDULER_POOL_SIZE", "25");
         defaults.put("MARKET_SOURCES", "sim-a,sim-b");
         defaults.put("MARKET_COLLECTION_INTERVAL", "30s");
         defaults.put("MARKET_SIMULATED_TOKENS_PER_SOURCE", "200");
@@ -448,7 +501,7 @@ class ComposeFilesTest {
             }
         }
         String example = read(".env.example");
-        assertThat(example).contains("\nMEMETRADE_AUDIT_WALLET_HMAC_KEY=\n").contains("23 to 32 [23]");
+        assertThat(example).contains("\nMEMETRADE_AUDIT_WALLET_HMAC_KEY=\n").contains("25 to 32 [25]");
         assertThat(read("apps/api/src/main/resources/application.yml"))
                 .contains("wallet-hmac-key: ${MEMETRADE_AUDIT_WALLET_HMAC_KEY:}");
     }

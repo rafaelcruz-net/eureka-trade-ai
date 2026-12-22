@@ -25,10 +25,12 @@ public final class AdminCorsPolicy {
      * One source for the whole API: the administrative patterns FIRST (the first matching pattern wins, and
      * {@code /api/v1/**} of the guest policy would otherwise match the administrative routes), then the guest policy.
      */
-    public static UrlBasedCorsConfigurationSource combined(URI adminAppOrigin, URI guestAppOrigin) {
+    public static UrlBasedCorsConfigurationSource combined(URI adminAppOrigin, URI guestAppOrigin, URI siteOrigin) {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         // u1-legal-documents: the public legal documents first, with BOTH app origins, read only and no credentials.
         GuestCorsPolicy.registerLegal(source, java.util.List.of(guestAppOrigin, adminAppOrigin));
+        // 261221-site-comercial U1: the request for an invite, only for the origin of the commercial site.
+        GuestCorsPolicy.registerInviteRequest(source, siteOrigin);
         register(source, adminAppOrigin);
         GuestCorsPolicy.register(source, guestAppOrigin);
         return source;

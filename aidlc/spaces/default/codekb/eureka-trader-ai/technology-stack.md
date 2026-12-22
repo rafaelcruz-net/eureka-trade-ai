@@ -299,3 +299,21 @@ classpath da API (Spring Boot, `PathMatchingResourcePatternResolver`), lidos uma
 renderizadas no servidor do Next.js (App Router) dos dois apps. A assinatura de login e a verificação de identidade dos
 pedidos usam Ed25519 nativo do Java com Base58 próprio. O cookie de renovação usa `ResponseCookie` do Spring
 (HttpOnly, Secure, SameSite=Strict). Versões das bibliotecas: ver as seções anteriores.
+
+## Atualização de 2026-12-21 (intent `261221-site-comercial`)
+
+Nenhuma tecnologia nova no código; o que importa para o site comercial:
+
+| Área | Tecnologia de hoje | Onde |
+|---|---|---|
+| Apps web | Next.js 15.5.28, React 19.2.9, Node 24 (`engines` `>=24 <25`), pnpm por app, `output: 'standalone'` (servidor Node, renderização por requisição por causa do nonce) | `apps/web/package.json`, `apps/web/next.config.ts`, `apps/web/src/app/layout.tsx` |
+| Estilo | Tailwind CSS v4 (`@tailwindcss/postcss` 4.3.5), tema em `theme.css` ligado pelo `@theme`, `cn()` com `clsx` e `tailwind-merge` 3.7.2, `class-variance-authority` 0.7.1 | `src/app/theme.css`, `src/lib/utils.ts` |
+| Fontes | WOFF2 locais por `next/font/local`: Plus Jakarta Sans 400/500/600/700 e JetBrains Mono 400/500/600, licença `OFL.txt` | `src/app/fonts/` |
+| Ícones | `lucide-react` 1.84.0 | menu do admin e do web |
+| CSP | nonce por requisição no middleware do Next.js; nenhuma CSP por hash existe hoje | `src/middleware.ts` dos dois apps |
+| API | Spring Boot com filtros servlet (sem Spring Security), springdoc para o OpenAPI, Liquibase, PostgreSQL | `apps/api` |
+| Borda na AWS | ALB com certificado ACM recebido por variável; nenhum CloudFront, S3 de site, ACM ou Route 53 gerenciado pelo Terraform | `infra/terraform/modules/services/alb.tf` |
+| E-mail | nenhum (sem SES, sem JavaMail) | — |
+
+O canvas do site comercial carrega as fontes do Google Fonts e usa estilo inline, o que o `README.md` dele diz valer
+só no canvas: no código, as fontes são servidas pelo próprio site e não há `style`.

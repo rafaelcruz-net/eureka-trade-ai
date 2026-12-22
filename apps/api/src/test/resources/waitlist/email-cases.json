@@ -1,0 +1,45 @@
+{
+  "description": "Cases of the e-mail of the waitlist (BR1.1, BR1.2, SD-4), read by EmailAddressTest of the api and by email.test.ts of apps/site. The text of a case is the prefix repeated, when there is one, followed by the input. A case with normalized is accepted and becomes that text (after the same prefix); without it, the text is refused.",
+  "cases": [
+    { "name": "common e-mail", "input": "voce@exemplo.com", "normalized": "voce@exemplo.com" },
+    { "name": "upper case becomes lower case", "input": "Voce@Exemplo.COM", "normalized": "voce@exemplo.com" },
+    { "name": "common spaces at the ends are cut", "input": "  voce@exemplo.com   ", "normalized": "voce@exemplo.com" },
+    { "name": "plus, dot and hyphen", "input": "a.b+c-d@sub.exemplo.com.br", "normalized": "a.b+c-d@sub.exemplo.com.br" },
+    { "name": "accents are allowed", "input": "José@exemplo.com", "normalized": "josé@exemplo.com" },
+    { "name": "character outside the basic plane", "input": "a\ud83d\ude00@exemplo.com", "normalized": "a\ud83d\ude00@exemplo.com" },
+    {
+      "name": "exactly 254 units",
+      "prefix": { "text": "a", "times": 242 },
+      "input": "@example.com",
+      "normalized": "@example.com"
+    },
+    { "name": "255 units", "prefix": { "text": "a", "times": 243 }, "input": "@example.com" },
+    {
+      "name": "254 units that become 255 in lower case",
+      "prefix": { "text": "a", "times": 241 },
+      "input": "\u0130@example.com"
+    },
+    { "name": "empty", "input": "" },
+    { "name": "only spaces", "input": "    " },
+    { "name": "no at sign", "input": "voce.exemplo.com" },
+    { "name": "two at signs", "input": "voce@casa@exemplo.com" },
+    { "name": "nothing before the at sign", "input": "@exemplo.com" },
+    { "name": "nothing after the at sign", "input": "voce@" },
+    { "name": "domain without a dot", "input": "voce@exemplo" },
+    { "name": "domain that starts with a dot", "input": "voce@.exemplo.com" },
+    { "name": "domain that ends with a dot", "input": "voce@exemplo.com." },
+    { "name": "domain with an empty part", "input": "voce@exemplo..com" },
+    { "name": "common space inside", "input": "vo ce@exemplo.com" },
+    { "name": "Zs, no-break space at the end", "input": "voce@exemplo.com\u00a0" },
+    { "name": "Cc, tab at the end", "input": "voce@exemplo.com\t" },
+    { "name": "Cc, line feed inside", "input": "voce\n@exemplo.com" },
+    { "name": "Cc, NUL", "input": "voce\u0000@exemplo.com" },
+    { "name": "Cf, zero width space", "input": "voce\u200b@exemplo.com" },
+    { "name": "Cf, right-to-left override", "input": "voce\u202e@exemplo.com" },
+    { "name": "Zl, line separator", "input": "voce\u2028@exemplo.com" },
+    { "name": "Zp, paragraph separator", "input": "voce\u2029@exemplo.com" },
+    { "name": "Cs, lone surrogate", "input": "voce\ud800@exemplo.com" },
+    { "name": "Co, private use", "input": "voce\ue000@exemplo.com" },
+    { "name": "Cn, unassigned", "input": "voce\u0378@exemplo.com" }
+  ]
+}

@@ -1,0 +1,48 @@
+# Pictures of the commercial site (intent 261221-site-comercial, BR6.5): four states, two themes, 1280 px and 360 px, in
+# Chromium, Firefox and WebKit. Manual only. It builds the site and serves it with its own file server; the api does not
+# come up, its answers are simulated in the browser. It fails when the page scrolls sideways. Actions pinned by commit
+# SHA, read-only permissions, no secret.
+name: site-captures
+
+on:
+  # Run from the Actions tab ("Run workflow" on main) or with: gh workflow run site-captures
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-captures-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          package_json_file: apps/site/package.json
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/site/pnpm-lock.yaml
+      - run: pnpm --dir apps/site install --frozen-lockfile
+      - run: pnpm --dir apps/site exec playwright install --with-deps chromium firefox webkit
+      - name: Static build
+        env:
+          SITE_API_ORIGIN: http://localhost:8080
+          SITE_APP_ORIGIN: http://localhost:3000
+        run: pnpm --dir apps/site build
+      - name: Captures in chromium, firefox and webkit
+        run: pnpm --dir apps/site captures
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-captures-${{ github.sha }}
+          path: apps/site/test-results/
+          if-no-files-found: warn
+          retention-days: 14

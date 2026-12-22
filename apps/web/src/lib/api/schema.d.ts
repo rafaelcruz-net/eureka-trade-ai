@@ -1133,6 +1133,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/waitlist/requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Pedido de convite pelo site; sem sessão; o e-mail nunca vai para log */
+    post: operations['requestInvite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1897,6 +1914,14 @@ export interface components {
       termsText: string;
       /** @description Versão vigente a aceitar */
       termsVersion: string;
+    };
+    InviteRequestBody: {
+      /** @description Um @, texto antes e depois, domínio com ponto, sem espaço nem caractere de controle; normalizado por trim e minúsculas */
+      email: string;
+    };
+    InviteRequestReceipt: {
+      /** @enum {string} */
+      status: 'RECEIVED';
     };
     KnownValue: {
       /** @description Presente só quando outra fonte diverge acima da tolerância (FR4.7) */
@@ -5909,6 +5934,69 @@ export interface operations {
       /** @description SERVICE_UNAVAILABLE */
       503: {
         headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  requestInvite: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteRequestBody'];
+      };
+    };
+    responses: {
+      /** @description Recebido. Mesmo corpo para pedido novo e para e-mail que já estava na lista; a chave é exigida e nunca guardada: repetir o envio cai no pedido único por e-mail e devolve o mesmo 202 */
+      202: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['InviteRequestReceipt'];
+        };
+      };
+      /** @description VALIDATION_FAILED em email (formato, espaço, controle, mais de 254) ou campo desconhecido; corpo acima de 1 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Outra origem no navegador, ou o pedido declara um modo de operação (guarda comum da API) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Trava desligada; NOT_FOUND, sem ler o corpo */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: 5 por minuto por IP (IPv6 por bloco /64); contado antes de ler o corpo, então não diz nada sobre o e-mail */
+      429: {
+        headers: {
+          'Retry-After'?: number;
           [name: string]: unknown;
         };
         content: {

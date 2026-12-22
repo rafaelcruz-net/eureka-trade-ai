@@ -419,3 +419,49 @@ Nenhuma tabela guarda nome, e-mail da conta, documento ou dado de pagamento.
 - REAL e PAPER nunca se somam; o REAL é liberado por pessoa, com quarentena de 24 horas, e começa fechado para
   convidados (a primeira leva do beta é só PAPER, até 20 pessoas).
 - Uma versão nova dos termos exige novo aceite de todos os convidados.
+
+## Contexto do intent `261221-site-comercial` (2026-12-21)
+
+O intent constrói o site comercial público do MemeTrade a partir do canvas aprovado
+(`docs/design/site-comercial/canvas`, temas claro e escuro): um site estático no domínio raiz, fora do `apps/web`, com
+um formulário de pedido de convite que grava na API, contagem de visitas própria, uma tela nova "Lista de espera" no
+`apps/admin` e a finalidade "pedido de convite" na política de privacidade. Esta seção registra o que o código tem
+hoje para isso, lido no commit `cbb6f99`.
+
+### O que o código tem hoje para isso
+
+- **Convite**: o beta é fechado por convite de uso único. O administrador emite o convite na tela "Convites" do
+  `apps/admin`, escolhendo um tenant ativo e a validade (1 hora a 30 dias, padrão 7 dias). O código completo aparece uma
+  única vez, com o botão "Copiar link" (`<app>/convite/<código>`); depois só os 4 últimos caracteres existem. O convite
+  não guarda e-mail nem nome de ninguém.
+- **Sem envio de e-mail**: o projeto não tem serviço de e-mail. O link do convite é copiado e enviado pelo fundador
+  por fora do produto, como já acontece com as respostas dos pedidos de titular registrados a partir do e-mail do
+  encarregado de dados.
+- **Sem lista de espera**: não existe pedido de convite, lista de espera nem tela para ela. A rota `/pedidos` do admin
+  já é dos pedidos de titular (LGPD).
+- **Sem contagem de visitas**: nenhuma ferramenta de análise, pixel ou beacon existe nos apps nem na API. A política
+  v4 diz, na seção "Não usamos rastreamento", que não há cookies de publicidade, pixels nem ferramentas de análise de
+  terceiros e que o único cookie é o `mt_refresh`.
+- **Páginas públicas de hoje**: `/termos` e `/privacidade` do `apps/web` leem os documentos legais da API sem login; a
+  entrada do app (`/entrar`) e a aceitação do convite (`/convite/<código>`) também são públicas.
+
+### O que o canvas do site mostra (resumo)
+
+- Topo com navegação por âncoras (funcionalidades, como funciona, segurança, perguntas), botão "Tema escuro" e
+  "Entrar"; abertura com o título, o formulário "Pedir convite" (um único campo "Seu e-mail" e o botão) e o aviso
+  "Para maiores de 18 anos. Criptoativos têm alto risco: não há promessa de lucro."; uma prévia do scanner com dados
+  fictícios e um token `desconhecido`.
+- Seções: resumo em quatro pontos, funcionalidades (seis cartões), como funciona (quatro passos), PAPER e REAL lado a
+  lado, segurança (quatro cartões), facilidades, perguntas frequentes (seis, em acordeão), chamada final e rodapé com
+  "Termos de uso", "Política de privacidade" e o e-mail administrativo.
+- O destino do formulário e os links "Entrar" e legais estão em aberto no canvas (`href="#"`).
+
+### Regras de negócio que o site precisa respeitar
+
+- Nunca prometer lucro nem garantia de detecção de fraude (termos proibidos; hoje varridos nos catálogos dos dois apps).
+- REAL e PAPER sempre separados e nunca somados, inclusive em texto de marketing.
+- Dado ausente aparece como "desconhecido", nunca zero.
+- A primeira leva de convites vai a no máximo 20 pessoas e só para o PAPER; nenhum convite sai antes da fatia verde na
+  mainnet e das pendências SP-09, SP-10, SP-16, SP-17 e SP-18 fechadas.
+- Todo dado pessoal novo (o e-mail do pedido de convite) precisa de finalidade, base legal e prazo na política e de uma
+  linha no catálogo de retenção que o código aplica.

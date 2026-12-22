@@ -50,7 +50,10 @@ class RetentionEnforcerDeclarationTest {
                         // 261201-bot-delete-discovery U1, Step 18 (BR2.5): the selection records of the cycles.
                         "cycleSelectionPurge",
                         // 261211-canvas-charts U1 (BR3.1, BR4.3): the hourly snapshots of the P&L PAPER.
-                        "pnlSnapshotPurge");
+                        "pnlSnapshotPurge",
+                        // 261221-site-comercial U1 (BR3.4): the requests for an invite of the commercial site.
+                        "waitlist-request-purge");
+        assertDeclared(declared, "waitlist-request-purge", RetentionTerm.days(90), RetentionAnchor.CREATED);
         assertDeclared(declared, "real-risk-purge", RetentionTerm.months(13), RetentionAnchor.CREATED);
         assertDeclared(declared, "pnlSnapshotPurge", RetentionTerm.days(31), RetentionAnchor.CREATED);
         assertDeclared(declared, "real-execution-purge/orders", RetentionTerm.months(60), RetentionAnchor.CREATED);

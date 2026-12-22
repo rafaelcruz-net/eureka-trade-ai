@@ -7,6 +7,8 @@
 
 ## Way of Working
 
+- **Integration branch**: main
+- **Changes reach main**: by direct push
 - **Estratégia de branches**: desenvolvimento baseado em tronco (trunk-based).
   O tronco é `main`: base `main`, destino `main`. As mudanças entram direto em
   `main`, em um commit que o responsável do projeto pede. Não criamos uma
@@ -151,6 +153,31 @@
   `apps/web/e2e-captures/` mudam pelas mãos do AI-DLC; nenhum workflow muda
   pelas mãos do AI-DLC. Os minutos do Actions dos runs do `captures` ficam por
   conta do responsável.
+- **Terceiro app web: o site comercial** [Q1, 261221-site-comercial; C-01,
+  C-22; I-02]: o site comercial fica em `apps/site/`, no mesmo
+  repositório, com pnpm próprio (sem workspace, como os outros dois apps), o
+  Node 24 LTS do `.nvmrc` e de `engines`, o `packageManager` fixado e o
+  lockfile versionado. Ele gera só arquivos estáticos. A CI ganha um job `site`
+  no `ci` (instalação pelo lockfile, lint, formatação, verificação de tipos,
+  Jest com o piso de 80%, build estático e a guarda da CSP sobre a saída do
+  build); o `security` passa a rodar o `pnpm audit` do `apps/site`, e o
+  Dependabot ganha a entrada npm de `/apps/site`, com a mesma espera de 5 dias
+  dos outros apps. Os textos prontos do job, do `security` e da entrada do
+  Dependabot saem na parte B1, e o responsável os aplica antes do ponto de
+  controle do esqueleto; nenhum workflow muda pelas mãos do AI-DLC.
+- **Pendências da CI do intent `261221-site-comercial`, com o responsável**
+  [Q1, Q5, Q10, 261221-site-comercial; C-22, D-03, I-02]: o job `site` do
+  `ci`, o `pnpm audit` do site no `security` e a entrada do Dependabot (texto
+  pronto da B1, aplicado antes do ponto de controle do esqueleto); o workflow
+  novo de capturas do site, manual (`workflow_dispatch`), que roda a suíte de
+  capturas própria do `apps/site` (texto pronto entregue pelo AI-DLC e aplicado
+  pelo responsável antes do primeiro run de capturas do site); o texto pronto
+  do workflow de publicação do site (envio ao S3 e invalidação do CloudFront,
+  B5), que só entra com a primeira publicação. O `captures.yml` não muda por
+  causa do site: a tela "Lista de espera" do admin sai na suíte de hoje, pelo
+  filtro de telas, e a entrada `screens` continua sendo a pendência do intent
+  `261216-web-canvas-fidelity`. Nenhum workflow muda pelas mãos do AI-DLC. Os
+  minutos do Actions ficam por conta do responsável.
 
 ## Walking Skeleton
 
@@ -331,11 +358,35 @@
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
   continuam exigindo a pessoa.
+- **Fatia do intent `261221-site-comercial`** [Q3, Q4, Q5,
+  261221-site-comercial; B1 do backlog; C-01 a C-09, C-13, C-14, C-23; R-01]: a página mínima do site e o
+  pedido de convite de ponta a ponta: navegador → página estática do
+  `apps/site` (topo e chamada principal do canvas, os dois temas com o claro na
+  primeira visita e a escolha aplicada antes da primeira pintura, as fontes
+  locais e a CSP por hash, sem `'unsafe-inline'`), servida localmente a partir
+  da saída do build → formulário de pedido de convite → rota pública nova da
+  API (CORS só para a origem do site, limite por IP e por e-mail, um pedido por
+  e-mail) → tabela nova no banco, com a guarda de 90 dias e a limpeza. A fatia
+  prova o risco principal do intent: a CSP por hash vale para a página gerada,
+  sem piscar o tema e sem violação de CSP no navegador (R-01). Um spec de ponta
+  a ponta novo, que o responsável acrescenta ao `verify.sh`, abre a página
+  servida pelo ambiente local, confere o tema escuro na primeira pintura depois
+  de recarregar e nenhuma violação de CSP, envia um e-mail de teste e confere a
+  mensagem de recebido e o segundo pedido do mesmo e-mail; como ele não muda a
+  conta do smoke, a pasta não leva o prefixo `zz-`. Os specs atuais continuam
+  sem mudança. A prova do ponto de controle é o run verde do `ci` do commit,
+  com o job `site` já aplicado pelo responsável, mais o run do workflow de
+  capturas do site (a suíte própria do `apps/site`) nos dois temas, comparado
+  lado a lado com a prancheta numa tabela no resumo da Unit e aprovado pelo
+  fundador. O texto da política (B2), a "Lista de espera" no admin (B3), a
+  página completa (B4), a infraestrutura na AWS (B5) e a contagem de visitas
+  (B6) entram depois do esqueleto aprovado, e nenhum ambiente na nuvem
+  participa da fatia.
 
 ## Testing Posture
 
 - **Methodology**: custom
-- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada, inclusive na busca de token da lista do scanner [Q1, 261211-canvas-charts; Q3, 261213-canvas-fidelity].
+- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos e, no pedido de convite, o pedido único por e-mail, a guarda de 90 dias e o apagamento do pedido quando ele vira convite), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada, inclusive na busca de token da lista do scanner [Q1, 261211-canvas-charts; Q3, 261213-canvas-fidelity; Q6, 261221-site-comercial].
 - **Methodology evidence**: decisão do responsável do projeto na entrevista
   (Q10, opção A). TDD no núcleo financeiro porque código gerado com IA tende a
   passar em testes escritos depois sobre o próprio código; com o teste escrito
@@ -383,6 +434,14 @@
   seguida, escrever e executar os testes dela); as guardas de estilo, de tema e
   de fontes mudam junto com o código, por decisão registrada do responsável
   [261216-web-canvas-fidelity].
+  No intent `261221-site-comercial` (escopo `mvp`; Q6, opção A), o pedido de
+  convite guarda um e-mail, que é dado pessoal: o pedido único por e-mail, a
+  guarda de 90 dias e o apagamento quando o pedido vira convite entram na
+  lógica de dados pessoais (testes antes do código), porque um pedido que fique
+  além do prazo ou sobreviva ao convite contradiz a política de privacidade; o
+  site estático, a tela "Lista de espera", o CORS, o limite por IP e por
+  e-mail e a contagem de visitas seguem a ordem das demais camadas, com os
+  testes obrigatórios por risco listados abaixo [Q6, 261221-site-comercial].
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
@@ -392,6 +451,7 @@
   `261210-restyle-v2` também, e o `261211-canvas-charts` também, e o
   `261213-canvas-fidelity` também.
   O `261216-web-canvas-fidelity` também registra `Standard`.
+  O `261221-site-comercial` também registra `Standard`.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -752,6 +812,92 @@
   [Q5, 261216-web-canvas-fidelity]. O run da B1 é completo (todas as telas do
   app e o `apps/admin`); da B2 em diante, só as telas da parte, pela entrada
   `screens` [Q2, Q3, 261216-web-canvas-fidelity].
+- **Testes do `apps/site`** [Q1, Q2, 261221-site-comercial; C-03 a C-07]: o site segue as regras dos outros dois apps: Jest com
+  Testing Library e o piso de 80% de linhas (`coverageThreshold.global.lines =
+  80`, exclusões só na configuração); o teste de contraste lê as duas paletas
+  do tema do site, com os mesmos pares e limites; o teste de paridade do tema,
+  das fontes e do script do tema compara as cópias do site com as do `apps/web`
+  (a lista de diferenças aceitas fica no teste); o `font-guard` do site confere
+  a lista fechada de WOFF2 e o `OFL.txt`; o teste de termos proibidos lê o
+  catálogo do site com a mesma lista de termos do web
+  (`content/prohibited-terms.json`), inclusive as frases de lucro e garantia, e
+  falha com um termo plantado; um teste confere que o texto de maiores de 18
+  anos e o aviso de risco do canvas continuam na página; a lista fechada de
+  `dependencies` do site segue a regra da "Lista fechada de dependências".
+- **Guarda da CSP por hash** [Q7, 261221-site-comercial; C-03, C-04; R-01]: um teste roda sobre a saída do build estático e falha
+  se: um `<script>` inline não tiver o hash SHA-256 listado na CSP; a CSP tiver
+  `'unsafe-inline'`, `'unsafe-eval'` ou uma origem de terceiro; algum elemento
+  tiver o atributo `style` ou existir um `<style>` sem hash; alguma página
+  apontar para script, fonte, imagem ou folha de estilo de outra origem; o
+  texto do script do tema divergir do texto aprovado. A CSP vem de um único
+  arquivo gerado no build, lido pelo servidor local da fatia e pelo Terraform
+  do CloudFront, para que as duas nunca divirjam.
+- **Pedido de convite: testes obrigatórios por risco** [Q6, Q11,
+  261221-site-comercial; C-08, C-09, C-12, C-14; R-04]: toda mudança no pedido
+  de convite inclui ou mantém verdes os testes de:
+  - o mesmo e-mail (depois de normalizado) nunca gera um segundo pedido, e a
+    resposta ao segundo pedido não revela se o e-mail já estava na lista;
+  - o limite por IP e o limite por e-mail recusam com `429 RATE_LIMITED` e
+    `Retry-After`, no formato `ProblemDetail` de hoje;
+  - o CORS da rota aceita só a origem do site e só os métodos dela, sem
+    credenciais, e nenhuma outra rota passa a aceitar a origem do site
+    (`GuestCorsPolicyTest`);
+  - a guarda de 90 dias apaga só os pedidos que passaram do prazo, em lotes, com
+    o relógio injetável, e o pedido é apagado quando vira convite;
+  - o catálogo de retenção, a declaração do expurgo e o `retention.tsv` das
+    versões não legacy continuam iguais linha a linha
+    (`RetentionConformanceTest`, `RetentionEnforcerDeclarationTest`), e a
+    migração nova ganha o seu `Migration0038IT`;
+  - a rota entra no `openapi-guest.yaml`, no `tenancy/route-registry.yml` e nas
+    listas fechadas de rotas (`RouteRegistryTest`, `U7ContractsTest`,
+    `GuestOpenApiContractTest`);
+  - nenhum log nem resposta de erro leva o e-mail, o IP ou o corpo do pedido;
+  - o e-mail fora do formato ou longo demais é recusado com 400;
+  - o `POST` sem `Idempotency-Key` é recusado como as demais escritas, e o
+    repetido com a mesma chave não gera um segundo pedido [Q11,
+    261221-site-comercial].
+- **Contagem de visitas: testes obrigatórios por risco** [Q12,
+  261221-site-comercial; C-10; R-05]: a chamada da página e a rota da contagem nunca
+  gravam cookie nem guardam IP (o teste confere a tabela, a resposta e o log),
+  e a contagem é por dia, com cenários de resultado conhecido.
+- **Acessibilidade do site** [Q8, 261221-site-comercial; WCAG 2.1 AA]: o
+  site segue WCAG 2.1 AA. O spec de ponta a ponta do site roda uma verificação
+  automática de acessibilidade (axe) na página, nos dois temas, e falha em
+  qualquer violação; a rolagem lateral é conferida em 320 px e 360 px. O axe é
+  um pacote só de teste (`devDependencies`), com a decisão registrada do
+  responsável nesta entrevista. Os demais apps continuam sem portão automático
+  de acessibilidade.
+- **Capturas do site** [Q5, 261221-site-comercial; C-23; R-06]: o site tem uma
+  suíte de capturas própria dentro do `apps/site`, fora do `verify.sh` e
+  separada da `apps/web/e2e-captures/`: fotografa a página do site nos dois
+  temas, em 1280 px e 360 px, no Chromium, no Firefox e no WebKit; em 360 px a
+  página não rola para o lado em nenhum dos temas. Ela roda num workflow novo,
+  manual (`workflow_dispatch`), cujo texto pronto o AI-DLC entrega e o
+  responsável aplica; nenhum workflow muda pelas mãos do AI-DLC. Cada run
+  registra no resumo da Unit o tempo, as telas fotografadas e o SHA, e a
+  comparação lado a lado com as pranchetas do canvas
+  (`docs/design/site-comercial/canvas`) é uma tabela por prancheta no resumo da
+  Unit (captura, prancheta e desvios), sem fotografar as pranchetas pela suíte,
+  aprovada pelo fundador em cada parte. A tela "Lista de espera" do admin
+  continua na suíte `apps/web/e2e-captures/`, escolhida pelo filtro de telas,
+  nos dois temas, para provar que o visual do kit do admin não mudou.
+- **Referência de casos do intent `261221-site-comercial`** [Q3,
+  261221-site-comercial]: medida
+  no commit de partida da parte B1 com `playwright test --list` sobre as pastas
+  do `verify.sh` e registrada no resumo da Unit; no fim de cada parte, os casos
+  são contados contra essa referência, sem perda.
+- **Testes da IaC do site** [Q10, 261221-site-comercial; B5]: o
+  Terraform novo (S3, CloudFront, certificado, DNS e o redirecionamento do
+  `www`) ganha testes em `infra/terraform/tests/`, e os testes, o
+  `terraform validate` e o Checkov rodam à mão, com o resultado registrado no
+  resumo da Unit; nenhum `plan` contra a conta real e nenhum `apply` neste
+  intent.
+- **Portão de carga do site** [Q9, 261221-site-comercial; R-04]: a
+  rota do pedido de convite e a da contagem de visitas entram num cenário de
+  carga novo de `scripts/load/`, com o seu teste `node:test` e o texto pronto
+  para o `load-test.yml`; o relatório registra as pausas do GC e o heap usado,
+  sem portão. A publicação da API com essas rotas só sai com um run verde desse
+  cenário no mesmo SHA.
 
 ## Guard Policy
 
@@ -894,6 +1040,26 @@
   no SHA, a aprovação do fundador, o run completo do `captures` aprovado no fim
   do intent e, porque a publicação leva a busca de token do intent
   `261213-canvas-fidelity`, o run verde do cenário `charts` no mesmo SHA.
+- **Site comercial e publicação** [Q9, Q10, Q12, 261221-site-comercial; C-01,
+  C-02, C-13, C-17, C-20, C-21; D-01, D-02, D-04; I-02]: o intent
+  `261221-site-comercial` não implanta nada (a fase de operação fica fora do
+  escopo `mvp`). O Terraform do site (bucket S3 privado, lido só pelo
+  CloudFront; CloudFront com a política de cabeçalhos que leva a CSP gerada no
+  build; certificado em `us-east-1` para o domínio raiz e o `www`; DNS e o
+  redirecionamento do `www`) fica escrito e testado à mão, sem `apply`, dentro
+  da conta `mainnet` e do teto de US$ 400 por mês. A publicação do site espera:
+  a aprovação do advogado da política com a finalidade "pedido de convite"
+  (D-01); a API com as rotas novas na mainnet, pelo fluxo de implantação acima
+  (D-04), que só sai com um run verde do cenário de carga das rotas públicas
+  no mesmo SHA; `ci` e `security` verdes no SHA; a aprovação do fundador; e o
+  run do workflow de capturas do site aprovado. O site é publicado pelo workflow de publicação
+  (texto pronto da B5, aplicado pelo responsável), com credencial AWS por OIDC
+  restrita ao bucket e à invalidação do CloudFront; cada publicação é marcada
+  com o SHA do commit, o rollback publica de novo a saída do build do SHA
+  anterior e invalida o cache, e a publicação só termina com o smoke do site
+  (a página abre no domínio raiz com a CSP no cabeçalho, o `www` redireciona e
+  o formulário chega à API). Os convites continuam presos às condições do
+  lançamento do beta acima (C-17).
 
 ## Code Style
 
@@ -1106,6 +1272,49 @@
   pelo `layout.tsx`; no admin, o arquivo existe (paridade das pastas de
   fontes), mas o peso 500 dos textos não é carregado, para o visual dele não
   mudar [Q7, 261216-web-canvas-fidelity].
+- **Site estático com CSP por hash** [Q2, Q7, Q12, 261221-site-comercial;
+  C-03, C-04, C-05, C-06, C-11; R-01]: o `apps/site` gera só arquivos
+  estáticos, sem servidor nem nonce. A CSP do site autoriza scripts por hash
+  (SHA-256), calculado no build a partir da saída gerada, nunca por
+  `'unsafe-inline'`; o único script próprio inline é o script do tema, com o
+  mesmo texto fixo do `apps/web`, e qualquer outro script que o gerador puser
+  na página entra pelo hash calculado no build ou sai da página. Nenhum
+  elemento usa o atributo `style`, e o ESLint do site tem as mesmas regras
+  `react/forbid-dom-props`, `react/forbid-component-props` e `react/no-danger`
+  dos outros apps, com a exceção só no arquivo do script do tema. Nenhum
+  script, fonte, imagem ou pixel de terceiro: fontes WOFF2 e imagens servidas
+  pelo próprio site. "Entrar" e os links de Termos de uso e de Política de
+  privacidade apontam para o app; o site não tem login nem páginas legais
+  próprias. A escolha do gerador fica para o desenho, pelo critério de
+  `raid-log.md` R-01; um gerador fora do Next.js é um pacote novo e entra com
+  decisão registrada do responsável.
+- **Tema, fontes e kit do site** [Q2, 261221-site-comercial; C-05, C-06,
+  C-19]: o `theme.css`, as fontes com o `OFL.txt`, o runtime
+  do tema (mesma chave `memetrade.theme`) e o `cn()` do site são cópias dos do
+  `apps/web`, conferidas por um teste de paridade no `apps/site`, como o admin
+  faz; o que o site precisa a mais vira variável nova ou arquivo só do site, e
+  nenhum arquivo do `apps/web` nem do `apps/admin` muda de valor por causa do
+  site. Os textos ficam num catálogo do site em português do Brasil, inclusive
+  os `aria-label`.
+- **Rotas públicas da API para o site** [Q11, 261221-site-comercial; C-08,
+  C-09, C-10, C-12]: as rotas do pedido de convite e da contagem de
+  visitas seguem o padrão das rotas públicas de hoje: política de CORS própria,
+  registrada antes de `/api/v1/**`, só com a origem do site, só os métodos da
+  rota e sem credenciais; limitador por IP com contador próprio; filtro numa
+  posição do `FilterOrder` antes da autenticação; isenção na
+  `AuthenticationFilter`; entrada `GLOBAL` no `tenancy/route-registry.yml`;
+  contrato no `openapi-guest.yaml`; comparação de caminho por
+  `RequestPaths.normalized`; log só com o modelo da rota, sem IP, e-mail nem
+  corpo. O `POST` do pedido de convite manda `Idempotency-Key` como os demais:
+  o navegador gera a chave e o CORS da rota libera esse cabeçalho; uma isenção do `IdempotencyKeyFilter` só entra com decisão registrada no
+  desenho. A tabela nova entra pela migração `0038`, aditiva, com `--rollback`.
+- **"Lista de espera" no admin** [Q12, 261221-site-comercial; C-16, C-19;
+  R-05]: a tela segue o padrão das telas do admin
+  (`src/app/<rota>/page.tsx` com `AdminShell`, feature própria, textos no
+  catálogo do admin, item no `ADMIN_NAV_ITEMS` com ícone do `lucide-react`),
+  com rota e rótulo próprios, separados de `/pedidos` (pedidos de titular),
+  usando o kit do admin como está; em 360 px a tabela rola dentro de uma
+  `TableScroll` e a página não rola para o lado.
 ## Forbidden
 
 <!-- Team-specific forbidden patterns -->

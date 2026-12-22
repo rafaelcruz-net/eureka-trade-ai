@@ -49,8 +49,12 @@ class TermsReacceptanceRoutesIT extends AbstractPostgresIT {
             "/api/v1/privacy/");
 
     /** Routes read without a session (AuthenticationFilter): no principal, so the lock never applies to them. */
-    static final Set<String> WITHOUT_SESSION =
-            Set.of("POST /api/v1/auth/challenge", "POST /api/v1/auth/verify", "GET /api/v1/invites/{code}");
+    static final Set<String> WITHOUT_SESSION = Set.of(
+            "POST /api/v1/auth/challenge",
+            "POST /api/v1/auth/verify",
+            "GET /api/v1/invites/{code}",
+            // 261221-site-comercial U1 (C1): the public request for an invite.
+            "POST /api/v1/waitlist/requests");
 
     private static final Pattern VARIABLE = Pattern.compile("\\{([^}]+)}");
 

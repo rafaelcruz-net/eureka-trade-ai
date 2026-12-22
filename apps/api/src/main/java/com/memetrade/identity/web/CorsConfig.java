@@ -12,14 +12,19 @@ import org.springframework.web.filter.CorsFilter;
 @com.memetrade.shared.config.ProcessRole(com.memetrade.shared.config.ProcessRole.Kind.API)
 public class CorsConfig {
 
-    /** U8: one filter with the administrative policy first ({@code /api/v1/admin/**}) and the guest policy after it. */
+    /**
+     * U8: one filter with the administrative policy first ({@code /api/v1/admin/**}) and the guest policy after it. Since
+     * 261221-site-comercial U1 the request for an invite takes only the origin of the commercial site.
+     */
     @Bean
     public FilterRegistrationBean<CorsFilter> guestCorsFilter(
             IdentityProperties properties,
             @org.springframework.beans.factory.annotation.Value("${memetrade.admin.app-origin}")
-                    java.net.URI adminAppOrigin) {
+                    java.net.URI adminAppOrigin,
+            @org.springframework.beans.factory.annotation.Value("${memetrade.waitlist.site-origin}")
+                    java.net.URI siteOrigin) {
         FilterRegistrationBean<CorsFilter> registration = new FilterRegistrationBean<>(
-                new CorsFilter(AdminCorsPolicy.combined(adminAppOrigin, properties.guestAppOrigin())));
+                new CorsFilter(AdminCorsPolicy.combined(adminAppOrigin, properties.guestAppOrigin(), siteOrigin)));
         registration.setOrder(FilterOrder.CORS);
         registration.addUrlPatterns("/api/*");
         return registration;

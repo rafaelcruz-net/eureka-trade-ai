@@ -60,7 +60,11 @@ class ProcessRoleContextIT extends AbstractU5IT {
             // 261113-trading-real-bot U7: the purge of the REAL exits at 05:30 UTC, through the same retention pool
             // (api
             // only); the read, the cancellation and the gauges of the conditionals run in the worker.
-            "RealExitsPurgeJob");
+            "RealExitsPurgeJob",
+            // 261221-site-comercial U1: the hourly purge of the requests for an invite and the refresher of the total
+            // of the day (api only).
+            "WaitlistPurgeJob",
+            "WaitlistDailyTotalRefresher");
 
     @Autowired
     private ApplicationContext context;
