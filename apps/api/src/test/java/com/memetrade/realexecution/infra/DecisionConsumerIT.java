@@ -104,6 +104,8 @@ class DecisionConsumerIT extends AbstractRealExecutionIT {
         Setup setup = realBot("AUTO_FULL");
         consumer.runOnce();
         UUID first = pendingBuy(setup, 10_000_000L);
+        // The queue is read by created_at: with the clock stopped both have the same instant and either may come first.
+        clock.advance(java.time.Duration.ofSeconds(1));
         UUID second = pendingBuy(setup, 10_000_000L);
 
         consumer.runOnce();

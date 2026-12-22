@@ -61,7 +61,7 @@ O cenário `waitlist` fica em `scripts/load/waitlist.mjs` e roda à mão, pelo w
 
 ## Condições para publicar o site
 
-- Versão 5 da política de privacidade (`v5`) aprovada pelo advogado e já em vigor no app. É ela que traz a finalidade "pedido de convite", a guarda de 90 dias e os até 30 dias a mais nas cópias de segurança. Os passos estão em `docs/api/u1-legal-documents.md`, na seção "Pôr a v5 em vigor".
+- Versão 5 da política de privacidade (`v5`) em vigor no app. O advogado a aprovou em 2026-12-22, e ela passa a valer na primeira implantação da API a partir dessa data. É ela que traz a finalidade "pedido de convite", a guarda de 90 dias e os até 30 dias a mais nas cópias de segurança. Os passos estão em `docs/api/u1-legal-documents.md`, na seção "Pôr a v5 em vigor".
 - API com a rota nova já na mainnet.
 - `ci` e `security` verdes no commit, capturas aprovadas e aprovação do fundador.
 

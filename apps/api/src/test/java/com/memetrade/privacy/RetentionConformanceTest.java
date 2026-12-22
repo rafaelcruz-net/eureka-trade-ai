@@ -238,10 +238,11 @@ class RetentionConformanceTest {
             }
         }
 
-        // 261221-textos-legais (FR1.1, FR3.7): v4 is the marked version; v3 is an earlier version whose table is still
-        // every row of its version. 261221-site-comercial U2: v5 is in preparation, so v4 stays marked.
-        assertThat(current).as("the non-legacy version marked current").containsExactly("v4");
-        assertThat(earlier).as("the other non-legacy versions").contains("v2", "v3", "v5");
+        // 261221-textos-legais (FR1.1, FR3.7): v3 is an earlier version whose table is still
+        // every row of its version. 261221-site-comercial: v5 is the marked version since 2026-12-22, and v4 is
+        // earlier.
+        assertThat(current).as("the non-legacy version marked current").containsExactly("v5");
+        assertThat(earlier).as("the other non-legacy versions").contains("v2", "v3", "v4");
         assertThat(problems).as(String.join("\n", problems)).isEmpty();
     }
 

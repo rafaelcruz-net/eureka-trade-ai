@@ -60,10 +60,10 @@ public abstract class AbstractRealIT extends AbstractPostgresIT {
         TestWallet wallet = TestWallet.generate();
         TestAccounts.Seeded seeded = TestAccounts.betaUser(jdbc, wallet.address());
         if (acceptRealTerms) {
-            // 261221-textos-legais: v3 is the current version until v4 takes effect (2027-01-01), and the REAL requires
-            // v4 (memetrade.real.required-terms-version), so the account accepts both.
+            // 261221-site-comercial: before v5 takes effect (2026-12-22) v3 is the newest version of the REAL, which
+            // requires v5 (memetrade.real.required-terms-version), so the account accepts both.
             TestAccounts.acceptTerms(jdbc, seeded.tenantId(), seeded.userId(), "v3");
-            TestAccounts.acceptTerms(jdbc, seeded.tenantId(), seeded.userId(), "v4");
+            TestAccounts.acceptTerms(jdbc, seeded.tenantId(), seeded.userId(), "v5");
         }
         if (released) {
             release(seeded.userId());

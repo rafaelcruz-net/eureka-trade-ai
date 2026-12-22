@@ -26,10 +26,10 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 class RealRoutesIT extends AbstractRealExecutionIT {
 
     private String bearer(Setup setup) throws Exception {
-        // 261221-textos-legais: v3 is the current version until v4 takes effect (2027-01-01), and the REAL requires
-        // v4 (memetrade.real.required-terms-version), so the account accepts both.
+        // 261221-site-comercial: before v5 takes effect (2026-12-22) v3 is the newest version of the REAL, which
+        // requires v5 (memetrade.real.required-terms-version), so the account accepts both.
         TestAccounts.acceptTerms(jdbc, setup.tenantId(), setup.userId(), "v3");
-        TestAccounts.acceptTerms(jdbc, setup.tenantId(), setup.userId(), "v4");
+        TestAccounts.acceptTerms(jdbc, setup.tenantId(), setup.userId(), "v5");
         AuthFlow auth = new AuthFlow(mvc, json);
         return "Bearer " + auth.accessToken(auth.login(setup.main()));
     }

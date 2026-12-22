@@ -13,6 +13,7 @@ import com.memetrade.identity.api.RetentionTableSource;
 import com.memetrade.identity.api.Role;
 import com.memetrade.identity.domain.idempotency.IdempotencyService;
 import com.memetrade.identity.domain.idempotency.InMemoryIdempotencyStore;
+import com.memetrade.identity.domain.legal.DeploymentFields;
 import com.memetrade.identity.domain.legal.IgnoredVersion;
 import com.memetrade.identity.domain.legal.LegalActivation;
 import com.memetrade.identity.domain.legal.LegalSettings;
@@ -33,14 +34,10 @@ import com.memetrade.testsupport.RecordingAuditPublisher;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
@@ -49,41 +46,24 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
-import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.mock.web.MockFilterChain;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 
 /**
- * 261221-site-comercial U2, Step 4, written BEFORE the texts of v5 (BR2.1, BR2.2, BR2.4, BR2.6, BR3.3).
- *
- * <ul>
- *   <li>The REAL catalog: v5 waits for the confirmation of the lawyer, so it is ignored on every date, is not listed
- *       and cannot be accepted, and v3 and then v4 stay in force.
- *   <li>A temporary COPY of it where v5 is reviewed and marked, the only way to see the change without a review that
- *       did not happen in the repository: before its date v4 stays with 22 rows, from its date v5 is in force with 23,
- *       and whoever accepted only v4 has to accept again, with the withdrawal still reachable.
- * </ul>
+ * 261221-site-comercial (BR2.1, BR2.2, BR2.4, BR2.6, BR3.3): v5 in force, with the REAL catalog of the classpath and an
+ * injectable clock. The lawyer approved v5 and the founder chose 2026-12-22, a date before the one of v4, so v5 takes
+ * over from v3: one second before it v3 stays with 22 rows, from it v5 is current with 23, and whoever accepted only an
+ * earlier version accepts again, with the withdrawal still reachable. What v4 became is in {@link TermsV4ActivationTest}.
  */
 @Tag("u2-legal-texts")
 class TermsV5ActivationTest {
 
     private static final String CATALOG = "classpath:terms/";
-    private static final List<String> FILES = List.of(
-            "version.properties",
-            "terms.txt",
-            "terms-summary.txt",
-            "risk-notice.txt",
-            "privacy.txt",
-            "privacy-summary.txt",
-            "retention.tsv");
-    private static final Instant V4_EFFECTIVE = Instant.parse("2027-01-01T00:00:00Z");
-    private static final Instant V5_EFFECTIVE = Instant.parse("2027-06-01T00:00:00Z");
-    private static final Instant JUST_BEFORE_V5 = Instant.parse("2027-05-31T23:59:59Z");
-    private static final Instant AFTER_V5 = Instant.parse("2027-06-02T00:00:00Z");
+    private static final Instant V5_EFFECTIVE = Instant.parse("2026-12-22T00:00:00Z");
+    private static final Instant JUST_BEFORE_V5 = Instant.parse("2026-12-21T23:59:59Z");
     private static final String REQUEST_FOR_AN_INVITE = "Pedido de convite feito no site (e-mail e horário)";
     private static final String WITHDRAWAL = "/api/v1/real/bot-wallet/withdrawals/0b8f0d4e-6d7e-4a43-9a3c-2a8f51f0c001";
     private static final List<String> ALLOWED = List.of(
@@ -96,50 +76,32 @@ class TermsV5ActivationTest {
 
     private final Principal person = new Principal(UUID.randomUUID(), UUID.randomUUID(), Role.BETA_USER);
 
-    @TempDir
-    Path dir;
-
-    // ----- the real catalog: v5 in preparation -----
-
     @Test
-    void v5IsInTheCatalogWithoutReviewAndWithoutTheMark() {
-        LegalVersion v5 = LegalCatalogReader.read(new PathMatchingResourcePatternResolver(), CATALOG).stream()
-                .map(LegalCatalogReader.LoadedVersion::legal)
-                .filter(version -> version.version().equals("v5"))
-                .findFirst()
-                .orElseThrow(() -> new AssertionError("the real catalog has no v5"));
+    void v5IsTheOnlyMarkedVersionReviewedAndEffectiveFrom22December2026() {
+        List<LegalVersion> versions =
+                LegalCatalogReader.read(new PathMatchingResourcePatternResolver(), CATALOG).stream()
+                        .map(LegalCatalogReader.LoadedVersion::legal)
+                        .toList();
 
-        assertThat(v5.markedCurrent()).isFalse();
-        assertThat(v5.legacy()).isFalse();
-        assertThat(v5.reviewed()).isFalse();
-        assertThat(v5.legalReviewedAt()).isNull();
-        assertThat(v5.legalReviewedBy()).isNull();
-        assertThat(v5.effectiveAt()).isEqualTo(V5_EFFECTIVE);
+        assertThat(versions.stream().filter(LegalVersion::markedCurrent))
+                .singleElement()
+                .satisfies(v5 -> {
+                    assertThat(v5.version()).isEqualTo("v5");
+                    assertThat(v5.legacy()).isFalse();
+                    assertThat(v5.reviewed()).isTrue();
+                    assertThat(v5.effectiveAt()).isEqualTo(V5_EFFECTIVE);
+                    assertThat(v5.legalReviewedAt()).isEqualTo(LocalDate.parse("2026-12-22"));
+                    assertThat(v5.legalReviewedBy()).isEqualTo("Assessoria jurídica do projeto");
+                });
     }
 
     @Test
-    void v5IsIgnoredAsNotReviewedOnEveryDateAndTheVersionsBeforeItStayInForce() {
-        assertNotReviewed(Instant.parse("2026-12-22T12:00:00Z"), "v3", List.of("v3", "v1"));
-        assertNotReviewed(V4_EFFECTIVE, "v4", List.of("v4", "v3", "v1"));
-        assertNotReviewed(AFTER_V5, "v4", List.of("v4", "v3", "v1"));
-    }
+    void oneSecondBeforeItsDateV5WaitsAndV3StaysWithTwentyTwoRows() {
+        TermsCatalog catalog = catalog(JUST_BEFORE_V5);
 
-    @Test
-    void v5CannotBeAcceptedWhileItIsInPreparation() {
-        InMemoryAcceptances store = new InMemoryAcceptances();
-        TermsAcceptanceService service = service(catalog(CATALOG, AFTER_V5), store, AFTER_V5);
-
-        assertRefused(service, "v5", "v4");
-        assertThat(store.rows).isEmpty();
-    }
-
-    // ----- a copy of the catalog where v5 is approved -----
-
-    @Test
-    void oneSecondBeforeItsDateTheApprovedV5WaitsAndV4StaysWithTwentyTwoRows() throws IOException {
-        TermsCatalog catalog = catalog(approvedV5(), JUST_BEFORE_V5);
-
-        assertThat(catalog.current().version()).isEqualTo("v4");
+        assertThat(catalog.current().version()).isEqualTo("v3");
+        assertThat(catalog.find("v5")).isEmpty();
+        assertThat(catalog.active().history()).extracting(LegalVersion::version).containsExactly("v3", "v1");
         assertThat(catalog.active().ignored())
                 .extracting(IgnoredVersion::version, IgnoredVersion::reason)
                 .contains(Tuple.tuple("v5", LegalActivation.FUTURE));
@@ -147,36 +109,63 @@ class TermsV5ActivationTest {
     }
 
     @Test
-    void fromItsDateTheApprovedV5IsInForceWithTwentyThreeRows() throws IOException {
-        TermsCatalog catalog = catalog(approvedV5(), V5_EFFECTIVE);
+    void fromItsDateV5IsInForceWithTwentyThreeRowsAndTheHistoryKeepsV3() {
+        TermsCatalog catalog = catalog(V5_EFFECTIVE);
 
         assertThat(catalog.current().version()).isEqualTo("v5");
-        assertThat(catalog.active().history())
-                .extracting(LegalVersion::version)
-                .containsExactly("v5", "v4", "v3", "v1");
+        assertThat(catalog.active().history()).extracting(LegalVersion::version).containsExactly("v5", "v3", "v1");
         assertThat(rows(catalog)).hasSize(23).endsWith(REQUEST_FOR_AN_INVITE);
     }
 
     /** BR2.6: the version is decided at start-up, so the deployment happens on the date or after it. */
     @Test
-    void aCatalogStartedBeforeTheDateDoesNotChangeVersionByItself() throws IOException {
+    void aCatalogStartedBeforeTheDateDoesNotChangeVersionByItself() {
         MutableClock clock = new MutableClock(JUST_BEFORE_V5);
-        TermsCatalog started = catalog(approvedV5(), clock);
+        TermsCatalog started = catalog(LegalSettings.defaults(), clock);
 
-        clock.set(AFTER_V5);
+        clock.set(V5_EFFECTIVE);
 
-        assertThat(started.current().version()).isEqualTo("v4");
+        assertThat(started.current().version()).isEqualTo("v3");
         assertThat(rows(started)).hasSize(22);
-        assertThat(catalog(approvedV5(), clock).current().version())
-                .as("a new start after the date")
+        assertThat(catalog(LegalSettings.defaults(), clock).current().version())
+                .as("a new start on the date")
                 .isEqualTo("v5");
+    }
+
+    @Test
+    void inProductionWithoutTheDeploymentFieldsV5IsNeverActivated() {
+        TermsCatalog catalog =
+                catalog(new LegalSettings(true, new DeploymentFields(null, null, null)), fixed(V5_EFFECTIVE));
+
+        assertThat(catalog.current().version()).isNotEqualTo("v5");
+        assertThat(catalog.active().publishable()).isFalse();
+        assertThat(catalog.active().ignored())
+                .extracting(IgnoredVersion::version, IgnoredVersion::reason)
+                .contains(Tuple.tuple("v5", LegalActivation.NOT_PUBLISHABLE));
+    }
+
+    @Test
+    void inProductionWithEveryDeploymentFieldV5IsCurrentAndPublishable() {
+        LegalSettings production = new LegalSettings(
+                true,
+                new DeploymentFields(
+                        "Estados Unidos (AWS, região us-east-1)",
+                        "Há transferência internacional para os Estados Unidos",
+                        "administrativo@cubotecnologia.com.br"));
+
+        TermsCatalog catalog = catalog(production, fixed(V5_EFFECTIVE));
+
+        assertThat(catalog.current().version()).isEqualTo("v5");
+        assertThat(catalog.active().publishable()).isTrue();
+        assertThat(catalog(production, fixed(JUST_BEFORE_V5)).current().version())
+                .isEqualTo("v3");
     }
 
     /** BR2.4 (team.md, mandatory risk test): both halves, the locked routes and the way out with the money. */
     @Test
-    void whoAcceptedOnlyV4IsLockedAfterTheDateButStillReadsTheBotWalletAndWithdraws() throws Exception {
-        TermsCatalog catalog = catalog(approvedV5(), V5_EFFECTIVE);
-        TermsReacceptanceFilter filter = filterForWhoAccepted("v4", catalog);
+    void whoAcceptedOnlyV3IsLockedAfterTheDateButStillReadsTheBotWalletAndWithdraws() throws Exception {
+        TermsCatalog catalog = catalog(V5_EFFECTIVE);
+        TermsReacceptanceFilter filter = filterForWhoAccepted("v3", catalog);
 
         for (String path : List.of("/api/v1/bots", "/api/v1/scanner/tokens", "/api/v1/real/orders")) {
             MockHttpServletResponse locked = new MockHttpServletResponse();
@@ -199,40 +188,35 @@ class TermsV5ActivationTest {
     }
 
     @Test
-    void afterTheDateTheAcceptanceOfV4IsRefusedAndTheOneOfV5IsRecorded() throws IOException {
-        InMemoryAcceptances store = new InMemoryAcceptances();
-        TermsAcceptanceService service = service(catalog(approvedV5(), V5_EFFECTIVE), store, V5_EFFECTIVE);
+    void beforeTheDateTheAcceptanceOfV3IsStillEnough() throws Exception {
+        TermsReacceptanceFilter filter = filterForWhoAccepted("v3", catalog(JUST_BEFORE_V5));
 
-        assertRefused(service, "v4", "v5");
+        assertThat(run(filter, "GET", "/api/v1/bots", new MockHttpServletResponse()))
+                .isTrue();
+    }
+
+    @Test
+    void afterTheDateTheAcceptanceOfAnEarlierVersionIsRefusedAndTheOneOfV5IsRecorded() {
+        InMemoryAcceptances store = new InMemoryAcceptances();
+        TermsAcceptanceService service = service(catalog(V5_EFFECTIVE), store, V5_EFFECTIVE);
+
+        assertRefused(service, "v3");
+        assertRefused(service, "v4");
+        assertThat(store.rows).isEmpty();
         assertThat(service.accept(acceptance("v5")).status().upToDate()).isTrue();
-        assertThat(store.rows)
-                .extracting(TermsAcceptanceStore.NewAcceptance::version)
-                .containsExactly("v5");
+        assertThat(store.rows).singleElement().satisfies(row -> {
+            assertThat(row.version()).isEqualTo("v5");
+            assertThat(row.acceptedAt()).isEqualTo(V5_EFFECTIVE);
+        });
     }
 
     // ----- helpers -----
 
-    private static void assertNotReviewed(Instant now, String current, List<String> history) {
-        TermsCatalog catalog = catalog(CATALOG, now);
-
-        assertThat(catalog.current().version()).as(now.toString()).isEqualTo(current);
-        assertThat(catalog.active().history())
-                .as(now.toString())
-                .extracting(LegalVersion::version)
-                .containsExactlyElementsOf(history);
-        assertThat(catalog.find("v5")).as(now.toString()).isEmpty();
-        assertThat(catalog.active().ignored())
-                .as(now.toString())
-                .extracting(IgnoredVersion::version, IgnoredVersion::reason)
-                .contains(Tuple.tuple("v5", LegalActivation.NOT_REVIEWED));
-        assertThat(rows(catalog)).as(now.toString()).hasSize(22).doesNotContain(REQUEST_FOR_AN_INVITE);
-    }
-
-    private void assertRefused(TermsAcceptanceService service, String version, String current) {
+    private void assertRefused(TermsAcceptanceService service, String version) {
         assertThatThrownBy(() -> service.accept(acceptance(version)))
                 .isInstanceOfSatisfying(ApiException.class, refused -> {
                     assertThat(refused.code()).isEqualTo(ErrorCode.TERMS_VERSION_OUTDATED);
-                    assertThat(refused.extensions()).containsEntry("currentVersion", current);
+                    assertThat(refused.extensions()).containsEntry("currentVersion", "v5");
                 });
     }
 
@@ -247,46 +231,17 @@ class TermsV5ActivationTest {
                         .toList();
     }
 
-    /**
-     * The real catalog copied to the temporary folder, where the mark moves from v4 to v5 and v5 has a review. This
-     * review exists only in this folder: the repository never says that a version was reviewed when it was not (BR2.3).
-     */
-    private String approvedV5() throws IOException {
-        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
-        for (String version : List.of("v1", "v2", "v3", "v4", "v5")) {
-            Path folder = Files.createDirectories(dir.resolve(version));
-            for (String name : FILES) {
-                Resource source = resolver.getResource(CATALOG + version + "/" + name);
-                if (source.exists()) {
-                    try (InputStream in = source.getInputStream()) {
-                        Files.write(folder.resolve(name), in.readAllBytes());
-                    }
-                }
-            }
-        }
-        rewrite("v4", "current=true", "current=false");
-        rewrite("v5", "current=false", "current=true\nlegalReviewedAt=2027-05-01\nlegalReviewedBy=Test reviewer");
-        return dir.toUri().toString();
+    private static TermsCatalog catalog(Instant now) {
+        return catalog(LegalSettings.defaults(), fixed(now));
     }
 
-    private void rewrite(String version, String from, String to) throws IOException {
-        Path file = dir.resolve(version).resolve("version.properties");
-        String text = Files.readString(file, StandardCharsets.ISO_8859_1);
-        String line = "\n" + from + "\n";
-        assertThat(text).as(version).containsOnlyOnce(line);
-        Files.writeString(file, text.replace(line, "\n" + to + "\n"), StandardCharsets.ISO_8859_1);
-    }
-
-    private static TermsCatalog catalog(String location, Instant now) {
-        return catalog(location, Clock.fixed(now, ZoneOffset.UTC));
-    }
-
-    private static TermsCatalog catalog(String location, Clock clock) {
+    private static TermsCatalog catalog(LegalSettings settings, Clock clock) {
         return new TermsCatalog(
-                new PathMatchingResourcePatternResolver(),
-                new TermsProperties(location),
-                LegalSettings.defaults(),
-                clock);
+                new PathMatchingResourcePatternResolver(), new TermsProperties(CATALOG), settings, clock);
+    }
+
+    private static Clock fixed(Instant now) {
+        return Clock.fixed(now, ZoneOffset.UTC);
     }
 
     private static TermsAcceptanceService service(TermsCatalog catalog, InMemoryAcceptances store, Instant now) {
