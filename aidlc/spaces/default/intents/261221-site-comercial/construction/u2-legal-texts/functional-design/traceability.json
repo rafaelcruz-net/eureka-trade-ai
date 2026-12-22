@@ -1,0 +1,64 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-legal-texts",
+  "upstream_ids": [
+    "AC6.1.1",
+    "AC6.1.2",
+    "AC6.1.3",
+    "AC6.1.4"
+  ],
+  "coverage": [
+    {
+      "id": "AC6.1.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.2, BR1.3, BR1.4, BR1.5, BR4.1"
+    },
+    {
+      "id": "AC6.1.2",
+      "status": "N/A",
+      "target": "o fundador escolheu a v5 mesmo com a aprovação antes de 2027-01-01 (Q2 de functional-design-questions.md)"
+    },
+    {
+      "id": "AC6.1.3",
+      "status": "OK",
+      "target": "BR2.1, BR2.2, BR2.3, BR2.4, BR3.1, BR3.2, BR2.6"
+    },
+    {
+      "id": "AC6.1.4",
+      "status": "OK",
+      "target": "BR4.2"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.6",
+      "status": "N/A",
+      "target": "garante que a v5 só muda o que o advogado confirma"
+    },
+    {
+      "id": "BR1.7",
+      "status": "N/A",
+      "target": "limite de itens do resumo, já conferido na partida da API"
+    },
+    {
+      "id": "BR2.5",
+      "status": "N/A",
+      "target": "o REAL confere uma versão exata dos termos"
+    },
+    {
+      "id": "BR3.3",
+      "status": "N/A",
+      "target": "evita mostrar a linha antes de a v5 valer"
+    },
+    {
+      "id": "BR3.4",
+      "status": "N/A",
+      "target": "fecha a pendência que a U1 deixou no catálogo"
+    },
+    {
+      "id": "BR4.3",
+      "status": "N/A",
+      "target": "FR6.4, critério da US6.2, que é da U1"
+    }
+  ]
+}

@@ -1,6 +1,7 @@
 package com.memetrade.identity.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.memetrade.identity.api.RetentionItem;
 import com.memetrade.identity.api.RetentionTableSource;
@@ -30,23 +31,38 @@ class RetentionTableSourceTest {
             .withUserConfiguration(LegalConfig.class);
 
     @Test
-    void withoutAnotherSourceTheDefaultReturnsTheTableOfTheCurrentVersion() {
+    void withoutAnotherSourceTheDefaultReturnsTheTableOfTheVersionAskedFor() {
         runner.run(context -> {
             assertThat(context).hasSingleBean(RetentionTableSource.class);
             assertThat(context.getBean(RetentionTableSource.class)).isInstanceOf(CatalogRetentionTableSource.class);
-            assertThat(context.getBean(RetentionTableSource.class).items())
+            assertThat(context.getBean(RetentionTableSource.class).itemsOf("v2"))
                     .extracting(RetentionItem::dataItem)
                     .containsExactly("Dado de teste A", "Dado de teste B");
+            assertThat(context.getBean(RetentionTableSource.class).itemsOf("v1"))
+                    .as("the legacy v1 declares no table, and v2 is the current one")
+                    .isEmpty();
         });
+    }
+
+    /** 261221-site-comercial U2 (BR3.3): a version that is not in force nor in the history has no table to show. */
+    @Test
+    void theDefaultRefusesAVersionThatIsNotInTheHistory() {
+        RetentionTableSource source = new CatalogRetentionTableSource(catalog("classpath:terms-test/reviewed/"));
+
+        assertThatThrownBy(() -> source.itemsOf("v9"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("v9");
+        List<RetentionItem> table = source.itemsOf("v2");
+        assertThatThrownBy(table::clear).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
     void anotherRegisteredSourceWinsAndTheDefaultIsNotCreated() {
-        runner.withBean("privacyRetentionCatalog", RetentionTableSource.class, () -> () -> OTHER)
+        runner.withBean("privacyRetentionCatalog", RetentionTableSource.class, () -> version -> OTHER)
                 .run(context -> {
                     assertThat(context).hasSingleBean(RetentionTableSource.class);
                     assertThat(context).doesNotHaveBean("catalogRetentionTableSource");
-                    assertThat(context.getBean(RetentionTableSource.class).items())
+                    assertThat(context.getBean(RetentionTableSource.class).itemsOf("v2"))
                             .isEqualTo(OTHER);
                 });
     }
@@ -57,7 +73,7 @@ class RetentionTableSourceTest {
                 .withBean(TermsCatalog.class, () -> catalog("classpath:terms-test/legacy-only/"))
                 .withUserConfiguration(LegalConfig.class)
                 .run(context -> assertThat(
-                                context.getBean(RetentionTableSource.class).items())
+                                context.getBean(RetentionTableSource.class).itemsOf("v1"))
                         .isEmpty());
     }
 

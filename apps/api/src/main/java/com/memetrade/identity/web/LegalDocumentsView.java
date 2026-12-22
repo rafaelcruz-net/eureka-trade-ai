@@ -39,14 +39,15 @@ public class LegalDocumentsView {
         this.currentVersion = active.current().version();
         Map<String, Prepared<LegalDocumentsResponse>> prepared = new LinkedHashMap<>();
         for (LegalVersion version : active.history()) {
-            // BR1.8: the current version shows the table of the J5 port (the Privacy catalog, u2-retention BR2.9); an
-            // older one shows the table it declared, and a legacy current version keeps none (BR1.15).
+            // BR1.8: the current version shows its table of the J5 port (the Privacy catalog, u2-retention BR2.9).
+            // It is asked here for this version, so text and table are of the same one (261221-site-comercial U2,
+            // BR3.3). An older one shows the table it declared; a legacy current version keeps none (BR1.15).
             boolean fromPort = version.version().equals(currentVersion) && !version.legacy();
             LegalDocumentsResponse body = LegalDocumentsResponse.of(
                     version,
                     active.publishable(),
                     active.deployment(),
-                    fromPort ? retention.items() : version.retention());
+                    fromPort ? retention.itemsOf(currentVersion) : version.retention());
             prepared.put(version.version(), new Prepared<>(body, etag(objectMapper, body)));
         }
         this.byVersion = Map.copyOf(prepared);

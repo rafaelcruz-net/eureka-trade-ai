@@ -13,29 +13,27 @@ import org.springframework.stereotype.Component;
 
 /**
  * J5 implemented by the Privacy module (u2-retention, BR2.9, F6): the retention table of the privacy policy comes from
- * {@link RetentionCatalog}, in its order. Registered as a component, so the default source of Identity (the table of
- * the legal catalog, {@code @ConditionalOnMissingBean}) is not created. Privacy receives the J7 declarations of the
- * purges only to report how many it holds; it never reads a table of another module.
+ * {@link RetentionCatalog}, in its order, with the rows that hold for the version Identity shows. Registered as a
+ * component, so the default source of Identity (the table of the legal catalog, {@code @ConditionalOnMissingBean}) is
+ * not created. Privacy receives the J7 declarations of the purges only to report how many it holds; it never reads a
+ * table of another module.
  */
 @Component
 public class PrivacyRetentionTableSource implements RetentionTableSource {
 
     private static final Logger log = LoggerFactory.getLogger(PrivacyRetentionTableSource.class);
 
-    private final List<RetentionItem> items;
-
     public PrivacyRetentionTableSource(ObjectProvider<RetentionEnforcerDeclaration> declarations) {
-        this.items = RetentionCatalog.publishedRules().stream()
-                .map(RetentionRule::toItem)
-                .toList();
         log.info(
                 "Retention catalog loaded: rows={}, purgeDeclarations={}",
-                items.size(),
+                RetentionCatalog.rules().size(),
                 declarations.stream().count());
     }
 
     @Override
-    public List<RetentionItem> items() {
-        return items;
+    public List<RetentionItem> itemsOf(String termsVersion) {
+        return RetentionCatalog.rulesOf(termsVersion).stream()
+                .map(RetentionRule::toItem)
+                .toList();
     }
 }

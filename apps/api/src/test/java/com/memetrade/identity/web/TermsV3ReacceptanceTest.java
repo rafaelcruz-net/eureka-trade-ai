@@ -114,7 +114,7 @@ class TermsV3ReacceptanceTest {
     @Test
     void theLegalReviewFieldsOfV3AreNeverInAnAnswerOfTheLegalDocuments() throws Exception {
         ObjectMapper mapper = new ObjectMapper().registerModule(new JavaTimeModule());
-        LegalDocumentsView view = new LegalDocumentsView(realCatalog, List::of, mapper);
+        LegalDocumentsView view = new LegalDocumentsView(realCatalog, version -> List.of(), mapper);
 
         assertThat(view.current().body().version()).isEqualTo("v3");
         List<String> answers = List.of(

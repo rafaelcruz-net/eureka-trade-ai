@@ -14,6 +14,7 @@ import com.memetrade.identity.infra.TermsProperties;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -30,10 +31,11 @@ class LegalDocumentsControllerViewTest {
     private static final ObjectMapper JSON = new ObjectMapper().registerModule(new JavaTimeModule());
     private static final List<RetentionItem> PORT =
             List.of(new RetentionItem("Dado do outro módulo", "Finalidade", "1 mês", "Apagar"));
+    private static final RetentionTableSource NO_TABLE = version -> List.of();
 
     @Test
     void theCurrentVersionUsesTheJ5TableAndAnOlderOneItsOwnDeclaredTable() {
-        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), () -> PORT);
+        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), version -> PORT);
 
         assertThat(view.current().body().version()).isEqualTo("v2");
         assertThat(view.current().body().retention())
@@ -44,9 +46,25 @@ class LegalDocumentsControllerViewTest {
         assertThat(view.version(null)).isEmpty();
     }
 
+    /** 261221-site-comercial U2 (BR3.3): the page asks the port for the table of the version in force, never another. */
+    @Test
+    void thePageAsksForTheTableOfTheVersionInForceOnceAtStartUp() {
+        List<String> asked = new ArrayList<>();
+        RetentionTableSource recording = version -> {
+            asked.add(version);
+            return PORT;
+        };
+
+        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), recording);
+        view.current();
+        view.version("v1");
+
+        assertThat(asked).containsExactly("v2");
+    }
+
     @Test
     void absentValuesAreExplicitNullsInTheJson() throws Exception {
-        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), List::of);
+        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), NO_TABLE);
 
         JsonNode legacy = JSON.valueToTree(view.version("v1").orElseThrow().body());
         JsonNode current = JSON.valueToTree(view.current().body());
@@ -63,12 +81,12 @@ class LegalDocumentsControllerViewTest {
 
     @Test
     void theEtagIsAStrongHashOfTheContentStableAndDifferentWhenTheContentChanges() {
-        LegalDocumentsView first = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), List::of);
-        LegalDocumentsView again = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), List::of);
+        LegalDocumentsView first = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), NO_TABLE);
+        LegalDocumentsView again = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), NO_TABLE);
         LegalDocumentsView configured = view(
                 "classpath:terms-test/reviewed/",
                 new DeploymentFields("Brasil", "Não há", "encarregado@example.test"),
-                List::of);
+                NO_TABLE);
 
         assertThat(first.current().etag())
                 .matches("\"[0-9a-f]{32}\"")
@@ -81,7 +99,7 @@ class LegalDocumentsControllerViewTest {
 
     @Test
     void theHistoryListsTheCurrentAndOlderVersionsNewestFirstWithLegacyAsProvisional() {
-        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), List::of);
+        LegalDocumentsView view = view("classpath:terms-test/reviewed/", DeploymentFields.empty(), NO_TABLE);
 
         assertThat(view.history().body())
                 .extracting(LegalDtos.LegalVersionRef::version)
@@ -93,7 +111,7 @@ class LegalDocumentsControllerViewTest {
 
     @Test
     void aLegacyCurrentVersionHasNoPolicyAndAnEmptyTable() {
-        LegalDocumentsView view = view("classpath:terms-test/legacy-only/", DeploymentFields.empty(), List::of);
+        LegalDocumentsView view = view("classpath:terms-test/legacy-only/", DeploymentFields.empty(), NO_TABLE);
 
         assertThat(view.current().body().privacy()).isNull();
         assertThat(view.current().body().retention()).isEmpty();

@@ -19,11 +19,10 @@ import org.junit.jupiter.api.Test;
 class RetentionCatalogTest {
 
     @Test
-    void theCatalogHasExactlyTheTwentyTwoRowsOfThePolicyInTheirOrderAndTheOneOfTheNextVersion() {
+    void theCatalogHasExactlyTheTwentyThreeRowsOfThePolicyInTheirOrder() {
         List<RetentionRule> rules = RetentionCatalog.rules();
 
         assertThat(rules).hasSize(23);
-        assertThat(RetentionCatalog.publishedRules()).hasSize(22).isEqualTo(rules.subList(0, 22));
         assertThat(rules)
                 .extracting(RetentionRule::id)
                 .containsExactly(
@@ -51,30 +50,48 @@ class RetentionCatalogTest {
                         "REAL_RECONCILIATIONS",
                         "REAL_DIVERGENCES",
                         "REAL_TXSIGNER_COMMANDS",
-                        // 261221-site-comercial U1 (BR3.5): in the purges since its first Unit, in the texts later.
+                        // 261221-site-comercial: in the purges since U1, in the texts from v5 on (U2, BR3.1).
                         "WAITLIST_REQUEST");
         assertThat(rules)
                 .extracting(RetentionRule::order)
                 .containsExactlyElementsOf(IntStream.rangeClosed(1, 23).boxed().toList());
     }
 
-    /**
-     * 261221-site-comercial U1 (BR3.5): the rows that no version of the texts has yet. While this list is not empty, the
-     * policy still has to name them: U2 of that intent puts the request for an invite in the texts and empties it.
-     */
+    /** 261221-site-comercial U2 (BR3.4): the policy names every row, so no row waits for the next version any more. */
     @Test
-    void theRowsThatWaitForTheNextVersionOfTheTextsAreListedHere() {
+    void noRowWaitsForTheNextVersionOfTheTexts() {
         List<String> waiting = RetentionCatalog.rules().stream()
                 .filter(rule -> rule.sinceTermsVersion().kind() == SinceTermsVersion.Kind.NEXT_VERSION)
                 .map(RetentionRule::id)
                 .toList();
 
-        assertThat(waiting).containsExactly("WAITLIST_REQUEST");
-        for (String version : List.of("v2", "v3", "v4", "v5")) {
-            assertThat(RetentionCatalog.rulesOf(version)).as(version).hasSize(22);
+        assertThat(waiting).isEmpty();
+    }
+
+    /** 261221-site-comercial U2 (BR3.1): the versions before v5 keep the 22 rows they had. */
+    @Test
+    void theVersionsBeforeV5HaveTheTwentyTwoRowsWithoutTheRequestForAnInvite() {
+        List<RetentionRule> beforeTheRequest = RetentionCatalog.rules().subList(0, 22);
+
+        for (String version : List.of("v2", "v3", "v4")) {
+            assertThat(RetentionCatalog.rulesOf(version)).as(version).isEqualTo(beforeTheRequest);
         }
-        assertThat(RetentionCatalog.publishedRules())
-                .allMatch(rule -> rule.sinceTermsVersion().equals(SinceTermsVersion.always()));
+        assertThat(beforeTheRequest).allMatch(rule -> rule.sinceTermsVersion().equals(SinceTermsVersion.always()));
+    }
+
+    /** 261221-site-comercial U2 (BR3.1): the request for an invite is the last row from v5 on. */
+    @Test
+    void fromV5OnTheTableHasTwentyThreeRowsWithTheRequestForAnInviteAtTheEnd() {
+        for (String version : List.of("v5", "v6", "v10")) {
+            assertThat(RetentionCatalog.rulesOf(version)).as(version).isEqualTo(RetentionCatalog.rules());
+        }
+        assertThat(RetentionCatalog.rulesOf("v5"))
+                .hasSize(23)
+                .last()
+                .extracting(RetentionRule::id)
+                .isEqualTo("WAITLIST_REQUEST");
+        assertThat(RetentionCatalog.find("WAITLIST_REQUEST").orElseThrow().sinceTermsVersion())
+                .isEqualTo(SinceTermsVersion.named("v5"));
     }
 
     /** 261221-site-comercial U1 (BR3.4, C9). */

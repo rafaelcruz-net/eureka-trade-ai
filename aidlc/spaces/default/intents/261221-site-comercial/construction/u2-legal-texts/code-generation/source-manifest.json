@@ -1,0 +1,73 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-legal-texts",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/RetentionTableSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/CatalogRetentionTableSource.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/LegalDocumentsView.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/RetentionCatalog.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/PrivacyRetentionTableSource.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/privacy-summary.txt"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/privacy.txt"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/retention.tsv"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/risk-notice.txt"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/terms-summary.txt"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/terms.txt"
+    },
+    {
+      "path": "apps/api/src/main/resources/terms/v5/version.properties"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/RetentionTableSourceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/TermsV5ActivationTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/TermsV5ContentTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/LegalDocumentsControllerViewTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/TermsV3ReacceptanceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/RetentionConformanceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/domain/RetentionCatalogTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/infra/RetentionTableSourceTest.java"
+    },
+    {
+      "path": "apps/site/README.md"
+    },
+    {
+      "path": "docs/api/u1-legal-documents.md"
+    }
+  ]
+}

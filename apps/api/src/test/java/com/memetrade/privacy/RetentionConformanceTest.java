@@ -238,11 +238,10 @@ class RetentionConformanceTest {
             }
         }
 
-        // 261221-textos-legais (FR1.1, FR3.7): v4 is now the marked version; v3 becomes an earlier version whose table
-        // is
-        // still the whole catalog (a prefix of full length).
+        // 261221-textos-legais (FR1.1, FR3.7): v4 is the marked version; v3 is an earlier version whose table is still
+        // every row of its version. 261221-site-comercial U2: v5 is in preparation, so v4 stays marked.
         assertThat(current).as("the non-legacy version marked current").containsExactly("v4");
-        assertThat(earlier).as("earlier non-legacy versions").contains("v2", "v3");
+        assertThat(earlier).as("the other non-legacy versions").contains("v2", "v3", "v5");
         assertThat(problems).as(String.join("\n", problems)).isEmpty();
     }
 
@@ -334,8 +333,29 @@ class RetentionConformanceTest {
     }
 
     /**
-     * 261221-site-comercial U1 (BR3.4, BR3.5): the request for an invite is checked against its purge although no version
-     * of the texts names it yet; another period in the setting fails.
+     * 261221-site-comercial U2 (BR3.2): v5 is not marked while the lawyer does not confirm it, but its table is already
+     * the whole one of its version, row by row; so is the one of v4, without the request for an invite.
+     */
+    @Test
+    void theTablesOfV4AndV5EqualTheRulesOfTheirVersionRowByRow() throws IOException {
+        PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
+        List<RetentionItem> v4 =
+                LegalTextParser.retention(text(resolver.getResource(LEGAL_CATALOG + "v4/retention.tsv")), "v4");
+        List<RetentionItem> v5 =
+                LegalTextParser.retention(text(resolver.getResource(LEGAL_CATALOG + "v5/retention.tsv")), "v5");
+
+        assertThat(v4).hasSize(22);
+        assertThat(tableDivergences("v4", v4)).isEmpty();
+        assertThat(v5).hasSize(23);
+        assertThat(tableDivergences("v5", v5)).isEmpty();
+        assertThat(tableDivergences("v5", v4))
+                .as("a table without the new row does not pass for v5")
+                .containsExactly("v5 has 22 retention rows; the catalog has 23");
+    }
+
+    /**
+     * 261221-site-comercial U1 (BR3.4, BR3.5): the request for an invite is checked against its purge whatever version of
+     * the texts is in force, since before any of them named it; another period in the setting fails.
      */
     @Test
     void theRequestForAnInviteIsCheckedAgainstItsPurgeBeforeItIsInTheTexts() {
@@ -415,8 +435,9 @@ class RetentionConformanceTest {
         }
     }
 
+    /** The whole table: v8 and v9 of the tests above are later than every version a row starts from. */
     private static List<RetentionItem> catalogItems() {
-        return RetentionCatalog.publishedRules().stream()
+        return RetentionCatalog.rulesOf("v9").stream()
                 .map(RetentionRule::toItem)
                 .toList();
     }

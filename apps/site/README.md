@@ -61,7 +61,7 @@ O cenário `waitlist` fica em `scripts/load/waitlist.mjs` e roda à mão, pelo w
 
 ## Condições para publicar o site
 
-- Política de privacidade em vigor e aprovada pelo advogado, com a finalidade "pedido de convite", a guarda de 90 dias e o prazo das cópias de segurança, de cerca de 120 dias.
+- Versão 5 da política de privacidade (`v5`) aprovada pelo advogado e já em vigor no app. É ela que traz a finalidade "pedido de convite", a guarda de 90 dias e os até 30 dias a mais nas cópias de segurança. Os passos estão em `docs/api/u1-legal-documents.md`, na seção "Pôr a v5 em vigor".
 - API com a rota nova já na mainnet.
 - `ci` e `security` verdes no commit, capturas aprovadas e aprovação do fundador.
 
@@ -79,6 +79,6 @@ A rota vem desligada: responde 404 enquanto `MEMETRADE_WAITLIST_ENABLED` não fo
 | `TRUSTED_PROXIES` com as sub-redes do balanceador                                              | vazia, todos os visitantes dividem um só limite de 5 pedidos por minuto |
 | Alarmes de `infra/observability/waitlist-alerts.yml` criados no CloudWatch                     | hoje eles só existem como regras do Prometheus                          |
 | Cabeçalhos de segurança e a CSP de `out/csp.json` no CloudFront                                | é a mesma proteção do ambiente local                                    |
-| Política de privacidade em vigor, aprovada pelo advogado, com a finalidade "pedido de convite" | regra do projeto                                                        |
+| Versão 5 da política já em vigor, aprovada pelo advogado, com a finalidade "pedido de convite" | regra do projeto                                                        |
 
 Para desligar, retire a variável e implante de novo. A limpeza de 90 dias continua rodando com a rota desligada.

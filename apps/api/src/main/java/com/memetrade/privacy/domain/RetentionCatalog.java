@@ -13,10 +13,11 @@ import java.util.Optional;
 /**
  * The retention catalog of the Privacy module (u2-retention, FR3.4, BR2.9): the 22 rows of the table of the privacy
  * policy v3 (the 13 of v2, the 13th the REAL barrier since 261113-trading-real-bot U3, then the 9 rows of the REAL data
- * since its U6) and, since 261221-site-comercial U1, the request for an invite, which waits for the next version of the
- * texts; in the order of the policy, each with who applies its period (GUARD, PURGE or PLANNED). It is the source of
- * the table the J5 port serves, and the conformance check holds it against the declarations of the purges (J7), the
- * pending list and the {@code retention.tsv} of every non-legacy version of the legal catalog. Immutable at run time.
+ * since its U6; v4 has the same ones) and, since 261221-site-comercial, the request for an invite, which is part of the
+ * policy from v5 on; in the order of the policy, each with who applies its period (GUARD, PURGE or PLANNED). It is the
+ * source of the table the J5 port serves, and the conformance check holds it against the declarations of the purges
+ * (J7), the pending list and the {@code retention.tsv} of every non-legacy version of the legal catalog. Immutable at
+ * run time.
  */
 public final class RetentionCatalog {
 
@@ -221,8 +222,8 @@ public final class RetentionCatalog {
                     DELETE,
                     Enforcer.purge("real-ops-purge/txsigner-commands")),
             // 261221-site-comercial U1 (BR3.4, BR3.5; C9): the requests for an invite made on the commercial site. The
-            // purge exists, but no version of the policy names this purpose yet, so the row stays out of every table
-            // until the texts approved by the lawyer are in (U2 fixes the version).
+            // purge exists since U1; the policy names this purpose from v5 on, so the tables of v2 to v4 do not
+            // have the row (U2, BR3.1).
             new RetentionRule(
                     "WAITLIST_REQUEST",
                     23,
@@ -231,7 +232,7 @@ public final class RetentionCatalog {
                     RetentionPeriod.fixed(RetentionTerm.days(90), CREATED, "90 dias, ou até o convite ser emitido"),
                     DELETE,
                     Enforcer.purge("waitlist-request-purge"),
-                    SinceTermsVersion.nextVersion()));
+                    SinceTermsVersion.named("v5")));
 
     private RetentionCatalog() {}
 
@@ -240,14 +241,7 @@ public final class RetentionCatalog {
         return RULES;
     }
 
-    /** The rows of the table the app shows (BR3.5): every row except the ones that wait for the next version. */
-    public static List<RetentionRule> publishedRules() {
-        return RULES.stream()
-                .filter(rule -> rule.sinceTermsVersion().kind() != SinceTermsVersion.Kind.NEXT_VERSION)
-                .toList();
-    }
-
-    /** The rows of the table of one version of the texts, for example {@code v4} (BR3.5). */
+    /** The rows of the table of one version of the texts, for example {@code v4}, in the order of the policy (BR3.5). */
     public static List<RetentionRule> rulesOf(String termsVersion) {
         return RULES.stream()
                 .filter(rule -> rule.sinceTermsVersion().covers(termsVersion))

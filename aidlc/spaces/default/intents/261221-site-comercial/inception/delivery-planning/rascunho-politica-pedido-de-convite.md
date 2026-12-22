@@ -1,6 +1,6 @@
 # Rascunho para o advogado: pedido de convite na política de privacidade
 
-**Situação**: rascunho, ainda não aprovado. Nada foi mudado nos textos publicados.
+**Situação**: o advogado aprovou este rascunho como está, segundo o fundador em 2026-12-22. Quatro pontos dele não correspondem ao sistema construído ou faltavam, e o texto corrigido, que o advogado ainda precisa confirmar, está em `construction/u2-legal-texts/functional-design/texto-para-o-advogado.md`. Aquele arquivo substitui este.
 
 **Prazo**: a versão 4 da política, já aprovada, entra em vigor em 1º de janeiro de 2027. Se estes trechos forem aprovados antes, eles entram na própria versão 4. Depois dessa data, entram numa versão 5, e quem já usa o app precisa aceitar de novo.
 
