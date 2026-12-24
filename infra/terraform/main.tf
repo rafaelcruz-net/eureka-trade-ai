@@ -223,15 +223,139 @@ variable "p95_alarms_enabled" {
 }
 
 variable "monthly_budget_usd" {
-  description = "Monthly cost budget of this account (validation-report.md: about US$ 293 to 302 devnet, US$ 312 to 321 mainnet in us-east-1, observability included)"
+  description = "Monthly cost budget of the only account, mainnet, with e-mails at 80% and 100% (261221-site-comercial U5: about US$ 352 in us-east-1, site included)"
   type        = number
-  default     = 350
+  default     = 400
+}
+
+# --- Commercial site (261221-site-comercial U5) -------------------------------------------------------------------
+# With site_domain empty nothing of the site exists and no csp.json is read. Domain, zone and csp.json come together.
+
+variable "site_domain" {
+  description = "Root domain of the commercial site, without https:// and without www; empty: no site"
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = var.site_domain == "" || (can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z]{2,}$", var.site_domain)) && !startswith(var.site_domain, "www."))
+    error_message = "site_domain is the root domain in lower case, without https://, path or www."
+  }
+  validation {
+    condition     = length(distinct([for value in [var.site_domain, var.site_hosted_zone_id, var.site_csp_path] : value == ""])) == 1
+    error_message = "site_domain, site_hosted_zone_id and site_csp_path come all together or not at all."
+  }
+  validation {
+    condition     = var.site_domain == "" || var.environment == "mainnet"
+    error_message = "The commercial site exists only on the mainnet."
+  }
+  validation {
+    condition     = var.site_domain == "" || var.region == "us-east-1"
+    error_message = "The commercial site needs region us-east-1: CloudFront only takes a certificate of that region."
+  }
+}
+
+variable "site_hosted_zone_id" {
+  description = "Route 53 zone of site_domain in this account"
+  type        = string
+  default     = ""
+}
+
+variable "site_csp_path" {
+  description = "Path of the csp.json of the build of apps/site at the SHA to publish (docs/runbooks/site-publication.md)"
+  type        = string
+  default     = ""
+}
+
+variable "site_dns_enabled" {
+  description = "false takes the site off the air: removes only the records of the root domain and of www"
+  type        = bool
+  default     = true
+}
+
+variable "waitlist_enabled" {
+  description = "MEMETRADE_WAITLIST_ENABLED of the api: the request for an invite; off by default, turned on in a deployment of the flag alone, only with the site"
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.waitlist_enabled || var.site_domain != ""
+    error_message = "waitlist_enabled needs the site (site_domain): turn the request off before removing the site."
+  }
 }
 
 locals {
   network_upper = upper(var.environment)
   images = {
     for app, url in module.delivery.ecr_repository_urls : app => "${url}:${var.initial_image_tag}"
+  }
+
+  # Environment of the api and the worker: named values so the tests read them (close_requests_flag.tftest.hcl). Flags
+  # and parameters without secret only; secrets are injected from Secrets Manager by the container definitions.
+  app_environment = merge({
+    DB_HOST                      = module.data.endpoints["app"]
+    DB_PORT                      = "5432"
+    DB_NAME                      = module.data.db_names["app"]
+    DB_USER                      = "memetrade_app"
+    MARKET_SOURCES               = "coingecko"
+    MEMETRADE_REAL_ENABLED       = "false"
+    MEMETRADE_REAL_NETWORK       = local.network_upper
+    MEMETRADE_REAL_EXITS_ENABLED = "false"
+    MEMETRADE_TXSIGNER_URL       = "http://txsigner.internal:8443"
+    MEMETRADE_GITHUB_REPOSITORY  = var.github_repository
+    }, var.founder_user_id == "" ? {} : {
+    MEMETRADE_REAL_FOUNDER_USER_ID = var.founder_user_id
+  })
+
+  api_environment = merge({
+    SPRING_PROFILES_ACTIVE                       = "production"
+    DB_RETENTION_USER                            = "memetrade_retention"
+    AUDIT_RETENTION_MONTHS                       = "12"
+    GUEST_APP_ORIGIN                             = "https://${var.web_domain}"
+    ADMIN_APP_ORIGIN                             = "https://${var.admin_domain}"
+    ADMIN_WALLET_ADDRESSES                       = var.admin_wallet_addresses
+    DB_POOL_MAX_SIZE                             = "20"
+    SCHEDULER_POOL_SIZE                          = "25"
+    MEMETRADE_LEGAL_STORAGE_LOCATION             = var.legal_storage_location
+    MEMETRADE_LEGAL_INTERNATIONAL_TRANSFER       = var.legal_international_transfer
+    MEMETRADE_LEGAL_DPO_EMAIL                    = var.legal_dpo_email
+    MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE          = "true"
+    MEMETRADE_LEGAL_RATE_LIMIT_INTERNAL_NETWORKS = module.network.private_web_cidr
+    # 261221-site-comercial U5 (SD-6, NFR4.1): the ranges of the load balancer, with or without the site. The NAT shares
+    # one of them, but the security group of the api lets in only the load balancer and the web subnet, which stays out
+    # of this list. Without them every visitor has the address of the load balancer and shares one limit per IP.
+    TRUSTED_PROXIES = join(",", module.network.public_cidrs)
+    # 261121-paper-real-unico U1 (infrastructure-specification.md "Configuração nova"): tuning values of the P&L by mode
+    # and of the REAL eligibility, no secret and not REAL flags, equal to the defaults of application.yml (a newer image
+    # without them, or an older image with them, behaves the same). Read by @ConfigurationProperties (relaxed binding).
+    MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT     = "1200ms"
+    MEMETRADE_BOTS_REALELIGIBILITYTIMEOUT = "500ms"
+    MEMETRADE_PNL_BYMODE_REALMAXORDERS    = "50000"
+    # 261121-paper-real-unico U2 (after the load of be19e3b, founder decision): G1 with short pauses, as in
+    # docker-compose.yml; the heap stays the -Xmx512m of the image.
+    JAVA_TOOL_OPTIONS = "-Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC -XX:MaxGCPauseMillis=100"
+    # 261121-paper-real-unico U4 (F4): the notice of /bots (C7); never in app_environment, which would turn both
+    # containers at once.
+    MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_api)
+    # 261201-bot-delete-discovery U4 (RD-6): the close request of a stopped REAL bot; never in app_environment.
+    MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED = tostring(var.real_close_requests_enabled)
+    # 261221-site-comercial U5 (NFR5.2): the public request for an invite, off by default.
+    MEMETRADE_WAITLIST_ENABLED = tostring(var.waitlist_enabled)
+    }, var.site_domain == "" ? {} : {
+    # The only origin that route accepts (NFR5.1).
+    SITE_ORIGIN = "https://${var.site_domain}"
+  })
+
+  worker_environment = {
+    # 261201-bot-delete-discovery U1: 30 scheduled methods in the worker (resolved model refresh and discovery
+    # starvation gauge added), one thread and one connection each, plus 4 cycles and 4 reserve. U4 (SC-2): 31 with the
+    # job of the closing; the image of before the U4 accepts up to 32, so the rolling update passes. 261211-canvas-charts
+    # U1 (NFR7.8): 32 and 40 with the scheduler of the chart series; the image of before accepts up to 33 and 48.
+    DB_POOL_MAX_SIZE    = "40"
+    SCHEDULER_POOL_SIZE = "32"
+    # 261121-paper-real-unico U4 (F4): the REAL cycle sells only the own quantity of each bot.
+    MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_worker)
+    # 261201-bot-delete-discovery U4 (RD-6): the job of the closing creates sales only with this flag and the REAL on.
+    MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED = tostring(var.real_close_requests_enabled)
   }
 }
 
@@ -436,66 +560,9 @@ module "services" {
     TXSIGNER_DB_USER               = "txsigner_app"
   }
 
-  app_environment = merge({
-    DB_HOST                      = module.data.endpoints["app"]
-    DB_PORT                      = "5432"
-    DB_NAME                      = module.data.db_names["app"]
-    DB_USER                      = "memetrade_app"
-    MARKET_SOURCES               = "coingecko"
-    MEMETRADE_REAL_ENABLED       = "false"
-    MEMETRADE_REAL_NETWORK       = local.network_upper
-    MEMETRADE_REAL_EXITS_ENABLED = "false"
-    MEMETRADE_TXSIGNER_URL       = "http://txsigner.internal:8443"
-    MEMETRADE_GITHUB_REPOSITORY  = var.github_repository
-    }, var.founder_user_id == "" ? {} : {
-    MEMETRADE_REAL_FOUNDER_USER_ID = var.founder_user_id
-  })
-
-  api_environment = {
-    SPRING_PROFILES_ACTIVE                       = "production"
-    DB_RETENTION_USER                            = "memetrade_retention"
-    AUDIT_RETENTION_MONTHS                       = "12"
-    GUEST_APP_ORIGIN                             = "https://${var.web_domain}"
-    ADMIN_APP_ORIGIN                             = "https://${var.admin_domain}"
-    ADMIN_WALLET_ADDRESSES                       = var.admin_wallet_addresses
-    DB_POOL_MAX_SIZE                             = "20"
-    SCHEDULER_POOL_SIZE                          = "25"
-    MEMETRADE_LEGAL_STORAGE_LOCATION             = var.legal_storage_location
-    MEMETRADE_LEGAL_INTERNATIONAL_TRANSFER       = var.legal_international_transfer
-    MEMETRADE_LEGAL_DPO_EMAIL                    = var.legal_dpo_email
-    MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE          = "true"
-    MEMETRADE_LEGAL_RATE_LIMIT_INTERNAL_NETWORKS = module.network.private_web_cidr
-    # TRUSTED_PROXIES stays empty: the api compares exact addresses and the load balancer nodes change address
-    # (validation-report.md, open items: CIDR support before the invited users).
-    TRUSTED_PROXIES = ""
-    # 261121-paper-real-unico U1 (infrastructure-specification.md "Configuração nova"): tuning values of the P&L by mode
-    # and of the REAL eligibility, no secret and not REAL flags, equal to the defaults of application.yml (a newer image
-    # without them, or an older image with them, behaves the same). Read by @ConfigurationProperties (relaxed binding).
-    MEMETRADE_PNL_BYMODE_BLOCKTIMEOUT     = "1200ms"
-    MEMETRADE_BOTS_REALELIGIBILITYTIMEOUT = "500ms"
-    MEMETRADE_PNL_BYMODE_REALMAXORDERS    = "50000"
-    # 261121-paper-real-unico U2 (after the load of be19e3b, founder decision): G1 with short pauses, as in
-    # docker-compose.yml; the heap stays the -Xmx512m of the image.
-    JAVA_TOOL_OPTIONS = "-Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC -XX:MaxGCPauseMillis=100"
-    # 261121-paper-real-unico U4 (F4): the notice of /bots (C7); never in app_environment, which would turn both
-    # containers at once.
-    MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_api)
-    # 261201-bot-delete-discovery U4 (RD-6): the close request of a stopped REAL bot; never in app_environment.
-    MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED = tostring(var.real_close_requests_enabled)
-  }
-
-  worker_environment = {
-    # 261201-bot-delete-discovery U1: 30 scheduled methods in the worker (resolved model refresh and discovery
-    # starvation gauge added), one thread and one connection each, plus 4 cycles and 4 reserve. U4 (SC-2): 31 with the
-    # job of the closing; the image of before the U4 accepts up to 32, so the rolling update passes. 261211-canvas-charts
-    # U1 (NFR7.8): 32 and 40 with the scheduler of the chart series; the image of before accepts up to 33 and 48.
-    DB_POOL_MAX_SIZE    = "40"
-    SCHEDULER_POOL_SIZE = "32"
-    # 261121-paper-real-unico U4 (F4): the REAL cycle sells only the own quantity of each bot.
-    MEMETRADE_REAL_OWN_QUANTITY_SELL = tostring(var.real_own_quantity_sell_worker)
-    # 261201-bot-delete-discovery U4 (RD-6): the job of the closing creates sales only with this flag and the REAL on.
-    MEMETRADE_REAL_CLOSE_REQUESTS_ENABLED = tostring(var.real_close_requests_enabled)
-  }
+  app_environment    = local.app_environment
+  api_environment    = local.api_environment
+  worker_environment = local.worker_environment
 }
 
 module "observability" {
@@ -534,6 +601,23 @@ module "delivery" {
   txsigner_security_group_id = module.network.txsigner_security_group_id
 }
 
+module "site" {
+  source = "./modules/site"
+  count  = var.site_domain == "" ? 0 : 1
+
+  name                     = var.name
+  account_id               = var.account_id
+  environment              = var.environment
+  domain                   = var.site_domain
+  hosted_zone_id           = var.site_hosted_zone_id
+  csp_path                 = var.site_csp_path
+  api_origin               = "https://${var.api_domain}"
+  dns_enabled              = var.site_dns_enabled
+  github_repository        = var.github_repository
+  github_oidc_provider_arn = module.delivery.github_oidc_provider_arn
+  alarm_topic_arn          = var.alarm_topic_arn == null ? aws_sns_topic.alarms[0].arn : var.alarm_topic_arn
+}
+
 output "deploy_role_arn" {
   value = module.delivery.deploy_role_arn
 }
@@ -550,7 +634,7 @@ output "ecr_repository_urls" {
 
 # Values of the GitHub Environment variables (cd-config.md 4.3); none is a secret.
 output "github_environment_variables" {
-  value = {
+  value = merge({
     AWS_REGION              = var.region
     AWS_ACCOUNT_ID          = var.account_id
     AWS_DEPLOY_ROLE_ARN     = module.delivery.deploy_role_arn
@@ -564,6 +648,20 @@ output "github_environment_variables" {
     WEB_ADMIN_ON_ECS        = "true"
     WEB_BASE_URL            = "https://${var.web_domain}"
     ADMIN_BASE_URL          = "https://${var.admin_domain}"
+    }, var.site_domain == "" ? {} : {
+    SITE_PUBLISH_ROLE_ARN  = module.site[0].publish_role_arn
+    SITE_BUCKET            = module.site[0].bucket
+    SITE_DISTRIBUTION_ID   = module.site[0].distribution_id
+    SITE_HEADERS_POLICY_ID = module.site[0].headers_policy_id
+  })
+}
+
+# Variables of the REPOSITORY, not of the Environment: the jobs build and smoke of site-publish.yml run without one.
+output "github_site_repository_variables" {
+  value = var.site_domain == "" ? {} : {
+    SITE_API_ORIGIN = "https://${var.api_domain}"
+    SITE_APP_ORIGIN = "https://${var.web_domain}"
+    SITE_URL        = "https://${var.site_domain}"
   }
 }
 

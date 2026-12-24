@@ -1,0 +1,6 @@
+{
+  "policy": "default-src 'self'; script-src 'self' 'sha256-YCLnGx/9jUurZb7ZCgmmON6R0YHrSwFZVMHl2BE0gVo='; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self'; connect-src 'self' https://api.example.com; form-action 'none'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'",
+  "scriptHashes": ["sha256-YCLnGx/9jUurZb7ZCgmmON6R0YHrSwFZVMHl2BE0gVo="],
+  "apiOrigin": "https://api.example.com",
+  "buildSha": "3497b2bc49052f01adb93de7094a05880532222b"
+}

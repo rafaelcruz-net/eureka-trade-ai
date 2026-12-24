@@ -179,9 +179,9 @@ run "every_alarm_reads_a_published_metric" {
   }
   assert {
     condition = (
-      module.observability.app_metric_dimension_sets["real_own_holdings_unavailable_total"] == ["reason"]
-      && module.observability.app_metric_dimension_sets["real_own_holdings_reads_total"] == [""]
-      && module.observability.app_metric_dimension_sets["real_own_holdings_stuck_bots"] == [""]
+      module.observability.app_metric_dimension_sets["real_own_holdings_unavailable_total"] == tolist(["reason"])
+      && module.observability.app_metric_dimension_sets["real_own_holdings_reads_total"] == tolist([""])
+      && module.observability.app_metric_dimension_sets["real_own_holdings_stuck_bots"] == tolist([""])
     )
     error_message = "the dimension sets of the metrics of the own holdings differ from the design"
   }

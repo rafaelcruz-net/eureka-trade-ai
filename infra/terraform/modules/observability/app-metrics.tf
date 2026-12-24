@@ -73,6 +73,9 @@ locals {
         # the gauge of the stuck bots (F3). real_cycle_sell_capped_total stays out: Prometheus only (NFR2.11).
         "real_own_holdings_reads_total",
         "real_own_holdings_stuck_bots",
+        # 261221-site-comercial U5 (NFR8.2): the total of the day. waitlist_purged_total and
+        # waitlist_purge_last_success_seconds stay out: Prometheus only.
+        "waitlist_new_requests_today",
       ]
     },
     # 261121-paper-real-unico U4 (NFR2.12): the unavailable reads by reason (BUDGET_EXCEEDED, READ_FAILED, BOT_NOT_OWNED).
@@ -81,7 +84,8 @@ locals {
     { dimensions = [["source", "state"]], metrics = ["marketdata_source_state"] },
     { dimensions = [["source", "outcome"]], metrics = ["marketdata_provider_calls_total"] },
     { dimensions = [["kind"]], metrics = ["txsigner_kms_errors_total"] },
-    { dimensions = [["outcome"]], metrics = ["txsigner_swap_decisions_total", "real_risk_evaluations_total"] },
+    { dimensions = [["outcome"]], metrics = ["txsigner_swap_decisions_total", "real_risk_evaluations_total", "waitlist_requests_total"] },
+    { dimensions = [["result"]], metrics = ["waitlist_purge_runs_total"] },
     { dimensions = [["code"]], metrics = ["real_orders_total"] },
     { dimensions = [["provider"]], metrics = ["real_upstream_failures_total"] },
     { dimensions = [["phase"]], metrics = ["real_restore_pause_active"] },
@@ -165,6 +169,7 @@ locals {
     "real_exits_job_stalled",
     "metrics_absent", "slo_api_availability_burn", "slo_txsigner_availability_burn", "slo_freshness_burn",
     "anomaly_real_orders", "anomaly_real_refusals",
+    "waitlist_ip_limit_high", "waitlist_new_requests_high", "waitlist_route_failing", "waitlist_purge_stale",
   ]
 
   metric_alarms = concat(
@@ -194,6 +199,8 @@ locals {
       aws_cloudwatch_metric_alarm.real_exits_conditional_unread,
       aws_cloudwatch_metric_alarm.real_exits_trigger_policy_refused,
       aws_cloudwatch_metric_alarm.anomaly_real_orders, aws_cloudwatch_metric_alarm.anomaly_real_refusals,
+      aws_cloudwatch_metric_alarm.waitlist_ip_limit_high, aws_cloudwatch_metric_alarm.waitlist_new_requests_high,
+      aws_cloudwatch_metric_alarm.waitlist_route_failing, aws_cloudwatch_metric_alarm.waitlist_purge_stale,
     ],
     values(aws_cloudwatch_metric_alarm.security),
     values(aws_cloudwatch_metric_alarm.real_execution_job_stalled),

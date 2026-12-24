@@ -547,6 +547,11 @@ output "public_subnet_ids" {
   value = [aws_subnet.public.id, aws_subnet.public_b.id]
 }
 
+output "public_cidrs" {
+  description = "Ranges of the load balancer nodes (the api trusts the forwarded address only from them)"
+  value       = [aws_subnet.public.cidr_block, aws_subnet.public_b.cidr_block]
+}
+
 output "txsigner_security_group_id" {
   value = aws_security_group.txsigner.id
 }

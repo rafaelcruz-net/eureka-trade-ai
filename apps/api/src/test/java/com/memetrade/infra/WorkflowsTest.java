@@ -21,6 +21,9 @@ import org.yaml.snakeyaml.Yaml;
 class WorkflowsTest {
 
     private static final Path WORKFLOWS = Path.of("..", "..", ".github", "workflows");
+    /** The only job of each file that may ask GitHub for an OIDC token, by exact names (founder, 2026-12-24 for the site). */
+    private static final Map<String, String> OIDC_JOBS = Map.of("deploy.yml", "deploy", "site-publish.yml", "publish");
+
     private static final Pattern USES = Pattern.compile("(?m)^\\s*-?\\s*uses:\\s*(\\S+)");
 
     @Test
@@ -43,8 +46,8 @@ class WorkflowsTest {
     }
 
     /**
-     * 261201-mainnet-beta-launch U1 (FR4.1, team.md "Integridade da CI"): the one write permission ever accepted is
-     * {@code id-token: write} (OIDC to AWS) inside the {@code deploy} job of {@code deploy.yml}.
+     * 261201-mainnet-beta-launch U1 (FR4.1, team.md "Integridade da CI"): the one write permission accepted in
+     * {@code deploy.yml} is {@code id-token: write} (OIDC to AWS) inside its {@code deploy} job.
      */
     @Test
     void idTokenWriteIsAcceptedOnlyInTheDeployJobOfDeployYml() {
@@ -107,6 +110,57 @@ class WorkflowsTest {
                 .containsExactly("job deploy has the permissions write-all");
     }
 
+    /**
+     * 261221-site-comercial U5 (NFR1.9): the publication of the site has its own exception, only in the {@code publish}
+     * job, which runs nothing of the build.
+     */
+    @Test
+    void idTokenWriteIsAcceptedInThePublishJobOfTheSite() {
+        assertThat(permissionViolations("site-publish.yml", siteWorkflow("publish", "id-token: write")))
+                .isEmpty();
+    }
+
+    @Test
+    void idTokenWriteInTheBuildOrSmokeJobOfTheSiteIsRefused() {
+        for (String job : List.of("build", "smoke")) {
+            assertThat(permissionViolations("site-publish.yml", siteWorkflow(job, "id-token: write")))
+                    .containsExactly("job " + job + " has the write permission id-token");
+        }
+    }
+
+    @Test
+    void thePublishJobOfAnotherFileAndTheDeployJobOfTheSiteAreRefused() {
+        for (String file : List.of("deploy.yml", "ci.yml", "site-publish.yaml")) {
+            assertThat(permissionViolations(file, siteWorkflow("publish", "id-token: write")))
+                    .as(file)
+                    .containsExactly("job publish has the write permission id-token");
+        }
+        assertThat(permissionViolations(
+                        "site-publish.yml", deployWorkflow("    permissions:\n      id-token: write\n")))
+                .containsExactly("job deploy has the write permission id-token");
+    }
+
+    @Test
+    void anyOtherWriteInThePublishJobOfTheSiteIsRefused() {
+        assertThat(permissionViolations("site-publish.yml", siteWorkflow("publish", "contents: write")))
+                .containsExactly("job publish has the write permission contents");
+        assertThat(permissionViolations(
+                        "site-publish.yml", siteWorkflow("publish", "id-token: write\n      packages: write")))
+                .containsExactly("job publish has the write permission packages");
+    }
+
+    /** The three jobs of the publication, all read-only but the one given. */
+    private static String siteWorkflow(String job, String permissions) {
+        StringBuilder text =
+                new StringBuilder("name: site-publish\non: workflow_dispatch\npermissions:\n  contents: read\njobs:\n");
+        for (String name : List.of("build", "publish", "smoke")) {
+            text.append("  ").append(name).append(":\n    runs-on: ubuntu-latest\n    permissions:\n      ");
+            text.append(name.equals(job) ? permissions : "contents: read");
+            text.append("\n    steps:\n      - run: echo ").append(name).append('\n');
+        }
+        return text.toString();
+    }
+
     @Test
     void aWriteOutsideAnyPermissionsBlockAndPullRequestTargetAreRefused() {
         String text = """
@@ -143,8 +197,9 @@ class WorkflowsTest {
     /**
      * Every rule of the permissions of one workflow file (team.md "Integridade da CI"): the top-level permissions are
      * exactly {@code contents: read}; no {@code pull_request_target}; no job has a {@code write} permission except
-     * {@code id-token: write} in the {@code deploy} job of {@code deploy.yml}; and the text has no other
-     * {@code : write} than that one (so a write hidden elsewhere still fails).
+     * {@code id-token: write} in the {@code deploy} job of {@code deploy.yml} and in the {@code publish} job of
+     * {@code site-publish.yml}; and the text has no other {@code : write} than that one (so a write hidden elsewhere
+     * still fails).
      */
     @SuppressWarnings("unchecked")
     static List<String> permissionViolations(String fileName, String text) {
@@ -171,10 +226,8 @@ class WorkflowsTest {
                         if (!"write".equals(String.valueOf(scope.getValue()))) {
                             continue;
                         }
-                        boolean deployIdToken = "deploy.yml".equals(fileName)
-                                && "deploy".equals(job.getKey())
-                                && "id-token".equals(scope.getKey());
-                        if (deployIdToken) {
+                        String oidcJob = OIDC_JOBS.get(fileName);
+                        if (oidcJob != null && oidcJob.equals(job.getKey()) && "id-token".equals(scope.getKey())) {
                             allowedWrites++;
                         } else {
                             violations.add("job " + job.getKey() + " has the write permission " + scope.getKey());
@@ -189,7 +242,7 @@ class WorkflowsTest {
                 violations.stream().filter(v -> v.contains("write")).count();
         if (textualWrites > allowedWrites + parsedViolations) {
             violations.add("has " + (textualWrites - allowedWrites - parsedViolations)
-                    + " write outside the accepted id-token of the deploy job");
+                    + " write outside the accepted id-token of the deploy or publish job");
         }
         return violations;
     }

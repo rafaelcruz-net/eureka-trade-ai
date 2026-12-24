@@ -30,6 +30,9 @@ legal_dpo_email              = "administrativo@cubotecnologia.com.br"
 
 alarm_email = "<e-mail of the founder>"
 
+# One cost ceiling for the only account: e-mails at 80% of the forecast and at 100% of the actual cost.
+monthly_budget_usd = 400
+
 service_desired_count = 0
 
 # 261121-paper-real-unico U4 (F4): the flag of the own quantity, false until the founder turns it in a deployment of the
@@ -37,3 +40,12 @@ service_desired_count = 0
 # then the worker; turn the worker off first and then the api. The worker never on with the api off.
 real_own_quantity_sell_api    = false
 real_own_quantity_sell_worker = false
+
+# 261221-site-comercial U5: the commercial site, off while the three values are empty (they come all together or not at
+# all). Order and conditions: docs/runbooks/site-publication.md. The region must be us-east-1.
+site_domain         = "" # root domain, without https:// and without www
+site_hosted_zone_id = "" # Route 53 zone of that domain in this account
+site_csp_path       = "" # csp.json of the build of apps/site at the SHA to publish
+site_dns_enabled    = true
+# The request for an invite: turned on alone, after the policy v5 is in force; then deploy.yml puts it in service.
+waitlist_enabled = false

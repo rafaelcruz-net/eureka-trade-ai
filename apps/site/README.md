@@ -37,7 +37,7 @@ O spec de ponta a ponta fica em `apps/web/e2e/site-waitlist`.
 
 ## CSP e peso
 
-- O build calcula o hash SHA-256 de cada script dentro da página e grava a política em `out/csp.json`. O servidor local lê esse arquivo, e o CloudFront vai ler o mesmo.
+- O build calcula o hash SHA-256 de cada script dentro da página e grava a política em `out/csp.json`. O servidor local lê esse arquivo, e o Terraform põe a mesma política no CloudFront (`infra/terraform/modules/site`).
 - O build falha se houver `'unsafe-inline'`, `'unsafe-eval'`, atributo `style`, script sem hash ou arquivo de outra origem.
 - O build também falha acima do peso: 100.000 bytes de script e 20.000 de estilo, os dois comprimidos, e 122.880 de fontes.
 - O script do tema é igual ao do `apps/web`. Um teste compara os dois.
@@ -63,22 +63,28 @@ O cenário `waitlist` fica em `scripts/load/waitlist.mjs` e roda à mão, pelo w
 
 - Versão 5 da política de privacidade (`v5`) em vigor no app. O advogado a aprovou em 2026-12-22, e ela passa a valer na primeira implantação da API a partir dessa data. É ela que traz a finalidade "pedido de convite", a guarda de 90 dias e os até 30 dias a mais nas cópias de segurança. Os passos estão em `docs/api/u1-legal-documents.md`, na seção "Pôr a v5 em vigor".
 - API com a rota nova já na mainnet.
+- Pedido de convite já ligado na API, como na seção abaixo.
+- Terraform aplicado com `site_domain`, `site_hosted_zone_id` e `site_csp_path`, este com o `csp.json` do mesmo commit.
 - `ci` e `security` verdes no commit, capturas aprovadas e aprovação do fundador.
+
+A ordem dos passos, a troca de CSP, a volta e o desligamento estão em `docs/runbooks/site-publication.md`.
 
 ## Condições para publicar a API nova
 
 Aplique antes o valor 25 de `SCHEDULER_POOL_SIZE`, em `infra/terraform/main.tf`. A API confere esse mínimo ao iniciar e não sobe com o valor antigo, 23.
 
+Esse `apply` também cria o alarme da limpeza dos pedidos, que nasce disparado. Por isso o primeiro `deploy.yml` pode terminar vermelho sem defeito; veja "Alarme e implantação do app" em `docs/runbooks/site-publication.md`.
+
 ## Condições para ligar o pedido de convite
 
-A rota vem desligada: responde 404 enquanto `MEMETRADE_WAITLIST_ENABLED` não for `true`. Na mainnet, ligue numa implantação própria, sem mudança de código, e só depois de todas estas condições:
+A rota vem desligada: responde 404 enquanto `MEMETRADE_WAITLIST_ENABLED` não for `true`. Na mainnet, quem define esse valor é a variável `waitlist_enabled` do Terraform, `false` por padrão. Ligue numa implantação própria, sem mudança de código, e só depois de todas estas condições:
 
-| Condição                                                                                       | Por quê                                                                 |
-| ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `SITE_ORIGIN` com o domínio do site em `https`                                                 | sem ela, a API não sobe com a rota ligada                               |
-| `TRUSTED_PROXIES` com as sub-redes do balanceador                                              | vazia, todos os visitantes dividem um só limite de 5 pedidos por minuto |
-| Alarmes de `infra/observability/waitlist-alerts.yml` criados no CloudWatch                     | hoje eles só existem como regras do Prometheus                          |
-| Cabeçalhos de segurança e a CSP de `out/csp.json` no CloudFront                                | é a mesma proteção do ambiente local                                    |
-| Versão 5 da política já em vigor, aprovada pelo advogado, com a finalidade "pedido de convite" | regra do projeto                                                        |
+| Condição                                                                                         | Por quê                                                                 |
+| ------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------- |
+| `site_domain` definido no Terraform, que põe o domínio em `https` no `SITE_ORIGIN`               | sem ele, o plano recusa a rota ligada                                   |
+| `TRUSTED_PROXIES` com as sub-redes do balanceador, já em serviço; o Terraform preenche sozinho   | vazia, todos os visitantes dividem um só limite de 5 pedidos por minuto |
+| Alarmes do pedido criados no CloudWatch, por `infra/terraform/modules/observability/waitlist.tf` | são os mesmos de `infra/observability/waitlist-alerts.yml`              |
+| Cabeçalhos de segurança e a CSP de `csp.json` no CloudFront, pelo módulo `site`                  | é a mesma proteção do ambiente local                                    |
+| Versão 5 da política já em vigor, aprovada pelo advogado, com a finalidade "pedido de convite"   | regra do projeto                                                        |
 
-Para desligar, retire a variável e implante de novo. A limpeza de 90 dias continua rodando com a rota desligada.
+O `apply` só registra a configuração nova; quem a põe em serviço é o `deploy.yml`. Para desligar, volte `waitlist_enabled` a `false`, aplique e implante de novo. A limpeza de 90 dias continua rodando com a rota desligada.

@@ -1,0 +1,121 @@
+# The api behind the load balancer and the request for an invite (261221-site-comercial U5; security-design.md SD-6 and
+# SD-7, NFR4.1, NFR5.1, NFR5.2, NFR8.1, NFR8.2). mock_provider: no AWS credential, account nor network call.
+# Run from infra/terraform: terraform init -backend=false && terraform test
+
+mock_provider "aws" {
+  mock_data "aws_region" {
+    defaults = { name = "us-east-1" }
+  }
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "111111111111" }
+  }
+  mock_data "aws_iam_policy_document" {
+    defaults = { json = "{\"Version\":\"2012-10-17\",\"Statement\":[]}" }
+  }
+  mock_resource "aws_db_instance" {
+    defaults = { master_user_secret = [{ secret_arn = "arn:aws:secretsmanager:us-east-1:111111111111:secret:rds-master-AbCdEf", kms_key_id = "k", secret_status = "active" }] }
+  }
+  mock_resource "aws_vpc_endpoint" {
+    defaults = { dns_entry = [{ dns_name = "vpce-1.kms.us-east-1.vpce.amazonaws.com", hosted_zone_id = "Z" }] }
+  }
+}
+
+variables {
+  environment                  = "mainnet"
+  account_id                   = "111111111111"
+  region                       = "us-east-1"
+  zone                         = "us-east-1a"
+  zone_b                       = "us-east-1b"
+  initial_image_tag            = "3497b2bc49052f01adb93de7094a05880532222b"
+  db_bootstrap_image_tag       = "3497b2bc49052f01adb93de7094a05880532222b"
+  api_domain                   = "api.example.com"
+  web_domain                   = "app.example.com"
+  admin_domain                 = "admin.example.com"
+  certificate_arn              = "arn:aws:acm:us-east-1:111111111111:certificate/00000000-0000-0000-0000-000000000000"
+  admin_wallet_addresses       = "11111111111111111111111111111111"
+  legal_storage_location       = "x"
+  legal_international_transfer = "x"
+  legal_dpo_email              = "dpo@example.com"
+  founder_user_id              = "8f1c2d3e-4b5a-4c6d-8e7f-901234567890"
+  alarm_topic_arn              = "arn:aws:sns:us-east-1:111111111111:eureka-real-alarms"
+}
+
+run "the_api_trusts_only_the_network_of_the_load_balancer" {
+  command = plan
+
+  assert {
+    condition     = local.api_environment["TRUSTED_PROXIES"] == "10.40.0.0/24,10.40.4.0/24"
+    error_message = "TRUSTED_PROXIES must be the two public subnets, with or without the site"
+  }
+  assert {
+    condition     = !strcontains(local.api_environment["TRUSTED_PROXIES"], module.network.private_web_cidr)
+    error_message = "the subnet of the web servers is not a proxy of the api"
+  }
+}
+
+run "the_request_for_an_invite_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = local.api_environment["MEMETRADE_WAITLIST_ENABLED"] == "false" && !contains(keys(local.api_environment), "SITE_ORIGIN")
+    error_message = "without the site the request is off and the api has no origin of the site"
+  }
+}
+
+run "the_site_alone_does_not_turn_the_request_on" {
+  command = plan
+  variables {
+    site_domain         = "example.com"
+    site_hosted_zone_id = "Z0000000EXAMPLE"
+    site_csp_path       = "./tests/fixtures/csp.json"
+  }
+
+  assert {
+    condition     = local.api_environment["SITE_ORIGIN"] == "https://example.com" && local.api_environment["MEMETRADE_WAITLIST_ENABLED"] == "false"
+    error_message = "SITE_ORIGIN must be the root domain and the request must stay off"
+  }
+}
+
+run "the_request_turned_on_reaches_only_the_api" {
+  command = plan
+  variables {
+    site_domain         = "example.com"
+    site_hosted_zone_id = "Z0000000EXAMPLE"
+    site_csp_path       = "./tests/fixtures/csp.json"
+    waitlist_enabled    = true
+  }
+
+  assert {
+    condition     = local.api_environment["MEMETRADE_WAITLIST_ENABLED"] == "true"
+    error_message = "the flag turned on must reach the api"
+  }
+  assert {
+    condition     = !contains(concat(keys(local.app_environment), keys(local.worker_environment)), "MEMETRADE_WAITLIST_ENABLED")
+    error_message = "the route of the request exists only in the api"
+  }
+}
+
+run "the_alarms_of_the_request_read_published_metrics" {
+  command = plan
+
+  assert {
+    condition = toset([for name in module.observability.alarm_names : name if strcontains(name, "-waitlist-")]) == toset([
+      "eureka-real-waitlist-ip-limit-high", "eureka-real-waitlist-new-requests-high",
+      "eureka-real-waitlist-route-failing", "eureka-real-waitlist-purge-stale",
+    ])
+    error_message = "the four alarms of the request must exist, with or without the site"
+  }
+  assert {
+    condition = (
+      module.observability.app_metric_dimension_sets["waitlist_requests_total"] == tolist(["outcome"])
+      && module.observability.app_metric_dimension_sets["waitlist_purge_runs_total"] == tolist(["result"])
+      && module.observability.app_metric_dimension_sets["waitlist_new_requests_today"] == tolist([""])
+      && length([for name in module.observability.app_metric_names : name if startswith(name, "waitlist_")]) == 3
+    )
+    error_message = "only the three metrics of the alarms leave the api, with the labels outcome and result"
+  }
+  assert {
+    condition     = alltrue([for read in module.observability.alarm_metric_reads : read.actions[0] == "arn:aws:sns:us-east-1:111111111111:eureka-real-alarms" if strcontains(read.alarm, "-waitlist-")])
+    error_message = "an alarm of the request does not notify the alarm topic"
+  }
+}

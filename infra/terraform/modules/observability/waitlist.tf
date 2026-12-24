@@ -1,0 +1,67 @@
+# Alarms of the request for an invite of the commercial site (261221-site-comercial U5; SD-7, NFR8.1). The same names,
+# thresholds and windows as infra/observability/waitlist-alerts.yml (Prometheus, checked by promtool);
+# WaitlistAlarmParityTest compares both files. The metrics reach Eureka/App through the allow-list of app-metrics.tf with
+# the labels outcome and result only, never an e-mail nor an address. They exist with or without the site: with the route
+# off the counts stay at zero, and the purge runs all the same.
+
+resource "aws_cloudwatch_metric_alarm" "waitlist_ip_limit_high" {
+  alarm_name          = "${var.name}-waitlist-ip-limit-high"
+  alarm_description   = "More than 100 requests for an invite were refused by the limit per origin in 1 hour (medium). Runbook: docs/runbooks/site-publication.md, Alarmes."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "waitlist_requests_total"
+  dimensions          = { outcome = "ip_limit" }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 100
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "waitlist_new_requests_high" {
+  alarm_name          = "${var.name}-waitlist-new-requests-high"
+  alarm_description   = "More than 100 new requests for an invite today, in UTC (medium). Runbook: docs/runbooks/site-publication.md, Alarmes."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "waitlist_new_requests_today"
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 100
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "waitlist_route_failing" {
+  alarm_name          = "${var.name}-waitlist-route-failing"
+  alarm_description   = "The route of the request for an invite failed 5 or more times in 1 hour (medium). Runbook: docs/runbooks/site-publication.md, Alarmes."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "waitlist_requests_total"
+  dimensions          = { outcome = "failure" }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 1
+  threshold           = 5
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}
+
+# The Prometheus rule compares an instant with the current time, which a simple alarm cannot do: here, 3 hours in a row
+# without a successful round. Missing data is breaching, so it also fires with the api down (accepted, NFR8.1) and
+# between the apply and the first round the agent sees (runbook).
+resource "aws_cloudwatch_metric_alarm" "waitlist_purge_stale" {
+  alarm_name          = "${var.name}-waitlist-purge-stale"
+  alarm_description   = "The purge of the requests for an invite has not succeeded for 3 hours; a request may outlive its 90 days (medium). Runbook: docs/runbooks/site-publication.md, Alarmes."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "waitlist_purge_runs_total"
+  dimensions          = { result = "success" }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 3
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}

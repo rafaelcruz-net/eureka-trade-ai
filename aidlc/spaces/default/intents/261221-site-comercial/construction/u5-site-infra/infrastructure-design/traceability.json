@@ -1,0 +1,32 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u5-site-infra",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR11.3",
+    "NFR3.1",
+    "NFR1.7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "infrastructure-specification.md: política de cabeçalhos do CloudFront"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "OK",
+      "target": "infrastructure-specification.md: Deployment, ambiente"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "monitoring-design.md: Logs & Tracing"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "infrastructure-specification.md: papel IAM de publicação"
+    }
+  ]
+}

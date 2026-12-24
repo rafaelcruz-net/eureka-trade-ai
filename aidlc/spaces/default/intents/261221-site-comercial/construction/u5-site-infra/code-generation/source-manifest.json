@@ -1,0 +1,85 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-site-infra",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/api/src/test/java/com/memetrade/infra/WorkflowsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/infra/WaitlistAlarmParityTest.java"
+    },
+    {
+      "path": "apps/site/README.md"
+    },
+    {
+      "path": "docs/runbooks/site-publication.md"
+    },
+    {
+      "path": "infra/terraform/environments/mainnet.tfvars.example"
+    },
+    {
+      "path": "infra/terraform/main.tf"
+    },
+    {
+      "path": "infra/terraform/modules/network/main.tf"
+    },
+    {
+      "path": "infra/terraform/modules/observability/app-metrics.tf"
+    },
+    {
+      "path": "infra/terraform/modules/observability/waitlist.tf"
+    },
+    {
+      "path": "infra/terraform/modules/site/dns.tf"
+    },
+    {
+      "path": "infra/terraform/modules/site/main.tf"
+    },
+    {
+      "path": "infra/terraform/modules/site/publish.tf"
+    },
+    {
+      "path": "infra/terraform/modules/site/redirect.js"
+    },
+    {
+      "path": "infra/terraform/tests/fixtures/csp-foreign-origin.json"
+    },
+    {
+      "path": "infra/terraform/tests/fixtures/csp-hash-with-quote.json"
+    },
+    {
+      "path": "infra/terraform/tests/fixtures/csp-missing-directive.json"
+    },
+    {
+      "path": "infra/terraform/tests/fixtures/csp-other-api.json"
+    },
+    {
+      "path": "infra/terraform/tests/fixtures/csp-unsafe-inline.json"
+    },
+    {
+      "path": "infra/terraform/tests/fixtures/csp.json"
+    },
+    {
+      "path": "infra/terraform/tests/observability_metrics.tftest.hcl"
+    },
+    {
+      "path": "infra/terraform/tests/site.tftest.hcl"
+    },
+    {
+      "path": "infra/terraform/tests/site_guards.tftest.hcl"
+    },
+    {
+      "path": "infra/terraform/tests/waitlist_api.tftest.hcl"
+    },
+    {
+      "path": "scripts/site/redirect.test.mjs"
+    },
+    {
+      "path": "scripts/site/smoke.mjs"
+    },
+    {
+      "path": "scripts/site/smoke.test.mjs"
+    }
+  ]
+}

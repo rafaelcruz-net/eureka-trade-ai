@@ -1,0 +1,32 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-24T03:54:01Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | docs/runbooks/site-publication.md > seção 5, linha "Página trocada por alguém de fora", e seção 6; aidlc/spaces/default/intents/261221-site-comercial/construction/u5-site-infra/code-generation/textos-prontos/site-publish.yml > job `publish`, passo "Invalidate the page and wait" | A recuperação de uma página adulterada não limpa os arquivos de `assets/`. O workflow envia `assets/` com `max-age=31536000, immutable` e invalida só `/` e `/index.html`. Se alguém trocar um `.js` no bucket (a ameaça que o NFR1.4 e o NFR1.7 tratam), o CloudFront pode ter guardado o conteúdo trocado. Publicar de novo o SHA anterior regrava o S3, mas um arquivo com o mesmo conteúdo de origem tem o mesmo nome com hash, então a borda continua entregando a versão adulterada, e a CSP `script-src 'self'` a executa. O runbook manda só tirar o DNS, abrir incidente e voltar. | No runbook, no caso de adulteração, mandar o fundador invalidar tudo (`aws cloudfront create-invalidation --distribution-id <id> --paths '/*'`) e esperar terminar, antes de religar o DNS. Dizer também que o navegador de quem já visitou pode manter o arquivo em cache por até 1 ano. | New |
+| R-02 | Major | infra/terraform/tests/site.tftest.hcl > runs do módulo do site | Nenhum teste do Terraform confere o redirecionamento do `www`. Uma busca por `function_association`, `aws_cloudfront_function.` e `__SITE_DOMAIN__` em `infra/terraform/tests/` acha só o valor simulado do ARN. Apagar o bloco `function_association`, trocar `viewer-request` por `viewer-response` ou tirar o `replace` do domínio deixaria os 48 testes verdes. O AC7.1.1 pede que os testes do Terraform confiram o redirecionamento do `www`, e o `traceability.json` o marca como `OK` nesse arquivo. O `redirect.test.mjs` testa só o código da função, não a ligação dela à distribuição. O erro só apareceria no smoke, com o site já no ar. | Acrescentar um run que confira a associação `viewer-request` com o ARN da função, `publish = true`, o runtime `cloudfront-js-2.0` e que o `code` enviado tem o domínio e não tem `__SITE_DOMAIN__`. | New |
+| R-03 | Minor | docs/runbooks/site-publication.md > 2.2 passo 5 e seção 7; infra/terraform/modules/observability/waitlist.tf > `waitlist_purge_stale`, `waitlist_ip_limit_high` | A janela de observação do `deploy.yml` falha com qualquer alarme `<prefixo>-*` em ALARM (`cd-config.md` de 261113, passo "Observation window"), e os alarmes novos têm esse prefixo. (a) `waitlist-purge-stale` nasce em qualquer `apply` da raiz, inclusive o que o README pede antes de publicar a API nova (`SCHEDULER_POOL_SIZE`). O agente descarta a primeira amostra do contador, então o primeiro sucesso visto só vem cerca de 1 hora depois do início. O primeiro deploy da API com a lista de espera termina vermelho, e o runbook só avisa no passo 5, que já supõe essa API na mainnet. (b) `waitlist-ip-limit-high` pode ser disparado por qualquer anônimo com pouco mais de 100 recusas em 1 hora, e `site-5xx` também tem o prefixo. Com eles em ALARM, todo deploy do app fica vermelho, mesmo sem defeito. | No runbook (seção 7) e nas condições de publicação da API, dizer que esses alarmes deixam a janela de observação vermelha, quando isso é esperado (primeiro deploy com a lista de espera) e como seguir sem acionar a volta. Se o fundador não quiser que alarmes de abuso segurem um deploy, registrar essa decisão para o texto do `deploy.yml`. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u5-site-infra/code-generation/textos-prontos/site-publish.yml > `concurrency`; docs/runbooks/site-publication.md > seções 4 e 5 | A concorrência é do workflow inteiro, com `cancel-in-progress: false`. Um run parado à espera da aprovação do `publish` segura o grupo. O runbook manda rodar e "não aprovar" (2.2 passo 2 e seção 4). Se o fundador desistir desse run (por exemplo, plano inesperado) e depois precisar voltar, o run da volta fica pendente, sem nem começar o `build`. | Na seção 5 (e na 4), mandar rejeitar ou cancelar antes qualquer run `site-publish` que esteja à espera. | New |
+| R-05 | Minor | docs/runbooks/site-publication.md > 2.2 passos 2 e 6 | O passo 6 usa `uuidgen`, que não existe no Git Bash do Windows (`which uuidgen` nesta máquina não acha nada). O mesmo comando é a conferência do desligamento (seção 6, passo 2). Ele ainda devolve 400 ou 404, mas mostra um erro que confunde. No passo 2, `gh run download <número do run>` pede o identificador do run (run id), não o número exibido (#N). | Trocar `$(uuidgen)` por um valor que funcione no Windows (por exemplo, `$(node -p "crypto.randomUUID()")`) e escrever "id do run", mostrando `gh run list --workflow site-publish.yml`. | New |
+
+### Validation Tool Results
+
+| Tool | Result | Interpretation |
+|---|---|---|
+| `aidlc engine sensor-traceability --stage code-generation` | `pass: true`, `findings_count: 0` | Os identificadores e alvos declarados existem. Não confere se o alvo de fato testa o critério (ver R-02). |
+| `terraform test` 1.9.8 (cópia idêntica; `site`, `site_guards`, `waitlist_api`) | 29 passaram, 0 falhas | Confirma os testes novos com o provedor simulado. Os outros 8 arquivos não foram rodados nesta revisão. |
+| `node --test scripts/site/*.test.mjs` | 17 passaram, 0 falhas | Confirma o smoke e a função de redirecionamento. |
+| Testes Java, Checkov, `fmt`, `validate`, `actionlint` | não executados nesta revisão | Valem os resultados declarados no `code-summary.md` (Java: já rodado também pelo orquestrador). |
+
+Conferido por leitura, sem achado: ARNs e condição OIDC do papel de publicação; consulta da CSP pela CLI; permissões e saídas entre os jobs do workflow; arquivos de `apps/site/out` contra a lista de tipos; links da página contra a conferência do app; nomes, rótulos e janelas dos quatro alarmes; `TRUSTED_PROXIES` com faixas CIDR aceitas pelo `ClientIpResolver`. O comportamento real da AWS (função, cache, cabeçalhos, OAC, 403 para 404) só se confirma no primeiro `apply` e no smoke.
+
+### Summary
+
+Não achei falha crítica: o desenho está implementado e os testes rodados passam. Antes da primeira publicação, convém acertar a invalidação total no caso de página adulterada (R-01) e cobrir por teste a ligação do redirecionamento do `www` à distribuição (R-02).

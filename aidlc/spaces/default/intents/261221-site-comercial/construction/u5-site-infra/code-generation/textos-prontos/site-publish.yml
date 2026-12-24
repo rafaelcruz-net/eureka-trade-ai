@@ -1,0 +1,233 @@
+# Publication of ONE commit of main as the commercial site (intent 261221-site-comercial U5; security-design.md SD-4 and
+# SD-5; runbook docs/runbooks/site-publication.md). Manual only; the rollback is this same workflow with the SHA before.
+# - build installs packages and runs the code of the commit, without any AWS credential nor Environment;
+# - publish waits for the founder (Environment mainnet) and is the only job with the OIDC session of the role of the site:
+#   it runs nothing that came from the build, installs nothing and has no checkout;
+# - smoke checks the site on the air, without a credential.
+# Actions pinned by commit SHA; no repository secret. It never changes the CSP, the DNS nor the app: that is Terraform,
+# applied by the founder.
+name: site-publish
+run-name: site-publish ${{ inputs.sha }}
+
+on:
+  # Run from the Actions tab ("Run workflow" on main) or with: gh workflow run site-publish.yml --ref main -f sha=<sha>
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full 40-character SHA of a commit of main with ci and security green
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+# One publication at a time; the next one waits.
+concurrency:
+  group: site-publish
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      policy: ${{ steps.policy.outputs.policy }}
+    steps:
+      - name: The commit is on main, with ci and security green
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ inputs.sha }}
+        run: |
+          if ! [[ "${SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::sha must be the full 40-character lowercase commit SHA"
+            exit 1
+          fi
+          if [ "${GITHUB_REF}" != "refs/heads/main" ]; then
+            echo "::error::start the publication from main (got ${GITHUB_REF})"
+            exit 1
+          fi
+          status=$(gh api "repos/${REPO}/compare/${SHA}...main" --jq .status)
+          case "${status}" in
+            identical | ahead) echo "${SHA} is on main (${status})" ;;
+            *)
+              echo "::error::${SHA} is not an ancestor of main (compare: ${status})"
+              exit 1
+              ;;
+          esac
+          for wf in ci.yml security.yml; do
+            green=$(gh api "repos/${REPO}/actions/workflows/${wf}/runs?head_sha=${SHA}&branch=main&status=completed&per_page=100" \
+              | jq '[.workflow_runs[] | select(.conclusion == "success")] | length')
+            if [ "${green}" -lt 1 ]; then
+              echo "::error::no green run of ${wf} for ${SHA} on main"
+              exit 1
+            fi
+            echo "${wf}: ${green} green run(s) for ${SHA}"
+          done
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          package_json_file: apps/site/package.json
+      # No cache of packages: what goes on the air comes only from the lockfile.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm --dir apps/site install --frozen-lockfile
+      - name: Static build with the CSP guard and the weight budget
+        env:
+          SITE_API_ORIGIN: ${{ vars.SITE_API_ORIGIN }}
+          SITE_APP_ORIGIN: ${{ vars.SITE_APP_ORIGIN }}
+          BUILD_SHA: ${{ inputs.sha }}
+        run: pnpm --dir apps/site build
+      - name: Policy for the smoke
+        id: policy
+        run: echo "policy=$(jq -er .policy apps/site/out/csp.json)" >> "${GITHUB_OUTPUT}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-${{ inputs.sha }}
+          path: apps/site/out/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 30
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: mainnet
+    permissions:
+      id-token: write
+    env:
+      SHA: ${{ inputs.sha }}
+      BUCKET: ${{ vars.SITE_BUCKET }}
+      DISTRIBUTION_ID: ${{ vars.SITE_DISTRIBUTION_ID }}
+      HEADERS_POLICY_ID: ${{ vars.SITE_HEADERS_POLICY_ID }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: site-${{ inputs.sha }}
+          path: site
+      - name: The output is of this commit, of this environment and of known files
+        env:
+          API_BASE_URL: ${{ vars.API_BASE_URL }}
+          WEB_BASE_URL: ${{ vars.WEB_BASE_URL }}
+        run: |
+          for name in BUCKET DISTRIBUTION_ID HEADERS_POLICY_ID API_BASE_URL WEB_BASE_URL; do
+            if [ -z "${!name}" ]; then
+              echo "::error::a variable of the Environment mainnet is missing (${name}); see terraform output github_environment_variables"
+              exit 1
+            fi
+          done
+          build_sha=$(jq -er .buildSha site/csp.json)
+          if [ "${build_sha}" != "${SHA}" ]; then
+            echo "::error::the output is of ${build_sha}, not of ${SHA}"
+            exit 1
+          fi
+          api_origin=$(jq -er .apiOrigin site/csp.json)
+          if [ "${api_origin}" != "${API_BASE_URL}" ]; then
+            echo "::error::the site calls ${api_origin}, not ${API_BASE_URL}; fix the repository variable SITE_API_ORIGIN"
+            exit 1
+          fi
+          # Every full address of the page leads to the app.
+          links=$(grep -oE 'href="https?://[^"]*"' site/index.html | sort -u)
+          while IFS= read -r link; do
+            if [[ "${link}" != "href=\"${WEB_BASE_URL}/"* ]]; then
+              echo "::error::a link leaves the app: ${link}; fix the repository variable SITE_APP_ORIGIN"
+              exit 1
+            fi
+          done <<< "${links}"
+          # The types of apps/site/scripts/site-server.ts; anything else stops the publication.
+          : > "${RUNNER_TEMP}/assets.tsv"
+          while IFS= read -r -d '' file; do
+            path="${file#site/}"
+            case "${path}" in
+              csp.json | index.html) continue ;;
+            esac
+            if [ ! -f "${file}" ] || [ -L "${file}" ] || ! [[ "${path}" =~ ^assets/[A-Za-z0-9._-]+$ ]]; then
+              echo "::error::unexpected file in the output: ${path}"
+              exit 1
+            fi
+            case "${path}" in
+              *.js) type='text/javascript; charset=utf-8' ;;
+              *.css) type='text/css; charset=utf-8' ;;
+              *.svg) type='image/svg+xml' ;;
+              *.woff2) type='font/woff2' ;;
+              *)
+                echo "::error::file of an unknown type: ${path}"
+                exit 1
+                ;;
+            esac
+            printf '%s\t%s\n' "${path}" "${type}" >> "${RUNNER_TEMP}/assets.tsv"
+          done < <(find site -mindepth 1 -not -type d -print0)
+          if [ ! -s "${RUNNER_TEMP}/assets.tsv" ]; then
+            echo "::error::the output has no file in assets/"
+            exit 1
+          fi
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.SITE_PUBLISH_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+          role-session-name: site-publish-${{ github.run_id }}
+          role-duration-seconds: 3600
+      - name: The CSP in force is the one of this build
+        run: |
+          in_force=$(aws cloudfront get-response-headers-policy --id "${HEADERS_POLICY_ID}" --output text \
+            --query 'ResponseHeadersPolicy.ResponseHeadersPolicyConfig.SecurityHeadersConfig.ContentSecurityPolicy.ContentSecurityPolicy')
+          if [ "${in_force}" != "$(jq -er .policy site/csp.json)" ]; then
+            echo "::error::the CSP of this build is not in force; apply Terraform with its csp.json (artifact site-${SHA}) and run this job again (runbook, Troca de CSP)"
+            exit 1
+          fi
+      - name: Files first
+        run: |
+          while IFS=$'\t' read -r path type; do
+            aws s3 cp "site/${path}" "s3://${BUCKET}/${path}" --only-show-errors \
+              --content-type "${type}" --cache-control 'public, max-age=31536000, immutable' < /dev/null
+          done < "${RUNNER_TEMP}/assets.tsv"
+      - name: The page last, marked with the commit
+        run: |
+          aws s3 cp site/index.html "s3://${BUCKET}/index.html" --only-show-errors \
+            --content-type 'text/html; charset=utf-8' --cache-control 'no-cache' --metadata "build-sha=${SHA}"
+      - name: Invalidate the page and wait
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "${DISTRIBUTION_ID}" --paths / /index.html \
+            --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "${DISTRIBUTION_ID}" --id "${id}"
+          {
+            echo "## Site published"
+            echo
+            echo "- Commit: \`${SHA}\`"
+            echo "- Invalidation: \`${id}\`"
+          } >> "${GITHUB_STEP_SUMMARY}"
+
+  smoke:
+    needs: [build, publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The smoke of main, not of the published commit: a rollback is checked by the smoke of today.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .nvmrc
+      - name: Smoke (red means roll back now, docs/runbooks/site-publication.md)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          SITE_API_ORIGIN: ${{ vars.SITE_API_ORIGIN }}
+          SITE_SHA: ${{ inputs.sha }}
+          SITE_CSP: ${{ needs.build.outputs.policy }}
+        run: node scripts/site/smoke.mjs
