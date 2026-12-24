@@ -208,7 +208,16 @@ class ComposeFilesTest {
         }
         assertThat(environment(services(true), "worker"))
                 .doesNotContainKeys("SITE_ORIGIN", "MEMETRADE_WAITLIST_ENABLED", "LOADTEST_WAITLIST_SEED");
-        assertThat(read("infra/terraform/main.tf")).doesNotContain("WAITLIST_ENABLED");
+        // U5 (NFR5.2): the cloud takes the value only from a variable of its own, off by default and in the example.
+        String terraform = read("infra/terraform/main.tf");
+        assertThat(terraform.lines().filter(line -> line.matches("\\s*MEMETRADE_WAITLIST_ENABLED\\s*=.*")))
+                .singleElement()
+                .asString()
+                .endsWith("= tostring(var.waitlist_enabled)");
+        assertThat(terraform).containsPattern("variable \"waitlist_enabled\" \\{\\n[^}]*\\n {2}default +=\\s*false\\n");
+        assertThat(read("infra/terraform/environments/mainnet.tfvars.example"))
+                .containsPattern("(?m)^waitlist_enabled *= false$")
+                .doesNotContainPattern("(?m)^waitlist_enabled *= true");
         assertThat(read("apps/api/src/main/resources/application.yml")).contains("${MEMETRADE_WAITLIST_ENABLED:false}");
     }
 

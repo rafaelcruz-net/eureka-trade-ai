@@ -4,6 +4,9 @@
   "version": 1,
   "writes": [
     {
+      "path": "apps/api/src/test/java/com/memetrade/infra/ComposeFilesTest.java"
+    },
+    {
       "path": "apps/api/src/test/java/com/memetrade/infra/WorkflowsTest.java"
     },
     {

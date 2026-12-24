@@ -113,3 +113,7 @@ A revisão aprovou o código com cinco apontamentos (`reviews/review-01.md`). Vo
 | R-05, comandos do runbook | `uuidgen` trocado por um comando do Node, e o id do run explicado |
 
 Nenhum recurso do Terraform mudou.
+
+## Correção depois do primeiro run da CI
+
+No commit `2caa1c0`, o job `backend` falhou em `ComposeFilesTest.onlyTheTestOverlayTurnsOnTheRequestForAnInvite`. O teste, da U1, proibia qualquer menção a `WAITLIST_ENABLED` em `infra/terraform/main.tf`, e a U5 criou essa chave de propósito (NFR5.2). Ele agora confere que o valor vem só da variável `waitlist_enabled` e que ela é `false` por padrão e no arquivo de exemplo. Nenhum caso foi apagado.
