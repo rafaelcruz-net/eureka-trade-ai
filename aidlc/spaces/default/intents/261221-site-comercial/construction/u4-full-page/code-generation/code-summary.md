@@ -75,7 +75,7 @@ Nenhum caso saiu.
 
 ## Comparação com o canvas
 
-Comparação local em 1440 px, nos dois temas, para achar erros. A que vale para a sua aprovação usa as capturas do fim do intent.
+Comparação local em 1440 px, nos dois temas, para achar erros. A que vale para a sua aprovação usa o run 51728149320 do `site-captures`, no `95a1da2`: 48 capturas em 1 min 42 s, sem desvio novo. A tabela está em `build-and-test/test-results.md`.
 
 | Seção | Captura | Prancheta | Desvios |
 |---|---|---|---|

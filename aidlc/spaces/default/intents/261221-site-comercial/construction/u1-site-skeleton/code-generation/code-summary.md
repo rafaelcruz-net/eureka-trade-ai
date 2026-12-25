@@ -74,12 +74,12 @@ Nos três casos, a falha inicial foi de compilação, porque o código ainda nã
 
 - **Spec, caso do pedido real e repetido**: rodou e falhou aqui, porque não há API no ambiente local. O `ci` prova.
 - **Capturas no Firefox e no WebKit**: os navegadores não estão instalados aqui. O workflow de capturas prova.
-- **Cenário de carga `waitlist`**: não rodou. Os alvos de tempo, erro e memória seguem sem medida até o run do `load-test`.
+- **Cenário de carga `waitlist`**: rodou depois, em 2026-12-25, no `95a1da2` (run 51728146051), e foi aprovado: p95 de 57 ms, nenhum erro e 364 MB de memória.
 - **`verify.sh`**: não roda nesta máquina. O `ci` prova.
 
 ## Comparação com a prancheta
 
-Capturas locais, só no Chromium, da página mínima. A comparação que vale é a do run do workflow `site-captures`; o SHA, o tempo e as telas dele entram aqui.
+Capturas locais, só no Chromium, da página mínima. A comparação que vale é a do run 51728149320 do `site-captures`, no `95a1da2`: 48 capturas em 1 min 42 s, sem desvio novo. A tabela está em `build-and-test/test-results.md`.
 
 | Prancheta | Captura | Desvios |
 |---|---|---|

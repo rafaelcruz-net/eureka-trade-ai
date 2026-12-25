@@ -527,6 +527,11 @@ async function firstHref(locator: Locator): Promise<string | null> {
   return href ? new URL(href, 'http://local').pathname : null;
 }
 
+/** The box shadow of an element: the ring of the canvas kit (`focus-visible:ring-2`) is drawn with it. */
+async function boxShadow(page: Page, testId: string): Promise<string> {
+  return page.getByTestId(testId).evaluate((element) => getComputedStyle(element).boxShadow);
+}
+
 /** The computed outline style of an element that has the focus (the e2e keyboard specs check the same). */
 async function focusOutline(page: Page, testId: string): Promise<string> {
   const target = page.getByTestId(testId);
@@ -630,7 +635,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     }
   });
 
-  test('U1: a button of the scanner reached by the keyboard shows a focus outline', async () => {
+  test('U1: a button of the scanner reached by the keyboard shows a focus ring', async () => {
     test.skip(!wants(SCREENS, 'W03-scanner'), NOT_REQUESTED);
     // As e2e/real-ui: the focus is put on the last field of the filters and Tab moves it to "Aplicar", so the browser
     // treats it as keyboard focus (:focus-visible). The button is only focused, never pressed.
@@ -640,9 +645,16 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     // 261216-web-canvas-fidelity U2 (board Scanner): "Mais filtros" left the screen; the selector "Ordenar por" comes
     // right before "Aplicar".
     await page.getByTestId('scanner-sort').focus();
+    const atRest = await boxShadow(page, 'scanner-filters-apply');
     await page.keyboard.press('Tab');
-    const outline = await focusOutline(page, 'scanner-filters-apply');
-    expect(outline, `${test.info().project.name}: outline of the focused button`).not.toBe('none');
+    await expect(page.getByTestId('scanner-filters-apply')).toBeFocused();
+    // 261216-web-canvas-fidelity U1: the button of the canvas has no outline; the focus is the ring, a box shadow that
+    // is not there at rest.
+    await expect
+      .poll(() => boxShadow(page, 'scanner-filters-apply'), {
+        message: `${test.info().project.name}: ring of the focused button`,
+      })
+      .not.toBe(atRest);
   });
 
   test('U2: W4 to W14', async () => {
@@ -680,7 +692,10 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
       album.skip('W07-bot', 'the bot list of the smoke account is empty; run the e2e specs first');
     }
 
-    await capture(page, album, 'W08-pnl', '/pnl', (p) => p.getByTestId('pnl-modes'));
+    await capture(page, album, 'W08-pnl', '/pnl', (p) =>
+      // 261216-web-canvas-fidelity U3 (board Pnl): one PAPER block; its cards come with the numbers loaded.
+      p.getByTestId('pnl-block-PAPER-cards'),
+    );
     await capture(page, album, 'W09-conta', '/conta', (p) => p.getByTestId('account-details'));
     await capture(page, album, 'W10-convite', '/convite', (p) => p.getByTestId('invite-code-form'));
     // W11 with an invalid code: only the lookup, which is a read (limited to 10 per minute per IP; two per engine).
