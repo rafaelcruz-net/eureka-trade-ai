@@ -52,7 +52,7 @@ Não mudaram: o kit e o tema dos apps, a CSP do site, `.github/workflows/` e o `
 | O quê | Motivo |
 |---|---|
 | Três casos novos em `apps/web/e2e/site-waitlist` | o ambiente completo não roda na máquina local por falta de memória; a CI roda. Aqui foram só tipados e listados |
-| Captura A18 com o resumo | saiu no run 51728153158 do `captures`, em `95a1da2`: dois temas, 1280 e 360 px, três navegadores. O caso do admin passou; o run ficou vermelho por telas do app |
+| Captura A18 com o resumo | saiu no run 51728153158 do `captures`, em `95a1da2`: dois temas, 1280 e 360 px, três navegadores. O caso do admin passou; aquele run ficou vermelho por telas do app. Saiu de novo no run verde 51814580048, em `c21d49e` |
 | Cenário de carga `waitlist` contra a API | mesmo motivo. O run verde do `load-test` no mesmo SHA é condição da publicação. Rodou em 2026-12-25, no `95a1da2` (run 51728146051), e foi aprovado: p95 de 54 ms nas visitas, 3.000 contadas de 3.000 e nenhum erro |
 
 ## Desvios do plano

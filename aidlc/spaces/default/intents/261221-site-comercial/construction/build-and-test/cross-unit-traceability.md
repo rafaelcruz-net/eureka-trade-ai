@@ -6,7 +6,7 @@ Comando: `aidlc engine sensor-traceability --stage build-and-test`.
 
 **Passa.** Nenhum requisito ou critério de aceite está sem cobertura.
 
-Cobertura aqui quer dizer que existe código, teste ou documento para o item. Três critérios têm a peça pronta, mas ainda sem o run que os prova: AC1.1.4 e AC8.2.2 (capturas) e AC8.3.2 (carga). Eles estão como `Unverified` na matriz de `build-and-test-summary.md`.
+Cobertura aqui quer dizer que existe código, teste ou documento para o item. As capturas (AC1.1.4) e a carga (AC8.3.2) já têm o run verde. O fundador aprovou a comparação (AC8.2.2) em 2026-12-25. Os três estão como `Met` na matriz de `build-and-test-summary.md`.
 
 Um critério não se aplica: AC6.1.2, porque o fundador escolheu a v5 dos textos.
 

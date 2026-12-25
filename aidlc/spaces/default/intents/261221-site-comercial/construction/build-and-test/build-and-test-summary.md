@@ -1,14 +1,14 @@
 # Resumo de build e testes: intent `261221-site-comercial`
 
-SHA `95a1da2`. Escopo `mvp`, estratégia de testes `Standard`, seis partes.
+SHA `95a1da2`; depois dele, só a suíte de capturas mudou no código, até o `c21d49e`. Escopo `mvp`, estratégia de testes `Standard`, seis partes.
 
 ## Situação
 
 - **Build e testes:** verdes, na CI e na máquina local.
 - **Carga e capturas do site:** verdes.
-- **Capturas do app e do admin:** o admin passou; o run ficou vermelho em telas do app que este intent não mudou (`test-results.md`).
+- **Capturas do app e do admin:** verdes no terceiro run, com 18 de 18 casos nos três navegadores. Algumas fotos do scanner saem ainda carregando (`test-results.md`).
 - **Requisitos:** todos cobertos (`cross-unit-traceability.md`).
-- **Metas:** 136 de 142 provadas. Faltam 5: uma espera a sua aprovação da comparação, e quatro, a publicação. Uma não se aplica.
+- **Metas:** 137 de 142 provadas. Faltam 4, que esperam a publicação. Uma não se aplica.
 
 ## Documentos
 
@@ -36,7 +36,7 @@ SHA `95a1da2`. Escopo `mvp`, estratégia de testes `Standard`, seis partes.
 |---|---|
 | Build | pronto |
 | Testes | prontos |
-| Publicação | não. Faltam a aprovação da comparação, um run verde do `captures`, a API nova na mainnet e o workflow de publicação. A carga verde vale para o SHA `95a1da2` |
+| Publicação | não. Faltam a API nova na mainnet e o workflow de publicação. A carga verde vale para o SHA `95a1da2` |
 
 ## Target Verification Matrix
 
@@ -51,11 +51,11 @@ SHA `95a1da2`. Escopo `mvp`, estratégia de testes `Standard`, seis partes.
 | TC-COV-TXSIGNER | `team.md` | TxSigner com 80% ou mais | limite aprovado; o log não mostra o número | CI `txsigner`, `mvnw verify` | build-and-test | Met |
 | TC-CI-MERGE | Testing Contract, piso | testes selecionados na CI antes do merge | CI Pipeline, later in this plan, sets up CI to run these tests before merge | `aidlc-state.md` | ci-pipeline | N/A |
 | TC-VOLUME | Testing Contract, volume | 5 a 8 testes por componente; unidade e integração nas fronteiras | cumprido nas seis partes | tabelas "Volume" e resumos das partes | build-and-test | Met |
-| TC-CI-GREEN | `project.md` | `ci` verde no commit | 8 de 8 jobs verdes | `ci` 51714292061 | build-and-test | Met |
-| TC-SECURITY | `team.md` | nenhum achado Crítico ou Alto | 4 de 4 jobs verdes | `security` 51714292256 | build-and-test | Met |
+| TC-CI-GREEN | `project.md` | `ci` verde no commit | 8 de 8 jobs verdes | `ci` 51714292061 (`95a1da2`) e 51779671688 (`c21d49e`) | build-and-test | Met |
+| TC-SECURITY | `team.md` | nenhum achado Crítico ou Alto | 4 de 4 jobs verdes | `security` 51714292256 (`95a1da2`) e 51779671605 (`c21d49e`) | build-and-test | Met |
 | U1-COV90 | instruções de teste da U1 | módulo `waitlist` com 90% ou mais | 93,97% | `jacoco.csv`, CI `backend` | build-and-test | Met |
 | AC1.1.4 | histórias; captura | capturas do site nos três navegadores, dois temas, comparadas com o canvas | os três navegadores e os dois temas conferem com o canvas, só com desvios já registrados | run 51728149320 do `site-captures` (Chromium, Firefox e WebKit reais); tabela em `test-results.md` | build-and-test | Met |
-| AC8.2.2 | histórias; captura | comparação aprovada pelo fundador | comparação feita; falta a aprovação do fundador | runs 51728149320 e 51728153158; tabela em `test-results.md` | build-and-test | Unverified |
+| AC8.2.2 | histórias; captura | comparação aprovada pelo fundador | comparação aprovada pelo fundador em 2026-12-25 | runs 51728149320 e 51814580048; tabela em `test-results.md`; aprovação da etapa | build-and-test | Met |
 | AC8.3.2 | histórias; carga | run verde do cenário no mesmo SHA | aprovado no mesmo SHA | run 51728146051 do `load-test`, cenário `waitlist`, no `95a1da2` | build-and-test | Met |
 | U1-NFR8.8 | u1-site-skeleton, `observability-requirements.md` | A API conta cada resultado final da rota, com rótulos de lista fechada: aceito, limite, chave, formato, modo e falha. Um aceito não diz se era novo ou repetido | `WaitlistRouteIT` sem falha | CI `backend` | build-and-test | Met |
 | U1-NFR8.9 | u1-site-skeleton, `observability-requirements.md` | A API mostra o total de pedidos novos do dia UTC, lido da tabela de totais no máximo uma vez a cada 5 minutos, para não ligar um valor a uma requisição | conferido com o relógio injetável | `WaitlistDailyTotalRefresherTest`, `WaitlistDailyTotalsIT`, CI `backend` | build-and-test | Met |
@@ -190,7 +190,6 @@ SHA `95a1da2`. Escopo `mvp`, estratégia de testes `Standard`, seis partes.
 ## Pendências
 
 1. Repetir o `load-test` do cenário `waitlist` se o SHA da publicação não for o `95a1da2`.
-2. Aprovar a comparação com o canvas e ter um run verde do `captures`, já com a suíte corrigida.
-3. Conferir na primeira publicação a resposta real da AWS, com `scripts/site/smoke.mjs`.
-4. Aplicar os textos prontos de `ci.yml` das partes U5 e U6. Até lá, a CI não roda os testes do smoke do site nem confere `site-visits-alerts.yml`; os dois só passaram localmente. O `site-publish.yml` entra perto da publicação.
-5. Conferir as estimativas de custo: US$ 3,75 por mês do site e US$ 2,30 das visitas.
+2. Conferir na primeira publicação a resposta real da AWS, com `scripts/site/smoke.mjs`.
+3. Aplicar os textos prontos de `ci.yml` das partes U5 e U6. Até lá, a CI não roda os testes do smoke do site nem confere `site-visits-alerts.yml`; os dois só passaram localmente. O `site-publish.yml` entra perto da publicação.
+4. Conferir as estimativas de custo: US$ 3,75 por mês do site e US$ 2,30 das visitas.

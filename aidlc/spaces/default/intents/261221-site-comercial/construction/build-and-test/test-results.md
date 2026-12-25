@@ -123,10 +123,16 @@ Run 51753972238, no `bd9c33a` (`ci` 51745658716 e `security` 51745658436 verdes)
 
 | Falha no WebKit | Causa | Situação |
 |---|---|---|
-| "Lista de espera" (A18) não ficou pronta | A suíte saiu de "Termos" com a renovação da sessão em andamento. O navegador perdeu o cookie novo e mandou o antigo; a API encerrou a sessão, como foi desenhada para fazer. A tela abriu na entrada do admin. No run anterior a A18 saiu no WebKit | suíte corrigida, sem commit |
-| Página fechada ao abrir o scanner (W03) | O navegador caiu numa troca rápida de tela; o servidor respondeu bem até ali. O motivo da queda não está provado | a mesma correção reduz as trocas rápidas; só um novo run mostra se resolve |
+| "Lista de espera" (A18) não ficou pronta | A suíte saiu de "Termos" com a renovação da sessão em andamento. O navegador perdeu o cookie novo e mandou o antigo; a API encerrou a sessão, como foi desenhada para fazer. A tela abriu na entrada do admin. No run anterior a A18 saiu no WebKit | suíte corrigida (commit `c21d49e`) |
+| Página fechada ao abrir o scanner (W03) | O navegador caiu numa troca rápida de tela; o servidor respondeu bem até ali. O motivo da queda não está provado | a mesma correção reduz as trocas rápidas; não se repetiu no terceiro run |
 
 A suíte agora espera a tela anterior ficar sem pedidos à rede antes de abrir a próxima (`apps/web/e2e-captures/open-page.ts`). Uma prova local no Chromium, com um servidor que troca o cookie como a API, perdeu a sessão sem a espera e a manteve com ela. A formatação, o lint, os tipos e os 12 testes do filtro passaram.
+
+### Terceiro run
+
+Run 51814580048, no `c21d49e` (`ci` 51779671688 com 8 de 8 jobs e `security` 51779671605 com 4 de 4, verdes): **verde**, 18 de 18 casos nos três navegadores. O job levou 36 min 30 s e deixou 564 imagens, as mesmas 188 telas em cada navegador. A "Lista de espera" saiu inteira no WebKit, nos dois temas e nas duas larguras. O WebKit não caiu; isso não prova que a queda do segundo run não volta.
+
+**Limitação da suíte, que continua:** o scanner (W03) é fotografado assim que os filtros aparecem, sem esperar a lista. Por isso algumas fotos saem com "Carregando a lista…": neste run, a clara de 1280 px no WebKit e a escura de 360 px no Chromium. A escura de 360 px no WebKit tem uma faixa branca no fim; a causa provável é a altura da foto ter sido medida antes de a lista terminar de montar. O mesmo aconteceu nos dois runs anteriores. Cada variação do scanner saiu com a lista em pelo menos um navegador. A tela não mudou neste intent.
 
 ## Textos do canvas
 
@@ -155,21 +161,19 @@ Nenhum caso se perdeu.
 
 ## Matriz de metas
 
-A matriz final está em `build-and-test-summary.md`: 142 metas, 136 `Met`, nenhuma `Not Met`, 5 `Unverified` e 1 `N/A`.
+A matriz final está em `build-and-test-summary.md`: 142 metas, 137 `Met`, nenhuma `Not Met`, 4 `Unverified` e 1 `N/A`.
 
 ## Diagnóstico
 
-A etapa conta como falha por dois motivos: o `captures` ficou vermelho e 5 metas não têm prova.
+Nenhum comando está vermelho. A etapa ainda conta como falha por um motivo: 5 metas não têm prova.
 
 | Grupo | O que falta |
 |---|---|
-| `captures` do app | um run verde com a segunda correção da suíte, depois de commit e push |
 | AC8.2.2 | a aprovação da comparação pelo fundador |
 | U1-NFR8.1, U5-NFR1.5, U5-NFR1.6 e U6-NFR8.1 | a primeira publicação e, para as duas de disponibilidade, 30 dias de uso |
 
 O fundador escolheu rodar os três workflows agora, em 2026-12-25. As quatro metas de produção já estavam avisadas como pendentes nas duas opções.
 
-| Opção | O que acontece | Impacto |
-|---|---|---|
-| Retry with fix | commit e push da correção da suíte, `ci` verde e um novo `captures` | perto de 50 min do `captures`, mais o `ci`; sem custo de infraestrutura; muda só código de teste. O WebKit pode cair de novo |
-| Accept failure | o run verde do `captures` fica para antes da publicação | nenhum custo agora; as telas do app seguem sem prova visual completa |
+O fundador escolheu `Retry with fix` duas vezes, em 2026-12-25; o terceiro run do `captures` ficou verde. O que falta não se resolve com outra correção: a AC8.2.2 depende da aprovação da comparação, e as quatro metas de produção, da publicação.
+
+Em seguida, o fundador escolheu `Accept failure`: a etapa vai para a aprovação com as 5 metas `Unverified`, sem baixar nenhuma. O fundador aprovou a comparação (AC8.2.2) junto com a etapa, em 2026-12-25; as quatro de produção ficam para a primeira publicação.
