@@ -111,11 +111,22 @@ Run 51728153158 do `captures`, no `95a1da2`: **vermelho**, com 12 casos verdes e
 |---|---|---|---|
 | P&L não ficou pronto (W08) | Chromium e Firefox | a suíte esperava `pnl-modes`, que saiu da tela no intent `261216-web-canvas-fidelity` | suíte corrigida |
 | Botão do scanner sem contorno de foco | os três | o botão do canvas mostra o foco com um anel, e a suíte só aceitava contorno | suíte corrigida |
-| Tela do bot no escuro, e as telas seguintes sem foto | WebKit | o WebKit mostrou a página com os bytes ainda comprimidos e depois deu erro interno. Aconteceu uma vez; a origem não foi achada | sem correção; um novo run mostra se repete |
+| Tela do bot no escuro, e as telas seguintes sem foto | WebKit | o WebKit mostrou a página com os bytes ainda comprimidos e depois deu erro interno. O trace mostra a resposta do servidor correta (200, `content-encoding: gzip`), igual às duas aberturas da mesma página no segundo anterior. A falha foi do navegador; aconteceu uma vez | sem correção; um novo run mostra se repete |
 
 A suíte não rodava desde 2026-12-09, por isso ficou desatualizada. `W06-assistente` não saiu porque a conta de teste não tem rascunho; isso não conta como falha.
 
-A correção está em `apps/web/e2e-captures/captures.spec.ts`, ainda sem commit. Passaram a formatação, os tipos e os 12 testes do filtro. O critério novo do foco foi provado no Chromium com o CSS do build: muda com o anel e não muda sem ele. O P&L só se prova num novo run.
+A correção está em `apps/web/e2e-captures/captures.spec.ts` (commit `bd9c33a`). Passaram a formatação, os tipos e os 12 testes do filtro. O critério novo do foco foi provado no Chromium com o CSS do build: muda com o anel e não muda sem ele.
+
+### Segundo run
+
+Run 51753972238, no `bd9c33a` (`ci` 51745658716 e `security` 51745658436 verdes): **vermelho**, com 16 casos verdes e 2 com falha, os dois no WebKit. O job levou 44 min 35 s e deixou 542 imagens. O P&L e o foco do scanner passaram nos três navegadores, e a tela do bot no escuro saiu.
+
+| Falha no WebKit | Causa | Situação |
+|---|---|---|
+| "Lista de espera" (A18) não ficou pronta | A suíte saiu de "Termos" com a renovação da sessão em andamento. O navegador perdeu o cookie novo e mandou o antigo; a API encerrou a sessão, como foi desenhada para fazer. A tela abriu na entrada do admin. No run anterior a A18 saiu no WebKit | suíte corrigida, sem commit |
+| Página fechada ao abrir o scanner (W03) | O navegador caiu numa troca rápida de tela; o servidor respondeu bem até ali. O motivo da queda não está provado | a mesma correção reduz as trocas rápidas; só um novo run mostra se resolve |
+
+A suíte agora espera a tela anterior ficar sem pedidos à rede antes de abrir a próxima (`apps/web/e2e-captures/open-page.ts`). Uma prova local no Chromium, com um servidor que troca o cookie como a API, perdeu a sessão sem a espera e a manteve com ela. A formatação, o lint, os tipos e os 12 testes do filtro passaram.
 
 ## Textos do canvas
 
@@ -152,7 +163,7 @@ A etapa conta como falha por dois motivos: o `captures` ficou vermelho e 5 metas
 
 | Grupo | O que falta |
 |---|---|
-| `captures` do app | um novo run com a suíte corrigida, depois de commit e push |
+| `captures` do app | um run verde com a segunda correção da suíte, depois de commit e push |
 | AC8.2.2 | a aprovação da comparação pelo fundador |
 | U1-NFR8.1, U5-NFR1.5, U5-NFR1.6 e U6-NFR8.1 | a primeira publicação e, para as duas de disponibilidade, 30 dias de uso |
 
@@ -160,5 +171,5 @@ O fundador escolheu rodar os três workflows agora, em 2026-12-25. As quatro met
 
 | Opção | O que acontece | Impacto |
 |---|---|---|
-| Retry with fix | commit e push da correção da suíte, `ci` verde e um novo `captures` | perto de 40 min do `captures`, mais o `ci`; sem custo de infraestrutura; muda só código de teste. O WebKit pode falhar de novo |
+| Retry with fix | commit e push da correção da suíte, `ci` verde e um novo `captures` | perto de 50 min do `captures`, mais o `ci`; sem custo de infraestrutura; muda só código de teste. O WebKit pode cair de novo |
 | Accept failure | o run verde do `captures` fica para antes da publicação | nenhum custo agora; as telas do app seguem sem prova visual completa |

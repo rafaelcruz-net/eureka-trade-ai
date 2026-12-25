@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Locator, type Page, type Route } from 
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
 import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
+import { openPage } from './open-page';
 import { parseScreenFilter, wants, wantsAny } from './screens';
 
 /**
@@ -84,7 +85,7 @@ function themedName(name: string, theme: Theme): string {
 /** Stores the theme choice for the next load (on the origin of the app; a blank page opens the entry first). */
 async function storeTheme(page: Page, theme: Theme): Promise<void> {
   if (!/^https?:/.test(page.url())) {
-    await page.goto('/entrar');
+    await openPage(page, '/entrar');
   }
   await page.evaluate(
     ([key, value]) => window.localStorage.setItem(key as string, value as string),
@@ -419,7 +420,7 @@ async function capture(
     const themed = themedName(name, theme);
     for (const size of widths) {
       await page.setViewportSize({ width: size.width, height: size.height });
-      await page.goto(path);
+      await openPage(page, path);
       if (!(await isReady(ready(page)))) {
         notReady(
           album,
@@ -458,7 +459,7 @@ async function captureTokenDetail(page: Page, album: Album, name: string): Promi
     const themed = themedName(name, theme);
     for (const size of WIDTHS) {
       await page.setViewportSize({ width: size.width, height: size.height });
-      await page.goto('/scanner');
+      await openPage(page, '/scanner');
       const first = page.locator('[data-testid^="scanner-row-select-"]').first();
       if (!(await isReady(first))) {
         notReady(
@@ -502,7 +503,7 @@ async function captureMenu(
     await storeTheme(page, theme);
     const themed = themedName(name, theme);
     await page.setViewportSize({ width: 360, height: 800 });
-    await page.goto(path);
+    await openPage(page, path);
     if (!(await isReady(ready(page)))) {
       notReady(album, `${themed}-360`, `${path} did not get ready in ${READY_TIMEOUT_MS / 1000} s`);
       continue;
@@ -640,7 +641,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     // As e2e/real-ui: the focus is put on the last field of the filters and Tab moves it to "Aplicar", so the browser
     // treats it as keyboard focus (:focus-visible). The button is only focused, never pressed.
     await page.setViewportSize({ width: WIDTHS[0].width, height: WIDTHS[0].height });
-    await page.goto('/scanner');
+    await openPage(page, '/scanner');
     await expect(page.getByTestId('scanner-filters')).toBeVisible({ timeout: READY_TIMEOUT_MS });
     // 261216-web-canvas-fidelity U2 (board Scanner): "Mais filtros" left the screen; the selector "Ordenar por" comes
     // right before "Aplicar".
@@ -668,7 +669,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     // W6: the wizard of an existing draft, found through "Retomar" in the list of the bots; never created here.
     // 261216-web-canvas-fidelity U2: the dashboard link "continue the draft" left the dashboard (board Main).
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto('/bots');
+    await openPage(page, '/bots');
     await isReady(page.getByTestId('bots-counter'));
     const draft = await firstHref(page.locator('[data-testid^="bots-open-"][href^="/bots/new/"]'));
     if (draft) {
@@ -681,7 +682,7 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     }
 
     // W7: the first bot of the list.
-    await page.goto('/bots');
+    await openPage(page, '/bots');
     await isReady(page.getByTestId('bots-counter'));
     const rows = page.locator('[data-testid^="bots-row-"]');
     const rowId = (await rows.count()) > 0 ? await rows.first().getAttribute('data-testid') : null;
@@ -778,7 +779,7 @@ test.describe('captures of the administrator app (U4)', () => {
     });
     await keepAuthCookiesOverHttp(page, browserName);
     await installTestWallet(page, loadSmokeWallet(adminWalletFile));
-    await page.goto('/');
+    await openPage(page, '/');
     await page.getByTestId('admin-sign-in-connect-phantom').click();
     await expect(page.getByTestId('admin-navigation')).toBeVisible({ timeout: 30_000 });
   });
@@ -801,7 +802,7 @@ test.describe('captures of the administrator app (U4)', () => {
       baseURL: process.env.ADMIN_BASE_URL,
     });
     // The theme choice is stored on the origin of the admin before the first capture.
-    await anonymous.goto('/');
+    await openPage(anonymous, '/');
     await capture(anonymous, album, 'A00-entrar', '/', (p) => p.getByTestId('admin-sign-in'));
     await anonymous.close();
 
@@ -834,7 +835,7 @@ test.describe('captures of the administrator app (U4)', () => {
 
     // A9: the first data subject request of the list (left by e2e/data-requests).
     await admin.setViewportSize({ width: 1280, height: 900 });
-    await admin.goto('/pedidos');
+    await openPage(admin, '/pedidos');
     await isReady(anyTestId(admin, 'data-requests-table', 'data-requests-empty'));
     const request = admin.getByTestId('data-requests-row-open');
     if ((await request.count()) > 0) {
@@ -897,7 +898,7 @@ test.describe('captures of the administrator app (U4)', () => {
     // Tab from the top of the page through the shell (navigation links) to "Atualizar" of A1. The button is only
     // focused, never pressed.
     await admin.setViewportSize({ width: 1280, height: 900 });
-    await admin.goto('/');
+    await openPage(admin, '/');
     await expect(admin.getByTestId('status-guests')).toBeVisible({ timeout: READY_TIMEOUT_MS });
     const refresh = admin.getByTestId('system-status-refresh');
     for (
