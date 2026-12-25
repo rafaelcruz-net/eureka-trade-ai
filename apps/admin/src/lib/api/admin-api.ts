@@ -20,6 +20,8 @@ export type TenantOption = components['schemas']['TenantOption'];
 // 261221-site-comercial U3 (C3): the requests for an invite of the site.
 export type WaitlistPage = components['schemas']['WaitlistPage'];
 export type WaitlistRequest = components['schemas']['WaitlistRequest'];
+// 261221-site-comercial U6 (C4): the visits of the site, the new requests and the conversion.
+export type WaitlistSummary = components['schemas']['WaitlistSummary'];
 export type FeedbackItem = components['schemas']['FeedbackItem'];
 export type FeedbackPage = components['schemas']['FeedbackPage'];
 // u4-data-requests (P2): the data subject requests.
@@ -191,6 +193,12 @@ export function adminApi(client: ApiClient) {
         client.request<WaitlistPage>(`/api/v1/admin/waitlist/requests${query({ cursor })}`, {
           authenticated: true,
         }),
+      );
+    },
+    /** 261221-site-comercial U6 (C4, US5.2): the visits, the new requests and the conversion of three periods. */
+    waitlistSummary() {
+      return withRenewal(() =>
+        client.request<WaitlistSummary>('/api/v1/admin/waitlist/summary', { authenticated: true }),
       );
     },
     /**

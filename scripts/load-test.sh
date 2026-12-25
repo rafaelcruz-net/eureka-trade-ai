@@ -155,9 +155,9 @@ case "$LOAD_SCENARIO" in
     export LOADTEST_PNL_PEOPLE="${LOADTEST_PNL_PEOPLE:-20}" CHARTS_WARMUP_S="${CHARTS_WARMUP_S:-60}"
     ;;
   # 261221-site-comercial U1 (performance-design.md PD-6): waitlist runs 20 people for 5 minutes, one public request for
-  # an invite every 2 s each, over 100000 seeded requests, 1200 of which complete their 90 days during the sends (the
-  # gates in scripts/load/waitlist.mjs). The limit per origin is raised by application-loadtest.yml only, never by a
-  # variable.
+  # an invite every 2 s each and, since U6 (PD-4), one visit of the site every 2 s each, over 100000 seeded requests,
+  # 1200 of which complete their 90 days during the sends (the gates in scripts/load/waitlist.mjs). The two limits per
+  # origin are raised by application-loadtest.yml only, never by a variable.
   waitlist)
     export MARKET_SIMULATED_TOKENS_PER_SOURCE="${MARKET_SIMULATED_TOKENS_PER_SOURCE:-200}" DURATION_S="${DURATION_S:-300}"
     export LOADTEST_WAITLIST_SEED="${LOADTEST_WAITLIST_SEED:-100000}"

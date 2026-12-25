@@ -1,0 +1,61 @@
+# 261221-site-comercial U6, Step 9 (observability-design.md OD-3): for each alert of site-visits-alerts.yml one case that
+# fires and one just below the limit. Run with
+# `promtool test rules infra/observability/tests/site-visits-alerts.test.yml`. Every case that expects an alert carries
+# its labels and its summary exactly as the rule writes it.
+rule_files:
+  - ../site-visits-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  # 1. 110 refusals in the hour, added over two api processes, fire.
+  - interval: 1m
+    input_series:
+      - series: 'site_visits_total{outcome="ip_limit",instance="a"}'
+        values: '0+1x60'
+      - series: 'site_visits_total{outcome="ip_limit",instance="b"}'
+        values: '0+1x50 50x10'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SiteVisitsIpLimitHigh
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "More than 100 visits were refused by the limit per origin in 1 hour; check for abuse, and do not trust the visits and the conversion of the period."
+
+  # 2. 98 refusals do not, nor do many counted visits.
+  - interval: 1m
+    input_series:
+      - series: 'site_visits_total{outcome="ip_limit"}'
+        values: '0+2x49 98x11'
+      - series: 'site_visits_total{outcome="counted"}'
+        values: '0+10x60'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SiteVisitsIpLimitHigh
+        exp_alerts: []
+
+  # 3. 5 failures in the hour fire.
+  - interval: 1m
+    input_series:
+      - series: 'site_visits_total{outcome="failure"}'
+        values: '0x20 1+1x4 5x35'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SiteVisitsRouteFailing
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The route of the count of visits failed 5 or more times in 1 hour; check the database and the log of the api. The visits of that time are lost."
+
+  # 4. 4 failures do not.
+  - interval: 1m
+    input_series:
+      - series: 'site_visits_total{outcome="failure"}'
+        values: '0x20 1+1x3 4x36'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: SiteVisitsRouteFailing
+        exp_alerts: []

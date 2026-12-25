@@ -17,6 +17,8 @@ routes:
   - { method: GET, path: /api/v1/admin/waitlist/requests, scope: ADMIN, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   - { method: POST, path: '/api/v1/admin/waitlist/requests/{requestId}/invite', scope: ADMIN, tenantFromClient: true, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   - { method: POST, path: '/api/v1/admin/waitlist/requests/{requestId}/delete', scope: ADMIN, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
+  # 261221-site-comercial U6 (C4): the visits, the new requests and the conversion of the site; only numbers.
+  - { method: GET, path: /api/v1/admin/waitlist/summary, scope: ADMIN, negativeTest: com.memetrade.administration.AdminWaitlistSummaryIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   # U8 (C8): the administrator entry. challenge, verify and refresh read no access token (public by the normalised path);
   # their negative tests prove that a wallet outside the list, a guest wallet and a guest cookie never get an
   # administrator session. Every other administrative route of U8 refuses a guest token (one REQUEST_FORBIDDEN).
@@ -92,6 +94,8 @@ routes:
   # 261221-site-comercial U1 (C1): the request for an invite of the commercial site, without a session; it writes an
   # e-mail that belongs to no tenant and never tells whether that e-mail was already in the list (BR1.5).
   - { method: POST, path: /api/v1/waitlist/requests, scope: GLOBAL }
+  # 261221-site-comercial U6 (C2): the count of visits of the commercial site; no session, no body, no person.
+  - { method: POST, path: /api/v1/site/visits, scope: GLOBAL }
   # U3: personal data of the caller's own account (wallet, acceptance); person and tenant from the token only.
   - { method: GET, path: /api/v1/account, scope: CLIENT, negativeTest: com.memetrade.identity.AccountRouteIT#anotherTenantsSessionNeverSeesThisAccount }
   # u3-reacceptance (L2, BR3.4): acceptance of the current terms by the caller; person and tenant from the token only,

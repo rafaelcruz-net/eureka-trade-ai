@@ -29,8 +29,10 @@ public final class AdminCorsPolicy {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         // u1-legal-documents: the public legal documents first, with BOTH app origins, read only and no credentials.
         GuestCorsPolicy.registerLegal(source, java.util.List.of(guestAppOrigin, adminAppOrigin));
-        // 261221-site-comercial U1: the request for an invite, only for the origin of the commercial site.
+        // 261221-site-comercial: the request for an invite (U1) and the count of visits (U6), only for the
+        // origin of the commercial site.
         GuestCorsPolicy.registerInviteRequest(source, siteOrigin);
+        GuestCorsPolicy.registerSiteVisits(source, siteOrigin);
         register(source, adminAppOrigin);
         GuestCorsPolicy.register(source, guestAppOrigin);
         return source;

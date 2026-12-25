@@ -49,18 +49,34 @@ public final class GuestCorsPolicy {
 
     /**
      * 261221-site-comercial U1 (BR2.6, SD-3): the request for an invite accepts ONLY the origin of the commercial site,
-     * only {@code POST}, only the two headers the site sends and never with credentials; no other route admits that
-     * origin. Must be registered before any wider pattern that also matches the route.
+     * only {@code POST}, only the two headers the site sends and never with credentials; besides it, only the count of
+     * visits admits that origin. Must be registered before any wider pattern that also matches the route.
      */
     static void registerInviteRequest(UrlBasedCorsConfigurationSource source, URI siteOrigin) {
+        source.registerCorsConfiguration(
+                INVITE_REQUEST_ROUTE, siteConfiguration(siteOrigin, List.of("Content-Type", "Idempotency-Key")));
+    }
+
+    /** 261221-site-comercial U6: the count of visits, registered BEFORE {@code /api/v1/**} (first match wins). */
+    static final String SITE_VISITS_ROUTE = "/api/v1/site/visits";
+
+    /**
+     * 261221-site-comercial U6 (BR2.2, SD-3): the count of visits accepts ONLY the origin of the commercial site, only
+     * {@code POST}, only the {@code Idempotency-Key} (it has no body) and never with credentials.
+     */
+    static void registerSiteVisits(UrlBasedCorsConfigurationSource source, URI siteOrigin) {
+        source.registerCorsConfiguration(SITE_VISITS_ROUTE, siteConfiguration(siteOrigin, List.of("Idempotency-Key")));
+    }
+
+    private static CorsConfiguration siteConfiguration(URI siteOrigin, List<String> headers) {
         CorsConfiguration config = new CorsConfiguration();
         config.setAllowedOrigins(List.of(siteOrigin.toString()));
         config.setAllowedMethods(List.of("POST"));
-        config.setAllowedHeaders(List.of("Content-Type", "Idempotency-Key"));
+        config.setAllowedHeaders(headers);
         config.setExposedHeaders(List.of("Retry-After", "X-Correlation-Id"));
         config.setAllowCredentials(false);
         config.setMaxAge(600L);
-        source.registerCorsConfiguration(INVITE_REQUEST_ROUTE, config);
+        return config;
     }
 
     /** U8: the guest patterns appended to a shared source, after the administrative ones (AdminCorsPolicy). */

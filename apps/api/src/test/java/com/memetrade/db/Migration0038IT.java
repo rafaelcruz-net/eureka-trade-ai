@@ -85,7 +85,8 @@ class Migration0038IT extends AbstractPostgresIT {
             Liquibase liquibase =
                     new Liquibase("db/changelog/db.changelog-master.yaml", new ClassLoaderResourceAccessor(), database);
             int changesets = AnonymizationMigrationIT.changesetsFrom("0038-waitlist.sql");
-            assertThat(changesets).isEqualTo(3);
+            // The 3 of 0038, then the 2 of 0039 (U6: the visits of the site), with rollback.
+            assertThat(changesets).isEqualTo(3 + 2);
             liquibase.rollback(changesets, "");
         }
         assertThat(connect(OWNER, url)

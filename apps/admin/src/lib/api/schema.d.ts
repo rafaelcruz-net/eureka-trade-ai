@@ -590,6 +590,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/waitlist/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Visitas, pedidos novos e conversão de hoje, 7 e 28 dias, em dias UTC */
+    get: operations['getWaitlistSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/legal/current': {
     parameters: {
       query?: never;
@@ -1355,6 +1372,16 @@ export interface components {
       status: 'OK' | 'UNKNOWN';
       value?: components['schemas']['SourceState'][];
     };
+    SummaryPeriod: {
+      /** @description Pedidos ÷ visitas em decimal exato, cortado na 4.ª casa, como texto (por exemplo "0.0425"); null quando visits = 0 (a tela mostra "sem dados"); pode passar de 1 */
+      conversion: string | null;
+      /** @enum {string} */
+      period: 'TODAY' | 'LAST_7_DAYS' | 'LAST_28_DAYS';
+      /** Format: int64 */
+      requests: number;
+      /** Format: int64 */
+      visits: number;
+    };
     SystemStatus: {
       /** @description Eventos de auditoria ainda na tabela de saída */
       auditOutboxPending: components['schemas']['CountPart'];
@@ -1400,6 +1427,11 @@ export interface components {
       requestId: string;
       /** Format: date-time */
       requestedAt: string;
+    };
+    WaitlistSummary: {
+      /** Format: date-time */
+      asOf: string;
+      periods: components['schemas']['SummaryPeriod'][];
     };
   };
   responses: never;
@@ -3226,6 +3258,53 @@ export interface operations {
       };
       /** @description VALIDATION_FAILED nos campos tenantId (tenant inexistente ou não ativo) ou expiresAt (fora de 1 hora a 30 dias); o pedido fica */
       422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getWaitlistSummary: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Os três períodos, com hoje; só números, sem dado pessoal */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WaitlistSummary'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE quando um dos dois totais não pode ser lido; nunca sai zero no lugar */
+      503: {
         headers: {
           [name: string]: unknown;
         };

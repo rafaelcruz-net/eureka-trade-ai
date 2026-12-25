@@ -138,23 +138,24 @@ class AnonymizationMigrationIT extends AbstractPostgresIT {
         // selection record, the triggers and the privileges) comes last.
         // 261211-canvas-charts U1: the 0035 (two: the table of the snapshots and its privileges).
         // 261211-canvas-charts U3: the 0036 (two: the table of the hourly price and its privileges) comes last.
-        // 261221-site-comercial U1: the 0038 (three: the two tables of the waitlist and their privileges) is the last
-        // 3.
+        // 261221-site-comercial U1: the 0038 (three: the two tables of the waitlist and their privileges).
         assertThat(changesetsFrom("0026-bot-cycle-own-quantity-outcomes.sql"))
-                .isEqualTo(3 + 8 + 3 + 4 + 8 + 2 + 2 + 1 + 3);
+                .isEqualTo(3 + 8 + 3 + 4 + 8 + 2 + 2 + 1 + 3 + 2);
         assertThat(changesetsFrom("0027-real-decision-request-bot-pending-sell-idx.sql"))
-                .isEqualTo(1 + 8 + 3 + 4 + 8 + 2 + 2 + 1 + 3);
-        assertThat(changesetsFrom("0028-discovery-default-filter.sql")).isEqualTo(8 + 3 + 4 + 8 + 2 + 2 + 1 + 3);
-        assertThat(changesetsFrom("0032-bot-deletion.sql")).isEqualTo(3 + 4 + 8 + 2 + 2 + 1 + 3);
-        assertThat(changesetsFrom("0033-real-discovery-acceptance.sql")).isEqualTo(4 + 8 + 2 + 2 + 1 + 3);
+                .isEqualTo(1 + 8 + 3 + 4 + 8 + 2 + 2 + 1 + 3 + 2);
+        assertThat(changesetsFrom("0028-discovery-default-filter.sql")).isEqualTo(8 + 3 + 4 + 8 + 2 + 2 + 1 + 3 + 2);
+        assertThat(changesetsFrom("0032-bot-deletion.sql")).isEqualTo(3 + 4 + 8 + 2 + 2 + 1 + 3 + 2);
+        assertThat(changesetsFrom("0033-real-discovery-acceptance.sql")).isEqualTo(4 + 8 + 2 + 2 + 1 + 3 + 2);
         // 261201-bot-delete-discovery U4: the 0034 (eight: the three tables, the column of real_order, the two pairs of
         // checks of the origin, the triggers and the privileges).
-        assertThat(changesetsFrom("0034-real-close-request.sql")).isEqualTo(8 + 2 + 2 + 1 + 3);
-        assertThat(changesetsFrom("0035-pnl-snapshot.sql")).isEqualTo(2 + 2 + 1 + 3);
-        assertThat(changesetsFrom("0036-hourly-token-price.sql")).isEqualTo(2 + 1 + 3);
+        assertThat(changesetsFrom("0034-real-close-request.sql")).isEqualTo(8 + 2 + 2 + 1 + 3 + 2);
+        assertThat(changesetsFrom("0035-pnl-snapshot.sql")).isEqualTo(2 + 2 + 1 + 3 + 2);
+        assertThat(changesetsFrom("0036-hourly-token-price.sql")).isEqualTo(2 + 1 + 3 + 2);
         // 261216-web-canvas-fidelity U2: the 0037 (one: the partial index of the last confirmed REAL order).
-        assertThat(changesetsFrom("0037-u2-last-order-index.sql")).isEqualTo(1 + 3);
-        assertThat(changesetsFrom("0038-waitlist.sql")).isEqualTo(3);
+        assertThat(changesetsFrom("0037-u2-last-order-index.sql")).isEqualTo(1 + 3 + 2);
+        assertThat(changesetsFrom("0038-waitlist.sql")).isEqualTo(3 + 2);
+        // 261221-site-comercial U6: the 0039 (two: the table of the visits and its privileges) comes last.
+        assertThat(changesetsFrom("0039-site-visits.sql")).isEqualTo(2);
     }
 
     @Test

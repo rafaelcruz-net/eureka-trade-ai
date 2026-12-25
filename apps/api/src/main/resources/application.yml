@@ -443,6 +443,10 @@ memetrade:
     retention: 90d
     # At most 1 hour between two rounds of the purge.
     purge-interval: 1h
+  site-visits:
+    # 261221-site-comercial U6 (BR2.1, SD-2): calls of the count of visits per origin and minute (an IPv6 counts by its
+    # /64); raised only by the loadtest profile. The count has no switch and takes the origin of waitlist.site-origin.
+    ip-limit-per-minute: 60
   market:
     # U4 (infrastructure-specification.md): only simulated adapters exist in the beta (C-06). Each value is checked at
     # start-up; a value out of range stops the api with a message naming the variable.

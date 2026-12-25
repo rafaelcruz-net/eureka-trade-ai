@@ -143,6 +143,11 @@ public abstract class AbstractPostgresIT {
     private org.springframework.beans.factory.ObjectProvider<com.memetrade.waitlist.web.WaitlistIpLimiter>
             waitlistIpLimiters;
 
+    /** 261221-site-comercial U6: only the API process has the limiter of the count of visits. */
+    @Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.memetrade.sitevisits.web.VisitIpLimiter>
+            visitIpLimiters;
+
     @org.junit.jupiter.api.BeforeEach
     void resetSharedState() {
         clock.set(MutableClock.DEFAULT_START);
@@ -150,6 +155,7 @@ public abstract class AbstractPostgresIT {
         scannerRateLimiter.clear();
         inviteLookupRateLimiter.clear();
         waitlistIpLimiters.ifAvailable(com.memetrade.waitlist.web.WaitlistIpLimiter::clear);
+        visitIpLimiters.ifAvailable(com.memetrade.sitevisits.web.VisitIpLimiter::clear);
     }
 
     /** Runs the versioned role bootstrap as the container superuser against {@code database}. */

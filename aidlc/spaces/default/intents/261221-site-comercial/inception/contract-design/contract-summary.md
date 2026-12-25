@@ -105,9 +105,24 @@ paths:
           schema: { type: string, format: uuid }
       responses:
         "204":
-          description: Contada, ou não contada por cabeçalho de robô declarado; a mesma chave não conta duas vezes
+          description: Contada, ou não contada por cabeçalho de robô declarado; a chave é exigida e nunca guardada, e a mesma chave conta de novo (desenho funcional da U6, Q1)
         "400":
           description: VALIDATION_FAILED com Idempotency-Key ausente ou corpo não vazio
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "403":
+          description: Outra origem no navegador, ou a chamada declara um modo de operação (guarda comum da API)
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "404":
+          description: Endereço escrito em outra forma
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "503":
+          description: SERVICE_UNAVAILABLE; a visita não foi contada
           content:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
@@ -212,6 +227,7 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/WaitlistSummary" }
+        "503": { description: SERVICE_UNAVAILABLE quando um dos dois totais não pode ser lido; nunca sai zero no lugar }
 components:
   schemas:
     WaitlistSummary:
@@ -235,7 +251,7 @@ components:
         requests: { type: integer, minimum: 0 }
         conversion:
           type: [string, "null"]
-          description: Pedidos ÷ visitas em decimal exato como texto (por exemplo "0.0425"); null quando visits = 0 (a tela mostra "sem dados"); pode passar de 1
+          description: Pedidos ÷ visitas em decimal exato, cortado na 4.ª casa, como texto (por exemplo "0.0425"); null quando visits = 0 (a tela mostra "sem dados"); pode passar de 1
 ```
 
 ## C5. Interface do módulo `waitlist`
@@ -277,6 +293,8 @@ interfaces:
 ```
 
 ## C7. Escopo de idempotência público
+
+**Não é criado** (desenho funcional da U6, Q1): nem o pedido de convite nem a contagem de visitas guardam a chave. O bloco abaixo fica só como registro da proposta.
 
 ```yaml
 shared-schema: idempotency-scope
@@ -348,7 +366,9 @@ interfaces:
   SiteVisitTotals:
     methods:
       - signature: "List<DailyCount> visits(LocalDate fromUtc, LocalDate toUtcInclusive)"
-        note: um item por dia com visita; dias sem visita não aparecem
+        note: >
+          um item por dia com visita, em ordem; dias sem visita não aparecem. DailyCount é do próprio módulo
+          (day: LocalDate, count: long)
 ```
 
 ## Regras de dono dos contratos
@@ -363,7 +383,7 @@ interfaces:
 
 | Contract | Question | Blocks |
 |---|---|---|
-| C7 | A chave da contagem de visitas precisa ser guardada, com uma linha por visita? O pedido de convite não guarda (U1, Q1) | U6 (desenho funcional) |
-| C2 | Quais marcas de robô no cabeçalho do navegador deixam a visita fora da contagem? | U6 (desenho funcional) |
+| C7 | Resolvida: a chave da contagem de visitas não é guardada (desenho funcional da U6, Q1) | — |
+| C2 | Resolvida: lista fixa de marcas de robô (desenho funcional da U6, Q2 e BR1.3) | — |
 | C8 | Qual é a pasta de saída do build, que depende do gerador escolhido no desenho dos requisitos não funcionais? | U1, U5 |
 | C9 | Em qual versão dos textos a linha entra, v4 ou v5, depende da aprovação do advogado antes de 2027-01-01 | U2 |

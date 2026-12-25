@@ -80,7 +80,9 @@ import org.springframework.transaction.support.TransactionTemplate;
             // 261201-bot-delete-discovery U1 (C1): the default filter of the automatic discovery.
             com.memetrade.discovery.infra.DefaultFilterController.class,
             // 261221-site-comercial U1 (C1): the request for an invite of the commercial site.
-            com.memetrade.waitlist.web.WaitlistController.class
+            com.memetrade.waitlist.web.WaitlistController.class,
+            // 261221-site-comercial U6 (C2): the count of visits of the commercial site.
+            com.memetrade.sitevisits.web.SiteVisitController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -289,6 +291,16 @@ public abstract class GuestOpenApiSlice {
 
     @MockitoBean
     com.memetrade.waitlist.web.WaitlistRouteMetrics waitlistRouteMetrics;
+
+    /** 261221-site-comercial U6 (C2): the count of visits and the collaborators of its gate. */
+    @MockitoBean
+    com.memetrade.sitevisits.domain.SiteVisitService siteVisitService;
+
+    @MockitoBean
+    com.memetrade.sitevisits.web.VisitIpLimiter visitIpLimiter;
+
+    @MockitoBean
+    com.memetrade.sitevisits.web.SiteVisitMetrics siteVisitMetrics;
 
     /** u1-legal-documents (L1): the ready answers and the limiter of the public legal documents. */
     @MockitoBean

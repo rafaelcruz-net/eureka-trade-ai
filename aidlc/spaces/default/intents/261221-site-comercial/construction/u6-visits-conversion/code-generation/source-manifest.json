@@ -1,0 +1,301 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-visits-conversion",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/admin/src/app/lista-de-espera/page.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/WaitlistPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/WaitlistSummary.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/waitlist/waitlist-summary.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/lib/api/admin-api.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/client.test.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/percent.test.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/percent.ts"
+    },
+    {
+      "path": "apps/admin/src/test-support.tsx"
+    },
+    {
+      "path": "apps/api/openapi/openapi-admin.yaml"
+    },
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/application/WaitlistSummaryQuery.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/domain/WaitlistSummaryCalculator.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminWaitlistSummaryController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AdminCorsPolicy.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AuthenticationFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/CorsConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/GuestCorsPolicy.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/FilterOrder.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/ModeGuardFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/OriginWindows.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/api/DailyCount.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/api/SiteVisitDailyTotals.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/api/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/domain/DeclaredRobot.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/domain/SiteVisitService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/domain/SiteVisitStorageException.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/domain/SiteVisitStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/infra/JdbcSiteVisitDailyTotals.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/infra/JdbcSiteVisitStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/infra/SiteVisitsConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/infra/SiteVisitsProperties.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/web/SiteVisitController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/web/SiteVisitMetrics.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/web/VisitGateFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/sitevisits/web/VisitIpLimiter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistGateFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/waitlist/web/WaitlistIpLimiter.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/application-loadtest.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/application.yml"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0039-site-visits.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/db.changelog-master.yaml"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AdminWaitlistSummaryIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/domain/WaitlistSummaryCalculatorTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/SiteVisitsArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/U8ArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/AnonymizationMigrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0026IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0032IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0033IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0034IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0036IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0037IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0038IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0039IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AdminGuestRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/TermsReacceptanceRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/AuthenticationFilterTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/GuestCorsPolicyTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/shared/web/OriginWindowsTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/SiteVisitTables.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/SiteVisitsPrivacyIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/SiteVisitsRouteIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/SiteVisitsStoreIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/VisitCalls.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/domain/DeclaredRobotTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/domain/SiteVisitServiceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/infra/SiteVisitsAlarmParityTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/infra/SiteVisitsPropertiesTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/sitevisits/web/VisitGateFilterTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/tenancy/RouteRegistryTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/AbstractPostgresIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/WaitlistRouteIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/waitlist/web/WaitlistGateFilterTest.java"
+    },
+    {
+      "path": "apps/site/src/client.test.tsx"
+    },
+    {
+      "path": "apps/site/src/client.tsx"
+    },
+    {
+      "path": "apps/site/src/features/visits/count-visit.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/site-waitlist/site-waitlist.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/u4-admin-width/admin-width.spec.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "docs/runbooks/site-publication.md"
+    },
+    {
+      "path": "infra/observability/site-visits-alerts.yml"
+    },
+    {
+      "path": "infra/observability/tests/site-visits-alerts.test.yml"
+    },
+    {
+      "path": "infra/terraform/modules/observability/app-metrics.tf"
+    },
+    {
+      "path": "infra/terraform/modules/observability/site-visits.tf"
+    },
+    {
+      "path": "infra/terraform/tests/waitlist_api.tftest.hcl"
+    },
+    {
+      "path": "scripts/load-test.sh"
+    },
+    {
+      "path": "scripts/load/load-test-waitlist.test.mjs"
+    },
+    {
+      "path": "scripts/load/load-test.mjs"
+    },
+    {
+      "path": "scripts/load/waitlist.mjs"
+    }
+  ]
+}

@@ -75,6 +75,16 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
     }),
     // 261221-site-comercial U3 (C3): an empty waitlist unless a test says otherwise.
     listWaitlist: jest.fn(async () => ({ items: [], nextCursor: null })),
+    // 261221-site-comercial U6 (C4): nobody opened the site unless a test says otherwise.
+    waitlistSummary: jest.fn(async () => ({
+      asOf: '2026-11-05T15:30:00Z',
+      periods: (['TODAY', 'LAST_7_DAYS', 'LAST_28_DAYS'] as const).map((period) => ({
+        period,
+        visits: 0,
+        requests: 0,
+        conversion: null,
+      })),
+    })),
     inviteFromWaitlist: jest.fn(async () => {
       throw new Error('no waitlist request configured');
     }),

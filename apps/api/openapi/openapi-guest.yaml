@@ -2468,6 +2468,62 @@ paths:
       summary: Tendência das últimas 24 h dos tokens pedidos (FR2.4 a FR2.6)
       tags:
       - scanner-trends-controller
+  /api/v1/site/visits:
+    post:
+      operationId: countSiteVisit
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "204":
+          description: "Contada, ou robô declarado, que não conta; a resposta é a\
+            \ mesma. A chave é exigida e nunca guardada: repetir a chamada conta de\
+            \ novo"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: a chamada tem corpo, ou Idempotency-Key\
+            \ ausente ou fora do formato"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Outra origem no navegador, ou a chamada declara um modo de\
+            \ operação"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: o caminho não está na forma normal"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: 60 por minuto por IP (IPv6 por bloco /64)"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "SERVICE_UNAVAILABLE: a visita não foi contada"
+      security: []
+      summary: "Conta uma abertura da página no dia UTC; sem cookie, sem IP, sem corpo"
+      tags:
+      - site-visit-controller
   /api/v1/strategy-templates:
     get:
       operationId: listStrategyTemplates

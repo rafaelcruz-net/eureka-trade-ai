@@ -123,6 +123,12 @@ test.describe.serial('the administrator app at 360 px (U4)', () => {
 
   test('A18 waitlist does not scroll sideways, and its table scrolls inside its own region', async () => {
     await open('/lista-de-espera', 'waitlist-table', 'waitlist-empty');
+    // The summary of the site is read apart, so the width is measured again with its table on the screen.
+    await measure('/lista-de-espera', page.getByTestId('waitlist-summary-table'));
+    await expect(page.getByRole('region', { name: 'Resumo do site' })).toHaveAttribute(
+      'tabindex',
+      '0',
+    );
     const table = page.getByTestId('waitlist-table');
     if ((await table.count()) > 0) {
       const region = page.getByRole('region', { name: 'Pedidos de convite' });

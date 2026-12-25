@@ -159,6 +159,11 @@ export const messages = {
       EXPIRED: 'Este convite já expirou e não pode ser revogado.',
     } as Record<string, string>,
   },
+  // 261221-site-comercial U6 (BR4.4): the texts of lib/percent.ts that are not a number.
+  percent: {
+    noData: 'sem dados',
+    lessThanATenth: 'menos de 0,1%',
+  },
   // 261221-site-comercial U3 (US4.1 to US4.3; mockups T6 and T7): the requests for an invite of the site.
   waitlist: {
     title: 'Lista de espera',
@@ -177,6 +182,25 @@ export const messages = {
       actions: 'Ações',
     },
     until: (day: string) => `até ${day}`,
+    // 261221-site-comercial U6 (BR4.5, BR4.6; mockup T6): the summary above the list.
+    summary: {
+      title: 'Resumo do site',
+      loading: 'Carregando o resumo…',
+      error: 'Não foi possível carregar o resumo.',
+      retry: 'Tentar de novo',
+      note: 'Números indicativos. Dias contados em UTC.',
+      columns: {
+        period: 'Período',
+        visits: 'Visitas',
+        requests: 'Pedidos',
+        conversion: 'Conversão',
+      },
+      periods: {
+        TODAY: 'Hoje',
+        LAST_7_DAYS: 'Últimos 7 dias',
+        LAST_28_DAYS: 'Últimos 28 dias',
+      },
+    },
     invite: 'Emitir convite',
     inviteFor: (email: string) => `Emitir convite para ${email}`,
     delete: 'Apagar',

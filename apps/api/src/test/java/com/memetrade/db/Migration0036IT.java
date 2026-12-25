@@ -30,9 +30,9 @@ class Migration0036IT extends AbstractPostgresIT {
     @Test
     void theTwoChangesetsComeLastBeforeTheIndexOf0037() throws Exception {
         // 261216-web-canvas-fidelity U2: the 0037 (one changeset, the partial index of real_order) comes after it, and
-        // 261221-site-comercial U1 the 0038 (three).
+        // 261221-site-comercial the 0038 (three) and the 0039 (two).
         assertThat(AnonymizationMigrationIT.changesetsFrom("0036-hourly-token-price.sql"))
-                .isEqualTo(2 + 1 + 3);
+                .isEqualTo(2 + 1 + 3 + 2);
     }
 
     @Test

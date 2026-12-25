@@ -119,3 +119,26 @@ run "the_alarms_of_the_request_read_published_metrics" {
     error_message = "an alarm of the request does not notify the alarm topic"
   }
 }
+
+# 261221-site-comercial U6 (OD-3): the count of visits.
+run "the_alarms_of_the_visits_read_a_published_metric" {
+  command = plan
+
+  assert {
+    condition = toset([for name in module.observability.alarm_names : name if strcontains(name, "-site-visits-")]) == toset([
+      "eureka-real-site-visits-ip-limit-high", "eureka-real-site-visits-route-failing",
+    ])
+    error_message = "the two alarms of the count of visits must exist, with or without the site"
+  }
+  assert {
+    condition = (
+      module.observability.app_metric_dimension_sets["site_visits_total"] == tolist(["outcome"])
+      && length([for name in module.observability.app_metric_names : name if startswith(name, "site_")]) == 1
+    )
+    error_message = "only the count of the calls leaves the api, with the label outcome"
+  }
+  assert {
+    condition     = alltrue([for read in module.observability.alarm_metric_reads : read.metric == "site_visits_total" && !read.breaching && read.actions[0] == "arn:aws:sns:us-east-1:111111111111:eureka-real-alarms" if strcontains(read.alarm, "-site-visits-")])
+    error_message = "an alarm of the visits reads another metric, fires without data or does not notify the alarm topic"
+  }
+}

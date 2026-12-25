@@ -70,7 +70,8 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 || "OPTIONS".equals(request.getMethod())
                 || isInvitationLookup(request.getMethod(), path)
                 || isLegalDocumentRead(request.getMethod(), path)
-                || isInviteRequest(request.getMethod(), path);
+                || isInviteRequest(request.getMethod(), path)
+                || isSiteVisit(request.getMethod(), path);
     }
 
     /**
@@ -91,6 +92,16 @@ public class AuthenticationFilter extends OncePerRequestFilter {
     }
 
     static final String INVITE_REQUEST = "/api/v1/waitlist/requests";
+
+    /**
+     * 261221-site-comercial U6 (SD-1): the count of visits of the commercial site is public ONLY for POST; a token sent
+     * with it is not read. The limit, the empty body and the mode are checked before, by the gate of the visits.
+     */
+    static boolean isSiteVisit(String method, String normalizedPath) {
+        return "POST".equals(method) && SITE_VISITS.equals(normalizedPath);
+    }
+
+    static final String SITE_VISITS = "/api/v1/site/visits";
 
     static final String LEGAL_PREFIX = "/api/v1/legal/";
 

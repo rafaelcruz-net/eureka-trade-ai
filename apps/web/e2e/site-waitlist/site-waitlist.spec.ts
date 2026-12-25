@@ -1,6 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type BrowserContext, type Page } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Browser,
+  type BrowserContext,
+  type Page,
+  type Request,
+} from '@playwright/test';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
@@ -21,6 +28,11 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
  * sends a request: the links, the questions, the preview, the arrangement by width and the final call. Only the three
  * legal links open the app, in a browser context of their own, because the check of the site allows no other origin.
  *
+ * 261221-site-comercial U6 (US5.1, US5.2; BR3.1 to BR3.3; security-design.md SD-11): every opening also calls the count
+ * of visits, 60 per minute from one origin. Three cases: one opening adds exactly 1 in the summary of the
+ * administrator, so it comes after few openings; a count that is blocked, refused or stuck changes nothing; and nothing
+ * stays in the browser. Only the first one is about the real answer.
+ *
  * The folder is in the line of scripts/verify.sh, which exports the three variables.
  *
  * On the site, every case ends with the same check: no CSP violation, no cookie, no request to another origin, and no
@@ -28,7 +40,11 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
  */
 const SITE = process.env.SITE_BASE_URL ?? 'http://localhost:3002';
 const INVITE_PATH = '/api/v1/waitlist/requests';
+const VISITS_PATH = '/api/v1/site/visits';
 const EMAIL = 'visitante@example.com';
+/** A common browser: a declared robot, like a "headless" one, is answered and not counted. */
+const COMMON_BROWSER =
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36';
 
 const RECEIVED = 'Pedido recebido. Os convites saem aos poucos, sem data marcada.';
 const INVALID = 'Digite um e-mail válido, como voce@exemplo.com.';
@@ -123,6 +139,36 @@ async function answer(page: Page, status: number | 'no network') {
   return sent;
 }
 
+/** The calls of the page to the count of visits, whatever became of them. */
+function visitsOf(page: Page) {
+  const calls: Request[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && request.url().endsWith(VISITS_PATH)) {
+      calls.push(request);
+    }
+  });
+  return calls;
+}
+
+/** Signs the administrator in, in a browser context of its own, and opens the waitlist. */
+async function openWaitlistAsAdmin(browser: Browser) {
+  const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
+  const adminBaseUrl = process.env.ADMIN_BASE_URL;
+  if (!adminWalletFile || !adminBaseUrl) {
+    throw new Error(
+      'The waitlist cases need SMOKE_ADMIN_WALLET_FILE and ADMIN_BASE_URL (set by scripts/verify.sh).',
+    );
+  }
+  const adminContext = await browser.newContext({ baseURL: adminBaseUrl, locale: 'pt-BR' });
+  const admin = await adminContext.newPage();
+  await installTestWallet(admin, loadSmokeWallet(adminWalletFile));
+  await admin.goto('/');
+  await admin.getByTestId('admin-sign-in-connect-phantom').click();
+  await admin.getByTestId('admin-nav-waitlist').click();
+  await expect(admin).toHaveURL(/\/lista-de-espera$/);
+  return { admin, adminContext };
+}
+
 const field = (page: Page) => page.getByLabel('Seu e-mail');
 const submit = (page: Page) => page.getByTestId('invite-submit');
 const status = (page: Page) => page.getByTestId('invite-form').getByRole('status');
@@ -176,6 +222,129 @@ test('the light theme on the first visit and the dark one, once chosen, on the f
   expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe(
     'dark',
   );
+  await watched.check();
+});
+
+test('one opening of the page by a common browser adds exactly 1 visit in the summary of the administrator', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const { admin, adminContext } = await openWaitlistAsAdmin(browser);
+  // The 28 days only grow here, even when the day turns during the case.
+  const visits = async () => {
+    const cell = admin.getByTestId('waitlist-summary-LAST_28_DAYS').getByRole('cell').first();
+    await expect(cell).toHaveText(/^[\d.]+$/, { timeout: 30_000 });
+    return Number((await cell.innerText()).replaceAll('.', ''));
+  };
+  const before = await visits();
+
+  const context = await browser.newContext({ locale: 'pt-BR', userAgent: COMMON_BROWSER });
+  const page = await context.newPage();
+  const watched = await watch(page, context);
+  const calls = visitsOf(page);
+  const answered = page.waitForResponse(
+    (response) => response.url().endsWith(VISITS_PATH) && response.request().method() === 'POST',
+  );
+  await open(page);
+  expect((await answered).status()).toBe(204);
+  expect(calls).toHaveLength(1);
+  await watched.check();
+  await context.close();
+
+  await admin.reload();
+  expect(await visits()).toBe(before + 1);
+  await adminContext.close();
+});
+
+test('a count of visits that is blocked, refused or stuck changes neither the page nor the form', async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  for (const failure of ['blocked', 'refused', 'stuck'] as const) {
+    const context = await browser.newContext({ locale: 'pt-BR' });
+    const page = await context.newPage();
+    const watched = await watch(page, context);
+    const calls = visitsOf(page);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    if (failure === 'refused') {
+      // An api without the route refuses the preflight. Playwright accepts every preflight of a page with a route, so
+      // this one is answered by the protocol of the browser, before any route exists.
+      const browserProtocol = await context.newCDPSession(page);
+      browserProtocol.on('Fetch.requestPaused', ({ requestId }) => {
+        void browserProtocol.send('Fetch.fulfillRequest', { requestId, responseCode: 403 });
+      });
+      await browserProtocol.send('Fetch.enable', {
+        patterns: [{ urlPattern: `*${VISITS_PATH}` }],
+      });
+    } else {
+      await page.route(`**${VISITS_PATH}`, async (route) => {
+        if (failure === 'blocked') {
+          await route.abort('blockedbyclient');
+        }
+        // Stuck: no answer at all; the page gives up after 10 seconds.
+      });
+    }
+    const failed = page.waitForEvent('requestfailed', {
+      predicate: (request) => request.url().endsWith(VISITS_PATH),
+      timeout: 20_000,
+    });
+
+    await open(page);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    if (failure !== 'stuck') {
+      await failed;
+    }
+    const sent = await answer(page, 202);
+    await send(page, EMAIL);
+    await expect(page.getByRole('status'), `the form, ${failure}`).toHaveText(RECEIVED);
+    expect(sent.map((item) => item.email)).toEqual([EMAIL]);
+
+    // The end of the wait shows nothing either, and nobody calls again.
+    await failed;
+    await page.waitForTimeout(1_000);
+    expect(calls, `the calls, ${failure}`).toHaveLength(1);
+    await expect(page.getByRole('status')).toHaveText(RECEIVED);
+    expect(errors, `errors of the page, ${failure}`).toEqual([]);
+    await watched.check();
+    await context.close();
+  }
+});
+
+test('the count of visits sends nothing about the person and leaves nothing in the browser', async ({
+  page,
+  context,
+}) => {
+  const watched = await watch(page, context);
+  const calls = visitsOf(page);
+  await page.route(`**${VISITS_PATH}`, async (route) => {
+    await route.fulfill({
+      status: 204,
+      headers: { 'Access-Control-Allow-Origin': new URL(SITE).origin },
+    });
+  });
+  const answered = page.waitForResponse((response) => response.url().endsWith(VISITS_PATH));
+  await open(page);
+  await answered;
+  expect(calls).toHaveLength(1);
+  const [call] = calls;
+  const headers = (await call?.allHeaders()) ?? {};
+  expect(headers['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/);
+  expect(headers).not.toHaveProperty('cookie');
+  expect(headers).not.toHaveProperty('referer');
+  expect(call?.postData()).toBeNull();
+  expect(new URL(call?.url() ?? SITE).search).toBe('');
+
+  expect(await context.cookies()).toEqual([]);
+  expect(
+    await page.evaluate(async () => ({
+      local: Object.keys(localStorage),
+      session: Object.keys(sessionStorage),
+      databases: (await indexedDB.databases()).length,
+      caches: (await caches.keys()).length,
+      workers: (await navigator.serviceWorker.getRegistrations()).length,
+    })),
+  ).toEqual({ local: [], session: [], databases: 0, caches: 0, workers: 0 });
   await watched.check();
 });
 
@@ -553,13 +722,6 @@ test('a request of the site reaches the administrator, who invites one person an
   browser,
 }) => {
   test.setTimeout(120_000);
-  const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
-  const adminBaseUrl = process.env.ADMIN_BASE_URL;
-  if (!adminWalletFile || !adminBaseUrl) {
-    throw new Error(
-      'The waitlist case needs SMOKE_ADMIN_WALLET_FILE and ADMIN_BASE_URL (set by scripts/verify.sh).',
-    );
-  }
   const invited = `convidar-${randomUUID()}@example.com`;
   const deleted = `apagar-${randomUUID()}@example.com`;
   const watched = await watch(page, context);
@@ -570,13 +732,7 @@ test('a request of the site reaches the administrator, who invites one person an
   }
   await watched.check();
 
-  const adminContext = await browser.newContext({ baseURL: adminBaseUrl, locale: 'pt-BR' });
-  const admin = await adminContext.newPage();
-  await installTestWallet(admin, loadSmokeWallet(adminWalletFile));
-  await admin.goto('/');
-  await admin.getByTestId('admin-sign-in-connect-phantom').click();
-  await admin.getByTestId('admin-nav-waitlist').click();
-  await expect(admin).toHaveURL(/\/lista-de-espera$/);
+  const { admin, adminContext } = await openWaitlistAsAdmin(browser);
   const row = (email: string) => admin.getByRole('row').filter({ hasText: email });
   await expect(row(invited)).toHaveCount(1);
   await expect(row(deleted)).toHaveCount(1);

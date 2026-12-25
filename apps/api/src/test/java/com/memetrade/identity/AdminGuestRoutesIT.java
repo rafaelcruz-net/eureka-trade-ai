@@ -35,6 +35,7 @@ class AdminGuestRoutesIT extends AbstractU8IT {
             "GET /api/v1/legal/versions",
             "GET /api/v1/legal/versions/{version}",
             "POST /api/v1/waitlist/requests",
+            "POST /api/v1/site/visits",
             "POST /api/v1/admin/auth/challenge",
             "POST /api/v1/admin/auth/verify",
             "POST /api/v1/admin/auth/refresh");

@@ -33,7 +33,7 @@ type FocusTarget = { requestId: string | null };
 /**
  * 261221-site-comercial U3 (US4.1 to US4.3; BR1.2 to BR1.6, BR4.3, BR4.4; mockup T6): the requests for an invite of the
  * site, oldest first, with the day each one is deleted by, "Emitir convite" and "Apagar". `summary` is the place of the
- * visits summary of the U6, above the list and independent of it; nothing is shown there now.
+ * visits summary of the U6 (WaitlistSummary), above the list and independent of it.
  */
 export function WaitlistPage({
   guestAppOrigin = 'http://localhost:3000',

@@ -55,7 +55,9 @@ import org.springframework.transaction.support.TransactionTemplate;
             com.memetrade.administration.web.AdminDiscoveryController.class,
             com.memetrade.administration.web.AdminBetaGoalsController.class,
             // 261221-site-comercial U3 (C3): the waitlist of the administrator.
-            com.memetrade.waitlist.web.AdminWaitlistController.class
+            com.memetrade.waitlist.web.AdminWaitlistController.class,
+            // 261221-site-comercial U6 (C4): the summary of the site.
+            com.memetrade.administration.web.AdminWaitlistSummaryController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -174,6 +176,13 @@ public abstract class AdminOpenApiSlice {
     @MockitoBean
     com.memetrade.waitlist.web.WaitlistRouteMetrics waitlistRouteMetrics;
 
+    /** 261221-site-comercial U6: the collaborators of the gate of the visits, a filter of the web slice. */
+    @MockitoBean
+    com.memetrade.sitevisits.web.VisitIpLimiter visitIpLimiter;
+
+    @MockitoBean
+    com.memetrade.sitevisits.web.SiteVisitMetrics siteVisitMetrics;
+
     /** u1-legal-documents (L1): the public legal documents, read by the administrator app too. */
     @MockitoBean
     com.memetrade.identity.web.LegalDocumentsView legalDocumentsView;
@@ -220,6 +229,10 @@ public abstract class AdminOpenApiSlice {
 
     @MockitoBean
     com.memetrade.administration.application.BetaGoalsQuery betaGoalsQuery;
+
+    /** 261221-site-comercial U6 (C4): the summary of the site. */
+    @MockitoBean
+    com.memetrade.administration.application.WaitlistSummaryQuery waitlistSummaryQuery;
 
     protected String generatedYaml() throws Exception {
         return mvc.perform(get("/v3/api-docs.yaml/admin"))

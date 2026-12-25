@@ -23,6 +23,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -108,6 +109,9 @@ public class WaitlistGateFilter extends OncePerRequestFilter {
         if (request.getContentLengthLong() > MAX_BODY_BYTES) {
             return refuseSize(response);
         }
+        if (announcesParts(request)) {
+            return refuseBody(response);
+        }
         try {
             chain.doFilter(new LimitedBody(request), response);
         } catch (PayloadTooLargeException tooLarge) {
@@ -115,6 +119,9 @@ public class WaitlistGateFilter extends OncePerRequestFilter {
                 throw tooLarge;
             }
             return refuseSize(response);
+        } catch (BrokenBodyException broken) {
+            // Tomcat already closed the answer as a 400 for a broken body, so what is written here may be ignored.
+            return refuseBody(response);
         }
         return outcomeOf(request, response.getStatus());
     }
@@ -134,6 +141,26 @@ public class WaitlistGateFilter extends OncePerRequestFilter {
         }
         if (!reachedTheController && status == HttpServletResponse.SC_BAD_REQUEST) {
             return Outcome.KEY;
+        }
+        return Outcome.FORMAT;
+    }
+
+    /** A form with parts: the dispatcher would try to read it and answer an error of the server, not a refusal. */
+    private static boolean announcesParts(HttpServletRequest request) {
+        String type = request.getContentType();
+        return type != null && type.toLowerCase(Locale.ROOT).startsWith("multipart/");
+    }
+
+    /**
+     * A body of the wrong type, or one that the caller cut or sent broken. The caller may already be gone, and that is
+     * not a failure of the api either: five of those would fire an alarm that anyone could cause.
+     */
+    private Outcome refuseBody(HttpServletResponse response) {
+        try {
+            problems.write(
+                    response, ApiException.validation("body", "Request body must be a JSON object with only email."));
+        } catch (IOException callerGone) {
+            log.debug("Waitlist request: route={}, the caller left before the refusal", ROUTE);
         }
         return Outcome.FORMAT;
     }
@@ -192,6 +219,14 @@ public class WaitlistGateFilter extends OncePerRequestFilter {
         }
     }
 
+    /** The body could not be read to its end because of the caller; it never carries what was read. */
+    private static final class BrokenBodyException extends IOException {
+
+        BrokenBodyException(IOException cause) {
+            super("The request body could not be read.", cause);
+        }
+    }
+
     private static final class CountingStream extends ServletInputStream {
 
         private final ServletInputStream delegate;
@@ -203,7 +238,12 @@ public class WaitlistGateFilter extends OncePerRequestFilter {
 
         @Override
         public int read() throws IOException {
-            int value = delegate.read();
+            int value;
+            try {
+                value = delegate.read();
+            } catch (IOException broken) {
+                throw new BrokenBodyException(broken);
+            }
             if (value >= 0) {
                 count(1);
             }
@@ -214,7 +254,12 @@ public class WaitlistGateFilter extends OncePerRequestFilter {
         public int read(byte[] buffer, int offset, int length) throws IOException {
             // Never asks for more than one byte beyond the limit, whatever the size of the buffer.
             long allowed = MAX_BODY_BYTES - read + 1;
-            int count = delegate.read(buffer, offset, (int) Math.min(length, allowed));
+            int count;
+            try {
+                count = delegate.read(buffer, offset, (int) Math.min(length, allowed));
+            } catch (IOException broken) {
+                throw new BrokenBodyException(broken);
+            }
             if (count > 0) {
                 count(count);
             }

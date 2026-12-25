@@ -75,3 +75,5 @@ databaseChangeLog:
       file: db/changelog/changes/0037-u2-last-order-index.sql
   - include:
       file: db/changelog/changes/0038-waitlist.sql
+  - include:
+      file: db/changelog/changes/0039-site-visits.sql

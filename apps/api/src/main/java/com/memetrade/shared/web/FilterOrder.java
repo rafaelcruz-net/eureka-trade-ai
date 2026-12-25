@@ -21,6 +21,12 @@ public final class FilterOrder {
      */
     public static final int WAITLIST_GATE = Ordered.HIGHEST_PRECEDENCE + 4;
 
+    /**
+     * 261221-site-comercial U6 (SD-1): the entry of the public count of visits (normal path, limit per origin, no body,
+     * no mode), after CORS and before authentication (the route needs no session).
+     */
+    public static final int SITE_VISITS_GATE = Ordered.HIGHEST_PRECEDENCE + 5;
+
     public static final int AUTHENTICATION = Ordered.HIGHEST_PRECEDENCE + 10;
     /** U2: only an administrator passes {@code /api/v1/admin/**}, right after authentication (C8). */
     public static final int ADMIN_ROUTE = Ordered.HIGHEST_PRECEDENCE + 15;

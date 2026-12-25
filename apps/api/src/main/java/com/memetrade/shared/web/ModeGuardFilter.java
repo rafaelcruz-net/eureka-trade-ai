@@ -82,7 +82,11 @@ public class ModeGuardFilter extends OncePerRequestFilter {
         return "POST".equals(method) || "PUT".equals(method) || "PATCH".equals(method);
     }
 
-    private static boolean queryDeclaresNonPaperMode(HttpServletRequest request) {
+    /**
+     * Whether the query declares a mode other than PAPER; also read by the entry of a public route that refuses it
+     * without an audit event (261221-site-comercial U6, SD-1).
+     */
+    public static boolean queryDeclaresNonPaperMode(HttpServletRequest request) {
         String query = request.getQueryString();
         if (query == null || query.isEmpty()) {
             return false;

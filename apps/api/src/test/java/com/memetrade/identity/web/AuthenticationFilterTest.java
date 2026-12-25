@@ -128,6 +128,21 @@ class AuthenticationFilterTest {
         }
     }
 
+    /** 261221-site-comercial U6 (SD-1): the count of visits needs no session, only for POST on its own path. */
+    @Test
+    void onlyThePostOfTheCountOfVisitsPassesWithoutToken() throws Exception {
+        assertThat(AuthenticationFilter.isSiteVisit("POST", "/api/v1/site/visits"))
+                .isTrue();
+        assertThat(AuthenticationFilter.isSiteVisit("POST", "/api/v1/site/visits/x"))
+                .isFalse();
+        for (String method : new String[] {"GET", "HEAD", "PUT", "PATCH", "DELETE"}) {
+            assertThat(run(new MockHttpServletRequest(method, "/api/v1/site/visits"))
+                            .getStatus())
+                    .as(method)
+                    .isEqualTo(401);
+        }
+    }
+
     @Test
     void aProtectedRouteWithoutBearerTokenIs401() throws Exception {
         MockHttpServletResponse response = run(new MockHttpServletRequest("GET", "/api/v1/scanner/tokens"));

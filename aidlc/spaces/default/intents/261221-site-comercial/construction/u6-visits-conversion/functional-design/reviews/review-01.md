@@ -1,0 +1,22 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-24T23:21:30Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261221-site-comercial/construction/u6-visits-conversion/functional-design/rules.md > BR2.3 (ordem das verificações) e BR1.5 (corpo vazio) | As duas regras não podem valer juntas na API de hoje. BR2.3 manda conferir guarda de modo, depois chave, depois corpo vazio. BR1.5 manda recusar no primeiro byte, sem ler o resto. A guarda de modo (`ModeGuardFilter`, ordem +20) lê o corpo inteiro de todo POST (até 64 KiB, `CachedBodyRequest.wrap`) antes do filtro da chave (+30). Para cumprir BR1.5, o limite de zero byte precisa agir antes dessa leitura, como o `LimitedBody` do `WaitlistGateFilter`. Aí o corpo é recusado antes da chave: uma chamada com corpo e sem chave sai como resultado "corpo", não "chave", e a guarda de modo só recusa pela consulta (`?mode=REAL`), nunca pelo corpo. Seguindo BR2.3 à letra, um corpo grande é lido inteiro, e um corpo com `mode` recebe 403 em vez de 400. Os sete resultados da métrica (BR2.6) e os testes dependem dessa ordem. | Dizer onde o corpo é barrado (na entrada da rota, antes da guarda de modo) e reescrever a ordem de BR2.3 e o passo 2 do fluxo F2 para bater com isso. Registrar que o motivo "modo" só vem da consulta e acrescentar em S7 o caso "corpo e sem chave" com o resultado esperado. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/domain-design/components.md > componente SiteVisits (behaviour e depends_on) | A correção do [Q1] chegou a `contract-summary.md` e a `decisions.md`, mas `components.md` ainda diz que a chave existe "para uma repetição não contar duas vezes" e que SiteVisits "usa a idempotência comum" de Identity. `unit-of-work.md` (U6) ainda pede o "escopo de idempotência público". Quem implementa a partir desses textos criaria a guarda da chave que a política não permite. A tabela "Diferenças do contrato" não cita nenhum dos dois. | Corrigir os dois textos, ou listar em "Diferenças do contrato" que eles deixam de valer neste ponto. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261221-site-comercial/inception/contract-design/contract-summary.md > C10 `SiteVisitTotals` e entities.md > SiteVisitDay.visits | C10 devolve `List<DailyCount>` no pacote `sitevisits.api` sem definir o tipo. O único `DailyCount` que existe é o de `waitlist.api`, com contagem `int`, e `entities.md` pede 64 bits para as visitas. Reusá-lo cortaria o valor e criaria uma dependência de `sitevisits` para `waitlist`. | Definir em C10 o tipo próprio do módulo (dia e total de 64 bits). | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u6-visits-conversion/functional-design/entities.md > SummaryPeriod; functional-spec.md > F3 | A resposta do contrato C4 exige `asOf` e a lista `periods`. O desenho só descreve a linha do período: "fixa o instante" não diz que ele vai na resposta nem se a tela o mostra. | Acrescentar o envelope do resumo com `asOf` e dizer se a tela usa o valor. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u6-visits-conversion/functional-design/rules.md > BR4.5 e BR4.6 | `interaction-spec.md` (WaitlistSummary, Accessibility) pede `caption` "Resumo do site", `rowheader` para o período e o erro anunciado com `role="status"`. Nenhuma regra nem cenário leva esses três itens. | Incluir os três em BR4.5 e BR4.6. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261221-site-comercial/construction/u6-visits-conversion/functional-design/rules.md > BR2.1 | O limite "segue as regras do pedido de convite, com janelas próprias". A normalização da origem (IPv4, bloco /64, texto ilegível) e o teto de 10.000 origens vivem dentro de `waitlist.web.WaitlistIpLimiter`, classe de outro módulo. O desenho não diz se o código é copiado ou movido para `shared`. | Dizer que a lógica vai para `shared` e é usada pelos dois módulos, ou registrar a cópia e o teste que mantém as duas iguais. | New |
+
+### Summary
+
+Os fluxos, as regras e a cobertura dos critérios de aceite fecham, e as contas da conversão e os períodos em UTC conferem com os cenários. O ponto a corrigir antes de gerar o código é a ordem entre o corpo vazio, a guarda de modo e a chave, que como está escrita não se implementa sem contrariar uma das duas regras.

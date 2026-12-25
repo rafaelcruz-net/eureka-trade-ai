@@ -18,6 +18,7 @@ class GuestCorsPolicyTest {
     private static final String ADMIN = "http://localhost:3001";
     private static final String SITE = "http://localhost:3002";
     private static final String INVITE_REQUEST = "/api/v1/waitlist/requests";
+    private static final String SITE_VISITS = "/api/v1/site/visits";
 
     private final CorsFilter filter = new CorsFilter(GuestCorsPolicy.source(URI.create(GUEST + "/")));
 
@@ -258,12 +259,49 @@ class GuestCorsPolicyTest {
         assertThat(refused.getStatus()).isEqualTo(403);
     }
 
-    /** BR2.6: every other registered route still refuses the origin of the site, whatever its method. */
+    /** 261221-site-comercial U6 (BR2.2, SD-3): only the site, only POST, only the key, never credentials. */
+    @Test
+    void theCountOfVisitsAcceptsOnlyTheSiteAndOnlyTheKey() throws Exception {
+        MockHttpServletRequest request = preflightRequest(SITE, SITE_VISITS, "POST");
+        request.addHeader("Access-Control-Request-Headers", "idempotency-key");
+        MockHttpServletResponse accepted = new MockHttpServletResponse();
+        combined(ADMIN).doFilter(request, accepted, new MockFilterChain());
+
+        assertThat(accepted.getStatus()).isEqualTo(200);
+        assertThat(accepted.getHeader("Access-Control-Allow-Origin")).isEqualTo(SITE);
+        assertThat(accepted.getHeader("Access-Control-Allow-Methods")).isEqualTo("POST");
+        assertThat(accepted.getHeader("Access-Control-Allow-Headers")).isEqualToIgnoringCase("idempotency-key");
+        assertThat(accepted.getHeader("Access-Control-Max-Age")).isEqualTo("600");
+        assertThat(accepted.getHeader("Access-Control-Allow-Credentials")).isNull();
+
+        for (String origin : java.util.List.of(GUEST, ADMIN, "https://evil.example", "null")) {
+            assertThat(combinedPreflight(origin, SITE_VISITS, "POST").getStatus())
+                    .as(origin)
+                    .isEqualTo(403);
+        }
+        for (String method : java.util.List.of("GET", "PUT", "PATCH", "DELETE")) {
+            assertThat(combinedPreflight(SITE, SITE_VISITS, method).getStatus())
+                    .as(method)
+                    .isEqualTo(403);
+        }
+        for (String header : java.util.List.of("content-type", "authorization")) {
+            MockHttpServletRequest otherHeader = preflightRequest(SITE, SITE_VISITS, "POST");
+            otherHeader.addHeader("Access-Control-Request-Headers", header);
+            MockHttpServletResponse refused = new MockHttpServletResponse();
+            combined(ADMIN).doFilter(otherHeader, refused, new MockFilterChain());
+            assertThat(refused.getStatus()).as(header).isEqualTo(403);
+        }
+    }
+
+    /**
+     * BR2.6 and BR2.2 of U6: every registered route but the two of the site still refuses its origin, whatever the
+     * method.
+     */
     @Test
     void noOtherRouteAcceptsTheSite() throws Exception {
         java.util.List<String> keys = com.memetrade.tenancy.RouteRegistry.load().routes().stream()
                 .map(com.memetrade.tenancy.RouteRegistry.Entry::key)
-                .filter(key -> !key.equals("POST " + INVITE_REQUEST))
+                .filter(key -> !key.equals("POST " + INVITE_REQUEST) && !key.equals("POST " + SITE_VISITS))
                 .toList();
 
         assertThat(keys).hasSizeGreaterThan(50);

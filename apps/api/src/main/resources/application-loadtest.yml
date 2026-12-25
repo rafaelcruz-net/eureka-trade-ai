@@ -18,6 +18,10 @@ memetrade:
   waitlist:
     ip-limit-per-minute: 100000
     purge-interval: 1m
+  # 261221-site-comercial U6 (PD-4): the same scenario measures the count of visits from the same host, so its limit per
+  # origin is raised here only (never by a variable of the test overlay).
+  site-visits:
+    ip-limit-per-minute: 100000
   # U7 (cicd-pipeline.md, Passo 23): the load cycle driver of com.memetrade.ledger.loadtest. With people at 0 (the
   # default, every scenario but u7 and u7-jobs) it does nothing; scripts/load-test.sh sets the values of u7 and u7-jobs.
   loadtest:

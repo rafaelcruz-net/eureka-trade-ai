@@ -14,7 +14,8 @@ public class CorsConfig {
 
     /**
      * U8: one filter with the administrative policy first ({@code /api/v1/admin/**}) and the guest policy after it. Since
-     * 261221-site-comercial U1 the request for an invite takes only the origin of the commercial site.
+     * 261221-site-comercial the request for an invite and the count of visits take only the origin of the commercial
+     * site.
      */
     @Bean
     public FilterRegistrationBean<CorsFilter> guestCorsFilter(

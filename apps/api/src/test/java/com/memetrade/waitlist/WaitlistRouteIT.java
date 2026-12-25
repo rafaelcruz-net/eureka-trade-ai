@@ -9,7 +9,10 @@ import com.memetrade.testsupport.AbstractPostgresIT;
 import com.memetrade.testsupport.MutableClock;
 import com.memetrade.waitlist.web.WaitlistIpLimiter;
 import io.micrometer.core.instrument.MeterRegistry;
+import java.io.BufferedReader;
 import java.io.ByteArrayInputStream;
+import java.io.InputStreamReader;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -225,6 +228,37 @@ class WaitlistRouteIT extends AbstractPostgresIT {
                         .statusCode())
                 .isEqualTo(202);
         assertThat(WaitlistTables.requests(jdbc)).isEqualTo(1);
+    }
+
+    /** Anyone may send these without a session, so none may count as a failure of the api (it would fire an alarm). */
+    @Test
+    void aMalformedCallIsNeverAFailureOfTheApi() throws Exception {
+        double failures = counted("failure");
+        double formats = counted("format");
+
+        assertThat(raw("Content-Type: multipart/form-data\r\nContent-Length: 0\r\n\r\n"))
+                .contains(" 400 ");
+        assertThat(raw("Content-Type: application/json\r\nTransfer-Encoding: chunked\r\n\r\nnot-a-size\r\n"))
+                .contains(" 400 ");
+        // Ten bytes announced and one sent before the caller stops sending.
+        assertThat(raw("Content-Type: application/json\r\nContent-Length: 10\r\n\r\n{"))
+                .contains(" 400 ");
+
+        assertThat(counted("format") - formats).isEqualTo(3);
+        assertThat(counted("failure")).isEqualTo(failures);
+    }
+
+    /** The first line of the answer to a call the client of Java would not send. */
+    private String raw(String rest) throws Exception {
+        try (Socket socket = new Socket("localhost", port)) {
+            socket.setSoTimeout(10_000);
+            String head = "POST /api/v1/waitlist/requests HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n"
+                    + "Idempotency-Key: " + UUID.randomUUID() + "\r\n";
+            socket.getOutputStream().write((head + rest).getBytes(StandardCharsets.US_ASCII));
+            socket.shutdownOutput();
+            return new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
+                    .readLine();
+        }
     }
 
     @Test

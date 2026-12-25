@@ -29,7 +29,7 @@
 - **Status**: Aceita, 2026-12-21.
 - **Context**: o `IdempotencyKeyFilter` exige `Idempotency-Key` em todo `POST` sob `/api/v1/`; a contagem não pode gravar cookie nem IP (C-10).
 - **Decision**: o site manda um `POST` com a chave gerada no navegador; o CORS da rota libera o cabeçalho; nenhuma isenção nova no filtro [Q3].
-- **Consequences**: uma repetição da mesma chamada não conta duas vezes, e o filtro continua sem exceção. Cada visita custa um preflight de CORS a mais; o `sendBeacon` fica fora.
+- **Consequences**: o filtro continua sem exceção. A chave é exigida e não é guardada, então uma chamada repetida contaria de novo; o site nunca repete [corrigido no desenho funcional da U6, Q1]. Cada visita custa um preflight de CORS a mais; o `sendBeacon` fica fora.
 - **Alternatives Rejected**: `sendBeacon` sem a chave, com isenção registrada no filtro, que abriria a primeira exceção ao mecanismo comum; e um `GET` com efeito, que caches e pré-carregamentos poderiam disparar.
 
 ## ADR-004: Linhas do catálogo de retenção valem a partir de uma versão dos textos

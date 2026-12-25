@@ -12,6 +12,7 @@ import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletInputStream;
 import java.io.ByteArrayInputStream;
+import java.io.IOException;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
@@ -90,6 +91,47 @@ class WaitlistGateFilterTest {
         assertThat(counted("failure")).isEqualTo(1);
         assertThat(counted("ip_limit")).isEqualTo(1);
         assertThat(total()).isEqualTo(6);
+    }
+
+    /** Anyone may send these without a session, so neither may count as a failure of the api (it would fire an alarm). */
+    @Test
+    void aFormWithPartsAndABodyThatBreaksAreRefusedAsTheFormat() throws Exception {
+        MockHttpServletRequest form = request(0, true);
+        form.setContentType("Multipart/form-data");
+        assertThat(call(filter(true), form, failingChain()).getStatus()).isEqualTo(400);
+
+        MockHttpServletRequest broken = new MockHttpServletRequest("POST", WaitlistGateFilter.ROUTE) {
+            @Override
+            public ServletInputStream getInputStream() {
+                return new ServletInputStream() {
+                    @Override
+                    public int read() throws IOException {
+                        throw new IOException("cut");
+                    }
+
+                    @Override
+                    public boolean isFinished() {
+                        return false;
+                    }
+
+                    @Override
+                    public boolean isReady() {
+                        return true;
+                    }
+
+                    @Override
+                    public void setReadListener(ReadListener listener) {
+                        throw new UnsupportedOperationException();
+                    }
+                };
+            }
+        };
+        MockHttpServletResponse refused = call(filter(true), broken, readingChain(202));
+
+        assertThat(refused.getStatus()).isEqualTo(400);
+        assertThat(refused.getContentAsString()).contains("VALIDATION_FAILED").doesNotContain("cut");
+        assertThat(counted("format")).isEqualTo(2);
+        assertThat(counted("failure")).isZero();
     }
 
     @Test

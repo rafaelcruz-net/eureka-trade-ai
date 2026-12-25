@@ -180,8 +180,8 @@ class RouteRegistryTest {
     }
 
     /**
-     * 261221-site-comercial U1 (BR2.9) and U3 (C3): the only route of the waitlist open to the public, the three of the
-     * administrator, and its two tasks.
+     * 261221-site-comercial U1 (BR2.9), U3 (C3) and U6 (C4): the only route of the waitlist open to the public, the
+     * three of the administrator with the summary, and its two tasks.
      */
     @Test
     void theRequestForAnInviteIsTheOnlyPublicRouteOfTheWaitlist() throws Exception {
@@ -196,13 +196,23 @@ class RouteRegistryTest {
                         org.assertj.core.groups.Tuple.tuple(
                                 "POST /api/v1/admin/waitlist/requests/{requestId}/invite", "ADMIN"),
                         org.assertj.core.groups.Tuple.tuple(
-                                "POST /api/v1/admin/waitlist/requests/{requestId}/delete", "ADMIN"));
+                                "POST /api/v1/admin/waitlist/requests/{requestId}/delete", "ADMIN"),
+                        org.assertj.core.groups.Tuple.tuple("GET /api/v1/admin/waitlist/summary", "ADMIN"));
         assertThat(registry.jobs())
                 .filteredOn(entry -> entry.key().startsWith("Waitlist"))
                 .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)
                 .containsExactlyInAnyOrder(
                         org.assertj.core.groups.Tuple.tuple("WaitlistPurgeJob", "GLOBAL"),
                         org.assertj.core.groups.Tuple.tuple("WaitlistDailyTotalRefresher", "GLOBAL"));
+    }
+
+    /** 261221-site-comercial U6 (BR2.5): the only route of the count of visits, open to the public. */
+    @Test
+    void theCountOfVisitsIsTheOnlyRouteOfTheSiteVisits() throws Exception {
+        assertThat(RouteRegistry.load().routes())
+                .filteredOn(entry -> entry.key().contains("/site/"))
+                .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)
+                .containsExactly(org.assertj.core.groups.Tuple.tuple("POST /api/v1/site/visits", "GLOBAL"));
     }
 
     @Test

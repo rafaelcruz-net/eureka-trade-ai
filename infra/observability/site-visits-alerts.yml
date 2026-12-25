@@ -1,0 +1,19 @@
+# Alert rules of the count of visits of the commercial site (261221-site-comercial U6, observability-design.md OD-3), in
+# the Prometheus format, for the meter the api exposes on /actuator/prometheus. Checked by
+# `promtool check rules infra/observability/site-visits-alerts.yml` and tested by
+# `promtool test rules infra/observability/tests/site-visits-alerts.test.yml`. Severity: medium (e-mail).
+# With more than one api process the counts are added. The names and the limits are the CloudWatch alarms of
+# infra/terraform/modules/observability/site-visits.tf.
+groups:
+  - name: site-visits
+    rules:
+      - alert: SiteVisitsIpLimitHigh
+        expr: sum(increase(site_visits_total{outcome="ip_limit"}[1h])) > 100
+        labels: { severity: medium }
+        annotations:
+          summary: More than 100 visits were refused by the limit per origin in 1 hour; check for abuse, and do not trust the visits and the conversion of the period.
+      - alert: SiteVisitsRouteFailing
+        expr: sum(increase(site_visits_total{outcome="failure"}[1h])) >= 5
+        labels: { severity: medium }
+        annotations:
+          summary: The route of the count of visits failed 5 or more times in 1 hour; check the database and the log of the api. The visits of that time are lost.

@@ -54,7 +54,9 @@ class TermsReacceptanceRoutesIT extends AbstractPostgresIT {
             "POST /api/v1/auth/verify",
             "GET /api/v1/invites/{code}",
             // 261221-site-comercial U1 (C1): the public request for an invite.
-            "POST /api/v1/waitlist/requests");
+            "POST /api/v1/waitlist/requests",
+            // 261221-site-comercial U6 (C2): the public count of visits.
+            "POST /api/v1/site/visits");
 
     private static final Pattern VARIABLE = Pattern.compile("\\{([^}]+)}");
 

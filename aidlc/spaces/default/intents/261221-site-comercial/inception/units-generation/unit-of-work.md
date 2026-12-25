@@ -87,7 +87,7 @@ A divisão segue uma Unit por parte do backlog [Q1]. Os tipos seguem Q3. Todas a
 - **Descrição**: a contagem diária de visitas e o resumo de conversão no admin.
 - **Componentes**: SiteVisits, Administration (resumo), CommercialSite (chamada da contagem), AdminWaitlistScreen (resumo no topo).
 - **Responsabilidades**:
-  - Na API, o módulo `sitevisits` com a rota pública da contagem (CORS só do site, 60 por minuto por IP, `Idempotency-Key`, robôs declarados fora, sem cookie nem IP), o escopo de idempotência público que ela usar (C7) e o total diário em UTC.
+  - Na API, o módulo `sitevisits` com a rota pública da contagem (CORS só do site, 60 por minuto por IP, `Idempotency-Key`, robôs declarados fora, sem cookie nem IP), a chave exigida e não guardada (sem o escopo C7) e o total diário em UTC.
   - Na administração, o resumo de hoje, 7 dias e 28 dias, com conversão em decimal exato, "sem dados" com zero visitas e o valor real acima de 100%.
   - No site, a chamada da contagem a cada abertura, sem repetir em falha, com o `connect-src` da API.
   - No admin, a tabela de resumo no topo da lista de espera.

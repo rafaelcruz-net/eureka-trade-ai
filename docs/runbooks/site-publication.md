@@ -1,6 +1,6 @@
 # Runbook — publicação do site comercial
 
-Intent `261221-site-comercial`, Unit U5 (`u5-site-infra`). Fontes: `nfr-design/security-design.md` (SD-1 a SD-8), `infrastructure-design/infrastructure-specification.md`, `infrastructure-design/cicd-pipeline.md` e `infrastructure-design/monitoring-design.md`.
+Intent `261221-site-comercial`, Units U5 (`u5-site-infra`) e U6 (`u6-visits-conversion`, a contagem de visitas). Fontes da U6: `nfr-design/reliability-design.md` (RD-3 e RD-4) e `nfr-design/observability-design.md` (OD-3 e OD-4) dela. Fontes da U5: `nfr-design/security-design.md` (SD-1 a SD-8), `infrastructure-design/infrastructure-specification.md`, `infrastructure-design/cicd-pipeline.md` e `infrastructure-design/monitoring-design.md`.
 
 Quem executa: o fundador, que também é o único contato em caso de problema. Os passos com `terraform` são da máquina dele, com MFA. O workflow `site-publish` só envia arquivos; ele não muda a CSP, o DNS nem os papéis.
 
@@ -12,6 +12,7 @@ Quem executa: o fundador, que também é o único contato em caso de problema. O
 | Voltar à versão anterior | 5 |
 | Tirar o site do ar | 6 |
 | Entender um e-mail de alarme | 7 |
+| Publicar ou entender a contagem de visitas | 9 |
 
 ## 1. Zona de DNS
 
@@ -30,7 +31,7 @@ Se já existe um registro `A`, `AAAA` ou `CNAME` no domínio raiz ou no `www`, o
 
 ### 2.1 Condições
 
-- [ ] API na mainnet com a rota do pedido, e um run verde do cenário `waitlist` do `load-test` no mesmo SHA. O primeiro `deploy.yml` dela pode terminar vermelho só pelo alarme da limpeza (seção 7, "Alarme e implantação do app").
+- [ ] API na mainnet com as rotas do pedido e da contagem de visitas (seção 9), e um run verde do cenário `waitlist` do `load-test` no mesmo SHA. O primeiro `deploy.yml` dela pode terminar vermelho só pelo alarme da limpeza (seção 7, "Alarme e implantação do app").
 - [ ] Política de privacidade v5 em vigor na mainnet.
 - [ ] Capturas do site aprovadas.
 - [ ] `ci` e `security` verdes no SHA do site.
@@ -199,19 +200,22 @@ Todos vão para o tópico de alarmes de hoje, com severidade média. O nome come
 | `waitlist-new-requests-high` | mais de 100 pedidos novos no dia, em UTC | veja a "Lista de espera" no admin. Divulgação ou lista enchida por abuso? No abuso, desligue o pedido |
 | `waitlist-route-failing` | 5 falhas ou mais em 1 hora | veja o banco e o log da API; quem pede convite recebe erro |
 | `waitlist-purge-stale` | 3 horas sem limpeza que deu certo | a guarda de 90 dias está em risco; veja o log da limpeza. Também dispara com a API parada e logo depois do primeiro `apply` (abaixo) |
+| `site-visits-ip-limit-high` | mais de 100 visitas recusadas por limite em 1 hora | veja se é abuso. Os números de visitas e a conversão do período ficam suspeitos; não decida nada por eles |
+| `site-visits-route-failing` | 5 falhas ou mais em 1 hora | veja o banco e o log da rota `/api/v1/site/visits`. Quem visita não percebe nada, mas as visitas desse tempo se perderam. Uma chamada malformada não entra nessa conta |
 | `site-5xx` | mais de 5% de erro por 10 minutos | veja o painel de saúde da AWS e a origem no console do CloudFront |
 
 ### Alarme e implantação do app
 
-A janela de observação do `deploy.yml` termina vermelha com **qualquer** alarme do ambiente disparado, inclusive os cinco acima. Ela não volta a versão sozinha. Veja no resumo do run quais alarmes estão citados:
+A janela de observação do `deploy.yml` termina vermelha com **qualquer** alarme do ambiente disparado, inclusive os sete acima. Ela não volta a versão sozinha. Veja no resumo do run quais alarmes estão citados:
 
 | Alarme citado | A implantação tem defeito? | O que fazer |
 |---|---|---|
 | `waitlist-purge-stale`, no primeiro deploy da API com a lista de espera ou logo depois do `apply` que criou o alarme | não; ele nasce disparado e só volta a OK depois da primeira limpeza que o agente vê, cerca de 1 hora depois | espere o OK e rode o `deploy.yml` de novo com o mesmo SHA |
 | `waitlist-purge-stale`, em qualquer outro momento | pode ter | veja o log da limpeza |
 | `waitlist-ip-limit-high` ou `waitlist-new-requests-high` | em geral não; qualquer visitante consegue provocar os dois | trate como abuso (tabela acima). O primeiro volta a OK cerca de 1 hora depois do fim do abuso; o segundo, só na virada do dia em UTC |
+| `site-visits-ip-limit-high` | em geral não; qualquer visitante consegue provocar | trate como abuso (tabela acima); volta a OK cerca de 1 hora depois do fim do abuso |
 | `site-5xx` | não; o site não passa pela API | veja o site |
-| `waitlist-route-failing` ou um alarme do app | sim, até prova em contrário | siga o runbook dele e o da volta |
+| `waitlist-route-failing`, `site-visits-route-failing` ou um alarme do app | sim, até prova em contrário | siga o runbook dele e o da volta |
 
 Só siga sem voltar a versão se todos os alarmes citados forem dos casos "não" e, no mesmo resumo, o smoke estiver verde e os erros 5xx ficarem abaixo de 1% dos pedidos. Confira os 5xx você mesmo: com um alarme disparado, o workflow para antes dessa conta. Quando os alarmes voltarem a OK, rode o `deploy.yml` de novo com o mesmo SHA para ter o run verde.
 
@@ -222,3 +226,32 @@ Não existe registro de acesso no CloudFront nem no bucket, porque ele guardaria
 ## 8. Custo
 
 A estimativa é de US$ 3,75 por mês, com teto de US$ 5. A conta inteira fica em cerca de US$ 352, abaixo dos US$ 400 do orçamento, que avisa a 80% e a 100%. Confira na calculadora da AWS antes do primeiro `apply`. Não há WAF: um ataque longo pode custar mais, e o aviso do orçamento é o sinal.
+
+## 9. Contagem de visitas
+
+Cada abertura da página soma 1 no total do dia, sem cookie e sem guardar IP. O resumo de hoje, de 7 e de 28 dias aparece no alto da "Lista de espera" do admin.
+
+### Ordem de publicação
+
+1. Migração `0039`, que só acrescenta uma tabela.
+2. API, com a rota da contagem e a do resumo.
+3. Admin e site, em qualquer ordem.
+
+O `deploy.yml` roda a tarefa `db-migrate` antes de trocar a API, então os passos 1 e 2 são a mesma implantação. Fora de ordem, nada quebra para quem visita:
+
+| Saiu antes da API | Efeito |
+|---|---|
+| site | as visitas não contam, e o console do navegador mostra um erro de CORS; a página e o formulário funcionam |
+| admin | só o bloco do resumo mostra erro; a lista funciona |
+
+### Volta
+
+Volte as imagens da API e do admin pelo runbook delas, e o site pela seção 5. A tabela fica, com os totais já somados. Não há chave para desligar a contagem: no abuso, o limite por IP já segura as visitas, e voltar a versão do site para de mandá-las.
+
+### Depois de restaurar uma cópia do banco
+
+Os totais voltam ao que eram na hora da cópia. Os dias perdidos ficam com menos visitas do que tiveram, e a conversão dos períodos que passam por eles **não é confiável**. Não há como refazer esses números. Espere 28 dias completos antes de confiar de novo no período maior.
+
+### Meta
+
+A rota da contagem tem meta de 99,5% em 30 dias corridos: 1 menos `failure` dividido por todos os resultados de `site_visits_total`. É uma consulta à mão no CloudWatch, espaço `Eureka/App`. Ela não vê o tempo em que a API inteira esteve fora do ar.

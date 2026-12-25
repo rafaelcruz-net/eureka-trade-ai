@@ -1712,6 +1712,40 @@ paths:
         só vem nesta resposta
       tags:
       - admin-waitlist-controller
+  /api/v1/admin/waitlist/summary:
+    get:
+      operationId: getWaitlistSummary
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WaitlistSummary"
+          description: "Os três períodos, com hoje; só números, sem dado pessoal"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE quando um dos dois totais não pode ser
+            lido; nunca sai zero no lugar
+      security:
+      - accessToken: []
+      summary: "Visitas, pedidos novos e conversão de hoje, 7 e 28 dias, em dias UTC"
+      tags:
+      - admin-waitlist-summary-controller
   /api/v1/legal/current:
     get:
       operationId: getCurrentLegalDocuments
@@ -3428,6 +3462,36 @@ components:
             $ref: "#/components/schemas/SourceState"
       required:
       - status
+    SummaryPeriod:
+      type: object
+      additionalProperties: false
+      properties:
+        conversion:
+          type:
+          - string
+          - "null"
+          description: "Pedidos ÷ visitas em decimal exato, cortado na 4.ª casa, como\
+            \ texto (por exemplo \"0.0425\"); null quando visits = 0 (a tela mostra\
+            \ \"sem dados\"); pode passar de 1"
+        period:
+          type: string
+          enum:
+          - TODAY
+          - LAST_7_DAYS
+          - LAST_28_DAYS
+        requests:
+          type: integer
+          format: int64
+          minimum: 0
+        visits:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+      - conversion
+      - period
+      - requests
+      - visits
     SystemStatus:
       type: object
       additionalProperties: false
@@ -3535,6 +3599,22 @@ components:
       - email
       - requestId
       - requestedAt
+    WaitlistSummary:
+      type: object
+      additionalProperties: false
+      properties:
+        asOf:
+          type: string
+          format: date-time
+        periods:
+          type: array
+          items:
+            $ref: "#/components/schemas/SummaryPeriod"
+          maxItems: 3
+          minItems: 3
+      required:
+      - asOf
+      - periods
   securitySchemes:
     accessToken:
       scheme: bearer

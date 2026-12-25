@@ -93,8 +93,16 @@ class U8ArchitectureTest {
                     "com.memetrade.marketdata.infra..",
                     "com.memetrade.identity.domain..",
                     "com.memetrade.identity.infra..",
-                    "com.memetrade.identity.web..")
-            .because("U8 uses only bots.api, riskcontrol.api, audit.api, marketdata.api and identity.api (C16, C17)");
+                    "com.memetrade.identity.web..",
+                    // 261221-site-comercial U6 (SD-9): the summary of the site reads the two totals.
+                    "com.memetrade.sitevisits.domain..",
+                    "com.memetrade.sitevisits.infra..",
+                    "com.memetrade.sitevisits.web..",
+                    "com.memetrade.waitlist.domain..",
+                    "com.memetrade.waitlist.infra..",
+                    "com.memetrade.waitlist.web..")
+            .because("U8 uses only bots.api, riskcontrol.api, audit.api, marketdata.api, identity.api, sitevisits.api"
+                    + " and waitlist.api (C16, C17; 261221-site-comercial C5, C10)");
 
     /** BR2.8: only the applier calls the system pause of U5, always under the apply lock. */
     static final ArchRule ONLY_THE_APPLIER_PAUSES_THE_SYSTEM = noClasses()

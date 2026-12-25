@@ -865,9 +865,13 @@ test.describe('captures of the administrator app (U4)', () => {
     await capture(admin, album, 'A17-privacidade', '/privacidade', (p) =>
       anyTestId(p, 'legal-title', 'legal-error'),
     );
-    // 261221-site-comercial U3 (AC4.1.5): the waitlist, with the request left by e2e/site-waitlist.
+    // 261221-site-comercial U3 (AC4.1.5) and U6 (SD-10): the waitlist, with the request left by e2e/site-waitlist, and
+    // the summary of the visits above it, which is read apart.
     await capture(admin, album, 'A18-lista-de-espera', '/lista-de-espera', (p) =>
-      anyTestId(p, 'waitlist-table', 'waitlist-empty'),
+      p
+        .getByRole('main')
+        .filter({ has: p.getByTestId('waitlist-table').or(p.getByTestId('waitlist-empty')) })
+        .filter({ has: p.getByTestId('waitlist-summary-table') }),
     );
   });
 

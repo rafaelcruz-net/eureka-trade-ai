@@ -1772,6 +1772,8 @@ if (SCENARIO === 'legal') {
 //   LOAD_SCENARIO=waitlist  20 people for DURATION_S (300 s), one request for an invite every 2 s each, over the 100000
 //                           requests seeded by the loadtest profile. Fails with a p95 above 1 s, any answer other than
 //                           202, a container at 900 MB, a wait for a connection above 2 s or no purge during the sends.
+//                           U6 (PD-4): each person also sends one visit every 2 s, judged by the same p95, the answer
+//                           204 and the number of visits the api counted.
 //                           Report: docs/perf/u1-site-waitlist-<date>.md (scripts/load/waitlist.mjs).
 async function runWaitlistScenario() {
   const report = await runWaitlist({

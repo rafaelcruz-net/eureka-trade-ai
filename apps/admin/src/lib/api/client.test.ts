@@ -198,6 +198,17 @@ describe('the wait and the retries of one call', () => {
     expect(calls[2]!.url).toBe('http://api/api/v1/admin/waitlist/requests');
     expect(calls[3]!.url).toBe('http://api/api/v1/admin/waitlist/requests?cursor=c+2');
   });
+
+  // 261221-site-comercial U6 (C4).
+  it('the summary of the site is read from its own route, without a key', async () => {
+    const { api, calls } = setup(respond(200, { asOf: 'x', periods: [] }));
+
+    await expect(api.waitlistSummary()).resolves.toEqual({ asOf: 'x', periods: [] });
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe('http://api/api/v1/admin/waitlist/summary');
+    expect(header(calls[0]!.init, 'Idempotency-Key')).toBeFalsy();
+  });
 });
 
 describe('typed administrative API', () => {

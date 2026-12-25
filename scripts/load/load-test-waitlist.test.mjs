@@ -9,6 +9,8 @@ import {
   emailOf,
   percentile95,
   runWaitlist,
+  VISITS_ROUTE,
+  visitsFailures,
   WAITLIST_LIMITS,
   waitlistFailures,
   waitlistMarkdown,
@@ -23,7 +25,17 @@ hikaricp_connections_acquire_seconds_max{pool="another"} 9.0
 const MACHINE = { maxMemoryMb: { api: 700, postgres: 300 }, gcPauseMaxSeconds: 0.05, maxHeapMb: 310 };
 
 /** A virtual clock with a timer queue: time moves only when every pending person waits. */
-function virtualIo({ latency = 50, status = () => 202, fail = () => false, metrics = METRICS } = {}) {
+function virtualIo({
+  latency = 50,
+  status = () => 202,
+  fail = () => false,
+  metrics = METRICS,
+  // U6: the visits have their own answers, apart from the requests, and the api counts every 204.
+  visitLatency = latency,
+  visitStatus = () => 204,
+  visitFail = () => false,
+  lost = 0,
+} = {}) {
   let now = Date.parse('2026-12-21T12:00:00Z');
   const start = now;
   const timers = [];
@@ -47,9 +59,20 @@ function virtualIo({ latency = 50, status = () => 202, fail = () => false, metri
       advance();
     });
   const calls = [];
+  const visits = [];
   const warnings = [];
   let keys = 0;
+  let counted = 1_000;
+  async function visit(url, init) {
+    const number = visits.push({ url, ...init });
+    if (visitFail(number)) throw new TypeError('failed');
+    await sleep(visitLatency);
+    const answer = visitStatus(number);
+    if (answer === 204 && number > lost) counted += 1;
+    return { status: answer, arrayBuffer: async () => new ArrayBuffer(0) };
+  }
   return {
+    visits,
     calls,
     warnings,
     io: {
@@ -59,10 +82,13 @@ function virtualIo({ latency = 50, status = () => 202, fail = () => false, metri
       now: () => now,
       sleep,
       uuid: () => `key-${++keys}`,
-      metrics: async () => metrics(now === start ? 0 : 240),
+      metrics: async () => `${metrics(now === start ? 0 : 240)}site_visits_total{outcome="counted"} ${counted}.0
+site_visits_total{outcome="robot"} 7.0
+`,
       watch: async () => MACHINE,
       warn: (line) => warnings.push(line),
       fetch: async (url, init) => {
+        if (url.endsWith(VISITS_ROUTE)) return visit(url, init);
         const call = { url, headers: init.headers, email: JSON.parse(init.body).email };
         const number = calls.push(call);
         if (fail(number)) throw new TypeError(`failed for ${call.email}`);
@@ -164,6 +190,57 @@ test('the report in Portuguese has the result, the limits and what is only recor
   assert.match(text, /\| 50 ms \| 1000 ms \|/);
   assert.match(text, /contêiner `postgres` \| 300 MB \| menos de 900 MB/);
   assert.match(text, /pausa do coletor \(só registro\) \| 0\.050 s/);
+});
+
+// 261221-site-comercial U6, Step 10 (performance-design.md PD-4): the count of visits in the same scenario.
+test('each person also sends one visit every 2 s, as a common browser, without a body and with its own key', async () => {
+  const { io, calls, visits } = virtualIo();
+  const report = await runWaitlist({ users: 20, durationS: 60, io });
+  assert.equal(visits.length, calls.length);
+  assert.equal(visits.length, 20 * 30);
+  for (const visit of visits) {
+    assert.equal(visit.url, 'http://127.0.0.1:8080/api/v1/site/visits');
+    assert.equal(visit.method, 'POST');
+    assert.equal(visit.body, undefined);
+    assert.deepEqual(Object.keys(visit.headers).sort(), ['Idempotency-Key', 'Origin', 'User-Agent']);
+    assert.match(visit.headers['User-Agent'], /^Mozilla\/5\.0 /);
+    assert.doesNotMatch(visit.headers['User-Agent'], /bot|crawler|spider|headless/i);
+  }
+  assert.equal(new Set(visits.map((visit) => visit.headers['Idempotency-Key'])).size, visits.length);
+  assert.equal(report.passed, true);
+  assert.deepEqual(report.visits, { sends: 600, p95Ms: 50, answered: 600, otherStatuses: 0, networkErrors: 0, counted: 600 });
+  assert.match(waitlistMarkdown(report), /\| Visitas contadas pela API \| 600 \| 600 \(respostas 204\) \|/);
+});
+
+test('each missed target of the visits fails the run with its name', () => {
+  const good = { p95Ms: 1_000, answered: 10, otherStatuses: 0, networkErrors: 0, counted: 10 };
+  assert.deepEqual(visitsFailures(good), []);
+  const cases = [
+    [{ p95Ms: 1_001 }, 'p95 of the visits'],
+    [{ p95Ms: null }, 'no sample of the visits'],
+    [{ otherStatuses: 1 }, 'answer to a visit other than 204'],
+    [{ networkErrors: 1 }, 'visit failed'],
+    [{ counted: 9 }, 'visits counted other than the answers 204'],
+    [{ counted: 11 }, 'visits counted other than the answers 204'],
+  ];
+  for (const [change, reason] of cases) {
+    assert.deepEqual(visitsFailures({ ...good, ...change }), [reason]);
+  }
+});
+
+test('slow, refused and lost visits fail the run by themselves, with the requests all right', async () => {
+  const slow = await runWaitlist({ users: 1, durationS: 10, io: virtualIo({ visitLatency: 1_500 }).io });
+  assert.deepEqual(slow.failures, ['p95 of the visits']);
+  const { io, warnings } = virtualIo({ visitStatus: (n) => (n === 2 ? 429 : 204), visitFail: (n) => n === 3 });
+  const refused = await runWaitlist({ users: 1, durationS: 20, io });
+  assert.deepEqual(refused.failures, ['answer to a visit other than 204', 'visit failed']);
+  assert.deepEqual(warnings, ['visit answer 429', 'visit failed: TypeError']);
+});
+
+test('a visit answered with 204 that the api did not count fails the run', async () => {
+  const report = await runWaitlist({ users: 1, durationS: 10, io: virtualIo({ lost: 1 }).io });
+  assert.deepEqual(report.failures, ['visits counted other than the answers 204']);
+  assert.equal(report.visits.answered - report.visits.counted, 1);
 });
 
 test('the script seeds only this scenario and waits for the line of the seed before the sends', () => {

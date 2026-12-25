@@ -203,6 +203,30 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
         assertThat(share.get("type")).isEqualTo("string");
     }
 
+    /** 261221-site-comercial U6 (C4): the summary of the site; the conversion is required and may be null. */
+    @Test
+    void theWaitlistSummaryFollowsC4() {
+        Map<String, Object> summary = operation("/api/v1/admin/waitlist/summary", "get");
+        assertThat(summary.get("operationId")).isEqualTo("getWaitlistSummary");
+        assertThat(summary.get("summary"))
+                .isEqualTo("Visitas, pedidos novos e conversão de hoje, 7 e 28 dias, em dias UTC");
+        assertThat(keys(summary.get("responses"))).contains("200", "401", "403", "503");
+
+        assertThat(schema("WaitlistSummary").get("additionalProperties")).isEqualTo(false);
+        assertThat(String.valueOf(schema("WaitlistSummary").get("required"))).contains("asOf", "periods");
+        assertThat(String.valueOf(((Map<?, ?>) schema("WaitlistSummary").get("properties")).get("periods")))
+                .contains("minItems=3", "maxItems=3", "#/components/schemas/SummaryPeriod");
+        Map<String, Object> period = schema("SummaryPeriod");
+        assertThat(period.get("additionalProperties")).isEqualTo(false);
+        assertThat(keys(period.get("properties")))
+                .containsExactlyInAnyOrder("period", "visits", "requests", "conversion");
+        assertThat(String.valueOf(period.get("required"))).contains("period", "visits", "requests", "conversion");
+        assertThat(String.valueOf(((Map<?, ?>) period.get("properties")).get("period")))
+                .contains("[TODAY, LAST_7_DAYS, LAST_28_DAYS]");
+        assertThat(String.valueOf(((Map<?, ?>) period.get("properties")).get("conversion")))
+                .contains("type=[string, null]");
+    }
+
     /** 261221-site-comercial U3 (C3): the three routes of the waitlist, with the invitation schemas of today. */
     @Test
     void theWaitlistRoutesFollowC3AndReuseTheInvitationSchemas() {

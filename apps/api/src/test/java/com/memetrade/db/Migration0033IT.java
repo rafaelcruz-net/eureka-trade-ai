@@ -130,8 +130,8 @@ class Migration0033IT extends AbstractPostgresIT {
                     new Liquibase("db/changelog/db.changelog-master.yaml", new ClassLoaderResourceAccessor(), database);
             int changesets = AnonymizationMigrationIT.changesetsFrom("0033-real-discovery-acceptance.sql");
             // The 4 of 0033, the 8 of 0034, the 2 of 0035 (261211-canvas-charts U1), the 2 of 0036 (U3) and the 1 of
-            // 0037, and the 3 of 0038 (261221-site-comercial U1).
-            assertThat(changesets).isEqualTo(4 + 8 + 2 + 2 + 1 + 3);
+            // 0037, and the 3 of 0038 and the 2 of 0039 (261221-site-comercial).
+            assertThat(changesets).isEqualTo(4 + 8 + 2 + 2 + 1 + 3 + 2);
             liquibase.rollback(changesets, "");
         }
         assertThat(connect(OWNER, url)

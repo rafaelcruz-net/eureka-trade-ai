@@ -66,6 +66,27 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 .isEqualTo(List.of("RECEIVED"));
     }
 
+    /** 261221-site-comercial U6 (C2): public, without a body in either direction. */
+    @Test
+    void theCountOfVisitsIsPublicAndHasNoBody() {
+        Map<String, Object> operation = operation("/api/v1/site/visits", "post");
+
+        assertThat(keys(paths().get("/api/v1/site/visits"))).containsExactly("post");
+        assertThat(operation.get("operationId")).isEqualTo("countSiteVisit");
+        assertThat(operation.get("summary"))
+                .isEqualTo("Conta uma abertura da página no dia UTC; sem cookie, sem IP, sem corpo");
+        assertThat(operation.get("security")).as("no session").isIn(null, List.of());
+        assertThat(operation).doesNotContainKey("requestBody");
+        assertThat(String.valueOf(operation.get("parameters")))
+                .contains("name=Idempotency-Key", "required=true", "uuid")
+                .doesNotContainIgnoringCase("user-agent");
+        Map<String, Object> responses = map(operation.get("responses"));
+        assertThat(responses.keySet()).containsExactlyInAnyOrder("204", "400", "403", "404", "429", "503");
+        assertThat(map(responses.get("204"))).doesNotContainKey("content");
+        assertThat(String.valueOf(responses.get("429"))).contains("Retry-After", "application/problem+json");
+        assertThat(String.valueOf(responses.get("503"))).contains("application/problem+json");
+    }
+
     @Test
     void c1RoutesExistAndTheChallengeRequestRejectsUndeclaredFields() {
         assertThat(paths())

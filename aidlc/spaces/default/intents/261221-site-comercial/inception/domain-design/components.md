@@ -118,14 +118,14 @@ components:
     behaviour: >
       A rota pública soma uma visita no dia em UTC a cada chamada aceita, sem cookie e sem guardar IP, navegador ou
       identificador. Uma chamada cujo cabeçalho de navegador se declara robô não conta, e o cabeçalho não é
-      guardado. Exige Idempotency-Key, como as demais escritas, para uma repetição não contar duas vezes. Limita 60
+      guardado. Exige Idempotency-Key, como as demais escritas, e nunca a guarda; o site não repete a chamada. Limita 60
       chamadas por minuto por IP. Não depende da trava do pedido de convite.
     responsibilities:
       - Rota pública da contagem, com CORS só da origem do site
       - Total diário de visitas
     depends_on:
       - component: Identity
-        interaction: usa a idempotência comum
+        interaction: a conferência comum da chave de repetição, sem guardá-la
         style: sync
       - component: Shared
         interaction: relógio injetável, limitador por IP, CORS e ordem dos filtros
