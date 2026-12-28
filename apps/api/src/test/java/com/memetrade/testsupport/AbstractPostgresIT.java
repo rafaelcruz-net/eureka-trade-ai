@@ -88,8 +88,10 @@ public abstract class AbstractPostgresIT {
             .withCommand(Stream.concat(
                             // max_connections is test-only (not in SERVER_PARAMETERS, which docker-compose.yml shares):
                             // since U8 the full suite caches more Spring contexts, each with its own pools, than the
-                            // default 100 slots hold.
-                            Stream.of("postgres", "-c", "fsync=off", "-c", "max_connections=300"),
+                            // default 100 slots hold. 300 also ran out (ci 51822812253, RealOpsMigrationIT): up to 34
+                            // open contexts hold up to 11 connections each (5 of the main pool, 2 of the mismatch
+                            // audit, 4 of the one-connection pools), plus the databases of the migration tests.
+                            Stream.of("postgres", "-c", "fsync=off", "-c", "max_connections=500"),
                             SERVER_PARAMETERS.stream().flatMap(p -> Stream.of("-c", p)))
                     .toArray(String[]::new))
             .withEnv("POSTGRES_HOST", "127.0.0.1")
