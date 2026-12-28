@@ -6,15 +6,15 @@ Fontes: `build-and-test-summary.md`, `test-results.md`, os `code-summary.md` das
 
 A CI roda depois do push, porque os commits entram direto em `main`. Um portão vermelho se corrige no commit seguinte, antes de qualquer outra mudança.
 
-| Portão | Critério | Onde | No `c21d49e` |
+| Portão | Critério | Onde | No `af86ab7` |
 |---|---|---|---|
 | Lint, formatação e tipos | nenhum erro | `frontend`, `admin`, `site`, `backend`, `txsigner` | verde |
 | Testes | nenhuma falha | todos os jobs do `ci` | verde |
 | Cobertura | 80% de linhas em cada app e serviço | `backend`, `frontend`, `admin`, `site`, `txsigner` | de 92,86% a 94,9%; TxSigner aprovado no limite |
 | CSP e peso do site | nenhum script sem hash, nada de terceiro, peso dentro do limite | `site`, no build | verde |
 | Contrato | contrato e tipos gerados iguais | `contract`, `admin` | verde |
-| Regras de alerta | arquivos válidos | `backend` | verde; falta `site-visits-alerts` (texto pronto 2) |
-| Testes da publicação do site | nenhuma falha | `frontend`, com o texto pronto 1 | só local: verde |
+| Regras de alerta | arquivos válidos | `backend` | verde, com `site-visits-alerts` |
+| Testes da publicação do site | nenhuma falha | `frontend` | verde |
 | Ponta a ponta | 131 casos, nenhum perdido | `smoke` e `e2e` | verde |
 | Acessibilidade do site | nenhuma violação, nos dois temas | `smoke`, no Chromium | verde |
 | Segredos | nenhum achado | `security` | verde |
@@ -28,8 +28,8 @@ Publicar está fora deste intent. Cada item é um "sim" ou um "não".
 
 | Portão | Situação |
 |---|---|
-| `ci` e `security` verdes no SHA publicado | verdes no `c21d49e` |
-| Carga `waitlist` verde no mesmo SHA, para a API | verde no `95a1da2`. Se o SHA for outro, repetir |
+| `ci` e `security` verdes no SHA publicado | verdes no `af86ab7`. Se o SHA for outro, conferir de novo |
+| Carga `waitlist` verde no mesmo SHA, para a API | verde no `95a1da2`. Repetir no SHA publicado, porque o `main` já está no `af86ab7` |
 | Carga `charts` verde no mesmo SHA, porque a API leva a busca de token de outro intent | pendente |
 | Comparação visual aprovada pelo fundador | aprovada em 2026-12-25 |
 | Política v5 aprovada pelo advogado | aprovada; vale desde 2026-12-22 |

@@ -1,19 +1,20 @@
 # Configuração da CI: intent `261221-site-comercial`
 
-A CI de hoje já cobre o site. Faltam duas trocas no `ci.yml`, que o fundador aplica (seção "Texto pronto"). Esta etapa não mudou nenhum workflow.
+A CI cobre o site. As duas trocas que faltavam no `ci.yml` entraram no commit `af86ab7`, a pedido do fundador, depois da aprovação desta etapa (seção "Trocas aplicadas").
 
 ## Sources
 
 - `construction/build-and-test/build-and-test-summary.md` e `test-results.md`.
 - `code-summary.md` das seis partes: `u1-site-skeleton`, `u2-legal-texts`, `u3-admin-waitlist`, `u4-full-page`, `u5-site-infra` e `u6-visits-conversion`.
-- `.github/workflows/` e `.github/dependabot.yml` no commit `c21d49e`.
-- Runs do `c21d49e`: `ci` 51779671688, `security` 51779671605 e `captures` 51814580048, todos verdes.
+- `.github/workflows/` e `.github/dependabot.yml` no commit `af86ab7`.
+- Runs do `af86ab7`: `ci` 52198545125 (8 de 8 jobs) e `security` 52198545217 (4 de 4), verdes.
+- Run do `c21d49e`: `captures` 51814580048, verde. Do `c21d49e` ao `af86ab7`, fora dos registros, só mudaram o `ci.yml` e um arquivo de teste da API.
 
 ## Workflows
 
 | Workflow | Quando roda | Situação |
 |---|---|---|
-| `ci` | todo PR, todo push para `main` e à mão | em uso; faltam as duas trocas abaixo |
+| `ci` | todo PR, todo push para `main` e à mão | em uso; run verde no `af86ab7` |
 | `security` | todo PR e todo push para `main` | em uso; já audita os pacotes do site |
 | `load-test` | à mão | em uso; cenário `waitlist` já é uma opção |
 | `site-captures` | à mão | em uso; run verde no `95a1da2` |
@@ -26,54 +27,31 @@ Todos os workflows em uso têm permissão só de leitura e ações fixadas pelo 
 
 ## O que cada job do `ci` prova deste intent
 
-| Job | Tempo no `c21d49e` | O que prova |
+| Job | Tempo no `af86ab7` | O que prova |
 |---|---|---|
-| `backend` | 38,8 min | pedido de convite, contagem de visitas, guarda de 90 dias, textos v5, CORS, listas de rotas, migrações; piso de 80%; regras de alerta do pedido |
-| `site` | 0,4 min | lint, formatação, tipos, 371 testes com piso de 80%, build estático, guarda da CSP e peso da página |
+| `backend` | 27,7 min | pedido de convite, contagem de visitas, guarda de 90 dias, textos v5, CORS, listas de rotas, migrações; piso de 80%; regras de alerta do pedido e da contagem de visitas |
+| `site` | 0,5 min | lint, formatação, tipos, 371 testes com piso de 80%, build estático, guarda da CSP e peso da página |
 | `admin` | 0,9 min | "Lista de espera" e resumo; tipos iguais ao contrato |
-| `frontend` | 2,6 min | app sem mudança de comportamento; testes dos cenários de carga; build do convidado |
-| `contract` | 1,3 min | contrato das rotas novas |
+| `frontend` | 1,9 min | app sem mudança de comportamento; testes dos cenários de carga e da publicação do site; build do convidado |
+| `contract` | 1,0 min | contrato das rotas novas |
 | `txsigner` | 1,5 min | sem mudança neste intent |
-| `smoke` | 33,3 min | 131 casos de ponta a ponta no Chromium, com o site e a verificação de acessibilidade |
-| `e2e` | 29,5 min | os mesmos 131 casos, só no push para `main` |
+| `smoke` | 30,0 min | 131 casos de ponta a ponta no Chromium, com o site e a verificação de acessibilidade |
+| `e2e` | 29,9 min | os mesmos 131 casos, só no push para `main` |
 
-## Texto pronto
+## Trocas aplicadas
 
-Conferi os dois trechos contra o `ci.yml` do `c21d49e`: cada "Procure" aparece uma vez só. As duas trocas podem entrar no mesmo commit, em qualquer ordem. Nenhuma pede ação, permissão ou segredo novo.
+As duas entraram no commit `af86ab7` e rodaram no `ci` 52198545125. Nenhuma pediu ação, permissão ou segredo novo.
 
-### 1. Testes da publicação do site (parte U5)
+| Job | Antes | Agora | No run |
+|---|---|---|---|
+| `frontend` | só os testes de `scripts/load/` | também os de `scripts/site/` (parte U5) | 195 testes, nenhuma falha |
+| `backend` | 8 arquivos de alerta conferidos | também o `site-visits-alerts` (parte U6) | 2 regras válidas |
 
-No job `frontend`, procure:
+## Correção do banco de teste da API
 
-```yaml
-      - name: Load scenario tests (node:test)
-        run: node --test 'scripts/load/*.test.mjs'
-```
+O `ci` 51822812253, do commit `fd9a3ee`, ficou vermelho. Um dos 2.230 testes de integração (`RealOpsMigrationIT`) não conseguiu conexão com o banco de teste, cujo teto era de 300. O commit só tinha documentos; a falha era intermitente.
 
-Troque por:
-
-```yaml
-      - name: Load scenario and site publication tests (node:test)
-        run: node --test 'scripts/load/*.test.mjs' 'scripts/site/*.test.mjs'
-```
-
-Rodei esse comando nesta etapa: 195 testes, nenhuma falha, menos de 1 segundo.
-
-### 2. Alertas da contagem de visitas (parte U6)
-
-No job `backend`, procure:
-
-```yaml
-          for rules in real-alerts marketdata-alerts real-risk-alerts real-execution-alerts real-ops-alerts real-exits-alerts discovery-alerts waitlist-alerts; do
-```
-
-Troque por:
-
-```yaml
-          for rules in real-alerts marketdata-alerts real-risk-alerts real-execution-alerts real-ops-alerts real-exits-alerts discovery-alerts waitlist-alerts site-visits-alerts; do
-```
-
-Conferi o arquivo nesta etapa com a mesma imagem do `promtool`: 2 regras válidas.
+O commit `7572123` subiu o teto para 500, só no banco de teste. O pior caso estimado é de cerca de 430 conexões. No `af86ab7`, os 2.230 testes passaram, sem falta de conexões.
 
 ## Publicação do site
 
