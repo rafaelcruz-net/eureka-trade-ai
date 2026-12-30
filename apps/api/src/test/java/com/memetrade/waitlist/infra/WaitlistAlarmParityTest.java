@@ -27,7 +27,8 @@ import org.yaml.snakeyaml.Yaml;
  * {@code infra/observability/waitlist-alerts.yml} (Prometheus, promtool) and the CloudWatch alarms in
  * {@code infra/terraform/modules/observability/waitlist.tf} have the same names, limits, windows and rule for missing
  * data. The limits and the windows are read from the expressions of the rules. 261229-cadastro-usuario U2 (NFR10.5): the
- * two files also hold the rule and the alarm of the purge of the e-mails of the invitations.
+ * two files also hold the rule and the alarm of the purge of the e-mails of the invitations. 261229-cadastro-usuario U3
+ * (NFR10.1, NFR10.2): and those of a stored CPF that could not be read, with a runbook of its own.
  */
 class WaitlistAlarmParityTest {
 
@@ -44,9 +45,14 @@ class WaitlistAlarmParityTest {
     private record Purge(String metrics, Duration maxInterval) {}
 
     private static final Pattern RESOURCE = Pattern.compile("(?m)^resource \"aws_cloudwatch_metric_alarm\" ");
-    /** The comparison of a rule: {@code metric{label="value"} ... > 100}, with an optional range in hours. */
+    /** The comparison of a rule: {@code metric{label="value"} ... > 100}, with an optional range in hours or minutes. */
     private static final Pattern COUNT = Pattern.compile(
-            "(waitlist_\\w+)(?:\\{(\\w+)=\"(\\w+)\"})?(?:\\[(\\d+)h])?\\)+\\s*(>=|>)\\s*(\\d+)", Pattern.DOTALL);
+            "((?:waitlist|memetrade_registration)_\\w+)(?:\\{(\\w+)=\"(\\w+)\"})?(?:\\[(\\d+[hm])])?\\)+\\s*(>=|>)\\s*(\\d+)",
+            Pattern.DOTALL);
+
+    /** The runbook of each rule that is not of the site. */
+    private static final Map<String, String> RUNBOOKS =
+            Map.of("registration-cpf-unreadable", "docs/runbooks/cadastro-publicacao.md");
 
     @SuppressWarnings("unchecked")
     private static Map<String, String> rules() throws IOException {
@@ -95,7 +101,7 @@ class WaitlistAlarmParityTest {
         Map<String, String> rules = rules();
         Map<String, String> alarms = alarms();
 
-        assertThat(rules).hasSize(5);
+        assertThat(rules).hasSize(6);
         assertThat(alarms.keySet()).containsExactlyInAnyOrderElementsOf(rules.keySet());
         rules.forEach((name, expression) -> {
             String block = alarms.get(name);
@@ -104,7 +110,9 @@ class WaitlistAlarmParityTest {
                     .as(name)
                     .isEqualTo(expression.contains("absent(") ? "breaching" : "notBreaching");
             assertThat(value(block, "alarm_actions")).as(name).isEqualTo("[var.alarm_topic_arn]");
-            assertThat(value(block, "alarm_description")).as(name).contains("docs/runbooks/site-publication.md");
+            String runbook = RUNBOOKS.getOrDefault(name, "docs/runbooks/site-publication.md");
+            assertThat(value(block, "alarm_description")).as(name).contains(runbook);
+            assertThat(ROOT.resolve(runbook)).as(name).exists();
         });
     }
 
@@ -120,15 +128,16 @@ class WaitlistAlarmParityTest {
 
         Map<String, String> counts = rules();
         counts.keySet().removeAll(PURGES.keySet());
-        assertThat(counts).hasSize(3);
+        assertThat(counts).hasSize(4);
         counts.forEach((name, expression) -> {
             Matcher count = count(name, expression);
             String block = alarms.get(name);
 
             assertThat(value(block, "metric_name")).as(name).isEqualTo(count.group(1));
             if (count.group(2) == null) {
+                // Without a range it is the gauge of the day; with one, a count that has no label.
                 assertThat(block).as(name).doesNotContainPattern("(?m)^\\s*dimensions\\s*=");
-                assertThat(value(block, "statistic")).as(name).isEqualTo("Maximum");
+                assertThat(value(block, "statistic")).as(name).isEqualTo(count.group(4) == null ? "Maximum" : "Sum");
             } else {
                 assertThat(block)
                         .as(name)
@@ -141,7 +150,10 @@ class WaitlistAlarmParityTest {
                     .isEqualTo(">=".equals(count.group(5)) ? "GreaterThanOrEqualToThreshold" : "GreaterThanThreshold");
             assertThat(new BigDecimal(value(block, "threshold"))).as(name).isEqualByComparingTo(count.group(6));
 
-            long prometheus = count.group(4) == null ? refresh : Long.parseLong(count.group(4)) * 3600;
+            long prometheus = count.group(4) == null
+                    ? refresh
+                    : Duration.parse("PT" + count.group(4).toUpperCase(Locale.ROOT))
+                            .toSeconds();
             assertThat(window(block)).as(name).isEqualTo(CloudWatchWindows.cloudWindow(prometheus, false));
         });
     }

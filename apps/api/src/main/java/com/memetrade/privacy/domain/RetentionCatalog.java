@@ -14,10 +14,10 @@ import java.util.Optional;
  * The retention catalog of the Privacy module (u2-retention, FR3.4, BR2.9): the 22 rows of the table of the privacy
  * policy v3 (the 13 of v2, the 13th the REAL barrier since 261113-trading-real-bot U3, then the 9 rows of the REAL data
  * since its U6; v4 has the same ones) and, since 261221-site-comercial, the request for an invite, which is part of the
- * policy from v5 on; in the order of the policy, each with who applies its period (GUARD, PURGE or PLANNED). It is the
- * source of the table the J5 port serves, and the conformance check holds it against the declarations of the purges
- * (J7), the pending list and the {@code retention.tsv} of every non-legacy version of the legal catalog. Immutable at
- * run time.
+ * policy from v5 on, and the five rows of the registration, from v6 on (261229-cadastro-usuario); in the order of the
+ * policy, each with who applies its period (GUARD, PURGE or PLANNED). It is the source of the table the J5 port serves,
+ * and the conformance check holds it against the declarations of the purges (J7), the pending list and the
+ * {@code retention.tsv} of every non-legacy version of the legal catalog. Immutable at run time.
  */
 public final class RetentionCatalog {
 
@@ -232,11 +232,63 @@ public final class RetentionCatalog {
                     RetentionPeriod.fixed(RetentionTerm.days(90), CREATED, "90 dias, ou até o convite ser emitido"),
                     DELETE,
                     Enforcer.purge("waitlist-request-purge"),
-                    SinceTermsVersion.named("v5")));
+                    SinceTermsVersion.named("v5")),
+            // 261229-cadastro-usuario U3 (NFR2.2, SD-2): the data of the registration, named by the policy from v6 on.
+            // Everything goes with the account; a refusal and a block go before it when they end (the Units that create
+            // them, U4, U6 and U7, delete them), and each row says so in its own words. The e-mail of the invitation
+            // leaves on use and on revocation, and the hourly purge of U2 removes the one of an expired invitation.
+            new RetentionRule(
+                    "USER_REGISTRATION",
+                    24,
+                    "Cadastro (nome, e-mail, país, data de nascimento e CPF)",
+                    "Saber quem usa a plataforma, idade mínima e uma conta por pessoa",
+                    RetentionPeriod.whileAccountExists(WHILE_ACCOUNT),
+                    DELETE,
+                    Enforcer.guard(),
+                    SinceTermsVersion.named("v6")),
+            new RetentionRule(
+                    "INVITE_EMAIL",
+                    25,
+                    "E-mail do convite",
+                    "Só a pessoa convidada usar o convite",
+                    RetentionPeriod.fixed(
+                            RetentionTerm.hours(24),
+                            EXPIRED,
+                            "Até o convite ser usado, cancelado ou vencer; no vencimento, em até 24 horas"),
+                    DELETE,
+                    Enforcer.purge("invite-email-purge"),
+                    SinceTermsVersion.named("v6")),
+            new RetentionRule(
+                    "REGISTRATION_REFUSAL",
+                    26,
+                    "Cadastro recusado",
+                    "Pedir um cadastro válido",
+                    RetentionPeriod.whileAccountExists("Até o cadastro ser aceito ou a conta ser excluída"),
+                    DELETE,
+                    Enforcer.guard(),
+                    SinceTermsVersion.named("v6")),
+            new RetentionRule(
+                    "ACCOUNT_BLOCK",
+                    27,
+                    "Bloqueio da conta e motivo",
+                    "Segurança da plataforma",
+                    RetentionPeriod.whileAccountExists("Até o desbloqueio ou a exclusão da conta"),
+                    DELETE,
+                    Enforcer.guard(),
+                    SinceTermsVersion.named("v6")),
+            new RetentionRule(
+                    "ADMIN_ACTION_REASON",
+                    28,
+                    "Motivo de correção e de desbloqueio",
+                    "Saber por que um dado ou a situação da conta mudou",
+                    RetentionPeriod.whileAccountExists(WHILE_ACCOUNT),
+                    DELETE,
+                    Enforcer.guard(),
+                    SinceTermsVersion.named("v6")));
 
     private RetentionCatalog() {}
 
-    /** The 23 rows, in the order of the policy, for the conformance with the purges. */
+    /** The 28 rows, in the order of the policy, for the conformance with the purges. */
     public static List<RetentionRule> rules() {
         return RULES;
     }

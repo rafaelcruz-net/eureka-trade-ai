@@ -19,10 +19,10 @@ import org.junit.jupiter.api.Test;
 class RetentionCatalogTest {
 
     @Test
-    void theCatalogHasExactlyTheTwentyThreeRowsOfThePolicyInTheirOrder() {
+    void theCatalogHasExactlyTheTwentyEightRowsOfThePolicyInTheirOrder() {
         List<RetentionRule> rules = RetentionCatalog.rules();
 
-        assertThat(rules).hasSize(23);
+        assertThat(rules).hasSize(28);
         assertThat(rules)
                 .extracting(RetentionRule::id)
                 .containsExactly(
@@ -51,10 +51,75 @@ class RetentionCatalogTest {
                         "REAL_DIVERGENCES",
                         "REAL_TXSIGNER_COMMANDS",
                         // 261221-site-comercial: in the purges since U1, in the texts from v5 on (U2, BR3.1).
-                        "WAITLIST_REQUEST");
+                        "WAITLIST_REQUEST",
+                        // 261229-cadastro-usuario U3 (NFR2.2, SD-2): in the texts from v6 on.
+                        "USER_REGISTRATION",
+                        "INVITE_EMAIL",
+                        "REGISTRATION_REFUSAL",
+                        "ACCOUNT_BLOCK",
+                        "ADMIN_ACTION_REASON");
         assertThat(rules)
                 .extracting(RetentionRule::order)
-                .containsExactlyElementsOf(IntStream.rangeClosed(1, 23).boxed().toList());
+                .containsExactlyElementsOf(IntStream.rangeClosed(1, 28).boxed().toList());
+    }
+
+    /** 261229-cadastro-usuario U3 (NFR2.2, SD-2), written before the rows: v4 and v5 keep theirs, v6 has five more. */
+    @Test
+    void v4KeepsTwentyTwoRowsV5TwentyThreeAndFromV6OnThereAreTwentyEight() {
+        List<RetentionRule> rules = RetentionCatalog.rules();
+
+        assertThat(RetentionCatalog.rulesOf("v4")).hasSize(22).isEqualTo(rules.subList(0, 22));
+        assertThat(RetentionCatalog.rulesOf("v5")).hasSize(23).isEqualTo(rules.subList(0, 23));
+        for (String version : List.of("v6", "v7", "v10")) {
+            assertThat(RetentionCatalog.rulesOf(version))
+                    .as(version)
+                    .hasSize(28)
+                    .isEqualTo(rules);
+        }
+        assertThat(rules.subList(23, 28))
+                .allMatch(rule -> rule.sinceTermsVersion().equals(SinceTermsVersion.named("v6")));
+    }
+
+    /** 261229-cadastro-usuario U3 (NFR2.2): the words of the draft sent to the lawyer, field by field. */
+    @Test
+    void theFiveRowsOfTheRegistrationSayWhatTheDraftOfThePolicySays() {
+        assertThat(RetentionCatalog.rulesOf("v6").stream().skip(23).map(RetentionRule::toItem))
+                .containsExactly(
+                        new RetentionItem(
+                                "Cadastro (nome, e-mail, país, data de nascimento e CPF)",
+                                "Saber quem usa a plataforma, idade mínima e uma conta por pessoa",
+                                "Enquanto a conta existir",
+                                "Apagar"),
+                        new RetentionItem(
+                                "E-mail do convite",
+                                "Só a pessoa convidada usar o convite",
+                                "Até o convite ser usado, cancelado ou vencer; no vencimento, em até 24 horas",
+                                "Apagar"),
+                        new RetentionItem(
+                                "Cadastro recusado",
+                                "Pedir um cadastro válido",
+                                "Até o cadastro ser aceito ou a conta ser excluída",
+                                "Apagar"),
+                        new RetentionItem(
+                                "Bloqueio da conta e motivo",
+                                "Segurança da plataforma",
+                                "Até o desbloqueio ou a exclusão da conta",
+                                "Apagar"),
+                        new RetentionItem(
+                                "Motivo de correção e de desbloqueio",
+                                "Saber por que um dado ou a situação da conta mudou",
+                                "Enquanto a conta existir",
+                                "Apagar"));
+    }
+
+    /** 261229-cadastro-usuario U3 (NFR2.2): the purge of the e-mail is the one U2 built and declares. */
+    @Test
+    void theEmailOfTheInviteUsesThePurgeThatAlreadyExists() {
+        RetentionRule email = RetentionCatalog.find("INVITE_EMAIL").orElseThrow();
+
+        assertThat(email.period().term()).contains(RetentionTerm.hours(24));
+        assertThat(email.period().anchor()).contains(RetentionAnchor.EXPIRED);
+        assertThat(email.enforcer().purgeId()).contains("invite-email-purge");
     }
 
     /** 261221-site-comercial U2 (BR3.4): the policy names every row, so no row waits for the next version any more. */
@@ -79,11 +144,16 @@ class RetentionCatalogTest {
         assertThat(beforeTheRequest).allMatch(rule -> rule.sinceTermsVersion().equals(SinceTermsVersion.always()));
     }
 
-    /** 261221-site-comercial U2 (BR3.1): the request for an invite is the last row from v5 on. */
+    /**
+     * 261221-site-comercial U2 (BR3.1): the request for an invite is the row 23 from v5 on. 261229-cadastro-usuario U3:
+     * it is the last one of v5 only, since v6 adds the rows of the registration after it.
+     */
     @Test
-    void fromV5OnTheTableHasTwentyThreeRowsWithTheRequestForAnInviteAtTheEnd() {
+    void fromV5OnTheTableHasTheRequestForAnInviteAndItIsTheLastOfTheTwentyThreeRowsOfV5() {
         for (String version : List.of("v5", "v6", "v10")) {
-            assertThat(RetentionCatalog.rulesOf(version)).as(version).isEqualTo(RetentionCatalog.rules());
+            assertThat(RetentionCatalog.rulesOf(version).subList(0, 23))
+                    .as(version)
+                    .isEqualTo(RetentionCatalog.rules().subList(0, 23));
         }
         assertThat(RetentionCatalog.rulesOf("v5"))
                 .hasSize(23)
@@ -131,7 +201,17 @@ class RetentionCatalogTest {
 
         assertThat(rules.stream().filter(rule -> rule.enforcer().kind() == Enforcer.Kind.GUARD))
                 .extracting(RetentionRule::id)
-                .containsExactly("ACCOUNT", "PAPER_HISTORY", "TERMS_ACCEPTANCES", "REAL_BOT_WALLET", "REAL_LEDGER");
+                .containsExactly(
+                        "ACCOUNT",
+                        "PAPER_HISTORY",
+                        "TERMS_ACCEPTANCES",
+                        "REAL_BOT_WALLET",
+                        "REAL_LEDGER",
+                        // 261229-cadastro-usuario U3: all of them go with the account (the draft of the policy).
+                        "USER_REGISTRATION",
+                        "REGISTRATION_REFUSAL",
+                        "ACCOUNT_BLOCK",
+                        "ADMIN_ACTION_REASON");
         // u4-data-requests (BR4.15): the data subject requests are no longer PLANNED; their purge exists.
         assertThat(rules.stream().filter(rule -> rule.enforcer().kind() == Enforcer.Kind.PLANNED))
                 .isEmpty();
@@ -155,7 +235,8 @@ class RetentionCatalogTest {
                         "real-ops-purge/reconciliations",
                         "real-ops-purge/divergences",
                         "real-ops-purge/txsigner-commands",
-                        "waitlist-request-purge");
+                        "waitlist-request-purge",
+                        "invite-email-purge");
     }
 
     /**

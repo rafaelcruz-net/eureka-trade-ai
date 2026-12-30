@@ -49,3 +49,9 @@ site_csp_path       = "" # csp.json of the build of apps/site at the SHA to publ
 site_dns_enabled    = true
 # The request for an invite: turned on alone, after the policy v5 is in force; then deploy.yml puts it in service.
 waitlist_enabled = false
+
+# 261229-cadastro-usuario U3: the registration of a person. Turned on alone, and only in this order: the three keys have
+# a value in Secrets Manager, the api with the registration is in service, the lawyer approved the privacy policy v6 and
+# it is in force. Before that the api does not start with true. Then deploy.yml puts it in service. Keys, order and way
+# back: docs/runbooks/cadastro-publicacao.md.
+registration_enabled = false

@@ -82,7 +82,8 @@ Qualquer exceção desfaz tudo e o pedido continua `IN_PROGRESS`.
   partida; cresce depois do rollback. Recusas e repetições não contam.
 - `memetrade_account_anonymization_seconds`: duração da transação, com a espera de trava.
 - Logs: `INFO "Account anonymized"` e `ERROR "Account anonymization failed"`, só com `requestId`, contagens e a classe da
-  exceção; nunca o endereço.
+  exceção; nunca o endereço. O `INFO` leva também o `userId`, o identificador interno da conta: se uma cópia restaurada do
+  banco perder a exclusão, ele permite refazê-la (`docs/runbooks/cadastro-publicacao.md`).
 
 ## Migração `0015-anonymization.sql` e papéis
 

@@ -137,5 +137,5 @@ A revisão deu o desenho como pronto, com um ponto maior e cinco menores, todos 
 ## Suposições
 
 - Nenhum convite foi enviado a convidados, então os que perderem o valor ao ligar o cadastro não afetam ninguém.
-- Os backups ainda guardam o e-mail apagado por até 7 dias, como a v6 dirá.
+- Os backups ainda guardam o e-mail apagado por até 30 dias, como a v6 dirá.
 - A volta para a versão anterior deixa o e-mail nos convites que ela revogar. A primeira rodada da limpeza, quando esta versão voltar, o apaga.

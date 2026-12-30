@@ -83,3 +83,19 @@ resource "aws_cloudwatch_metric_alarm" "invite_email_purge_stale" {
   treat_missing_data  = "breaching"
   alarm_actions       = [var.alarm_topic_arn]
 }
+
+# 261229-cadastro-usuario U3 (NFR10.1, SD-7): one failure to read a stored CPF is enough. Missing data does not alarm: the
+# api that is down has metrics-absent-api.
+resource "aws_cloudwatch_metric_alarm" "registration_cpf_unreadable" {
+  alarm_name          = "${var.name}-registration-cpf-unreadable"
+  alarm_description   = "A stored CPF could not be read in the last 15 minutes (high): wrong key or changed value; do NOT change the key. Runbook: docs/runbooks/cadastro-publicacao.md."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "memetrade_registration_cpf_decrypt_failures_total"
+  statistic           = "Sum"
+  period              = 900
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}

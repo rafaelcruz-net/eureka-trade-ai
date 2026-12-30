@@ -248,7 +248,7 @@ class TermsV3ContentTest {
     void v3IsTheOnlyVersionMarkedCurrentAndV2IsNoLongerMarked() {
         List<LegalVersion> versions = realVersions();
 
-        assertThat(versions).extracting(LegalVersion::version).contains("v1", "v2", "v3", "v4", "v5");
+        assertThat(versions).extracting(LegalVersion::version).contains("v1", "v2", "v3", "v4", "v5", "v6");
         assertThat(versions.stream().filter(LegalVersion::markedCurrent))
                 .extracting(LegalVersion::version)
                 .containsExactly("v5");

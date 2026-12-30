@@ -180,7 +180,7 @@ Decisões do cadastro do usuário, aprovadas pelo fundador em 2026-12-29. As ADR
 - A favor: um vazamento do registro de repetição não entrega CPF
 - Contra: depois da exclusão, o que foi escrito no pedido não pode mais ser consultado
 - Contra: `Privacy` precisa mudar um pedido já concluído, o que hoje não faz
-- Contra: os backups ainda guardam o dado por até 7 dias, como a v6 dirá
+- Contra: os backups ainda guardam o dado por até 30 dias, como a v6 dirá
 
 **Alternatives Rejected**:
 

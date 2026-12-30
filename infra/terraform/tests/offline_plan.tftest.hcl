@@ -59,8 +59,8 @@ run "devnet_plan" {
     error_message = "the founder-only execution roles differ"
   }
   assert {
-    condition     = length(module.services.secret_arns) == 13
-    error_message = "13 secrets expected"
+    condition     = length(module.services.secret_arns) == 16
+    error_message = "16 secrets expected"
   }
 }
 

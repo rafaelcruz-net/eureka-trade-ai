@@ -153,7 +153,7 @@ Prioridade: **M** é obrigatório e **S** é desejável.
 - O e-mail digitado por quem já tem conta, ou mudado depois na tela Conta, não é provado, porque não existe envio de e-mail.
 - "Bloquear" não é "encerrar": a conta de um menor descoberta depois é bloqueada e, em seguida, excluída pelo pedido de exclusão que já existe.
 - O suporte é o e-mail de contato que já está na política de privacidade.
-- Os backups do banco guardam dados apagados por até 7 dias, como hoje; a v6 diz isso.
+- Os backups do banco guardam dados apagados por até 30 dias, como hoje; a v6 diz isso.
 - O nome da tela nova não será "Seus dados", porque a tela Conta já usa esse título para outra coisa. O nome final sai nas pranchetas.
 
 ## Fora do escopo

@@ -70,6 +70,26 @@ class RetentionTableSourceTest {
         assertThat(source.itemsOf("v5").subList(0, 22)).isEqualTo(source.itemsOf("v4"));
     }
 
+    /** 261229-cadastro-usuario U3 (NFR2.2), written before the rows: the registration is only in the table of v6 on. */
+    @Test
+    void theTableOfV6IsTheOneOfV5PlusTheFiveRowsOfTheRegistration() {
+        PrivacyRetentionTableSource source = source();
+
+        List<RetentionItem> v6 = source.itemsOf("v6");
+
+        assertThat(v6).hasSize(28);
+        assertThat(v6.subList(0, 23)).isEqualTo(source.itemsOf("v5"));
+        assertThat(v6.subList(23, 28))
+                .extracting(RetentionItem::dataItem)
+                .containsExactly(
+                        "Cadastro (nome, e-mail, país, data de nascimento e CPF)",
+                        "E-mail do convite",
+                        "Cadastro recusado",
+                        "Bloqueio da conta e motivo",
+                        "Motivo de correção e de desbloqueio");
+        assertThat(source.itemsOf("v5")).doesNotContainAnyElementsOf(v6.subList(23, 28));
+    }
+
     @Test
     void itStartsWithOrWithoutDeclarationsOfPurges() {
         runner.withBean(

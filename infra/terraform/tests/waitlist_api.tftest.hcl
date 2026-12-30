@@ -167,3 +167,32 @@ run "the_alarms_of_the_visits_read_a_published_metric" {
     error_message = "an alarm of the visits reads another metric, fires without data or does not notify the alarm topic"
   }
 }
+
+# 261229-cadastro-usuario U3 (NFR10.1 to NFR10.3; SD-7): a stored CPF that could not be read, and the counts of the
+# registration, without a person, an account nor a value in a label.
+run "the_alarm_of_the_unreadable_cpf_reads_a_published_metric" {
+  command = plan
+
+  assert {
+    condition     = toset([for name in module.observability.alarm_names : name if strcontains(name, "-registration-")]) == toset(["eureka-real-registration-cpf-unreadable"])
+    error_message = "the alarm of the unreadable CPF must exist"
+  }
+  assert {
+    condition = [
+      for read in module.observability.alarm_metric_reads : "${read.namespace} ${read.metric} {${read.dimensions}} ${read.period} ${read.breaching} ${join(",", read.actions)}"
+      if strcontains(read.alarm, "-registration-")
+    ] == ["Eureka/App memetrade_registration_cpf_decrypt_failures_total {} 900 false arn:aws:sns:us-east-1:111111111111:eureka-real-alarms"]
+    error_message = "the alarm must read the failures without a label, in 15 minutes, and stay quiet without data"
+  }
+  assert {
+    condition = {
+      for name, sets in module.observability.app_metric_dimension_sets : name => join(";", sets) if startswith(name, "memetrade_")
+      } == {
+      memetrade_registration_cpf_decrypt_failures_total = ""
+      memetrade_registrations_completed_total           = "path"
+      memetrade_registrations_refused_total             = "reason"
+      memetrade_accounts                                = "state"
+    }
+    error_message = "only the four metrics of the registration leave the api, with path, reason and state"
+  }
+}

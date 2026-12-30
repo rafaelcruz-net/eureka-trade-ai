@@ -1,6 +1,6 @@
 # Nota — o cadastro do usuário no ambiente local
 
-Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`) e U2 (`u2-invite-email`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam no runbook da U3.
+Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`) e U2 (`u2-invite-email`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam em `cadastro-publicacao.md`.
 
 ## 1. A chave que passou a ser obrigatória
 

@@ -45,8 +45,9 @@ O aceite no convite só aceita a versão vigente efetiva, e a Conta só acha ver
 - **v3 (vigente até 2026-12-22, quando a v5 passou a valer, intent `261113-trading-real-bot`, U6, etapa 19):** termos, aviso de risco e política de privacidade com o REAL. Os textos descrevem a carteira do bot com a chave no KMS, o teto, o saque só para a carteira principal, os três modos, a Jupiter, as taxas da rede, os limites e o kill switch. Eles trazem as três frases do AC1.1.3: perda de todo o valor depositado, responsabilidade compartilhada da carteira do bot e nenhuma promessa de lucro. A tabela de retenção mantém as 13 linhas da v2 e acrescenta 9 linhas dos dados do REAL (revisão 03, R-12): carteira do bot, ledger, ordens, pedidos de decisão, saídas condicionais, liberações, conferências, divergências e comandos ao TxSigner. Os prazos são os das purgas e dos gatilhos das migrações 0019, 0021 e 0022, e o ledger e os depósitos nunca são apagados. O `RetentionCatalog` tem as mesmas 22 linhas para a v3 e a v4, e cada tabela das purgas do REAL declara o seu prazo (J7). O `RetentionConformanceTest` compara o catálogo com a versão vigente linha por linha e confere que a tabela da v2, nunca editada, é o começo do catálogo. O responsável do projeto autorizou a ativação em 2026-11-20, depois da autorização do advogado: `effectiveAt=2026-11-20T00:00:00Z`, `legalReviewedAt=2026-11-20` e `legalReviewedBy=Assessoria jurídica do projeto`. Esses campos são genéricos por escolha do responsável.
 - **v4 (nunca entra em vigor, intent `261221-textos-legais`):** termos, aviso de risco e política do lançamento do beta, com data de `2027-01-01T00:00:00Z`. A v5 passou a valer antes e traz tudo o que ela tem, por isso a v4 está com `current=false`. Ela não aparece no app nem no histórico e não pode ser aceita, nem depois de 2027-01-01. A pasta continua porque uma versão nunca é apagada nem reescrita.
 - **v5 (marcada como atual, intent `261221-site-comercial`):** a v4 com o pedido de convite do site na política. Mudam só a política, o resumo dela e a tabela de retenção, que ganha a linha 23. Os termos e o aviso de risco são os da v4. O advogado aprovou o texto como está, e o fundador escolheu a data, os dois em 2026-12-22: `effectiveAt=2026-12-22T00:00:00Z`, `legalReviewedAt=2026-12-22` e `legalReviewedBy=Assessoria jurídica do projeto`, genérico como na v3. É a versão que o REAL exige (`memetrade.real.required-terms-version`).
+- **v6 (em preparação, intent `261229-cadastro-usuario`):** a v5 com o cadastro na política. Mudam só a política, o resumo dela e a tabela de retenção, que ganha as linhas 24 a 28. Os termos e o aviso de risco são os da v5. Ela espera a resposta do advogado ao [rascunho](../../aidlc/spaces/default/intents/261229-cadastro-usuario/inception/delivery-planning/rascunho-politica-v6.md), por isso está com `current=false` e **sem campos de revisão**. A API a ignora em qualquer data: ela não aparece, não entra no histórico e não pode ser aceita. A data `2027-06-01` é só provisória, porque o campo é obrigatório.
 
-A tabela de retenção da página é a da versão em vigor: 22 linhas com a v3, 23 com a v5. O texto e a tabela são montados juntos na subida.
+A tabela de retenção da página é a da versão em vigor: 22 linhas com a v3, 23 com a v5, 28 com a v6. O texto e a tabela são montados juntos na subida.
 
 ### Pôr a v5 em vigor
 
@@ -60,6 +61,19 @@ O código já está pronto: a v5 está marcada, com a revisão e a data, e o REA
 **Rollback:** desligue antes o pedido de convite. Depois volte a implantação anterior: ela mostra a versão que valia nela, com a exigência dela no REAL.
 
 A v5 tem revisão registrada, por isso um texto novo é uma pasta nova.
+
+### Pôr a v6 em vigor
+
+A v6 promete coisas que o produto só faz com o cadastro inteiro. Por isso, antes de marcar a v6, confira as quatro condições:
+
+1. **O advogado respondeu**, inclusive à pergunta 9, sobre contas de menores: o texto diz que a conta "é encerrada", e o cadastro recusado ainda deixa vender e sacar. Se ele mudou uma frase, mude primeiro o `TermsV6ContentTest` e depois a pasta `terms/v6/`. A v6 ainda não valeu, então pode mudar.
+2. **As partes U4, U5, U6 e U7 estão prontas.** Elas fazem o que o texto diz: barrar quem não tem cadastro válido (U4), dar as telas para completar o cadastro, vender e sacar (U5), mostrar os dados na Conta, levá-los para a cópia e aceitar a correção (U6) e bloquear a conta com motivo (U7).
+3. **A data chegou.** O commit só entra em `main` no dia da vigência ou depois.
+4. **A v4 está resolvida.** A v4 tem revisão e a data 2027-01-01. Hoje só a marca na v5, que tem data anterior, a deixa de fora. Quando a marca passar para a v6, a v4 volta a contar: ela aparece no histórico, embora ninguém a tenha usado, e vale no lugar da v5 se a v6 for marcada antes da data dela. O fundador decide antes se ela pode aparecer no histórico ou se a regra de ativação muda. O `TermsV6ActivationTest` mostra esse comportamento.
+
+Depois, num commit só da v6, siga a lista de "Pôr uma versão nova em vigor", com `v6` no lugar da versão nova e `v5` no lugar da marcada, e implante. Mude também o `TermsV6ActivationTest`, a conta dos testes que hoje esperam a v6 sem revisão (`RetentionTableSourceTest` de `identity/infra`) e a seção "Situação das versões" deste documento.
+
+Com a v6 em vigor, o app pede o novo aceite a todos. A leitura da carteira do bot e o saque continuam disponíveis sem ele. Só então o cadastro pode ser ligado: fora do ambiente de teste, a API não sobe com `MEMETRADE_REGISTRATION_ENABLED=true` enquanto a v6 não valer. O roteiro completo está em [`cadastro-publicacao.md`](../runbooks/cadastro-publicacao.md).
 
 ### Pôr uma versão nova em vigor
 
@@ -88,10 +102,10 @@ Os testes, o smoke e o ponta a ponta usam o catálogo de teste `apps/api/src/tes
 
 Antes de abrir o beta aos convidados:
 
-1. **Texto final:** feito na v5 (2026-12-22). Um texto novo vira uma pasta nova (`terms/v6/`), nunca uma edição da v5.
+1. **Texto final:** feito na v5 (2026-12-22). Um texto novo vira uma pasta nova (a `terms/v6/` já existe, em preparação), nunca uma edição da v5.
 2. **Revisão registrada:** feita em `terms/v5/version.properties`, com `legalReviewedAt`, `legalReviewedBy` e `effectiveAt`.
 3. **Campos de implantação:** definir `MEMETRADE_LEGAL_STORAGE_LOCATION`, `MEMETRADE_LEGAL_INTERNATIONAL_TRANSFER` e `MEMETRADE_LEGAL_DPO_EMAIL` no ambiente (Parameter Store na nuvem) e ligar `MEMETRADE_LEGAL_REQUIRE_PUBLISHABLE=true` em produção.
-4. **Conferência:** o componente de saúde `legalDocuments` mostra `UP`, `currentVersion=v5` e `publishable=true`. `/privacidade` não mostra "a definir" nem o aviso de versão não publicada, e o log de subida só traz o `WARN ... ignored: not legally reviewed` da v2 (o rascunho substituído). Uma subida antes de 2027-01-01 traz também o da v4, `effective in the future`; a partir dessa data ela some do log, e a v5 continua a atual.
+4. **Conferência:** o componente de saúde `legalDocuments` mostra `UP`, `currentVersion=v5` e `publishable=true`. `/privacidade` não mostra "a definir" nem o aviso de versão não publicada, e o log de subida só traz o `WARN ... ignored: not legally reviewed` da v2 (o rascunho substituído) e o da v6 (em preparação). Uma subida antes de 2027-01-01 traz também o da v4, `effective in the future`; a partir dessa data ela some do log, e a v5 continua a atual.
 5. **Banco novo:** os dados de desenvolvimento e teste são descartados antes da abertura (ambiente novo, FR3.3 do intent).
 6. **Rede interna da nuvem:** `MEMETRADE_LEGAL_RATE_LIMIT_INTERNAL_NETWORKS` recebe só as sub-redes privadas dos apps `web` e `admin`, nunca a do balanceador.
 7. **Retenção e auditoria (U2):** cumprir o checklist de `docs/privacy/u2-retencao-e-auditoria.md`: chave HMAC da auditoria no gerenciador de segredos e as duas consultas de conferência vazias. A tabela de retenção de `/privacidade` vem do catálogo do Privacy.

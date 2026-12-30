@@ -180,6 +180,15 @@ variable "real_close_requests_enabled" {
   default     = false
 }
 
+# 261229-cadastro-usuario U3 (NFR8.1, SD-5): the registration of a person at the invitation. Off by default; turned on in
+# a separate deployment, after the three keys have a value and the privacy policy v6 is in force: before that the api
+# refuses to start (docs/runbooks/cadastro-publicacao.md). One variable for the api and the worker, always equal.
+variable "registration_enabled" {
+  description = "MEMETRADE_REGISTRATION_ENABLED of the api and the worker (261229-cadastro-usuario); off by default, turned on in a deployment of the flag alone, only with the policy v6 in force"
+  type        = bool
+  default     = false
+}
+
 variable "legal_storage_location" {
   description = "MEMETRADE_LEGAL_STORAGE_LOCATION of the privacy policy (deployment field)"
   type        = string
@@ -302,6 +311,8 @@ locals {
     MEMETRADE_REAL_EXITS_ENABLED = "false"
     MEMETRADE_TXSIGNER_URL       = "http://txsigner.internal:8443"
     MEMETRADE_GITHUB_REPOSITORY  = var.github_repository
+    # 261229-cadastro-usuario U3 (NFR8.1): here, and not once per container, so both always have the same value.
+    MEMETRADE_REGISTRATION_ENABLED = tostring(var.registration_enabled)
     }, var.founder_user_id == "" ? {} : {
     MEMETRADE_REAL_FOUNDER_USER_ID = var.founder_user_id
   })

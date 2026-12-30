@@ -95,6 +95,21 @@ variables {
   ]
 }
 
+# The keys of the registration have one address each, so the tests see which one a container and a role read: with the
+# single mock address above any swap would pass. Here and not in a run: the first run creates them for all the others.
+override_resource {
+  target = aws_secretsmanager_secret.this["request-digest-hmac-key"]
+  values = { arn = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:request-digest" }
+}
+override_resource {
+  target = aws_secretsmanager_secret.cpf_keys["registration-cpf-key"]
+  values = { arn = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:cpf-cipher" }
+}
+override_resource {
+  target = aws_secretsmanager_secret.cpf_keys["registration-cpf-hmac-key"]
+  values = { arn = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:cpf-mark" }
+}
+
 run "secrets_per_container" {
   command = apply
   module {
@@ -102,7 +117,8 @@ run "secrets_per_container" {
   }
   assert {
     condition = toset([for s in jsondecode(aws_ecs_task_definition.api_worker.container_definitions)[0].secrets : s.name]) == toset([
-    "DB_PASSWORD", "DB_RETENTION_PASSWORD", "ACCESS_TOKEN_SIGNING_KEY", "MEMETRADE_AUDIT_WALLET_HMAC_KEY", "MEMETRADE_TXSIGNER_TOKEN"])
+      "DB_PASSWORD", "DB_RETENTION_PASSWORD", "ACCESS_TOKEN_SIGNING_KEY", "MEMETRADE_AUDIT_WALLET_HMAC_KEY", "MEMETRADE_TXSIGNER_TOKEN",
+    "MEMETRADE_REQUEST_DIGEST_HMAC_KEY", "MEMETRADE_REGISTRATION_CPF_KEY", "MEMETRADE_REGISTRATION_CPF_HMAC_KEY"])
     error_message = "api secrets differ"
   }
   assert {
@@ -119,7 +135,10 @@ run "secrets_per_container" {
       jsondecode(aws_ecs_task_definition.frontend["admin"].container_definitions),
       jsondecode(aws_ecs_task_definition.db_migrate.container_definitions),
       jsondecode(aws_ecs_task_definition.txsigner_migrate.container_definitions),
-    ) : c.name if length([for e in try(c.environment, []) : e.name if can(regex("PASSWORD|SECRET_KEY|SIGNING_KEY|HMAC_KEY$|API_KEY|_TOKEN$|RPC_.*_URL|^NEXT_PUBLIC_", e.name))]) > 0]) == 0
+      jsondecode(aws_ecs_task_definition.txsigner_probe.container_definitions),
+      jsondecode(aws_ecs_task_definition.db_bootstrap.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_db_bootstrap.container_definitions),
+    ) : c.name if length([for e in try(c.environment, []) : e.name if can(regex("PASSWORD|SECRET_KEY|SIGNING_KEY|HMAC_KEY$|CPF_KEY$|API_KEY|_TOKEN$|RPC_.*_URL|^NEXT_PUBLIC_", e.name))]) > 0]) == 0
     error_message = "a secret-like name is in a plain environment variable"
   }
   assert {
@@ -129,6 +148,100 @@ run "secrets_per_container" {
   assert {
     condition     = jsondecode(aws_ecs_task_definition.api_worker.container_definitions)[1].healthCheck.command[6] == "http://127.0.0.1:8082/actuator/health/liveness"
     error_message = "worker health probe not on 8082"
+  }
+}
+
+# 261229-cadastro-usuario U3 (NFR1.1 to NFR1.5, SD-3): the three keys of the registration, each with its own address (the
+# override_resource blocks above).
+run "registration_keys_only_in_the_api" {
+  command = apply
+  module {
+    source = "./modules/services"
+  }
+
+  assert {
+    condition = { for s in jsondecode(aws_ecs_task_definition.api_worker.container_definitions)[0].secrets : s.name => s.valueFrom if can(regex("REGISTRATION|DIGEST", s.name)) } == {
+      MEMETRADE_REQUEST_DIGEST_HMAC_KEY   = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:request-digest"
+      MEMETRADE_REGISTRATION_CPF_KEY      = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:cpf-cipher"
+      MEMETRADE_REGISTRATION_CPF_HMAC_KEY = "arn:aws:secretsmanager:sa-east-1:111111111111:secret:cpf-mark"
+    }
+    error_message = "the api must receive each key of the registration from its own secret"
+  }
+  # Every container of every family, sidecars and one-off tasks included.
+  assert {
+    condition = [for c in concat(
+      jsondecode(aws_ecs_task_definition.api_worker.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner.container_definitions),
+      jsondecode(aws_ecs_task_definition.frontend["web"].container_definitions),
+      jsondecode(aws_ecs_task_definition.frontend["admin"].container_definitions),
+      jsondecode(aws_ecs_task_definition.db_migrate.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_migrate.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_probe.container_definitions),
+      jsondecode(aws_ecs_task_definition.db_bootstrap.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_db_bootstrap.container_definitions),
+      ) : c.name if length([for s in try(c.secrets, []) : s if can(regex("REGISTRATION|DIGEST", s.name)) || can(regex(":(request-digest|cpf-cipher|cpf-mark)$", s.valueFrom))]) > 0
+    ] == ["api"]
+    error_message = "a container other than the api receives a key of the registration"
+  }
+  assert {
+    condition = length([for c in concat(
+      jsondecode(aws_ecs_task_definition.api_worker.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner.container_definitions),
+      jsondecode(aws_ecs_task_definition.frontend["web"].container_definitions),
+      jsondecode(aws_ecs_task_definition.frontend["admin"].container_definitions),
+      jsondecode(aws_ecs_task_definition.db_migrate.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_migrate.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_probe.container_definitions),
+      jsondecode(aws_ecs_task_definition.db_bootstrap.container_definitions),
+      jsondecode(aws_ecs_task_definition.txsigner_db_bootstrap.container_definitions),
+      ) : c.name if length(setintersection(toset([for e in try(c.environment, []) : e.name]), toset([
+        "MEMETRADE_REQUEST_DIGEST_HMAC_KEY", "MEMETRADE_REGISTRATION_CPF_KEY", "MEMETRADE_REGISTRATION_CPF_HMAC_KEY",
+    ]))) > 0]) == 0
+    error_message = "a key of the registration is a plain environment variable"
+  }
+}
+
+run "registration_keys_read_by_one_role_only" {
+  command = apply
+  module {
+    source = "./modules/services"
+  }
+
+  assert {
+    condition = alltrue([for secret in ["request-digest", "cpf-cipher", "cpf-mark"] : [
+      for role, document in data.aws_iam_policy_document.execution : role
+      if length([for s in document.statement : s if contains(s.resources, "arn:aws:secretsmanager:sa-east-1:111111111111:secret:${secret}")]) > 0
+    ] == ["api-worker"]])
+    error_message = "only the execution role of the api and worker task may read the keys of the registration"
+  }
+  assert {
+    condition = alltrue([for s in data.aws_iam_policy_document.execution["api-worker"].statement :
+    toset(s.actions) == toset(["secretsmanager:GetSecretValue"]) if s.sid == "ReadOnlyItsSecrets"])
+    error_message = "the role may only read the value of its secrets"
+  }
+}
+
+run "registration_keys_are_created_without_value_and_with_their_periods" {
+  command = apply
+  module {
+    source = "./modules/services"
+  }
+
+  assert {
+    condition = alltrue([for key in ["registration-cpf-key", "registration-cpf-hmac-key"] : (
+      aws_secretsmanager_secret.cpf_keys[key].recovery_window_in_days == 30
+      && aws_secretsmanager_secret.cpf_keys[key].name == "eureka-real/${key}"
+      && strcontains(aws_secretsmanager_secret.cpf_keys[key].description, "NOT in the 90-day rotation")
+    )])
+    error_message = "the keys of the CPF have 30 days to undo a deletion and say that they are outside the rotation"
+  }
+  assert {
+    condition     = length(aws_secretsmanager_secret.cpf_keys) == 2 && alltrue([for secret in aws_secretsmanager_secret.this : secret.recovery_window_in_days == 7])
+    error_message = "only the two keys of the CPF have the longer period"
+  }
+  assert {
+    condition     = length(setsubtract(["registration-cpf-key", "registration-cpf-hmac-key", "request-digest-hmac-key"], keys(output.secret_arns))) == 0
+    error_message = "a key of the registration is missing in the list the founder fills in"
   }
 }
 

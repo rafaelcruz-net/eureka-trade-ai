@@ -1,7 +1,8 @@
 # Alert rules of the request for an invite of the commercial site (261221-site-comercial U1, monitoring-design.md;
 # BR2.8, OD-4), in the Prometheus format, for the meters the api exposes on /actuator/prometheus. Checked by
 # `promtool check rules infra/observability/waitlist-alerts.yml` and tested by
-# `promtool test rules infra/observability/tests/waitlist-alerts.test.yml`. Severity: medium (e-mail).
+# `promtool test rules infra/observability/tests/waitlist-alerts.test.yml`. Severity: medium (e-mail); high for the
+# stored CPF that cannot be read (261229-cadastro-usuario U3).
 # With more than one api process the counts are added and the instants and the total of the day, which every process
 # reads from the same table, use the largest one. The names and the limits become CloudWatch alarms in the U5.
 groups:
@@ -38,6 +39,14 @@ groups:
         labels: { severity: medium }
         annotations:
           summary: The purge of the e-mails of the invitations has not succeeded for more than 3 hours; an e-mail may outlive its 24 hours.
+      # 261229-cadastro-usuario U3 (NFR10.1, SD-7): one failure is enough, because it means a wrong key or a changed
+      # value. The count has no label and exists at zero from the start; without data nothing fires, since the api that
+      # is down has its own alert.
+      - alert: RegistrationCpfUnreadable
+        expr: sum(increase(memetrade_registration_cpf_decrypt_failures_total[15m])) > 0
+        labels: { severity: high }
+        annotations:
+          summary: A stored CPF could not be read in the last 15 minutes; do NOT change the key, follow docs/runbooks/cadastro-publicacao.md.
       - alert: WaitlistRouteFailing
         expr: sum(increase(waitlist_requests_total{outcome="failure"}[1h])) >= 5
         labels: { severity: medium }

@@ -52,8 +52,16 @@ class AnonymizationObservabilityIT extends AbstractAnonymizationIT {
         assertThat(anonymized()).isEqualTo(before + 1);
         assertThat(timer().count()).isEqualTo(timed + 1);
         assertThat(logs.text())
-                .contains("Account anonymized: requestId=" + deletion.requestId())
+                // 261229-cadastro-usuario U3 (NFR8.4): the internal identifier, so a deletion that a restored copy of
+                // the database lost can be found and repeated; nothing else of the person.
+                .contains("Account anonymized: requestId=" + deletion.requestId() + ", userId=" + deletion.userId()
+                        + ", botsStopped=")
                 .doesNotContain(deletion.wallet());
+        assertThat(logs.text().lines().filter(line -> line.startsWith("Account anonymized:")))
+                .singleElement()
+                .asString()
+                .matches("Account anonymized: requestId=[0-9a-f-]{36}, userId=[0-9a-f-]{36}, botsStopped=\\d+,"
+                        + " sessionsRevoked=\\d+, feedbackDeleted=\\d+");
     }
 
     @Test

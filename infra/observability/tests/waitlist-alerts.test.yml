@@ -204,3 +204,63 @@ tests:
       - eval_time: 300m
         alertname: InviteEmailPurgeStale
         exp_alerts: []
+
+  # 261229-cadastro-usuario U3, Step 8 (NFR10.1): a stored CPF that could not be read.
+  # 14. Zero from the start of the api: silent.
+  - interval: 1m
+    input_series:
+      - series: 'memetrade_registration_cpf_decrypt_failures_total'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 60m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts: []
+
+  # 15. One failure fires; the count that stops growing is silent again when it leaves the 15 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'memetrade_registration_cpf_decrypt_failures_total'
+        values: '0x9 1x50'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts: []
+      - eval_time: 11m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "A stored CPF could not be read in the last 15 minutes; do NOT change the key, follow docs/runbooks/cadastro-publicacao.md."
+      - eval_time: 30m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts: []
+
+  # 16. A failure in one of two processes gives one alert, without the name of the process.
+  - interval: 1m
+    input_series:
+      - series: 'memetrade_registration_cpf_decrypt_failures_total{instance="a"}'
+        values: '0x30'
+      - series: 'memetrade_registration_cpf_decrypt_failures_total{instance="b"}'
+        values: '0x9 2x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "A stored CPF could not be read in the last 15 minutes; do NOT change the key, follow docs/runbooks/cadastro-publicacao.md."
+
+  # 17. No data, with the api up or down: silent.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x60 0x60'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts: []
+      - eval_time: 110m
+        alertname: RegistrationCpfUnreadable
+        exp_alerts: []

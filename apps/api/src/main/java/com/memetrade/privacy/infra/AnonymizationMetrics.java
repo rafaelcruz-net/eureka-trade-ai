@@ -30,7 +30,9 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * </ul>
  *
  * One INFO "Account anonymized" after the commit and one ERROR "Account anonymization failed" after the rollback, with
- * the request id, the counts and the class of the exception only: never the wallet nor the person.
+ * the request id, the counts and the class of the exception only: never the wallet nor a datum of the person. The INFO
+ * also carries the internal id of the account (261229-cadastro-usuario U3, NFR8.4): a restored copy of the database may
+ * lose the request with the deletion, and this line, kept for 90 days, says which accounts to delete again.
  */
 @Component
 public class AnonymizationMetrics implements AnonymizationOutcomes {
@@ -119,8 +121,10 @@ public class AnonymizationMetrics implements AnonymizationOutcomes {
             }
             anonymized.increment();
             log.info(
-                    "Account anonymized: requestId={}, botsStopped={}, sessionsRevoked={}, feedbackDeleted={}",
+                    "Account anonymized: requestId={}, userId={}, botsStopped={}, sessionsRevoked={},"
+                            + " feedbackDeleted={}",
                     requestId,
+                    result.userId(),
                     result.botsStopped(),
                     result.sessionsRevoked(),
                     result.feedbackDeleted());

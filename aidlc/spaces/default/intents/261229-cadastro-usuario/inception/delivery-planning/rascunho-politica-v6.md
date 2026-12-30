@@ -15,6 +15,8 @@ Hoje o MemeTrade conhece a pessoa só pela carteira. Com a mudança:
 
 ## Trechos novos
 
+Em 2026-12-30 entraram dois acréscimos, marcados abaixo como novos: o que acontece com quem tem o cadastro recusado e a base legal de cada dado. O texto completo da versão 6, com todos os trechos no lugar, está em `apps/api/src/main/resources/terms/v6/privacy.txt`. Ele não vale e não aparece para ninguém antes da sua aprovação.
+
 ### Em "Dados que tratamos e finalidade"
 
 > Dados do cadastro: nome completo, e-mail, país onde você mora, data de nascimento e, para quem mora no Brasil, CPF. Usamos esses dados para saber quem usa a plataforma, impedir o uso por menores de 18 anos, manter uma conta por pessoa e falar com você sobre a sua conta. Não usamos esses dados para publicidade.
@@ -24,6 +26,20 @@ Hoje o MemeTrade conhece a pessoa só pela carteira. Com a mudança:
 > E-mail do convite: para que só a pessoa convidada use o convite.
 
 > Situação da conta: se o cadastro foi recusado, se a conta está bloqueada e o motivo que o administrador escreveu ao bloquear, desbloquear ou corrigir um dado.
+
+> **[novo]** Se o seu cadastro for recusado, a sua conta e os seus bots deixam de comprar até você enviar um cadastro válido. Você ainda pode parar os bots, encerrar posições e vender, pelas regras dos termos de uso, e sacar para a sua carteira principal.
+
+### Em "Base legal"
+
+As quatro frases abaixo são a nossa proposta. A resposta à pergunta 1 confirma ou troca cada uma.
+
+> **[novo]** Tratamos o nome, o e-mail e o país do cadastro, e o e-mail do convite, para executar o contrato de uso do beta e os passos que você pede antes dele.
+
+> **[novo]** Tratamos a data de nascimento para executar o contrato, que só maiores de 18 anos podem aceitar.
+
+> **[novo]** Tratamos o CPF, cifrado, e o código derivado dele por legítimo interesse em manter uma conta por pessoa e impedir abuso.
+
+> **[novo]** Tratamos a situação da conta e o motivo escrito pelo administrador por legítimo interesse na segurança da plataforma.
 
 ### Em "Compartilhamento"
 
@@ -73,3 +89,4 @@ Hoje o MemeTrade conhece a pessoa só pela carteira. Com a mudança:
 6. Por quanto tempo devemos guardar o motivo de uma correção ou de um desbloqueio?
 7. Quem mora fora do Brasil também informa os dados. A política precisa de algum texto para outros países?
 8. Alguma frase dos trechos acima precisa mudar?
+9. A política de hoje diz: "Se soubermos de uma conta de menor de idade, ela é encerrada." Com o cadastro, uma conta que já existe e informa uma data de menor de idade fica com o cadastro recusado: não compra mais, mas ainda vende e saca. A frase antiga continua no texto. Ela serve assim ou precisa mudar?

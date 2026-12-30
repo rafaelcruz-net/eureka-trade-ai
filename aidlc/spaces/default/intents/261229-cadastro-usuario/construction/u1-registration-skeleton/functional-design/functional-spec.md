@@ -200,4 +200,4 @@ A revisão deu o desenho como pronto, com sete pontos menores, todos corrigidos 
 - Os dois limites novos valem por processo da API, como os de hoje. Reiniciar a API zera a contagem.
 - Um pedido por e-mail que nunca foi ligado a uma conta não é alcançado pela exclusão, porque nada liga os dois. Ele segue a limpeza de hoje.
 - O admin que emite um convite com o cadastro ligado, antes da U2, gera um convite sem e-mail, que responde `EMAIL_MISSING`. Isso só acontece no ambiente de teste.
-- Os backups ainda guardam os dados excluídos por até 7 dias, como a v6 dirá.
+- Os backups ainda guardam os dados excluídos por até 30 dias, como a v6 dirá.

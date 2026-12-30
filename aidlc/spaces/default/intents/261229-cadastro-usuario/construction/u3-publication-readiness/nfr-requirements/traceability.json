@@ -1,0 +1,74 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-publication-readiness",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9",
+    "NFR10",
+    "NFR11"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.1, NFR1.2, NFR1.3, NFR1.4, NFR1.5"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.1, NFR2.2, NFR2.3, NFR2.4, NFR2.5, NFR2.6, NFR2.7"
+    },
+    {
+      "id": "NFR3",
+      "status": "N/A",
+      "target": "esta parte não muda nada no navegador"
+    },
+    {
+      "id": "NFR4",
+      "status": "N/A",
+      "target": "nenhuma rota nem consulta de dado de conta muda"
+    },
+    {
+      "id": "NFR5",
+      "status": "N/A",
+      "target": "nenhuma rota de carteira ou saque muda; a volta mantém o saque"
+    },
+    {
+      "id": "NFR6",
+      "status": "N/A",
+      "target": "esta parte não cria rota nem limite"
+    },
+    {
+      "id": "NFR7",
+      "status": "N/A",
+      "target": "nenhum caminho de requisição muda"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "NFR8.1, NFR8.2, NFR8.3, NFR8.4, NFR8.5, NFR8.6"
+    },
+    {
+      "id": "NFR9",
+      "status": "N/A",
+      "target": "nenhuma tela muda; a página da política é a de hoje"
+    },
+    {
+      "id": "NFR10",
+      "status": "OK",
+      "target": "NFR10.1, NFR10.2, NFR10.3"
+    },
+    {
+      "id": "NFR11",
+      "status": "OK",
+      "target": "NFR11.1, NFR11.2, NFR11.3, NFR11.4, NFR11.5"
+    }
+  ]
+}

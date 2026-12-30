@@ -63,6 +63,7 @@ output "secret_arns" {
   description = "Secrets whose value the founder sets by hand before the first deploy (names only, never values)"
   value = merge(
     { for key, secret in aws_secretsmanager_secret.this : key => secret.arn },
+    { for key, secret in aws_secretsmanager_secret.cpf_keys : key => secret.arn },
     {
       coingecko-api-key         = aws_secretsmanager_secret.coingecko_api_key.arn
       github-actions-read-token = aws_secretsmanager_secret.github_actions_read_token.arn

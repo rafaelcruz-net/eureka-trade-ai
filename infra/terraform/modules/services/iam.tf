@@ -45,6 +45,10 @@ locals {
         aws_secretsmanager_secret.this["txsigner-service-token"].arn,
         aws_secretsmanager_secret.this["rpc-primary-url"].arn,
         aws_secretsmanager_secret.this["rpc-secondary-url"].arn,
+        # 261229-cadastro-usuario U3: the three keys of the registration, injected into the api container only.
+        aws_secretsmanager_secret.this["request-digest-hmac-key"].arn,
+        aws_secretsmanager_secret.cpf_keys["registration-cpf-key"].arn,
+        aws_secretsmanager_secret.cpf_keys["registration-cpf-hmac-key"].arn,
         # The CoinGecko key and the GitHub token come from their own policies (coingecko.tf, github-actions.tf),
         # attached below to this role only.
       ], var.inject_jupiter_api_key ? [aws_secretsmanager_secret.this["jupiter-api-key"].arn] : [])

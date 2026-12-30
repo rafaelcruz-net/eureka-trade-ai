@@ -240,9 +240,10 @@ class RetentionConformanceTest {
 
         // 261221-textos-legais (FR1.1, FR3.7): v3 is an earlier version whose table is still
         // every row of its version. 261221-site-comercial: v5 is the marked version since 2026-12-22, and v4 is
-        // earlier.
+        // earlier. 261229-cadastro-usuario U3: v6 is not marked, it waits for the lawyer; its 28 rows are compared one
+        // by one in TermsV6ContentTest, since here a version without the mark only has to be the start of the catalog.
         assertThat(current).as("the non-legacy version marked current").containsExactly("v5");
-        assertThat(earlier).as("the other non-legacy versions").contains("v2", "v3", "v4");
+        assertThat(earlier).as("the other non-legacy versions").contains("v2", "v3", "v4", "v6");
         assertThat(problems).as(String.join("\n", problems)).isEmpty();
     }
 
@@ -372,6 +373,27 @@ class RetentionConformanceTest {
                     assertThat(divergence.ruleId()).isEqualTo("WAITLIST_REQUEST");
                     assertThat(divergence.declared()).isEqualTo("90 days from CREATED");
                     assertThat(divergence.applied()).isEqualTo("60 days from CREATED (waitlist-request-purge)");
+                });
+    }
+
+    /**
+     * 261229-cadastro-usuario U3 (NFR2.2), written before the row: the period of the e-mail of the invitation is the one
+     * of the purge of U2; another period in the setting (which accepts at most 24 hours) fails, naming both.
+     */
+    @Test
+    void anotherPeriodOfThePurgeOfTheEmailOfTheInviteFails() {
+        List<RetentionEnforcerDeclaration> changed = new ArrayList<>();
+        RetentionDeclarations.context()
+                .withPropertyValues("memetrade.identity.purge.invite-email-retention=12h")
+                .run(context -> changed.addAll(context.getBeansOfType(RetentionEnforcerDeclaration.class)
+                        .values()));
+
+        assertThat(RetentionConformance.check(RetentionCatalog.rules(), changed, PendingRetention.entries()))
+                .singleElement()
+                .satisfies(divergence -> {
+                    assertThat(divergence.ruleId()).isEqualTo("INVITE_EMAIL");
+                    assertThat(divergence.declared()).isEqualTo("1 day from EXPIRED");
+                    assertThat(divergence.applied()).isEqualTo("12 hours from EXPIRED (invite-email-purge)");
                 });
     }
 

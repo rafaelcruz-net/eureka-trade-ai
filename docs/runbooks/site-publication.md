@@ -29,8 +29,11 @@ Se já existe um registro `A`, `AAAA` ou `CNAME` no domínio raiz ou no `www`, o
 
 ## 2. Primeira publicação
 
+> **Antes de qualquer `apply` ou `deploy.yml` com um commit que já tem o cadastro do usuário** (intent `261229-cadastro-usuario`), crie e grave os três segredos dele, mesmo que a implantação seja só para o site. A API não sobe sem uma dessas chaves, com o cadastro ligado ou desligado. Siga `cadastro-publicacao.md`, seções 1 e 2.
+
 ### 2.1 Condições
 
+- [ ] Os três segredos do cadastro com valor (`cadastro-publicacao.md`, seção 1).
 - [ ] API na mainnet com as rotas do pedido e da contagem de visitas (seção 9), e um run verde do cenário `waitlist` do `load-test` no mesmo SHA. O primeiro `deploy.yml` dela pode terminar vermelho só pelos alarmes das duas limpezas (seção 7, "Alarme e implantação do app").
 - [ ] Política de privacidade v5 em vigor na mainnet.
 - [ ] Capturas do site aprovadas.

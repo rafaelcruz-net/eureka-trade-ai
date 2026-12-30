@@ -5,7 +5,8 @@
 # - worker: SPRING_PROFILES_ACTIVE=worker; it shares the network namespace of the task, so its server and management
 #   port move from 8081 (docker-compose.yml) to 8082 here.
 # - Each container receives only its own secrets: the CoinGecko key, the GitHub token, the RPC URLs and the Jupiter key
-#   go to the worker only; the access token key and the retention password to the api only.
+#   go to the worker only; the access token key, the retention password and the three keys of the registration
+#   (261229-cadastro-usuario U3) to the api only.
 # - Service Connect client of the namespace "internal" (txsigner.internal:8443); registered in the private DNS namespace
 #   as api.<name>.internal for the server side of the web and admin.
 # - metrics-agent: CloudWatch Agent sidecar (metrics-agent.tf, Observability Setup Q1), not essential; the task gets its
@@ -23,6 +24,11 @@ locals {
     { name = "ACCESS_TOKEN_SIGNING_KEY", valueFrom = local.app_secret["access-token-signing-key"] },
     { name = "MEMETRADE_AUDIT_WALLET_HMAC_KEY", valueFrom = local.app_secret["audit-wallet-hmac-key"] },
     { name = "MEMETRADE_TXSIGNER_TOKEN", valueFrom = local.app_secret["txsigner-service-token"] },
+    # Always, with the registration on or off: a secret without a value keeps the new task from starting, so a missing
+    # key shows up in the deployment and never on the day the registration is turned on.
+    { name = "MEMETRADE_REQUEST_DIGEST_HMAC_KEY", valueFrom = local.app_secret["request-digest-hmac-key"] },
+    { name = "MEMETRADE_REGISTRATION_CPF_KEY", valueFrom = aws_secretsmanager_secret.cpf_keys["registration-cpf-key"].arn },
+    { name = "MEMETRADE_REGISTRATION_CPF_HMAC_KEY", valueFrom = aws_secretsmanager_secret.cpf_keys["registration-cpf-hmac-key"].arn },
   ]
 
   worker_secrets = concat([

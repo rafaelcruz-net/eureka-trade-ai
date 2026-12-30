@@ -56,6 +56,29 @@ class RetentionTableSourceTest {
         assertThatThrownBy(table::clear).isInstanceOf(UnsupportedOperationException.class);
     }
 
+    /**
+     * 261229-cadastro-usuario U3 (NFR2.5): v6 is in the real catalog and has a table, but without a registered review it
+     * is not in the history, so the default source refuses it on a date after the one written in it.
+     */
+    @Test
+    void theDefaultRefusesV6WhileItWaitsForTheLawyer() {
+        TermsCatalog real = new TermsCatalog(
+                new PathMatchingResourcePatternResolver(),
+                new TermsProperties("classpath:terms/"),
+                LegalSettings.defaults(),
+                Clock.fixed(Instant.parse("2031-01-01T00:00:00Z"), ZoneOffset.UTC));
+        RetentionTableSource source = new CatalogRetentionTableSource(real);
+
+        assertThat(LegalCatalogReader.read(new PathMatchingResourcePatternResolver(), "classpath:terms/"))
+                .filteredOn(loaded -> loaded.legal().version().equals("v6"))
+                .singleElement()
+                .satisfies(loaded -> assertThat(loaded.legal().retention()).hasSize(28));
+        assertThatThrownBy(() -> source.itemsOf("v6"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("v6");
+        assertThat(source.itemsOf("v5")).hasSize(23);
+    }
+
     @Test
     void anotherRegisteredSourceWinsAndTheDefaultIsNotCreated() {
         runner.withBean("privacyRetentionCatalog", RetentionTableSource.class, () -> version -> OTHER)

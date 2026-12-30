@@ -76,10 +76,15 @@ locals {
         # 261221-site-comercial U5 (NFR8.2): the total of the day. waitlist_purged_total and
         # waitlist_purge_last_success_seconds stay out: Prometheus only.
         "waitlist_new_requests_today",
+        # 261229-cadastro-usuario U3 (NFR10.1): the stored CPFs that could not be read, the only one with an alarm.
+        "memetrade_registration_cpf_decrypt_failures_total",
       ]
     },
     # 261121-paper-real-unico U4 (NFR2.12): the unavailable reads by reason (BUDGET_EXCEEDED, READ_FAILED, BOT_NOT_OWNED).
     { dimensions = [["reason"]], metrics = ["real_own_holdings_unavailable_total"] },
+    # 261229-cadastro-usuario U3 (NFR10.3): the registrations refused by reason and completed by path; no alarm.
+    { dimensions = [["reason"]], metrics = ["memetrade_registrations_refused_total"] },
+    { dimensions = [["path"]], metrics = ["memetrade_registrations_completed_total"] },
     { dimensions = [["source"]], metrics = ["marketdata_provider_conservative_mode", "marketdata_provider_budget_ratio", "marketdata_provider_calls_total"] },
     { dimensions = [["source", "state"]], metrics = ["marketdata_source_state"] },
     { dimensions = [["source", "outcome"]], metrics = ["marketdata_provider_calls_total"] },
@@ -90,7 +95,8 @@ locals {
     { dimensions = [["code"]], metrics = ["real_orders_total"] },
     { dimensions = [["provider"]], metrics = ["real_upstream_failures_total"] },
     { dimensions = [["phase"]], metrics = ["real_restore_pause_active"] },
-    { dimensions = [["state"]], metrics = ["realwallet_withdrawals_total", "realwallet_withdrawal_oldest_pending_seconds"] },
+    # memetrade_accounts (261229-cadastro-usuario) has no value until the U4 and the U7 publish it.
+    { dimensions = [["state"]], metrics = ["realwallet_withdrawals_total", "realwallet_withdrawal_oldest_pending_seconds", "memetrade_accounts"] },
     { dimensions = [["kind", "decision"]], metrics = ["txsigner_decisions_total"] },
     {
       # GAP OBS-G1 and OBS-G2 (alarms.md): the p95 of U3-NFR5.11 and U4-NFR5.13. The code publishes them as
@@ -171,7 +177,7 @@ locals {
     "metrics_absent", "slo_api_availability_burn", "slo_txsigner_availability_burn", "slo_freshness_burn",
     "anomaly_real_orders", "anomaly_real_refusals",
     "waitlist_ip_limit_high", "waitlist_new_requests_high", "waitlist_route_failing", "waitlist_purge_stale",
-    "invite_email_purge_stale",
+    "invite_email_purge_stale", "registration_cpf_unreadable",
     "site_visits_ip_limit_high", "site_visits_route_failing",
   ]
 
@@ -204,7 +210,7 @@ locals {
       aws_cloudwatch_metric_alarm.anomaly_real_orders, aws_cloudwatch_metric_alarm.anomaly_real_refusals,
       aws_cloudwatch_metric_alarm.waitlist_ip_limit_high, aws_cloudwatch_metric_alarm.waitlist_new_requests_high,
       aws_cloudwatch_metric_alarm.waitlist_route_failing, aws_cloudwatch_metric_alarm.waitlist_purge_stale,
-      aws_cloudwatch_metric_alarm.invite_email_purge_stale,
+      aws_cloudwatch_metric_alarm.invite_email_purge_stale, aws_cloudwatch_metric_alarm.registration_cpf_unreadable,
       aws_cloudwatch_metric_alarm.site_visits_ip_limit_high, aws_cloudwatch_metric_alarm.site_visits_route_failing,
     ],
     values(aws_cloudwatch_metric_alarm.security),

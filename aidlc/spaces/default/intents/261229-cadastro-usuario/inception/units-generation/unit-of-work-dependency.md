@@ -20,7 +20,7 @@ units:
     depends_on: [u1-registration-skeleton, u2-invite-email]
   - name: u4-account-standing
     kind: service
-    depends_on: [u1-registration-skeleton]
+    depends_on: [u1-registration-skeleton, u3-publication-readiness]
   - name: u5-exits-only-screens
     kind: ui
     depends_on: [u4-account-standing]
@@ -45,6 +45,7 @@ graph TD
   U3 --> U1
   U3 --> U2
   U4 --> U1
+  U4 -.->|ordem aprovada| U3
   U5 --> U4
   U6 --> U3
   U6 --> U4
@@ -52,7 +53,7 @@ graph TD
   U7 --> U6
 ```
 
-Texto do grafo: a seta vai de quem depende para de quem depende. U2 e U4 dependem de U1. U3 depende de U1 e U2. U5 depende de U4. U6 depende de U3 e U4. U7 depende de U5 e U6. Não há ciclo.
+Texto do grafo: a seta vai de quem depende para de quem depende. U2 e U4 dependem de U1. A linha tracejada de U4 para U3 é só a ordem aprovada no plano de entrega, sem dependência no código. U3 depende de U1 e U2. U5 depende de U4. U6 depende de U3 e U4. U7 depende de U5 e U6. Não há ciclo.
 
 ## Por que cada dependência existe
 
@@ -62,6 +63,7 @@ Texto do grafo: a seta vai de quem depende para de quem depende. U2 e U4 depende
 | U3 | U1 | As chaves, a métrica de falha e o prazo do cadastro existem a partir da U1 |
 | U3 | U2 | O prazo do e-mail do convite vencido precisa da limpeza da U2 para o texto bater com o sistema |
 | U4 | U1 | Lê o cadastro e reusa o formulário de regras da U1 |
+| U4 | U3 | Nenhum motivo no código: é a ordem B3 antes de B4, aprovada em `risk-and-sequencing-rationale.md` |
 | U5 | U4 | As telas usam as rotas de situação, de completar o cadastro e a lista de saídas da U4 |
 | U6 | U3 | Aplica o prazo do motivo da correção, decidido na U3, e faz a limpeza dele se o prazo for fixo |
 | U6 | U4 | A lista mostra "pendente" e "recusado", calculados na U4 |
