@@ -11,13 +11,17 @@ import com.memetrade.identity.api.IdempotentOperation;
 import com.memetrade.identity.api.IdempotentOutcome;
 import com.memetrade.identity.api.IdempotentResponse;
 import com.memetrade.identity.api.IdentityAdministration;
+import com.memetrade.identity.api.InviteView;
 import com.memetrade.identity.api.IssuedInvite;
 import com.memetrade.identity.api.Principal;
-import com.memetrade.identity.domain.idempotency.RequestDigest;
 import com.memetrade.identity.domain.invite.InviteService;
+import com.memetrade.identity.infra.RegistrationProperties;
+import com.memetrade.identity.infra.RequestDigest;
 import com.memetrade.identity.web.AdminInviteDtos.InvitePageResponse;
 import com.memetrade.identity.web.AdminInviteDtos.InviteResponse;
 import com.memetrade.identity.web.AdminInviteDtos.IssueInviteRequest;
+import com.memetrade.shared.email.EmailAddress;
+import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ProblemResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
@@ -47,8 +51,9 @@ import org.springframework.web.bind.annotation.RestController;
  * Administrative invitation routes (C8; F1 to F3; BR1.1 to BR1.5, BR1.8), used by the administrator app of U8. The
  * administrative route rule answers {@code 403 FORBIDDEN_ROLE} to any other role (audited) and each operation checks
  * the role again through {@link AdminAccess}. Issuance and revocation run inside ONE transaction with the common
- * idempotency mechanism: the stored answer is the invitation WITHOUT the code, so a replay never shows it (NFR6.3);
- * the code is added to the HTTP answer only when the answer is not a replay.
+ * idempotency mechanism: the stored answer is the invitation WITHOUT the code and the e-mail, so a replay never shows
+ * the code (NFR6.3) and shows the e-mail only of an invitation still open (261229-cadastro-usuario U2 BR4.1); the code
+ * is added to the HTTP answer only when the answer is not a replay.
  */
 @RestController
 @com.memetrade.shared.config.ProcessRole(com.memetrade.shared.config.ProcessRole.Kind.API)
@@ -61,13 +66,19 @@ public class AdminInviteController {
     private final IdempotencyGuard idempotency;
     private final TransactionTemplate transactions;
     private final ObjectMapper json;
+    private final RequestDigest requestDigest;
+    private final boolean registrationRequired;
 
     public AdminInviteController(
             IdentityAdministration administration,
             AdminAccess admins,
             IdempotencyGuard idempotency,
             TransactionTemplate transactions,
-            ObjectMapper json) {
+            ObjectMapper json,
+            RequestDigest requestDigest,
+            RegistrationProperties registration) {
+        this.requestDigest = requestDigest;
+        this.registrationRequired = registration.enabled();
         this.administration = administration;
         this.admins = admins;
         this.idempotency = idempotency;
@@ -137,7 +148,8 @@ public class AdminInviteController {
                     + " sem o código")
     @ApiResponse(
             responseCode = "400",
-            description = "VALIDATION_FAILED: Idempotency-Key ausente ou corpo inválido",
+            description =
+                    "VALIDATION_FAILED: Idempotency-Key ausente, corpo inválido ou email com o cadastro desligado",
             content =
                     @Content(
                             mediaType = "application/problem+json",
@@ -166,8 +178,8 @@ public class AdminInviteController {
     @ApiResponse(
             responseCode = "422",
             description =
-                    "VALIDATION_FAILED nos campos tenantId (tenant inexistente ou não ativo) ou expiresAt (fora de"
-                            + " 1 hora a 30 dias)",
+                    "VALIDATION_FAILED nos campos email (ausente ou inválido com o cadastro ligado), tenantId (tenant"
+                            + " inexistente ou não ativo) ou expiresAt (fora de 1 hora a 30 dias)",
             content =
                     @Content(
                             mediaType = "application/problem+json",
@@ -177,17 +189,19 @@ public class AdminInviteController {
             @Valid @RequestBody IssueInviteRequest body, @Parameter(hidden = true) HttpServletRequest request) {
         Principal admin = admins.requireAdministrator(request);
         AtomicReference<IssuedInvite> fresh = new AtomicReference<>();
-        IdempotentResponse stored = transactions.execute(status ->
-                idempotency.execute(idempotent(IdempotentOperation.ADMIN_INVITE_ISSUE, admin, request, body), () -> {
-                    IssuedInvite issued =
-                            administration.issue(body.tenantId(), body.expiresAt(), Optional.empty(), admin);
-                    fresh.set(issued);
-                    return IdempotentOutcome.of(
-                            IdempotentResponse.fresh(201, write(InviteResponse.of(issued.invite()))));
-                }));
+        // The body has personal data, so its digest uses a key (261229-cadastro-usuario U2 SD-4, ADR-009).
+        IdempotencyRequest call =
+                idempotent(IdempotentOperation.ADMIN_INVITE_ISSUE, admin, request, requestDigest.ofJson(bytes(body)));
+        IdempotentResponse stored = transactions.execute(status -> idempotency.execute(call, () -> {
+            IssuedInvite issued = administration.issue(body.tenantId(), body.expiresAt(), emailOf(body), admin);
+            fresh.set(issued);
+            return IdempotentOutcome.of(IdempotentResponse.fresh(201, write(issued.invite())));
+        }));
         InviteResponse answer;
         if (stored.replayed()) {
-            answer = read(stored.body());
+            // The stored answer has no e-mail and may be old: the present state is read again (BR4.1).
+            answer =
+                    InviteResponse.of(administration.current(read(stored.body()).inviteId(), admin));
         } else if (fresh.get() != null) {
             answer = InviteResponse.withCode(fresh.get());
         } else {
@@ -253,33 +267,50 @@ public class AdminInviteController {
                         IdempotentOperation.ADMIN_INVITE_REVOKE,
                         admin,
                         request,
-                        java.util.Map.of("inviteId", inviteId)),
-                () -> IdempotentOutcome.of(IdempotentResponse.fresh(
-                        200, write(InviteResponse.of(administration.revoke(inviteId, admin)))))));
+                        com.memetrade.identity.domain.idempotency.RequestDigest.ofJson(
+                                bytes(java.util.Map.of("inviteId", inviteId)))),
+                () -> IdempotentOutcome.of(
+                        IdempotentResponse.fresh(200, write(administration.revoke(inviteId, admin))))));
+        // Revoked is a final state without an e-mail, so a repetition has nothing to read again.
         return ResponseEntity.status(stored.status())
                 .cacheControl(CacheControl.noStore())
-                .body(read(stored.body()));
+                .body(InviteResponse.of(read(stored.body())));
+    }
+
+    /**
+     * The e-mail of the body. A bad one is empty, and the service refuses it as a missing one; with the registration off
+     * nothing may be received, so any text is refused (BR1.4). Runs inside the idempotent operation: a repetition is
+     * recognised first and a refusal does not use the key (SD-1).
+     */
+    private Optional<EmailAddress> emailOf(IssueInviteRequest body) {
+        if (body.email() == null) {
+            return Optional.empty();
+        }
+        if (!registrationRequired) {
+            throw ApiException.validation("email", "Is not accepted while the registration is off.");
+        }
+        return EmailAddress.parse(body.email());
     }
 
     private IdempotencyRequest idempotent(
-            IdempotentOperation operation, Principal admin, HttpServletRequest request, Object content) {
+            IdempotentOperation operation, Principal admin, HttpServletRequest request, String digest) {
         IdempotencyKey key = (IdempotencyKey) request.getAttribute(IdempotencyKeyFilter.ATTRIBUTE);
         if (key == null) {
             throw new IllegalStateException("The Idempotency-Key filter did not run for " + operation);
         }
-        return new IdempotencyRequest(
-                operation, IdempotencyScope.authenticated(admin, operation), key, digest(content));
+        return new IdempotencyRequest(operation, IdempotencyScope.authenticated(admin, operation), key, digest);
     }
 
-    private String digest(Object content) {
+    private byte[] bytes(Object content) {
         try {
-            return RequestDigest.ofJson(json.writeValueAsBytes(content));
+            return json.writeValueAsBytes(content);
         } catch (JsonProcessingException impossible) {
             throw new IllegalStateException("Request could not be serialised for its digest", impossible);
         }
     }
 
-    private String write(InviteResponse invite) {
+    /** What the idempotency mechanism keeps: the view, whose JSON has neither the code nor the e-mail (SD-3). */
+    private String write(InviteView invite) {
         try {
             return json.writeValueAsString(invite);
         } catch (JsonProcessingException impossible) {
@@ -287,9 +318,9 @@ public class AdminInviteController {
         }
     }
 
-    private InviteResponse read(String body) {
+    private InviteView read(String body) {
         try {
-            return json.readValue(body, InviteResponse.class);
+            return json.readValue(body, InviteView.class);
         } catch (JsonProcessingException corrupted) {
             throw new IllegalStateException("Stored invitation answer could not be read", corrupted);
         }

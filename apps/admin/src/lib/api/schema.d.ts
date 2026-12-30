@@ -1044,6 +1044,8 @@ export interface components {
       codeSuffix: string;
       /** Format: date-time */
       createdAt: string;
+      /** @description Só em convite aberto; null em usado, revogado, vencido ou sem e-mail */
+      email: string | null;
       /** Format: date-time */
       expiresAt: string;
       /** Format: uuid */
@@ -1061,8 +1063,24 @@ export interface components {
       items: components['schemas']['Invite'][];
       /** @description null quando não há próxima página */
       nextCursor: string | null;
+      /** @description Verdadeiro com o cadastro ligado: a emissão exige o e-mail da pessoa */
+      registrationRequired: boolean;
+    };
+    IssueInviteFromWaitlistRequest: {
+      /**
+       * Format: date-time
+       * @description Entre agora + 1 hora e agora + 30 dias, inclusive (UTC)
+       */
+      expiresAt: string;
+      /**
+       * Format: uuid
+       * @description Exceção à regra de tenant: o administrador escolhe um tenant ativo (ADR-002)
+       */
+      tenantId: string;
     };
     IssueInviteRequest: {
+      /** @description Para quem é o convite. Obrigatório com o cadastro ligado; recusado com ele desligado */
+      email?: string;
       /**
        * Format: date-time
        * @description Entre agora + 1 hora e agora + 30 dias, inclusive (UTC)
@@ -2022,7 +2040,7 @@ export interface operations {
           'application/json': components['schemas']['Invite'];
         };
       };
-      /** @description VALIDATION_FAILED: Idempotency-Key ausente ou corpo inválido */
+      /** @description VALIDATION_FAILED: Idempotency-Key ausente, corpo inválido ou email com o cadastro desligado */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2058,7 +2076,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description VALIDATION_FAILED nos campos tenantId (tenant inexistente ou não ativo) ou expiresAt (fora de 1 hora a 30 dias) */
+      /** @description VALIDATION_FAILED nos campos email (ausente ou inválido com o cadastro ligado), tenantId (tenant inexistente ou não ativo) ou expiresAt (fora de 1 hora a 30 dias) */
       422: {
         headers: {
           [name: string]: unknown;
@@ -3198,7 +3216,7 @@ export interface operations {
     };
     requestBody: {
       content: {
-        'application/json': components['schemas']['IssueInviteRequest'];
+        'application/json': components['schemas']['IssueInviteFromWaitlistRequest'];
       };
     };
     responses: {

@@ -54,16 +54,33 @@ test('U8: administrator entry, status, invitations, kill switch and feedback', a
   expect(Date.now() - statusStarted).toBeLessThan(SCREEN_BUDGET_MS);
   await expect(admin.getByTestId('admin-no-personal-data')).toBeVisible();
 
-  // 3. Issue an invitation (code shown once) and revoke it.
+  // 3. Issue an invitation (code shown once) and revoke it. 261229-cadastro-usuario U2 (BR5.1, BR5.3, BR6.2): with the
+  // registration on, it needs the e-mail of the person, which the list shows until the invitation ends.
+  const invited = `convite-u8-${Date.now()}@example.test`;
   await admin.getByTestId('admin-nav-invites').click();
+  // The dialog asks for the e-mail once the list told that the registration is on.
+  await expect(
+    admin.getByTestId('invites-table').or(admin.getByTestId('invites-empty')),
+  ).toBeVisible();
   await admin.getByTestId('invites-issue').click();
+  const emailField = admin.getByLabel('E-mail da pessoa');
+  await expect(emailField).toBeFocused();
   await admin.getByTestId('issue-invite-tenant').selectOption({ index: 1 });
+  await admin.getByTestId('issue-invite-submit').click();
+  await expect(admin.getByTestId('issue-invite-error')).toHaveText(
+    'E-mail inválido. Confira o endereço.',
+  );
+  await expect(emailField).toBeFocused();
+  await emailField.fill(invited);
   await admin.getByTestId('issue-invite-submit').click();
   await expect(admin.getByTestId('issue-invite-link')).toHaveValue(/\/convite\/[A-Za-z0-9_-]+$/);
   await admin.getByTestId('issue-invite-close').click();
+  await expect(admin.getByTestId('invite-email').first()).toHaveText(invited);
   await admin.locator('[data-testid^="invite-revoke-"]').first().click();
   await admin.getByTestId('revoke-invite-confirm').click();
   await expect(admin.locator('[data-testid="invite-status"]').first()).toHaveText('REVOGADO');
+  await expect(admin.getByTestId('invite-email').first()).toHaveText('apagado');
+  await expect(admin.getByTestId('invites-page')).not.toContainText(invited);
 
   // 4. Kill switch ON, the banner on every screen, then OFF.
   await admin.getByTestId('admin-nav-kill-switch').click();

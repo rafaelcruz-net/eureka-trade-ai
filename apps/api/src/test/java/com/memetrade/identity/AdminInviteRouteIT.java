@@ -7,12 +7,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memetrade.audit.api.AuditActions;
+import com.memetrade.identity.infra.RequestDigest;
 import com.memetrade.testsupport.AbstractU3IT;
 import com.memetrade.testsupport.AdminSessions;
 import com.memetrade.testsupport.AuthFlow;
 import com.memetrade.testsupport.OutboxEvents;
 import com.memetrade.testsupport.TestAccounts;
 import com.memetrade.testsupport.TestInvites;
+import com.memetrade.testsupport.TestRegistrations;
 import com.memetrade.testsupport.TestWallet;
 import java.time.Duration;
 import java.util.UUID;
@@ -39,6 +41,9 @@ class AdminInviteRouteIT extends AbstractU3IT {
 
     @Autowired
     private AdminSessions adminSessions;
+
+    @Autowired
+    private RequestDigest requestDigest;
 
     private AdminSessions.AdminSession admin;
 
@@ -184,7 +189,7 @@ class AdminInviteRouteIT extends AbstractU3IT {
                         .header("Authorization", admin.bearer())
                         .header("Idempotency-Key", UUID.randomUUID().toString())
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"tenantId\":\"" + active + "\"}"))
+                        .content("{\"tenantId\":\"" + active + "\",\"email\":\"" + TestRegistrations.EMAIL + "\"}"))
                 .andReturn()
                 .getResponse();
         assertThat(missing.getStatus()).isEqualTo(400);
@@ -285,7 +290,6 @@ class AdminInviteRouteIT extends AbstractU3IT {
                         .getContentAsString())
                 .get("code")
                 .asText();
-        TestInvites.tieToTestEmail(jdbc, code);
 
         assertThat(new AuthFlow(mvc, json)
                         .createAccount(TestWallet.generate(), code)
@@ -293,7 +297,246 @@ class AdminInviteRouteIT extends AbstractU3IT {
                 .isEqualTo(200);
     }
 
+    // ----- 261229-cadastro-usuario U2, Step 5, written before the code (BR4.1, BR4.2) -----
+
+    @Test
+    void theStoredAnswersOfTheIssuanceAndTheRevocationHoldNeitherTheEmailNorTheCode() throws Exception {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        UUID issuance = UUID.randomUUID();
+        UUID revocation = UUID.randomUUID();
+
+        JsonNode issued = created(issue(tenant, clock.instant().plus(Duration.ofDays(1)), issuance));
+        revoke(UUID.fromString(issued.get("inviteId").asText()), revocation);
+
+        for (UUID key : new UUID[] {issuance, revocation}) {
+            assertThat(storedAnswer(key))
+                    .contains(issued.get("inviteId").asText())
+                    .doesNotContain(
+                            "email", TestRegistrations.EMAIL, issued.get("code").asText());
+        }
+    }
+
+    @Test
+    void theRepetitionShowsTheEmailWhileTheInvitationIsOpenAndThePresentStateAfterwards() throws Exception {
+        for (String ended : new String[] {"USED", "REVOKED", "EXPIRED"}) {
+            UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+            java.time.Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+            UUID key = UUID.randomUUID();
+            UUID invite = UUID.fromString(
+                    created(issue(tenant, expiresAt, key)).get("inviteId").asText());
+
+            JsonNode open = created(issue(tenant, expiresAt, key));
+            end(invite, ended);
+            JsonNode afterwards = created(issue(tenant, expiresAt, key));
+
+            assertThat(open.get("status").asText()).isEqualTo("PENDING");
+            assertThat(open.get("email").asText()).isEqualTo(TestRegistrations.EMAIL);
+            assertThat(afterwards.get("inviteId").asText()).isEqualTo(invite.toString());
+            assertThat(afterwards.get("status").asText()).isEqualTo(ended);
+            assertThat(afterwards.get("email").isNull()).as(ended).isTrue();
+            assertThat(afterwards.has("code")).isFalse();
+            assertThat(invitesOf(tenant)).isEqualTo(1);
+        }
+    }
+
+    /** ADR-009: a plain digest of a body with an e-mail would let anyone who reads it test every address. */
+    @Test
+    void theDigestOfTheIssuanceUsesTheKeyAndAnotherEmailIsAConflict() throws Exception {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        java.time.Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+        UUID key = UUID.randomUUID();
+        issue(tenant, expiresAt, key);
+
+        MockHttpServletResponse other = send(key, body(tenant, expiresAt, "outra@example.test"));
+
+        JsonNode conflict = problem(other, 409);
+        assertThat(conflict.get("code").asText()).isEqualTo("IDEMPOTENCY_CONFLICT");
+        assertThat(conflict.get("reason").asText()).isEqualTo("DIFFERENT_CONTENT");
+        assertThat(invitesOf(tenant)).isEqualTo(1);
+        byte[] sent = body(tenant, expiresAt).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(jdbc.sql("select request_digest from idempotency_record where idempotency_key = :k")
+                        .param("k", key)
+                        .query(String.class)
+                        .single())
+                .isEqualTo(requestDigest.ofJson(sent))
+                .isNotEqualTo(com.memetrade.identity.domain.idempotency.RequestDigest.ofJson(sent));
+    }
+
+    // ----- 261229-cadastro-usuario U2, Step 7 (BR1.1, BR3.3, BR4.3; NFR2.6, NFR4.1) -----
+
+    @Test
+    void aMissingOrBadEmailIs422OnTheFieldWithoutTheValueAndDoesNotUseTheKey() throws Exception {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        java.time.Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+        UUID key = UUID.randomUUID();
+        String tooLong = "p".repeat(64) + "@" + "exemplo.".repeat(23) + "example.test";
+        assertThat(tooLong.length()).isGreaterThan(254);
+        String withoutTheField = "{\"tenantId\":\"" + tenant + "\",\"expiresAt\":\"" + expiresAt + "\"}";
+
+        for (String refused : new String[] {
+            withoutTheField,
+            withoutTheField.replace("}", ",\"email\":null}"),
+            body(tenant, expiresAt, "   "),
+            body(tenant, expiresAt, "pessoa-sem-arroba"),
+            body(tenant, expiresAt, "pessoa duas@example.test"),
+            body(tenant, expiresAt, tooLong)
+        }) {
+            MockHttpServletResponse response = send(key, refused);
+
+            JsonNode problem = problem(response, 422);
+            assertThat(problem.get("code").asText()).isEqualTo("VALIDATION_FAILED");
+            assertThat(problem.get("fields")).hasSize(1);
+            assertThat(problem.get("fields").get(0).get("field").asText()).isEqualTo("email");
+            assertThat(response.getContentAsString()).doesNotContain("pessoa", "example.test", "pppp");
+        }
+        assertThat(invitesOf(tenant)).isZero();
+        assertThat(created(send(key, body(tenant, expiresAt))).get("email").asText())
+                .as("the key is still free")
+                .isEqualTo(TestRegistrations.EMAIL);
+    }
+
+    @Test
+    void anEmailOfAnotherTypeIs400WithoutTheValue() throws Exception {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        for (String wrong : new String[] {"987654321", "true", "[\"pessoa@example.test\"]"}) {
+            MockHttpServletResponse response = send(
+                    UUID.randomUUID(),
+                    "{\"tenantId\":\"" + tenant + "\",\"expiresAt\":\""
+                            + clock.instant().plus(Duration.ofDays(1)) + "\",\"email\":" + wrong + "}");
+
+            assertThat(problem(response, 400).get("code").asText()).isEqualTo("VALIDATION_FAILED");
+            assertThat(response.getContentAsString()).doesNotContain("987654321", "pessoa");
+        }
+        assertThat(invitesOf(tenant)).isZero();
+    }
+
+    @Test
+    void theListTellsThatTheRegistrationIsOnAndShowsTheEmailOnlyOfTheOpenInvitations() throws Exception {
+        // Its own instant: the list is the newest first, and other test classes issue in the same database.
+        clock.set(java.time.Instant.parse("2270-01-01T00:00:00Z"));
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        java.time.Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+        java.util.Map<String, String> expected = new java.util.HashMap<>();
+        for (String state : new String[] {"PENDING", "USED", "REVOKED", "EXPIRED"}) {
+            String invite = created(issue(tenant, expiresAt, UUID.randomUUID()))
+                    .get("inviteId")
+                    .asText();
+            expected.put(invite, state);
+            if (state.equals("EXPIRED")) {
+                // Past its validity with the e-mail still in the row: hidden before the purge takes it.
+                jdbc.sql("update invite set created_at = :created, expires_at = :past where invite_id = :id")
+                        .param(
+                                "created",
+                                java.sql.Timestamp.from(clock.instant().minus(Duration.ofHours(2))))
+                        .param("past", java.sql.Timestamp.from(clock.instant().minusSeconds(1)))
+                        .param("id", UUID.fromString(invite))
+                        .update();
+            } else if (!state.equals("PENDING")) {
+                end(UUID.fromString(invite), state);
+            }
+        }
+
+        MockHttpServletResponse response = mvc.perform(
+                        get("/api/v1/admin/invites?limit=100").header("Authorization", admin.bearer()))
+                .andReturn()
+                .getResponse();
+
+        assertThat(response.getHeader("Cache-Control")).isEqualTo("no-store");
+        JsonNode page = json.readTree(response.getContentAsString());
+        assertThat(page.get("registrationRequired").asBoolean()).isTrue();
+        java.util.Map<String, String> seen = new java.util.HashMap<>();
+        for (JsonNode item : page.get("items")) {
+            String invite = item.get("inviteId").asText();
+            if (expected.containsKey(invite)) {
+                seen.put(invite, item.get("status").asText());
+                assertThat(item.has("email")).isTrue();
+                assertThat(item.get("email").isNull())
+                        .as(seen.get(invite))
+                        .isEqualTo(!seen.get(invite).equals("PENDING"));
+            }
+        }
+        assertThat(seen).isEqualTo(expected);
+    }
+
+    /** An answer stored by the version before this Unit, up to 24 h old at the deployment (NFR10.4). */
+    @Test
+    void anAnswerStoredByTheEarlierVersionIsStillRepeated() throws Exception {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        java.time.Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+        UUID key = UUID.randomUUID();
+        JsonNode issued = created(issue(tenant, expiresAt, key));
+        jdbc.sql("update idempotency_record set response_body = cast(:old as jsonb) where idempotency_key = :key")
+                .param("old", """
+                        {"inviteId":"%s","tenantId":"%s","status":"PENDING","expiresAt":"%s","createdAt":"%s",
+                         "usedAt":null,"revokedAt":null,"codeSuffix":"%s"}
+                        """.formatted(
+                                issued.get("inviteId").asText(),
+                                tenant,
+                                expiresAt,
+                                clock.instant(),
+                                issued.get("codeSuffix").asText()))
+                .param("key", key)
+                .update();
+
+        JsonNode again = created(issue(tenant, expiresAt, key));
+
+        assertThat(again.get("inviteId")).isEqualTo(issued.get("inviteId"));
+        assertThat(again.get("email").asText()).isEqualTo(TestRegistrations.EMAIL);
+    }
+
     // ----- helpers -----
+
+    /** Ends an open invitation as the entrance, the administrator or the time would. */
+    private void end(UUID invite, String ended) throws Exception {
+        switch (ended) {
+            case "USED" ->
+                jdbc.sql("""
+                                update invite set status = 'USED', used_at = :now, used_by_user_id = :user, email = null
+                                where invite_id = :id
+                                """)
+                        .param("now", java.sql.Timestamp.from(clock.instant()))
+                        .param(
+                                "user",
+                                TestAccounts.betaUser(
+                                                jdbc, TestWallet.generate().address())
+                                        .userId())
+                        .param("id", invite)
+                        .update();
+            case "REVOKED" ->
+                assertThat(revoke(invite, UUID.randomUUID()).getStatus()).isEqualTo(200);
+            // The e-mail stays in the row until the purge, and is hidden from the expiry on (BR3.3).
+            default ->
+                jdbc.sql("update invite set created_at = :created, expires_at = :past where invite_id = :id")
+                        .param(
+                                "created",
+                                java.sql.Timestamp.from(clock.instant().minus(Duration.ofDays(2))))
+                        .param("past", java.sql.Timestamp.from(clock.instant().minusSeconds(1)))
+                        .param("id", invite)
+                        .update();
+        }
+    }
+
+    private JsonNode created(MockHttpServletResponse response) throws Exception {
+        assertThat(response.getStatus()).as(response.getContentAsString()).isEqualTo(201);
+        return json.readTree(response.getContentAsString());
+    }
+
+    private String storedAnswer(UUID key) {
+        return jdbc.sql("select response_body::text from idempotency_record where idempotency_key = :k")
+                .param("k", key)
+                .query(String.class)
+                .single();
+    }
+
+    private MockHttpServletResponse send(UUID key, String body) throws Exception {
+        return mvc.perform(post("/api/v1/admin/invites")
+                        .header("Authorization", admin.bearer())
+                        .header("Idempotency-Key", key.toString())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andReturn()
+                .getResponse();
+    }
 
     private MockHttpServletResponse issue(UUID tenant, java.time.Instant expiresAt, UUID key) throws Exception {
         return mvc.perform(issueRequest(tenant, expiresAt, key).header("Authorization", admin.bearer()))
@@ -318,8 +561,12 @@ class AdminInviteRouteIT extends AbstractU3IT {
     }
 
     private String body(UUID tenant, java.time.Instant expiresAt) throws Exception {
+        return body(tenant, expiresAt, TestRegistrations.EMAIL);
+    }
+
+    private String body(UUID tenant, java.time.Instant expiresAt, String email) throws Exception {
         return json.writeValueAsString(
-                java.util.Map.of("tenantId", tenant.toString(), "expiresAt", expiresAt.toString()));
+                java.util.Map.of("tenantId", tenant.toString(), "expiresAt", expiresAt.toString(), "email", email));
     }
 
     private JsonNode problem(MockHttpServletResponse response, int status) throws Exception {

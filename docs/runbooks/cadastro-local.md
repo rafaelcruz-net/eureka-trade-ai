@@ -1,6 +1,6 @@
 # Nota — o cadastro do usuário no ambiente local
 
-Intent `261229-cadastro-usuario`, Unit U1 (`u1-registration-skeleton`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam no runbook da U3.
+Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`) e U2 (`u2-invite-email`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam no runbook da U3.
 
 ## 1. A chave que passou a ser obrigatória
 
@@ -24,6 +24,8 @@ MEMETRADE_REQUEST_DIGEST_HMAC_KEY=<valor>
 
 Trocar esta chave só faz uma repetição de escrita feita com a chave antiga, nas últimas 24 horas, ser recusada, como se fosse outro pedido com a mesma `Idempotency-Key`. Nenhum dado se perde.
 
+**Se o seu `.env` tem `SCHEDULER_POOL_SIZE=25`**, troque para `26` ou deixe a linha sem valor. A API ganhou mais uma tarefa agendada, a limpeza dos e-mails de convite, e não sobe com menos de 26. Sem essa linha, não há nada a fazer.
+
 ## 2. Ligar o cadastro
 
 Gere mais dois valores, do mesmo jeito e diferentes entre si e dos demais:
@@ -39,7 +41,7 @@ A chave do cadastro é `MEMETRADE_REGISTRATION_ENABLED`, vazia ou `false` por pa
 - **No `scripts/local-test.sh`** (o ambiente de teste manual), não é preciso fazer nada: o script gera as três chaves no próprio arquivo de segredos, também quando o arquivo é de antes desta mudança, e nunca troca uma chave que já existe. Se elas estiverem no `.env`, o `.env` prevalece.
 - **Na composição comum**, `MEMETRADE_REGISTRATION_ENABLED=true` só funciona depois que a política de privacidade v6 estiver em vigor. Até lá a API recusa a subida. É de propósito: fora do teste, nenhum dado do cadastro é pedido sem a política que o descreve.
 
-Com o cadastro ligado, um convite só vale se tiver e-mail. O campo do e-mail na tela de convites do admin é da U2. Até lá, só os convites do ambiente de teste têm e-mail: `convite@example.test`, ou o valor de `SMOKE_INVITE_EMAIL`.
+Com o cadastro ligado, um convite só vale se tiver e-mail, e a tela de convites do admin o exige. Um convite emitido antes, sem e-mail, aparece como "NÃO VALE MAIS": emita outro. Os convites do ambiente de teste usam `convite@example.test`, ou o valor de `SMOKE_INVITE_EMAIL`. O e-mail sai do banco quando o convite é usado ou revogado, e até uma hora depois do vencimento.
 
 ## 3. A API não subiu
 
@@ -50,6 +52,7 @@ A mensagem diz o nome da variável e nunca o valor.
 | `required variable MEMETRADE_REQUEST_DIGEST_HMAC_KEY is missing a value` (do Docker) | seção 1 |
 | `… is required`, `… is not valid Base64` ou `… has the wrong size` | gere a variável de novo |
 | duas chaves iguais | gere uma das duas de novo |
+| `SCHEDULER_POOL_SIZE is out of range: expected an integer between 26 and 32` | troque o 25 do `.env` por 26 (seção 1) |
 | `MEMETRADE_REGISTRATION_ENABLED needs the privacy policy …` | deixe a chave em `false`; veja a seção 2 |
 
 ## 4. Cuidados

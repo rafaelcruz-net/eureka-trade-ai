@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import com.memetrade.testsupport.AbstractU8IT;
 import com.memetrade.testsupport.AdminSessions;
 import com.memetrade.testsupport.Concurrently;
+import com.memetrade.testsupport.TestInvites;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -28,6 +29,14 @@ class AdminReadLatencyIT extends AbstractU8IT {
         Guest guest = newGuest();
         for (int i = 0; i < 5; i++) {
             postFeedback(guest.bearer(), "S1", "Leitura " + i, UUID.randomUUID());
+        }
+        // 261229-cadastro-usuario U2 (NFR7.1): a full page of invitations that show their e-mail.
+        for (int i = 0; i < 25; i++) {
+            TestInvites.pending(jdbc)
+                    .expiresAt(clock.instant().plus(Duration.ofDays(20)))
+                    .createdAt(clock.instant())
+                    .email("leitura-" + i + "@example.test")
+                    .insert();
         }
         for (String route : List.of(
                 "/api/v1/admin/system-status",

@@ -202,7 +202,9 @@ final class PurgeFixtures {
                 defaults.lockAtMostFor(),
                 defaults.lockAtLeastFor(),
                 defaults.recoverAfter(),
-                defaults.degradedAfter());
+                defaults.degradedAfter(),
+                defaults.inviteEmailRetention(),
+                defaults.inviteEmailInterval());
     }
 
     private static String randomDigest() {

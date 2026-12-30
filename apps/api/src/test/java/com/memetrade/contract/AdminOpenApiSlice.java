@@ -180,6 +180,10 @@ public abstract class AdminOpenApiSlice {
     @MockitoBean
     com.memetrade.identity.infra.RegistrationProperties registrationProperties;
 
+    /** 261229-cadastro-usuario U2: the keyed digest of the body of the issuance. */
+    @MockitoBean
+    com.memetrade.identity.infra.RequestDigest requestDigest;
+
     @MockitoBean
     com.memetrade.identity.web.RegistrationCheckIpLimiter registrationCheckIpLimiter;
 

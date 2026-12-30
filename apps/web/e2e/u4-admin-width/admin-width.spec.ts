@@ -116,7 +116,20 @@ test.describe.serial('the administrator app at 360 px (U4)', () => {
 
   test('A1 status, A2 invitations, A3 feedback and A6 kill switch do not scroll sideways', async () => {
     await open('/', 'status-guests');
-    await open('/convites', 'invites-table', 'invites-empty');
+    await open('/convites', 'invites-table');
+    // 261229-cadastro-usuario U2 (BR5.3, BR6.2): the list with the column of the e-mail scrolls inside its own region,
+    // and the dialog with the e-mail and its error fits the width. Nothing is sent.
+    await expect(page.getByRole('columnheader', { name: 'E-mail' })).toHaveCount(1);
+    const region = page.getByRole('region', { name: 'Tabela de convites' });
+    await expect(region).toHaveAttribute('tabindex', '0');
+    expect(await region.evaluate((box) => box.clientWidth)).toBeLessThanOrEqual(NARROW.width);
+    await page.getByTestId('invites-issue').click();
+    await expect(page.getByLabel('E-mail da pessoa')).toBeFocused();
+    await page.getByTestId('issue-invite-submit').click();
+    await expect(page.getByTestId('issue-invite-error')).toBeVisible();
+    expect(await sideScroll(page), 'the open dialog scrolls sideways').toBeLessThanOrEqual(0);
+    await page.getByTestId('issue-invite-cancel').click();
+    await expect(page.getByTestId('issue-invite-dialog')).toHaveCount(0);
     await open('/feedback', 'feedback-list', 'feedback-empty');
     await open('/kill-switch', 'kill-switch-state');
   });

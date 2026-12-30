@@ -16,6 +16,9 @@ export type KillSwitchRequest = components['schemas']['KillSwitchRequest'];
 export type Invite = components['schemas']['Invite'];
 export type InvitePage = components['schemas']['InvitePage'];
 export type IssueInviteRequest = components['schemas']['IssueInviteRequest'];
+// 261229-cadastro-usuario U2 (C5): the e-mail of this one comes from the request, never from the body.
+export type IssueInviteFromWaitlistRequest =
+  components['schemas']['IssueInviteFromWaitlistRequest'];
 export type TenantOption = components['schemas']['TenantOption'];
 // 261221-site-comercial U3 (C3): the requests for an invite of the site.
 export type WaitlistPage = components['schemas']['WaitlistPage'];
@@ -205,7 +208,11 @@ export function adminApi(client: ApiClient) {
      * 261221-site-comercial U3 (C3, US4.2, BR4.1): the invitation of a request, which leaves the list. One attempt of
      * 30 s and no automatic retry, because only the first answer carries the code.
      */
-    inviteFromWaitlist(requestId: string, body: IssueInviteRequest, idempotencyKey: string) {
+    inviteFromWaitlist(
+      requestId: string,
+      body: IssueInviteFromWaitlistRequest,
+      idempotencyKey: string,
+    ) {
       return withRenewal(() =>
         client.request<Invite>(
           `/api/v1/admin/waitlist/requests/${encodeURIComponent(requestId)}/invite`,

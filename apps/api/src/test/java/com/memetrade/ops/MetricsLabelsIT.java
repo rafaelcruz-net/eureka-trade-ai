@@ -144,13 +144,13 @@ class MetricsLabelsIT extends AbstractPostgresIT {
                         .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"tenantId\":\"" + com.memetrade.testsupport.TestInvites.BETA_TENANT
-                                + "\",\"expiresAt\":\"" + clock.instant().plus(java.time.Duration.ofDays(1)) + "\"}"))
+                                + "\",\"expiresAt\":\"" + clock.instant().plus(java.time.Duration.ofDays(1))
+                                + "\",\"email\":\"" + com.memetrade.testsupport.TestRegistrations.EMAIL + "\"}"))
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
         String code = json.readTree(issued).get("code").asText();
         String inviteId = json.readTree(issued).get("inviteId").asText();
-        com.memetrade.testsupport.TestInvites.tieToTestEmail(jdbc, code);
         TestWallet wallet = TestWallet.generate();
         AuthFlow auth = new AuthFlow(mvc, json);
         mvc.perform(get("/api/v1/invites/" + code));
@@ -183,6 +183,9 @@ class MetricsLabelsIT extends AbstractPostgresIT {
                 .noneMatch(value -> UUID_TEXT.matcher(value).find()
                         || BASE58_ID.matcher(value).find());
         assertThat(metrics).doesNotContain(code).doesNotContain(inviteId).doesNotContain(wallet.address());
+        assertThat(metrics)
+                .doesNotContain(com.memetrade.testsupport.TestRegistrations.EMAIL)
+                .contains("invite_email_purge_runs_total{result=\"failure\"");
     }
 
     @Autowired

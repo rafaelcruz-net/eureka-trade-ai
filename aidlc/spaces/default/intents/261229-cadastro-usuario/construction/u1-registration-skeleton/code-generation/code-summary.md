@@ -164,3 +164,5 @@ O run 52650093107 do `ci`, no commit `ed9d2e9`, terminou vermelho só no `smoke`
 | `zz-paper-real-unico`, "U3 8" | Defeito anterior a esta Unit: o caso saiu da tela enquanto a sessão era renovada. O cookie novo se perdeu, e o antigo, já trocado, encerrou a sessão (BR1.15 da U3 do MVP). | `e2e/support/session.ts` espera a renovação antes de seguir; usado também em `csp-radix`. |
 
 Nenhum caso saiu e nenhuma conferência mudou. O ajudante foi provado no Chromium com a API simulada, inclusive com a sessão perdida; os specs completos só rodam na CI.
+
+**Resultado:** o run 52660815981 do `ci`, no commit `a0e7e18`, terminou verde nos oito jobs. No `e2e`, os 137 casos passaram, nenhum falhou. O run 52660816086 do `security`, no mesmo commit, também ficou verde.

@@ -34,10 +34,11 @@ spring:
       # feedback purge (2); u2-retention the login challenge purge and the session purge (2); u4-data-requests the
       # timers of the data subject requests, their purge and the refresher of their counts (3); 261113-trading-real-bot
       # U5 the purge of the REAL operations (1, U5-NFR3.7) and U7 the purge of the REAL exits (1); 261221-site-comercial
-      # U1 the purge of the requests for an invite and their total of the day (2). RuntimeSettingsGuard refuses less than
-      # 25 in the api (SCHEDULER_POOL_SIZE); the worker (application-worker.yml) has its own.
+      # U1 the purge of the requests for an invite and their total of the day (2); 261229-cadastro-usuario U2 the purge of
+      # the e-mails of the invitations that ended (1). RuntimeSettingsGuard refuses less than 26 in the api
+      # (SCHEDULER_POOL_SIZE); the worker (application-worker.yml) has its own.
       pool:
-        size: ${SCHEDULER_POOL_SIZE:25}
+        size: ${SCHEDULER_POOL_SIZE:26}
   jackson:
     time-zone: UTC
     default-property-inclusion: non_null
@@ -426,6 +427,11 @@ memetrade:
       lock-at-least-for: 5m
       recover-after: 24h
       degraded-after: 48h
+      # 261229-cadastro-usuario U2 (BR3.2): the e-mail of an invitation that expired is erased by an hourly round (ShedLock
+      # inviteEmailPurge, batches of 500). The 24 hours are the ceiling declared to the retention catalogue; neither value
+      # may be raised.
+      invite-email-retention: 24h
+      invite-email-interval: 1h
   idempotency:
     default-retention: 24h
     cleanup-interval: 1h

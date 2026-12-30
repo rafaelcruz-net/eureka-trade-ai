@@ -64,7 +64,9 @@ class ProcessRoleContextIT extends AbstractU5IT {
             // 261221-site-comercial U1: the hourly purge of the requests for an invite and the refresher of the total
             // of the day (api only).
             "WaitlistPurgeJob",
-            "WaitlistDailyTotalRefresher");
+            "WaitlistDailyTotalRefresher",
+            // 261229-cadastro-usuario U2: the hourly purge of the e-mails of ended invitations (api only).
+            "InviteEmailPurgeJob");
 
     @Autowired
     private ApplicationContext context;

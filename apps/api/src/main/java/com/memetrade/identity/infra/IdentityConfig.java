@@ -73,8 +73,9 @@ public class IdentityConfig {
             IdentityDirectory directory,
             InviteCodes codes,
             AuditEventPublisher audit,
-            Clock clock) {
-        return new InviteService(invites, directory, codes, audit, clock);
+            Clock clock,
+            RegistrationProperties registration) {
+        return new InviteService(invites, directory, codes, audit, clock, registration.enabled());
     }
 
     @Bean

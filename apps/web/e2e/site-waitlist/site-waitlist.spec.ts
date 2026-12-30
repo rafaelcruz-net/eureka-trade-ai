@@ -761,5 +761,12 @@ test('a request of the site reaches the administrator, who invites one person an
   ).toBeVisible({ timeout: 30_000 });
   await expect(row(invited)).toHaveCount(0);
   await expect(row(deleted)).toHaveCount(0);
+
+  // 261229-cadastro-usuario U2 (BR2.1, BR6.2): the e-mail of the request goes with the invitation, which stays open.
+  await admin.getByTestId('admin-nav-invites').click();
+  await expect(admin.getByTestId('invites-table')).toBeVisible({ timeout: 30_000 });
+  await expect(row(invited)).toHaveCount(1);
+  await expect(row(invited).getByTestId('invite-email')).toHaveText(invited);
+  await expect(row(invited).getByTestId('invite-status')).toHaveText('PENDENTE');
   await adminContext.close();
 });

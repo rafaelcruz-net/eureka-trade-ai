@@ -120,8 +120,13 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
                 .doesNotContain("issuedBy");
         @SuppressWarnings("unchecked")
         List<String> required = (List<String>) invite.get("required");
-        assertThat(required).doesNotContain("code").contains("codeSuffix", "createdAt", "revokedAt");
-        assertThat(keys(schema("InvitePage").get("properties"))).containsExactlyInAnyOrder("items", "nextCursor");
+        assertThat(required).doesNotContain("code").contains("codeSuffix", "createdAt", "revokedAt", "email");
+        // 261229-cadastro-usuario U2 (C5): the e-mail, always there and null when there is none, and what the form
+        // asks.
+        assertThat(String.valueOf(((Map<?, ?>) invite.get("properties")).get("email")))
+                .contains("type=[string, null]");
+        assertThat(keys(schema("InvitePage").get("properties")))
+                .containsExactlyInAnyOrder("items", "nextCursor", "registrationRequired");
 
         Map<String, Object> issue = operation("/api/v1/admin/invites", "post");
         assertThat(String.valueOf(issue.get("parameters")))
@@ -129,6 +134,7 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
                 .contains("required=true");
         assertThat(keys(issue.get("responses"))).contains("201", "400", "401", "403", "409", "422");
         assertThat(String.valueOf(((Map<?, ?>) issue.get("responses")).get("422")))
+                .contains("email")
                 .contains("tenantId")
                 .contains("expiresAt");
         Map<String, Object> revoke = operation("/api/v1/admin/invites/{inviteId}/revoke", "post");
@@ -141,7 +147,9 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
                 .contains("name=limit")
                 .contains("maximum=100");
         assertThat(keys(schema("IssueInviteRequest").get("properties")))
-                .containsExactlyInAnyOrder("tenantId", "expiresAt");
+                .containsExactlyInAnyOrder("tenantId", "expiresAt", "email");
+        // Required only with the registration on, so the contract does not mark it.
+        assertThat(String.valueOf(schema("IssueInviteRequest").get("required"))).doesNotContain("email");
     }
 
     /**
@@ -240,7 +248,11 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
 
         Map<String, Object> invite = operation("/api/v1/admin/waitlist/requests/{requestId}/invite", "post");
         assertThat(keys(invite.get("responses"))).contains("201", "400", "401", "403", "404", "409", "422");
-        assertThat(String.valueOf(invite.get("requestBody"))).contains("#/components/schemas/IssueInviteRequest");
+        // 261229-cadastro-usuario U2 (BR2.4): a body of its own, because this route never receives an e-mail.
+        assertThat(String.valueOf(invite.get("requestBody")))
+                .contains("#/components/schemas/IssueInviteFromWaitlistRequest");
+        assertThat(keys(schema("IssueInviteFromWaitlistRequest").get("properties")))
+                .containsExactlyInAnyOrder("tenantId", "expiresAt");
         assertThat(String.valueOf(((Map<?, ?>) invite.get("responses")).get("201")))
                 .contains("#/components/schemas/Invite}");
         Map<String, Object> delete = operation("/api/v1/admin/waitlist/requests/{requestId}/delete", "post");

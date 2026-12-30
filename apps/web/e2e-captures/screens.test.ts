@@ -79,7 +79,7 @@ describe('the filter of screens of the capture suite (CAPTURE_SCREENS)', () => {
     const spec = readFileSync(join(__dirname, 'captures.spec.ts'), 'utf8');
     const inSpec = [
       ...spec.matchAll(
-        /\b(?:capture|captureTokenDetail|captureMenu)\(\s*\w+,\s*album,\s*'([AW]\d{2}[a-z0-9-]*)'/g,
+        /\b(?:capture|captureTokenDetail|captureIssueInvite|captureMenu)\(\s*\w+,\s*album,\s*'([AW]\d{2}[a-z0-9-]*)'/g,
       ),
     ].map((match) => match[1] as string);
     expect(new Set(inSpec)).toEqual(new Set(ALL_CAPTURE_NAMES));

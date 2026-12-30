@@ -43,27 +43,36 @@ public class InviteService {
     private final InviteCodes codes;
     private final AuditEventPublisher audit;
     private final Clock clock;
+    private final boolean registrationRequired;
 
+    /** @param registrationRequired the switch of the registration (261229-cadastro-usuario BR1.1, BR1.4) */
     public InviteService(
             InviteRepository invites,
             IdentityDirectory directory,
             InviteCodes codes,
             AuditEventPublisher audit,
-            Clock clock) {
+            Clock clock,
+            boolean registrationRequired) {
         this.invites = invites;
         this.directory = directory;
         this.codes = codes;
         this.audit = audit;
         this.clock = clock;
+        this.registrationRequired = registrationRequired;
     }
 
     /**
-     * F1: validates tenant and validity, stores only digest and suffix, records INVITE_ISSUED (never the code). The
-     * e-mail is optional (261229-cadastro-usuario C7) and never reaches the event.
+     * F1: validates e-mail, tenant and validity, in this order, stores only digest and suffix, records INVITE_ISSUED
+     * (never the code nor the e-mail). The rule of the e-mail is here, for the direct issuance and for the waitlist:
+     * with the registration on it is required; with it off it is not kept, even when it comes (261229-cadastro-usuario
+     * BR1.1, BR1.4).
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public IssuedInvite issue(UUID tenantId, Instant expiresAt, Optional<EmailAddress> email, AdminActor admin) {
         Instant now = now();
+        if (registrationRequired && email.isEmpty()) {
+            throw unprocessable("email", "Must be a valid e-mail address.");
+        }
         requireActiveTenant(tenantId);
         Instant validUntil = requireValidity(expiresAt, now);
         String code = codes.newCode();
@@ -79,7 +88,7 @@ public class InviteService {
                 null,
                 null,
                 null,
-                email);
+                registrationRequired ? email : Optional.empty());
         invites.insert(invite);
         audit.publish(AuditEventCommand.admin(
                 admin.adminId(),
@@ -92,8 +101,9 @@ public class InviteService {
     }
 
     /**
-     * F3: locks the row; PENDING becomes REVOKED with INVITE_REVOKED; REVOKED is answered as it is without an event;
-     * USED or EXPIRED is {@code 409 INVITE_NOT_REVOCABLE}; unknown is {@code 404}.
+     * F3: locks the row; PENDING becomes REVOKED with INVITE_REVOKED and loses its e-mail, whatever the switch of the
+     * registration (261229-cadastro-usuario BR3.1); REVOKED is answered as it is without an event; USED or EXPIRED is
+     * {@code 409 INVITE_NOT_REVOCABLE}; unknown is {@code 404}.
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public InviteView revoke(UUID inviteId, AdminActor admin) {
@@ -134,11 +144,22 @@ public class InviteService {
                         null,
                         null,
                         now,
-                        invite.email())
+                        Optional.empty())
                 .viewAt(now);
     }
 
-    /** F2: one page by createdAt descending, every item derived with the same instant (BR1.3). */
+    /** The invitation as it is at this instant, without a lock, for the repetition of an issuance (BR4.1). */
+    @Transactional(readOnly = true)
+    public InviteView current(UUID inviteId) {
+        return invites.findById(inviteId)
+                .orElseThrow(() -> new ApiException(ErrorCode.NOT_FOUND, "Invitation not found."))
+                .viewAt(now());
+    }
+
+    /**
+     * F2: one page by createdAt descending, every item derived with the same instant (BR1.3), with the switch of the
+     * registration, so the application shows the field of the e-mail only when it is used (BR4.3).
+     */
     @Transactional(readOnly = true)
     public InvitePage list(Optional<String> cursor, int limit) {
         if (limit < 1 || limit > MAX_PAGE_SIZE) {
@@ -150,7 +171,7 @@ public class InviteService {
         boolean more = rows.size() > limit;
         List<Invite> page = more ? rows.subList(0, limit) : rows;
         String next = more ? InviteCursor.after(page.getLast()).encode() : null;
-        return new InvitePage(page.stream().map(invite -> invite.viewAt(now)).toList(), next);
+        return new InvitePage(page.stream().map(invite -> invite.viewAt(now)).toList(), next, registrationRequired);
     }
 
     /** F9: numbers only; the four invitation keys are always present (BR1.6). */

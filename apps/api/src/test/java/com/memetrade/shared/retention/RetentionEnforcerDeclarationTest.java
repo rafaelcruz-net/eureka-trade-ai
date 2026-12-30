@@ -52,7 +52,10 @@ class RetentionEnforcerDeclarationTest {
                         // 261211-canvas-charts U1 (BR3.1, BR4.3): the hourly snapshots of the P&L PAPER.
                         "pnlSnapshotPurge",
                         // 261221-site-comercial U1 (BR3.4): the requests for an invite of the commercial site.
-                        "waitlist-request-purge");
+                        "waitlist-request-purge",
+                        // 261229-cadastro-usuario U2 (BR3.2, RD-2): the e-mail of an invitation that ended.
+                        "invite-email-purge");
+        assertDeclared(declared, "invite-email-purge", RetentionTerm.hours(24), RetentionAnchor.EXPIRED);
         assertDeclared(declared, "waitlist-request-purge", RetentionTerm.days(90), RetentionAnchor.CREATED);
         assertDeclared(declared, "real-risk-purge", RetentionTerm.months(13), RetentionAnchor.CREATED);
         assertDeclared(declared, "pnlSnapshotPurge", RetentionTerm.days(31), RetentionAnchor.CREATED);

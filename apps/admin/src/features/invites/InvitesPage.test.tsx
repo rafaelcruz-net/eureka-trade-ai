@@ -16,6 +16,7 @@ function invite(id: string, status: Invite['status'], suffix = 'Ab12'): Invite {
     tenantId: 't-1',
     status,
     codeSuffix: suffix,
+    email: null,
     createdAt: '2026-11-01T12:00:00Z',
     expiresAt: '2026-11-08T12:00:00Z',
     usedAt: null,
@@ -43,6 +44,7 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
         listInvites: jest.fn(async () => ({
           items: [invite('i-1', 'PENDING'), invite('i-2', 'EXPIRED', 'Zz99')],
           nextCursor: null,
+          registrationRequired: false,
         })),
       }),
     );
@@ -66,7 +68,11 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
   ] as const)('shows the state %s in the %s badge (%s)', async (status, label, variant) => {
     renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', status)], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', status)],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
       }),
     );
 
@@ -97,8 +103,16 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
     const api = fakeAdminApi({
       listInvites: jest
         .fn()
-        .mockResolvedValueOnce({ items: [invite('i-1', 'PENDING')], nextCursor: 'c-2' })
-        .mockResolvedValueOnce({ items: [invite('i-2', 'USED')], nextCursor: null }),
+        .mockResolvedValueOnce({
+          items: [invite('i-1', 'PENDING')],
+          nextCursor: 'c-2',
+          registrationRequired: false,
+        })
+        .mockResolvedValueOnce({
+          items: [invite('i-2', 'USED')],
+          nextCursor: null,
+          registrationRequired: false,
+        }),
     });
     renderInvites(api);
 
@@ -171,7 +185,11 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
   it('asks before revoking and shows the row as REVOGADO afterwards', async () => {
     const api = renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', 'PENDING')],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
         revokeInvite: jest.fn(async () => ({
           ...invite('i-1', 'REVOKED'),
           revokedAt: '2026-11-05T12:00:00Z',
@@ -195,7 +213,11 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
   it('a 409 shows why it cannot be revoked and refreshes the list', async () => {
     const api = renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', 'PENDING')],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
         revokeInvite: jest.fn(async () => {
           throw new ApiError(409, 'INVITE_NOT_REVOCABLE', 'USED');
         }),
@@ -214,7 +236,11 @@ describe('A2 invitations (BR5.1 to BR5.3, AC7.1.1 to AC7.1.3)', () => {
   it('Cancelar closes the confirmation without revoking', async () => {
     const api = renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', 'PENDING')],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
       }),
     );
     await userEvent.click(await screen.findByTestId('invite-revoke-i-1'));
@@ -233,7 +259,11 @@ describe('A2 invitations in the layout of the artboard', () => {
   it('puts the list in a section named "Lista de convites", with the region "Tabela de convites"', async () => {
     renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', 'PENDING')],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
       }),
     );
     await screen.findByTestId('invites-table');
@@ -247,7 +277,11 @@ describe('A2 invitations in the layout of the artboard', () => {
   it('has the five column headers in order', async () => {
     renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'USED')], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', 'USED')],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
       }),
     );
     await screen.findByTestId('invites-table');
@@ -265,7 +299,11 @@ describe('A2 invitations in the layout of the artboard', () => {
   it('shows the dates with day and time in the time zone of the browser', async () => {
     renderInvites(
       fakeAdminApi({
-        listInvites: jest.fn(async () => ({ items: [invite('i-1', 'PENDING')], nextCursor: null })),
+        listInvites: jest.fn(async () => ({
+          items: [invite('i-1', 'PENDING')],
+          nextCursor: null,
+          registrationRequired: false,
+        })),
       }),
     );
 

@@ -1,0 +1,242 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u2-invite-email",
+  "upstream_ids": [
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR2.6",
+    "NFR2.7",
+    "NFR3.1",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR7.7",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5"
+  ],
+  "coverage": [
+    {
+      "id": "NFR2.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "limpeza na tarefa da API; alarme invite-email-purge-stale"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "MEMETRADE_REQUEST_DIGEST_HMAC_KEY de hoje"
+    },
+    {
+      "id": "NFR2.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.7",
+      "status": "OK",
+      "target": "MEMETRADE_REGISTRATION_ENABLED de hoje"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "PostgreSQL de hoje, sem índice novo"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "PostgreSQL de hoje"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "OK",
+      "target": "tabela shedlock de hoje"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "OK",
+      "target": "SCHEDULER_POOL_SIZE 26 nos três arquivos"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "alarme invite-email-purge-stale"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "nenhuma migração"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "MEMETRADE_REGISTRATION_ENABLED de hoje"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "app-metrics.tf"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "waitlist-alerts.yml e waitlist.tf"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "OK",
+      "target": "jobs backend e admin do ci"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "OK",
+      "target": "jobs smoke e e2e do ci, sem mudança no verify.sh"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "OK",
+      "target": "job backend do ci e conferências à mão"
+    }
+  ]
+}

@@ -52,6 +52,12 @@ public class IdentityAdministrationImpl implements IdentityAdministration {
     }
 
     @Override
+    public InviteView current(UUID inviteId, Principal admin) {
+        requireAdministrator(admin);
+        return invites.current(inviteId);
+    }
+
+    @Override
     public InviteView revoke(UUID inviteId, Principal admin) {
         return invites.revoke(inviteId, actor(admin));
     }

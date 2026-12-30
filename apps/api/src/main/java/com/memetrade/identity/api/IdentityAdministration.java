@@ -19,16 +19,25 @@ public interface IdentityAdministration {
      * run inside the caller's transaction, together with the idempotency record (NFR6.3): the invitation, the
      * {@code INVITE_ISSUED} event and the stored response commit together.
      *
-     * @param email who the invitation is for (261229-cadastro-usuario C7); optional, and never in the event nor in the
-     *     stored response. With the registration on, an invitation without it does not let anyone in
-     * @throws com.memetrade.shared.error.ApiException {@code 422 VALIDATION_FAILED} on {@code tenantId} or
-     *     {@code expiresAt}
+     * @param email who the invitation is for (261229-cadastro-usuario C7); required with the registration on, not kept
+     *     with it off, and never in the event nor in the stored response
+     * @throws com.memetrade.shared.error.ApiException {@code 422 VALIDATION_FAILED} on {@code email}, {@code tenantId}
+     *     or {@code expiresAt}, checked in this order
      */
     IssuedInvite issue(UUID tenantId, Instant expiresAt, Optional<EmailAddress> email, Principal admin);
 
     /**
-     * Revokes a PENDING invitation (BR1.4); a REVOKED one is returned as it is, without a new event. Must run inside
-     * the caller's transaction.
+     * An invitation as it is now, for the repetition of an issuance (261229-cadastro-usuario U2 BR4.1): the stored
+     * response has no e-mail and keeps the state of the first answer. The e-mail comes only while the invitation is
+     * open, whatever the switch of the registration.
+     *
+     * @throws com.memetrade.shared.error.ApiException {@code 404 NOT_FOUND}
+     */
+    InviteView current(UUID inviteId, Principal admin);
+
+    /**
+     * Revokes a PENDING invitation (BR1.4) and erases its e-mail; a REVOKED one is returned as it is, without a new
+     * event. Must run inside the caller's transaction.
      *
      * @throws com.memetrade.shared.error.ApiException {@code 404 NOT_FOUND} or {@code 409 INVITE_NOT_REVOCABLE}
      */

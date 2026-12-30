@@ -487,6 +487,49 @@ async function captureTokenDetail(page: Page, album: Album, name: string): Promi
   await storeTheme(page, 'light');
 }
 
+/**
+ * 261229-cadastro-usuario U2 (BR6.3; board 16): the dialog "Emitir convite" of the administrator with an invented
+ * e-mail typed, in both themes and every width. Nothing is sent: the dialog is canceled after the photo.
+ */
+async function captureIssueInvite(page: Page, album: Album, name: string): Promise<void> {
+  if (!wants(SCREENS, name)) {
+    return;
+  }
+  for (const theme of themesOf(album)) {
+    await storeTheme(page, theme);
+    const themed = themedName(name, theme);
+    for (const size of WIDTHS) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await openPage(page, '/convites');
+      // The dialog asks for the e-mail once the list told that the registration is on.
+      if (!(await isReady(anyTestId(page, 'invites-table', 'invites-empty')))) {
+        notReady(album, `${themed}-${size.label}`, '/convites did not get ready');
+        continue;
+      }
+      await page.getByTestId('invites-issue').click();
+      const email = page.getByTestId('issue-invite-email');
+      if (!(await isReady(email))) {
+        notReady(album, `${themed}-${size.label}`, 'the dialog has no field for the e-mail');
+        continue;
+      }
+      await email.fill('pessoa.um@example.test');
+      const narrow = size.width <= 360;
+      const overflow = narrow ? await horizontalOverflow(page) : undefined;
+      await shoot(page, album, `${themed}-${size.label}.png`, '/convites', overflow);
+      if (overflow !== undefined) {
+        expect
+          .soft(
+            overflow,
+            `${album.engine}: the dialog of the invitation (${theme}) scrolls sideways`,
+          )
+          .toBeLessThanOrEqual(0);
+      }
+      await page.getByTestId('issue-invite-cancel').click();
+    }
+  }
+  await storeTheme(page, 'light');
+}
+
 /** The side menu opened at 360 px (it exists only below 1280 px), closed again with Escape. */
 async function captureMenu(
   page: Page,
@@ -814,6 +857,7 @@ test.describe('captures of the administrator app (U4)', () => {
     await capture(admin, album, 'A02-convites', '/convites', (p) =>
       anyTestId(p, 'invites-table', 'invites-empty'),
     );
+    await captureIssueInvite(admin, album, 'A02-convites-emitir');
     await capture(admin, album, 'A03-feedback', '/feedback', (p) =>
       anyTestId(p, 'feedback-list', 'feedback-empty'),
     );

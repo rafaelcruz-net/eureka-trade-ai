@@ -28,6 +28,16 @@ groups:
         labels: { severity: medium }
         annotations:
           summary: The purge of the requests for an invite has not succeeded for more than 3 hours; a request may outlive its 90 days.
+      # 261229-cadastro-usuario U2 (BR6.1, NFR10.5): the same rule for the purge of the e-mails of the ended invitations,
+      # long before the 24 hours it has.
+      - alert: InviteEmailPurgeStale
+        expr: >-
+          time() - max(invite_email_purge_last_success_seconds) > 10800
+          or
+          count_over_time((absent(invite_email_purge_last_success_seconds) and on() max(up{job="api"} == 1))[3h:5m]) >= 36
+        labels: { severity: medium }
+        annotations:
+          summary: The purge of the e-mails of the invitations has not succeeded for more than 3 hours; an e-mail may outlive its 24 hours.
       - alert: WaitlistRouteFailing
         expr: sum(increase(waitlist_requests_total{outcome="failure"}[1h])) >= 5
         labels: { severity: medium }

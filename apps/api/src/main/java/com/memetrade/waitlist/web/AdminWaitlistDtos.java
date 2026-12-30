@@ -18,9 +18,11 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Administrative bodies of the waitlist (261221-site-comercial U3, C3). {@code IssueInviteRequest} and {@code Invite}
- * are the schemas of the invitation routes of the Identity, declared again because this module uses only the public
- * packages of the others; AdminOpenApiContractTest keeps one schema of each name.
+ * Administrative bodies of the waitlist (261221-site-comercial U3, C3). {@code Invite} is the schema of the invitation
+ * routes of the Identity, declared again because this module uses only the public packages of the others;
+ * AdminOpenApiContractTest keeps one schema of each name. The issuance has its own body, {@code
+ * IssueInviteFromWaitlistRequest}: it has no e-mail, because it comes from the request (261229-cadastro-usuario U2
+ * BR2.1).
  */
 public final class AdminWaitlistDtos {
 
@@ -79,7 +81,7 @@ public final class AdminWaitlistDtos {
         }
     }
 
-    @Schema(name = "IssueInviteRequest")
+    @Schema(name = "IssueInviteFromWaitlistRequest")
     public record IssueInviteBody(
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
@@ -145,6 +147,12 @@ public final class AdminWaitlistDtos {
             String codeSuffix,
 
             @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    types = {"string", "null"},
+                    description = "Só em convite aberto; null em usado, revogado, vencido ou sem e-mail")
+            String email,
+
+            @Schema(
                     description = "Código completo: só na resposta 201 da emissão, nunca numa repetição",
                     minLength = 43)
             @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -162,6 +170,7 @@ public final class AdminWaitlistDtos {
                     invite.usedAt(),
                     invite.revokedAt(),
                     invite.codeSuffix(),
+                    invite.email().orElse(null),
                     invitation.code().orElse(null));
         }
 

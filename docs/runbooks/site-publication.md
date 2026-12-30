@@ -31,7 +31,7 @@ Se já existe um registro `A`, `AAAA` ou `CNAME` no domínio raiz ou no `www`, o
 
 ### 2.1 Condições
 
-- [ ] API na mainnet com as rotas do pedido e da contagem de visitas (seção 9), e um run verde do cenário `waitlist` do `load-test` no mesmo SHA. O primeiro `deploy.yml` dela pode terminar vermelho só pelo alarme da limpeza (seção 7, "Alarme e implantação do app").
+- [ ] API na mainnet com as rotas do pedido e da contagem de visitas (seção 9), e um run verde do cenário `waitlist` do `load-test` no mesmo SHA. O primeiro `deploy.yml` dela pode terminar vermelho só pelos alarmes das duas limpezas (seção 7, "Alarme e implantação do app").
 - [ ] Política de privacidade v5 em vigor na mainnet.
 - [ ] Capturas do site aprovadas.
 - [ ] `ci` e `security` verdes no SHA do site.
@@ -77,7 +77,7 @@ As três do site vêm juntas ou nenhuma. O plano para se o `csp.json` não tiver
 
 **Passo 5. Pôr a configuração nova da API em serviço.** O `apply` só registra a definição de tarefa; o serviço continua na antiga. Rode o `deploy.yml` com o **SHA que já está em serviço**. Isso põe no ar `SITE_ORIGIN`, `TRUSTED_PROXIES`, `MEMETRADE_WAITLIST_ENABLED=false` e as métricas novas do agente.
 
-> A janela de observação deste deploy pode terminar vermelha só pelo alarme `waitlist-purge-stale`. Nesse caso não volte a versão: siga a seção 7, "Alarme e implantação do app".
+> A janela de observação deste deploy pode terminar vermelha só pelos alarmes `waitlist-purge-stale` e `invite-email-purge-stale`. Nesse caso não volte a versão: siga a seção 7, "Alarme e implantação do app".
 
 A partir daqui, todos os limites por IP da API, inclusive o do login, contam cada visitante em separado. Antes, contavam o balanceador como um visitante só.
 
@@ -192,7 +192,7 @@ A limpeza de 90 dias dos pedidos continua rodando com a rota desligada e com o s
 
 ## 7. Alarmes
 
-Todos vão para o tópico de alarmes de hoje, com severidade média. O nome começa com o prefixo do ambiente.
+Todos vão para o tópico de alarmes de hoje, com severidade média. O nome começa com o prefixo do ambiente. O `invite-email-purge-stale` é do convite do app, e não do site; ele está aqui porque funciona como o da limpeza da lista de espera.
 
 | Alarme | Dispara com | O que fazer |
 |---|---|---|
@@ -200,24 +200,34 @@ Todos vão para o tópico de alarmes de hoje, com severidade média. O nome come
 | `waitlist-new-requests-high` | mais de 100 pedidos novos no dia, em UTC | veja a "Lista de espera" no admin. Divulgação ou lista enchida por abuso? No abuso, desligue o pedido |
 | `waitlist-route-failing` | 5 falhas ou mais em 1 hora | veja o banco e o log da API; quem pede convite recebe erro |
 | `waitlist-purge-stale` | 3 horas sem limpeza que deu certo | a guarda de 90 dias está em risco; veja o log da limpeza. Também dispara com a API parada e logo depois do primeiro `apply` (abaixo) |
+| `invite-email-purge-stale` | 3 horas sem limpeza dos e-mails de convite que deu certo | o e-mail de um convite vencido tem de sair em até 24 horas; veja o log da limpeza e, se faltar pouco para isso, reinicie a API. Também dispara com a API parada, antes da primeira implantação da parte e durante uma volta (abaixo) |
 | `site-visits-ip-limit-high` | mais de 100 visitas recusadas por limite em 1 hora | veja se é abuso. Os números de visitas e a conversão do período ficam suspeitos; não decida nada por eles |
 | `site-visits-route-failing` | 5 falhas ou mais em 1 hora | veja o banco e o log da rota `/api/v1/site/visits`. Quem visita não percebe nada, mas as visitas desse tempo se perderam. Uma chamada malformada não entra nessa conta |
 | `site-5xx` | mais de 5% de erro por 10 minutos | veja o painel de saúde da AWS e a origem no console do CloudFront |
 
 ### Alarme e implantação do app
 
-A janela de observação do `deploy.yml` termina vermelha com **qualquer** alarme do ambiente disparado, inclusive os sete acima. Ela não volta a versão sozinha. Veja no resumo do run quais alarmes estão citados:
+A janela de observação do `deploy.yml` termina vermelha com **qualquer** alarme do ambiente disparado, inclusive os oito acima. Ela não volta a versão sozinha. Veja no resumo do run quais alarmes estão citados:
 
 | Alarme citado | A implantação tem defeito? | O que fazer |
 |---|---|---|
 | `waitlist-purge-stale`, no primeiro deploy da API com a lista de espera ou logo depois do `apply` que criou o alarme | não; ele nasce disparado e só volta a OK depois da primeira limpeza que o agente vê, cerca de 1 hora depois | espere o OK e rode o `deploy.yml` de novo com o mesmo SHA |
-| `waitlist-purge-stale`, em qualquer outro momento | pode ter | veja o log da limpeza |
+| `invite-email-purge-stale`, no primeiro deploy da API com o e-mail no convite | não; ele nasce disparado no `apply` e só volta a OK cerca de 1 hora depois de a imagem nova subir | espere o OK e rode o `deploy.yml` de novo com o mesmo SHA |
+| `invite-email-purge-stale`, depois de voltar para uma imagem anterior a essa | não; a imagem anterior não faz essa limpeza | siga com a volta; ele fica disparado até a imagem nova subir de novo. O e-mail de um convite vencido fica guardado enquanto isso, então não demore |
+| `waitlist-purge-stale` ou `invite-email-purge-stale`, em qualquer outro momento | pode ter | veja o log da limpeza |
 | `waitlist-ip-limit-high` ou `waitlist-new-requests-high` | em geral não; qualquer visitante consegue provocar os dois | trate como abuso (tabela acima). O primeiro volta a OK cerca de 1 hora depois do fim do abuso; o segundo, só na virada do dia em UTC |
 | `site-visits-ip-limit-high` | em geral não; qualquer visitante consegue provocar | trate como abuso (tabela acima); volta a OK cerca de 1 hora depois do fim do abuso |
 | `site-5xx` | não; o site não passa pela API | veja o site |
 | `waitlist-route-failing`, `site-visits-route-failing` ou um alarme do app | sim, até prova em contrário | siga o runbook dele e o da volta |
 
 Só siga sem voltar a versão se todos os alarmes citados forem dos casos "não" e, no mesmo resumo, o smoke estiver verde e os erros 5xx ficarem abaixo de 1% dos pedidos. Confira os 5xx você mesmo: com um alarme disparado, o workflow para antes dessa conta. Quando os alarmes voltarem a OK, rode o `deploy.yml` de novo com o mesmo SHA para ter o run verde.
+
+**Primeira implantação da API com o e-mail no convite.** A ordem é obrigatória:
+
+1. `terraform apply`. Ele cria o alarme e registra o agendador da API com 26 linhas de execução (`SCHEDULER_POOL_SIZE`). A imagem que está no ar aceita 26.
+2. `deploy.yml` com a imagem nova.
+
+Na ordem inversa, a API nova não sobe, porque recusa menos de 26.
 
 A meta da página é 99,9% das respostas sem erro 5xx em 30 dias corridos.
 

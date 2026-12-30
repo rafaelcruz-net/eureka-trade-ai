@@ -16,8 +16,10 @@ import com.memetrade.identity.api.IdentityAdministration;
 import com.memetrade.identity.api.InviteView;
 import com.memetrade.identity.api.IssuedInvite;
 import com.memetrade.identity.api.Principal;
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
+import com.memetrade.waitlist.api.WaitlistRequestView;
 import com.memetrade.waitlist.api.WaitlistRequests;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -39,8 +41,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * step, the audit included, leaves the request in the list with its date and no invitation (BR2.1, BR3.2).
  *
  * <p>The deletion comes before the issuance: two actions on the same request queue on its row, and the one that finds it
- * already deleted issues nothing (BR2.2). The caller has checked the ADMIN role. The e-mail never leaves the list: no
- * audit record, stored answer or message of here carries it (BR4.5, BR4.6).
+ * already deleted issues nothing (BR2.2). The caller has checked the ADMIN role. The e-mail of the request goes to the
+ * invitation and nowhere else (261229-cadastro-usuario U2 BR2.1): no audit record, stored answer or message of here
+ * carries it (BR4.5, BR4.6). Whether the invitation keeps it is a rule of the Identity.
  */
 public class WaitlistAdministration {
 
@@ -76,8 +79,8 @@ public class WaitlistAdministration {
     }
 
     /**
-     * Turns the request into an invitation (BR2.1 to BR2.5). The same key and content give the same invitation without
-     * the code; a refusal is not kept, so the same key may try again.
+     * Turns the request into an invitation (BR2.1 to BR2.5). The same key and content give the same invitation as it is
+     * now, without the code; a refusal is not kept, so the same key may try again.
      *
      * @throws ApiException {@code 404 WAITLIST_REQUEST_NOT_FOUND} when the request left the list or completed its term,
      *     checked before the tenant and the validity; {@code 422} on {@code tenantId} or {@code expiresAt}; {@code 409
@@ -88,11 +91,13 @@ public class WaitlistAdministration {
                 IdempotentOperation.ADMIN_WAITLIST_INVITE, admin, key, requestId + "\n" + tenantId + "\n" + expiresAt);
         AtomicReference<IssuedInvite> fresh = new AtomicReference<>();
         IdempotentResponse stored = transactions.execute(status -> idempotency.execute(call, () -> {
-            // find hides a request past its term; delete does not, and answers false to whoever lost the row.
-            if (requests.find(requestId).isEmpty() || !requests.delete(requestId)) {
+            // find hides a request past its term; delete does not, and answers false to whoever lost the row. The
+            // e-mail is read before the deletion, because it only exists in the row that goes.
+            WaitlistRequestView request = requests.find(requestId).orElseThrow(WaitlistAdministration::notFound);
+            if (!requests.delete(requestId)) {
                 throw notFound();
             }
-            IssuedInvite issued = identity.issue(tenantId, expiresAt, Optional.empty(), admin);
+            IssuedInvite issued = identity.issue(tenantId, expiresAt, EmailAddress.parse(request.email()), admin);
             record(
                     AuditActions.WAITLIST_REQUEST_INVITED,
                     requestId,
@@ -102,7 +107,8 @@ public class WaitlistAdministration {
             return IdempotentOutcome.of(IdempotentResponse.fresh(CREATED, write(issued.invite())));
         }));
         if (stored.replayed()) {
-            return new Invitation(read(stored.body()), Optional.empty());
+            // The stored answer has no e-mail and may be old: the Identity tells the present state (BR4.1).
+            return new Invitation(identity.current(read(stored.body()).inviteId(), admin), Optional.empty());
         }
         IssuedInvite issued = fresh.get();
         return new Invitation(issued.invite(), Optional.of(issued.code()));

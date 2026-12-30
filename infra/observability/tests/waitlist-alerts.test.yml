@@ -138,3 +138,69 @@ tests:
       - eval_time: 60m
         alertname: WaitlistRouteFailing
         exp_alerts: []
+
+  # 261229-cadastro-usuario U2, Step 13 (BR6.1): the purge of the e-mails of the invitations.
+  # 10. The last success at 0: silent at exactly 3 hours, fires one minute later. The process that did not hold the lock
+  #     keeps an older instant and does not count.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x200'
+      - series: 'invite_email_purge_last_success_seconds{instance="a"}'
+        values: '0x200'
+      - series: 'invite_email_purge_last_success_seconds{instance="b"}'
+        values: '-7200x200'
+    alert_rule_test:
+      - eval_time: 180m
+        alertname: InviteEmailPurgeStale
+        exp_alerts: []
+      - eval_time: 181m
+        alertname: InviteEmailPurgeStale
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The purge of the e-mails of the invitations has not succeeded for more than 3 hours; an e-mail may outlive its 24 hours."
+
+  # 11. One success per hour keeps it silent, whatever the purge of the waitlist does.
+  - interval: 60m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x10'
+      - series: 'invite_email_purge_last_success_seconds'
+        values: '0+3600x10'
+      - series: 'waitlist_purge_last_success_seconds'
+        values: '0x10'
+    alert_rule_test:
+      - eval_time: 10h
+        alertname: InviteEmailPurgeStale
+        exp_alerts: []
+
+  # 12. The metric is gone and the api answers (the image before this part): silent before 3 hours, fires after.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x240'
+    alert_rule_test:
+      - eval_time: 170m
+        alertname: InviteEmailPurgeStale
+        exp_alerts: []
+      - eval_time: 185m
+        alertname: InviteEmailPurgeStale
+        exp_alerts:
+          - exp_labels:
+              severity: medium
+            exp_annotations:
+              summary: "The purge of the e-mails of the invitations has not succeeded for more than 3 hours; an e-mail may outlive its 24 hours."
+
+  # 13. The metric is gone because the api is down: only the alert of the api, never this one.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '0x300'
+      - series: 'up{job="worker"}'
+        values: '1x300'
+    alert_rule_test:
+      - eval_time: 300m
+        alertname: InviteEmailPurgeStale
+        exp_alerts: []

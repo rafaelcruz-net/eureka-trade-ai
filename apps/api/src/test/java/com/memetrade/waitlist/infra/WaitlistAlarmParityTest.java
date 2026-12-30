@@ -2,6 +2,7 @@ package com.memetrade.waitlist.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.memetrade.identity.infra.IdentityPurgeProperties;
 import com.memetrade.infra.CloudWatchWindows;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -16,6 +17,8 @@ import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.yaml.snakeyaml.Yaml;
 
@@ -23,7 +26,8 @@ import org.yaml.snakeyaml.Yaml;
  * 261221-site-comercial U5 (SD-7, NFR8.1): the alert rules of the request for an invite in
  * {@code infra/observability/waitlist-alerts.yml} (Prometheus, promtool) and the CloudWatch alarms in
  * {@code infra/terraform/modules/observability/waitlist.tf} have the same names, limits, windows and rule for missing
- * data. The limits and the windows are read from the expressions of the rules.
+ * data. The limits and the windows are read from the expressions of the rules. 261229-cadastro-usuario U2 (NFR10.5): the
+ * two files also hold the rule and the alarm of the purge of the e-mails of the invitations.
  */
 class WaitlistAlarmParityTest {
 
@@ -31,7 +35,14 @@ class WaitlistAlarmParityTest {
     private static final Path RULES = ROOT.resolve("infra/observability/waitlist-alerts.yml");
     private static final Path ALARMS = ROOT.resolve("infra/terraform/modules/observability/waitlist.tf");
 
-    private static final String PURGE = "waitlist-purge-stale";
+    /** Each purge by its rule: the start of the name of its metrics and the longest time between two rounds. */
+    private static final Map<String, Purge> PURGES = Map.of(
+            "waitlist-purge-stale", new Purge("waitlist_purge", WaitlistProperties.MAX_PURGE_INTERVAL),
+            "invite-email-purge-stale",
+                    new Purge("invite_email_purge", IdentityPurgeProperties.MAX_INVITE_EMAIL_INTERVAL));
+
+    private record Purge(String metrics, Duration maxInterval) {}
+
     private static final Pattern RESOURCE = Pattern.compile("(?m)^resource \"aws_cloudwatch_metric_alarm\" ");
     /** The comparison of a rule: {@code metric{label="value"} ... > 100}, with an optional range in hours. */
     private static final Pattern COUNT = Pattern.compile(
@@ -84,7 +95,7 @@ class WaitlistAlarmParityTest {
         Map<String, String> rules = rules();
         Map<String, String> alarms = alarms();
 
-        assertThat(rules).hasSize(4);
+        assertThat(rules).hasSize(5);
         assertThat(alarms.keySet()).containsExactlyInAnyOrderElementsOf(rules.keySet());
         rules.forEach((name, expression) -> {
             String block = alarms.get(name);
@@ -108,7 +119,7 @@ class WaitlistAlarmParityTest {
                 .toSeconds();
 
         Map<String, String> counts = rules();
-        counts.remove(PURGE);
+        counts.keySet().removeAll(PURGES.keySet());
         assertThat(counts).hasSize(3);
         counts.forEach((name, expression) -> {
             Matcher count = count(name, expression);
@@ -139,18 +150,21 @@ class WaitlistAlarmParityTest {
      * The rule compares the instant of the last success with the current time, which a simple alarm cannot do. The alarm
      * looks at the same 3 hours through the count of successful rounds, one or more per period, with two reads in each.
      */
-    @Test
-    void thePurgeAlarmLooksAtTheSameHoursThroughTheSuccessfulRounds() throws IOException {
-        String expression = rules().get(PURGE);
-        String block = alarms().get(PURGE);
-        Matcher seconds = Pattern.compile("time\\(\\) - max\\(waitlist_purge_last_success_seconds\\) > (\\d+)")
+    @ParameterizedTest
+    @ValueSource(strings = {"waitlist-purge-stale", "invite-email-purge-stale"})
+    void thePurgeAlarmLooksAtTheSameHoursThroughTheSuccessfulRounds(String name) throws IOException {
+        Purge purge = PURGES.get(name);
+        String expression = rules().get(name);
+        String block = alarms().get(name);
+        Matcher seconds = Pattern.compile("time\\(\\) - max\\(" + purge.metrics() + "_last_success_seconds\\) > (\\d+)")
                 .matcher(expression);
         assertThat(seconds.find()).as(expression).isTrue();
         long prometheus = Long.parseLong(seconds.group(1));
 
         assertThat(expression).contains("[" + prometheus / 3600 + "h:");
         assertThat(window(block)).isEqualTo(CloudWatchWindows.cloudWindow(prometheus, true));
-        assertThat(value(block, "metric_name")).isEqualTo("waitlist_purge_runs_total");
+        assertThat(expression).contains("absent(" + purge.metrics() + "_last_success_seconds)");
+        assertThat(value(block, "metric_name")).isEqualTo(purge.metrics() + "_runs_total");
         assertThat(block).containsPattern("dimensions\\s*=\\s*\\{ result = \"success\" }");
         assertThat(value(block, "statistic")).isEqualTo("Sum");
         assertThat(value(block, "comparison_operator")).isEqualTo("LessThanThreshold");
@@ -159,6 +173,6 @@ class WaitlistAlarmParityTest {
         assertThat(period % CloudWatchWindows.TWO_READS_SECONDS).isZero();
         assertThat(period)
                 .as("one round per period")
-                .isGreaterThanOrEqualTo(WaitlistProperties.MAX_PURGE_INTERVAL.toSeconds());
+                .isGreaterThanOrEqualTo(purge.maxInterval().toSeconds());
     }
 }

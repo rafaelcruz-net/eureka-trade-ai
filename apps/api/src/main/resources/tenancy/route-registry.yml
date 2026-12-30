@@ -297,3 +297,6 @@ jobs:
   - { name: WaitlistPurgeJob, scope: GLOBAL }
   # 261221-site-comercial U1 (OD-2): the total of the day for the alert; reads only a count by day.
   - { name: WaitlistDailyTotalRefresher, scope: GLOBAL }
+  # 261229-cadastro-usuario U2 (BR3.2): hourly purge of the e-mails of the ended invitations; reads no tenant input and
+  # logs only totals.
+  - { name: InviteEmailPurgeJob, scope: GLOBAL }

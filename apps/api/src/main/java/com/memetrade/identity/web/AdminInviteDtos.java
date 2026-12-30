@@ -1,6 +1,7 @@
 package com.memetrade.identity.web;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.memetrade.identity.api.InvitePage;
 import com.memetrade.identity.api.InviteView;
 import com.memetrade.identity.api.IssuedInvite;
@@ -30,7 +31,21 @@ public final class AdminInviteDtos {
                     format = "date-time",
                     description = "Entre agora + 1 hora e agora + 30 dias, inclusive (UTC)")
             @NotNull
-            Instant expiresAt) {}
+            Instant expiresAt,
+
+            @Schema(
+                    maxLength = 254,
+                    description =
+                            "Para quem é o convite. Obrigatório com o cadastro ligado; recusado com ele desligado")
+            @JsonDeserialize(using = StrictText.class)
+            String email) {
+
+        /** Never the e-mail. */
+        @Override
+        public String toString() {
+            return "IssueInviteRequest[tenantId=" + tenantId + ", expiresAt=" + expiresAt + "]";
+        }
+    }
 
     @Schema(name = "Invite")
     @JsonInclude(JsonInclude.Include.ALWAYS)
@@ -68,12 +83,18 @@ public final class AdminInviteDtos {
             String codeSuffix,
 
             @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    types = {"string", "null"},
+                    description = "Só em convite aberto; null em usado, revogado, vencido ou sem e-mail")
+            String email,
+
+            @Schema(
                     description = "Código completo: só na resposta 201 da emissão, nunca numa repetição",
                     minLength = 43)
             @JsonInclude(JsonInclude.Include.NON_NULL)
             String code) {
 
-        /** Without the code: the only form stored by the idempotency mechanism and used by list and revocation. */
+        /** Without the code: list, revocation and every repetition. Never stored: the stored form is the view. */
         static InviteResponse of(InviteView invite) {
             return new InviteResponse(
                     invite.inviteId(),
@@ -84,6 +105,7 @@ public final class AdminInviteDtos {
                     invite.usedAt(),
                     invite.revokedAt(),
                     invite.codeSuffix(),
+                    invite.email().orElse(null),
                     null);
         }
 
@@ -99,6 +121,7 @@ public final class AdminInviteDtos {
                     plain.usedAt(),
                     plain.revokedAt(),
                     plain.codeSuffix(),
+                    plain.email(),
                     issued.code());
         }
 
@@ -117,11 +140,18 @@ public final class AdminInviteDtos {
                     requiredMode = RequiredMode.REQUIRED,
                     types = {"string", "null"},
                     description = "null quando não há próxima página")
-            String nextCursor) {
+            String nextCursor,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    description = "Verdadeiro com o cadastro ligado: a emissão exige o e-mail da pessoa")
+            boolean registrationRequired) {
 
         static InvitePageResponse of(InvitePage page) {
             return new InvitePageResponse(
-                    page.items().stream().map(InviteResponse::of).toList(), page.nextCursor());
+                    page.items().stream().map(InviteResponse::of).toList(),
+                    page.nextCursor(),
+                    page.registrationRequired());
         }
     }
 }

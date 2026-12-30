@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memetrade.audit.api.AuditActions;
+import com.memetrade.audit.api.AuditEventPublisher;
 import com.memetrade.identity.api.IdentityAdministration;
 import com.memetrade.identity.api.IdentityCounts;
 import com.memetrade.identity.api.InvitePage;
@@ -13,7 +14,11 @@ import com.memetrade.identity.api.InviteView;
 import com.memetrade.identity.api.IssuedInvite;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.identity.api.Role;
+import com.memetrade.identity.domain.invite.IdentityDirectory;
 import com.memetrade.identity.domain.invite.InviteCodes;
+import com.memetrade.identity.domain.invite.InviteLookupService;
+import com.memetrade.identity.domain.invite.InviteRepository;
+import com.memetrade.identity.domain.invite.InviteService;
 import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
@@ -22,6 +27,7 @@ import com.memetrade.testsupport.AbstractU3IT;
 import com.memetrade.testsupport.OutboxEvents;
 import com.memetrade.testsupport.TestAccounts;
 import com.memetrade.testsupport.TestInvites;
+import com.memetrade.testsupport.TestRegistrations;
 import com.memetrade.testsupport.TestWallet;
 import java.time.Duration;
 import java.time.Instant;
@@ -50,6 +56,24 @@ class InviteAdministrationIT extends AbstractU3IT {
 
     @Autowired
     private ObjectMapper json;
+
+    @Autowired
+    private InviteLookupService lookup;
+
+    @Autowired
+    private InviteRepository repository;
+
+    @Autowired
+    private IdentityDirectory directory;
+
+    @Autowired
+    private InviteCodes codes;
+
+    @Autowired
+    private AuditEventPublisher audit;
+
+    private static final InviteService.AdminActor ACTOR =
+            new InviteService.AdminActor(ADMIN.userId(), "Adm1…test", "invite-administration-it");
 
     @Test
     void anInvitationIsIssuedPendingForAnActiveTenantWithOnlyTheDigestStoredAndOneEvent() {
@@ -301,8 +325,85 @@ class InviteAdministrationIT extends AbstractU3IT {
                 .isEmpty();
     }
 
+    // ----- 261229-cadastro-usuario U2, Steps 2 and 3, written before the code -----
+
+    /** BR1.1, BR1.2: with the registration on, no e-mail, no invitation; with one, it is kept normalized. */
+    @Test
+    void withTheRegistrationOnTheEmailIsRequiredAndKeptNormalizedInTheRow() {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+
+        assertUnprocessable(() -> administration.issue(tenant, expiresAt, Optional.empty(), ADMIN), "email");
+
+        assertThat(invitesOf(tenant)).isZero();
+        assertThat(OutboxEvents.payloads(jdbc, AuditActions.INVITE_ISSUED))
+                .noneMatch(payload -> payload.contains(tenant.toString()));
+        InviteView invite = inTransaction(() ->
+                        administration.issue(tenant, expiresAt, EmailAddress.parse(" Pessoa@Example.TEST "), ADMIN))
+                .invite();
+        assertThat(storedEmail(invite.inviteId())).contains("pessoa@example.test");
+    }
+
+    /** BR1.4, F7: the same database with the registration off and then on. */
+    @Test
+    void withTheRegistrationOffNothingIsKeptAndThatInvitationDoesNotOpenTheEntranceAfterwards() {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+
+        IssuedInvite issued = inTransaction(() ->
+                withTheRegistrationOff().issue(tenant, expiresAt, EmailAddress.parse("pessoa@example.test"), ACTOR));
+
+        assertThat(storedEmail(issued.invite().inviteId())).isEmpty();
+        assertThat(lookup.lookup(issued.code()).orElseThrow().status()).isEqualTo("EMAIL_MISSING");
+    }
+
+    /** BR3.1: the e-mail leaves in the same command, whatever the switch; F7: what was issued on is erased with it off. */
+    @Test
+    void theRevocationErasesTheEmailWithTheRegistrationOnAndOff() {
+        TestInvites.Created first = TestInvites.pending(jdbc).insert();
+        TestInvites.Created second = TestInvites.pending(jdbc).insert();
+
+        InviteView revokedOn = inTransaction(() -> administration.revoke(first.inviteId(), ADMIN));
+        InviteView revokedOff = inTransaction(() -> withTheRegistrationOff().revoke(second.inviteId(), ACTOR));
+
+        assertThat(revokedOn.email()).isEmpty();
+        assertThat(revokedOff.email()).isEmpty();
+        assertThat(storedEmail(first.inviteId())).isEmpty();
+        assertThat(storedEmail(second.inviteId())).isEmpty();
+        assertThat(inTransaction(() -> administration.revoke(first.inviteId(), ADMIN)))
+                .isEqualTo(revokedOn);
+    }
+
+    @Test
+    void aRevocationThatFailsAfterwardsKeepsTheInvitationOpenWithItsEmail() {
+        TestInvites.Created created = TestInvites.pending(jdbc).insert();
+
+        assertThatThrownBy(() -> inTransaction(() -> {
+                    administration.revoke(created.inviteId(), ADMIN);
+                    throw new IllegalStateException("undone");
+                }))
+                .hasMessage("undone");
+
+        assertThat(storedEmail(created.inviteId())).contains(TestRegistrations.EMAIL);
+        assertThat(lookup.lookup(created.code()).orElseThrow().status()).isEqualTo("PENDING");
+        assertThat(OutboxEvents.count(jdbc, AuditActions.INVITE_REVOKED, "invite:" + created.inviteId()))
+                .isZero();
+    }
+
+    /** The invitation service of an api started with the registration off, on the same database. */
+    private InviteService withTheRegistrationOff() {
+        return new InviteService(repository, directory, codes, audit, clock, false);
+    }
+
+    private Optional<String> storedEmail(UUID inviteId) {
+        return Optional.ofNullable(jdbc.sql("select email from invite where invite_id = :id")
+                .param("id", inviteId)
+                .query((rs, row) -> new String[] {rs.getString("email")})
+                .single()[0]);
+    }
+
     private IssuedInvite issue(UUID tenant, Instant expiresAt, Principal admin) {
-        return administration.issue(tenant, expiresAt, Optional.empty(), admin);
+        return administration.issue(tenant, expiresAt, EmailAddress.parse(TestRegistrations.EMAIL), admin);
     }
 
     private UUID usedInvitation() {

@@ -53,17 +53,6 @@ public final class TestInvites {
         return tenantId;
     }
 
-    /**
-     * 261229-cadastro-usuario U1: ties an invitation issued by the administrator to the test e-mail. The registration is
-     * on in the tests, and the administrator only sends the e-mail from U2 on.
-     */
-    public static void tieToTestEmail(JdbcClient jdbc, String code) {
-        jdbc.sql("update invite set email = :email where code_digest = :digest")
-                .param("email", TestRegistrations.EMAIL)
-                .param("digest", digest(code))
-                .update();
-    }
-
     public static Builder pending(JdbcClient jdbc) {
         return new Builder(jdbc);
     }

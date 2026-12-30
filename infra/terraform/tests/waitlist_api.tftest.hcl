@@ -120,6 +120,31 @@ run "the_alarms_of_the_request_read_published_metrics" {
   }
 }
 
+# 261229-cadastro-usuario U2 (NFR10.5): the purge of the e-mails of the invitations.
+run "the_alarm_of_the_invitation_emails_reads_a_published_metric" {
+  command = plan
+
+  assert {
+    condition     = toset([for name in module.observability.alarm_names : name if strcontains(name, "-invite-")]) == toset(["eureka-real-invite-email-purge-stale"])
+    error_message = "the alarm of the purge of the e-mails must exist, with or without the site"
+  }
+  assert {
+    condition = (
+      module.observability.app_metric_dimension_sets["invite_email_purge_runs_total"] == tolist(["result"])
+      && length([for name in module.observability.app_metric_names : name if startswith(name, "invite_")]) == 1
+    )
+    error_message = "only the count of the rounds leaves the api, with the label result"
+  }
+  assert {
+    condition     = alltrue([for read in module.observability.alarm_metric_reads : read.metric == "invite_email_purge_runs_total" && read.breaching && read.period == 3600 && read.actions[0] == "arn:aws:sns:us-east-1:111111111111:eureka-real-alarms" if strcontains(read.alarm, "-invite-")])
+    error_message = "the alarm reads another metric, stays quiet without data or does not notify the alarm topic"
+  }
+  assert {
+    condition     = local.api_environment["SCHEDULER_POOL_SIZE"] == "26" && local.worker_environment["SCHEDULER_POOL_SIZE"] == "32"
+    error_message = "the api needs 26 threads, one of them for the purge of the e-mails; the worker keeps its 32"
+  }
+}
+
 # 261221-site-comercial U6 (OD-3): the count of visits.
 run "the_alarms_of_the_visits_read_a_published_metric" {
   command = plan

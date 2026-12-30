@@ -85,7 +85,8 @@ locals {
     { dimensions = [["source", "outcome"]], metrics = ["marketdata_provider_calls_total"] },
     { dimensions = [["kind"]], metrics = ["txsigner_kms_errors_total"] },
     { dimensions = [["outcome"]], metrics = ["txsigner_swap_decisions_total", "real_risk_evaluations_total", "waitlist_requests_total", "site_visits_total"] },
-    { dimensions = [["result"]], metrics = ["waitlist_purge_runs_total"] },
+    # 261229-cadastro-usuario U2 (NFR10.5): of the purge of the e-mails of the invitations only the rounds leave the api.
+    { dimensions = [["result"]], metrics = ["waitlist_purge_runs_total", "invite_email_purge_runs_total"] },
     { dimensions = [["code"]], metrics = ["real_orders_total"] },
     { dimensions = [["provider"]], metrics = ["real_upstream_failures_total"] },
     { dimensions = [["phase"]], metrics = ["real_restore_pause_active"] },
@@ -170,6 +171,7 @@ locals {
     "metrics_absent", "slo_api_availability_burn", "slo_txsigner_availability_burn", "slo_freshness_burn",
     "anomaly_real_orders", "anomaly_real_refusals",
     "waitlist_ip_limit_high", "waitlist_new_requests_high", "waitlist_route_failing", "waitlist_purge_stale",
+    "invite_email_purge_stale",
     "site_visits_ip_limit_high", "site_visits_route_failing",
   ]
 
@@ -202,6 +204,7 @@ locals {
       aws_cloudwatch_metric_alarm.anomaly_real_orders, aws_cloudwatch_metric_alarm.anomaly_real_refusals,
       aws_cloudwatch_metric_alarm.waitlist_ip_limit_high, aws_cloudwatch_metric_alarm.waitlist_new_requests_high,
       aws_cloudwatch_metric_alarm.waitlist_route_failing, aws_cloudwatch_metric_alarm.waitlist_purge_stale,
+      aws_cloudwatch_metric_alarm.invite_email_purge_stale,
       aws_cloudwatch_metric_alarm.site_visits_ip_limit_high, aws_cloudwatch_metric_alarm.site_visits_route_failing,
     ],
     values(aws_cloudwatch_metric_alarm.security),

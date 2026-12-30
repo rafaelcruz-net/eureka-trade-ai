@@ -88,13 +88,14 @@ class JdbcInviteRepositoryIT extends AbstractU3IT {
 
         Invite used = repository.findByDigest(toUse.codeDigest()).orElseThrow();
         assertThat(used.storedStatus()).isEqualTo(InviteStatus.USED);
-        // 261229-cadastro-usuario BR4.7: only the use erases the e-mail; a revoked one waits for its purge (U3).
+        // 261229-cadastro-usuario: the use (U1 BR4.7) and the revocation (U2 BR3.1) erase the e-mail.
         assertThat(used.email()).isEmpty();
         assertThat(used.usedAt()).isEqualTo(T);
         assertThat(used.usedByUserId()).isEqualTo(user);
         Invite revoked = repository.findByDigest(toRevoke.codeDigest()).orElseThrow();
         assertThat(revoked.storedStatus()).isEqualTo(InviteStatus.REVOKED);
-        assertThat(revoked.email()).isEqualTo(toRevoke.email()).isPresent();
+        assertThat(toRevoke.email()).isPresent();
+        assertThat(revoked.email()).isEmpty();
         assertThat(revoked.revokedAt()).isEqualTo(T);
     }
 

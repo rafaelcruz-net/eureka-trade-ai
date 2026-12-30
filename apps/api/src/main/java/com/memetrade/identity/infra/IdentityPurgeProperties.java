@@ -17,6 +17,9 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param lockAtLeastFor ShedLock lower bound (5 minutes, NFR3.7)
  * @param recoverAfter a purge without a success for longer than this runs when the api is ready (24 hours, BR2.16)
  * @param degradedAfter the health is DEGRADED after this long without a success and since the start (48 hours, BR2.8)
+ * @param inviteEmailRetention the ceiling for the e-mail of an invitation that ended, declared by its purge (at most 24
+ *     hours; 261229-cadastro-usuario U2 BR3.2)
+ * @param inviteEmailInterval how often the purge of those e-mails runs (at most 1 hour)
  */
 @ConfigurationProperties(prefix = "memetrade.identity.purge")
 public record IdentityPurgeProperties(
@@ -28,9 +31,13 @@ public record IdentityPurgeProperties(
         Duration lockAtMostFor,
         Duration lockAtLeastFor,
         Duration recoverAfter,
-        Duration degradedAfter) {
+        Duration degradedAfter,
+        Duration inviteEmailRetention,
+        Duration inviteEmailInterval) {
 
     public static final int MAX_BATCH_SIZE = 1000;
+    public static final Duration MAX_INVITE_EMAIL_RETENTION = Duration.ofHours(24);
+    public static final Duration MAX_INVITE_EMAIL_INTERVAL = Duration.ofHours(1);
 
     public IdentityPurgeProperties {
         challengesCron = blankToDefault(challengesCron, "0 20 3 * * *");
@@ -42,6 +49,8 @@ public record IdentityPurgeProperties(
         lockAtLeastFor = lockAtLeastFor == null ? Duration.ofMinutes(5) : lockAtLeastFor;
         recoverAfter = recoverAfter == null ? Duration.ofHours(24) : recoverAfter;
         degradedAfter = degradedAfter == null ? Duration.ofHours(48) : degradedAfter;
+        inviteEmailRetention = inviteEmailRetention == null ? MAX_INVITE_EMAIL_RETENTION : inviteEmailRetention;
+        inviteEmailInterval = inviteEmailInterval == null ? MAX_INVITE_EMAIL_INTERVAL : inviteEmailInterval;
         if (batchSize < 1 || batchSize > MAX_BATCH_SIZE) {
             throw new IllegalArgumentException("memetrade.identity.purge.batch-size must be between 1 and 1000");
         }
@@ -50,6 +59,8 @@ public record IdentityPurgeProperties(
         requirePositive(lockAtMostFor, "lock-at-most-for");
         requirePositive(recoverAfter, "recover-after");
         requirePositive(degradedAfter, "degraded-after");
+        requirePositiveUpTo(inviteEmailRetention, MAX_INVITE_EMAIL_RETENTION, "invite-email-retention");
+        requirePositiveUpTo(inviteEmailInterval, MAX_INVITE_EMAIL_INTERVAL, "invite-email-interval");
         if (lockAtLeastFor.isNegative() || lockAtLeastFor.compareTo(lockAtMostFor) > 0) {
             throw new IllegalArgumentException(
                     "memetrade.identity.purge.lock-at-least-for must be between zero and lock-at-most-for");
@@ -58,11 +69,19 @@ public record IdentityPurgeProperties(
 
     /** The values of application.yml. */
     public static IdentityPurgeProperties defaults() {
-        return new IdentityPurgeProperties(null, null, null, null, 0, null, null, null, null);
+        return new IdentityPurgeProperties(null, null, null, null, 0, null, null, null, null, null, null);
     }
 
     private static String blankToDefault(String value, String fallback) {
         return value == null || value.isBlank() ? fallback : value;
+    }
+
+    private static void requirePositiveUpTo(Duration value, Duration limit, String name) {
+        requirePositive(value, name);
+        if (value.compareTo(limit) > 0) {
+            throw new IllegalArgumentException(
+                    "memetrade.identity.purge." + name + " must be at most " + limit.toHours() + " hour(s)");
+        }
     }
 
     private static void requirePositive(Duration value, String name) {

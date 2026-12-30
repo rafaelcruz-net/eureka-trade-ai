@@ -234,12 +234,13 @@ class LogScanIT extends AbstractPostgresIT {
                         .header("Idempotency-Key", java.util.UUID.randomUUID().toString())
                         .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
                         .content("{\"tenantId\":\"" + com.memetrade.testsupport.TestInvites.BETA_TENANT
-                                + "\",\"expiresAt\":\"" + clock.instant().plus(Duration.ofDays(1)) + "\"}"))
+                                + "\",\"expiresAt\":\"" + clock.instant().plus(Duration.ofDays(1)) + "\",\"email\":\""
+                                + com.memetrade.testsupport.TestRegistrations.EMAIL + "\"}"))
                 .andReturn()
                 .getResponse();
         String code = json.readTree(issued.getContentAsString()).get("code").asText();
         scanner.register(Kind.INVITE_CODE, code);
-        com.memetrade.testsupport.TestInvites.tieToTestEmail(jdbc, code);
+        issueRepeatRefuseAndRevokeWithAnEmail(admin, scanner);
         TestWallet wallet = TestWallet.generate();
         scanner.register(Kind.WALLET_ADDRESS, wallet.address());
 
@@ -284,6 +285,45 @@ class LogScanIT extends AbstractPostgresIT {
                 .as("the issuance and the revocation records were scanned")
                 .isGreaterThanOrEqualTo(2);
         assertThat(findings).as(SensitiveValueScanner.report(findings)).isEmpty();
+    }
+
+    /**
+     * 261229-cadastro-usuario U2 (NFR2.6, NFR4.3): an e-mail of its own through every administrative route that receives
+     * or shows it, refusals included; the sweep of the caller then looks for it everywhere.
+     */
+    private void issueRepeatRefuseAndRevokeWithAnEmail(AdminSessions.AdminSession admin, SensitiveValueScanner scanner)
+            throws Exception {
+        String email = "convidado-" + java.util.UUID.randomUUID() + "@example.test";
+        String refused = "recusado-" + java.util.UUID.randomUUID();
+        scanner.register(Kind.EMAIL, email).register(Kind.EMAIL, refused);
+        String key = java.util.UUID.randomUUID().toString();
+        String expiresAt = clock.instant().plus(Duration.ofDays(1)).toString();
+        String inviteId = null;
+        for (int[] call : new int[][] {{0, 201}, {0, 201}, {1, 422}, {2, 409}}) {
+            MockHttpServletResponse answer = mvc.perform(post("/api/v1/admin/invites")
+                            .header("Authorization", admin.bearer())
+                            .header(
+                                    "Idempotency-Key",
+                                    call[0] == 1 ? java.util.UUID.randomUUID().toString() : key)
+                            .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                            .content("{\"tenantId\":\"" + com.memetrade.testsupport.TestInvites.BETA_TENANT
+                                    + "\",\"expiresAt\":\"" + expiresAt + "\",\"email\":\""
+                                    + (call[0] == 0 ? email : call[0] == 1 ? refused : "outro-" + email) + "\"}"))
+                    .andReturn()
+                    .getResponse();
+            assertThat(answer.getStatus()).isEqualTo(call[1]);
+            if (call[1] == 201) {
+                inviteId = json.readTree(answer.getContentAsString())
+                        .get("inviteId")
+                        .asText();
+            } else {
+                assertThat(answer.getContentAsString()).doesNotContain(email, refused);
+            }
+        }
+        mvc.perform(get("/api/v1/admin/invites").header("Authorization", admin.bearer()));
+        mvc.perform(post("/api/v1/admin/invites/" + inviteId + "/revoke")
+                .header("Authorization", admin.bearer())
+                .header("Idempotency-Key", java.util.UUID.randomUUID().toString()));
     }
 
     /**

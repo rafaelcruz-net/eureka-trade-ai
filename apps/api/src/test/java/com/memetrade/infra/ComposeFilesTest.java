@@ -157,7 +157,7 @@ class ComposeFilesTest {
             assertThat(String.valueOf(environment(services, "api").get("ADMIN_APP_ORIGIN")))
                     .isEqualTo("${ADMIN_APP_ORIGIN:-http://localhost:3001}");
             assertThat(String.valueOf(environment(services, "api").get("SCHEDULER_POOL_SIZE")))
-                    .isEqualTo("${SCHEDULER_POOL_SIZE:-25}");
+                    .isEqualTo("${SCHEDULER_POOL_SIZE:-26}");
         }
         assertThat(String.valueOf(environment(services(true), "api").get("ADMIN_WALLET_ADDRESSES")))
                 .isEqualTo("${ADMIN_WALLET_ADDRESSES:-}");
@@ -471,8 +471,8 @@ class ComposeFilesTest {
         // and the refresher of the request counts; 261113-trading-real-bot U5: 22, the purge of the REAL operations;
         // U7: 23,
         // the purge of the REAL exits; 261221-site-comercial U1: 25, the purge and the daily total of the requests for
-        // an invite.
-        defaults.put("SCHEDULER_POOL_SIZE", "25");
+        // an invite; 261229-cadastro-usuario U2: 26, the purge of the e-mails of the ended invitations.
+        defaults.put("SCHEDULER_POOL_SIZE", "26");
         defaults.put("MARKET_SOURCES", "sim-a,sim-b");
         defaults.put("MARKET_COLLECTION_INTERVAL", "30s");
         defaults.put("MARKET_SIMULATED_TOKENS_PER_SOURCE", "200");
@@ -491,6 +491,30 @@ class ComposeFilesTest {
             assertThat(example).as(name).contains("\n" + name + "=\n");
             assertThat(application).as(name).contains("${" + name + ":" + value + "}");
         });
+    }
+
+    /**
+     * 261229-cadastro-usuario U2 (NFR7.7, ED-2): the three files that give the api its scheduler threads never go below
+     * the minimum the api accepts. Until here nothing read the Terraform, so a job more could stop the api in the cloud.
+     */
+    @Test
+    @Tag("u2-invite-email")
+    void everyFileGivesTheApiAtLeastTheSchedulerThreadsItRequires() throws IOException {
+        Map<String, String> shapes = Map.of(
+                "apps/api/src/main/resources/application.yml", "size: \\$\\{SCHEDULER_POOL_SIZE:(\\d+)}",
+                "docker-compose.yml", "SCHEDULER_POOL_SIZE: \\$\\{SCHEDULER_POOL_SIZE:-(\\d+)}",
+                "infra/terraform/main.tf",
+                        "api_environment = merge\\(\\{[\\s\\S]*?SCHEDULER_POOL_SIZE\\s+= \"(\\d+)\"");
+
+        for (Map.Entry<String, String> shape : shapes.entrySet()) {
+            java.util.regex.Matcher value =
+                    java.util.regex.Pattern.compile(shape.getValue()).matcher(read(shape.getKey()));
+            assertThat(value.find()).as(shape.getKey()).isTrue();
+            assertThat(Integer.parseInt(value.group(1)))
+                    .as(shape.getKey())
+                    .isGreaterThanOrEqualTo(com.memetrade.shared.config.RuntimeSettingsGuard.MIN_SCHEDULER_POOL)
+                    .isLessThanOrEqualTo(32);
+        }
     }
 
     /**
@@ -587,7 +611,7 @@ class ComposeFilesTest {
             }
         }
         String example = read(".env.example");
-        assertThat(example).contains("\nMEMETRADE_AUDIT_WALLET_HMAC_KEY=\n").contains("25 to 32 [25]");
+        assertThat(example).contains("\nMEMETRADE_AUDIT_WALLET_HMAC_KEY=\n").contains("26 to 32 [26]");
         assertThat(read("apps/api/src/main/resources/application.yml"))
                 .contains("wallet-hmac-key: ${MEMETRADE_AUDIT_WALLET_HMAC_KEY:}");
     }

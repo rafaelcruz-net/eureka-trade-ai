@@ -195,6 +195,7 @@ class AdminWaitlistRouteIT extends AbstractU3IT {
                 .endsWith(issued.get("codeSuffix").asText());
         assertThat(issued.get("status").asText()).isEqualTo("PENDING");
         assertThat(issued.has("usedAt") && issued.has("revokedAt")).isTrue();
+        assertThat(issued.get("email").asText()).isEqualTo(EMAIL);
         assertThat(again.getStatus()).isEqualTo(201);
         assertThat(again.getHeader("Cache-Control")).isEqualTo("no-store");
         JsonNode repeated = json.readTree(again.getContentAsString());
@@ -294,7 +295,11 @@ class AdminWaitlistRouteIT extends AbstractU3IT {
             invitationCode = json.readTree(invite(invited, tenant, key).getContentAsString())
                     .get("code")
                     .asText();
-            seen.add(invite(invited, tenant, key).getContentAsString());
+            // 261229-cadastro-usuario U2 (BR4.1): the 201 repeated now shows the e-mail of the open invitation, on
+            // purpose; it is the only answer left out of the search, and it still has no code.
+            JsonNode repeated = json.readTree(invite(invited, tenant, key).getContentAsString());
+            assertThat(repeated.get("email").asText()).isEqualTo(EMAIL);
+            assertThat(repeated.toString()).doesNotContain(invitationCode);
             seen.add(invite(invited, tenant, UUID.randomUUID()).getContentAsString());
             UUID deletion = UUID.randomUUID();
             seen.add(delete(deleted, deletion).getContentAsString());

@@ -188,11 +188,21 @@ class IdentityJobRunnerTest {
         assertThatThrownBy(() -> PurgeFixtures.withBatchSize(1001))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("memetrade.identity.purge.batch-size");
-        assertThatThrownBy(
-                        () -> new IdentityPurgeProperties(null, null, Duration.ZERO, null, 0, null, null, null, null))
+        assertThatThrownBy(() -> new IdentityPurgeProperties(
+                        null, null, Duration.ZERO, null, 0, null, null, null, null, null, null))
                 .hasMessageContaining("challenge-retention");
         assertThatThrownBy(() -> new IdentityPurgeProperties(
-                        null, null, null, null, 0, Duration.ofMinutes(1), Duration.ofMinutes(5), null, null))
+                        null,
+                        null,
+                        null,
+                        null,
+                        0,
+                        Duration.ofMinutes(1),
+                        Duration.ofMinutes(5),
+                        null,
+                        null,
+                        null,
+                        null))
                 .hasMessageContaining("lock-at-least-for");
     }
 

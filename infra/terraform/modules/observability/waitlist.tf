@@ -65,3 +65,21 @@ resource "aws_cloudwatch_metric_alarm" "waitlist_purge_stale" {
   treat_missing_data  = "breaching"
   alarm_actions       = [var.alarm_topic_arn]
 }
+
+# 261229-cadastro-usuario U2 (BR6.1, NFR10.5): the same alarm for the purge of the e-mails of the ended invitations. It is
+# born fired and stays so until the image that has this purge is in service, and again during a rollback to the previous
+# image (runbook).
+resource "aws_cloudwatch_metric_alarm" "invite_email_purge_stale" {
+  alarm_name          = "${var.name}-invite-email-purge-stale"
+  alarm_description   = "The purge of the e-mails of the invitations has not succeeded for 3 hours; an e-mail may outlive its 24 hours (medium). Runbook: docs/runbooks/site-publication.md, Alarmes."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "invite_email_purge_runs_total"
+  dimensions          = { result = "success" }
+  statistic           = "Sum"
+  period              = 3600
+  evaluation_periods  = 3
+  threshold           = 1
+  comparison_operator = "LessThanThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}

@@ -48,6 +48,7 @@ export const CAPTURE_GROUPS = {
     'A01-estado',
     'A01-estado-menu',
     'A02-convites',
+    'A02-convites-emitir',
     'A03-feedback',
     'A04-filtro-padrao',
     'A05-metas',

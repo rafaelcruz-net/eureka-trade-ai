@@ -119,6 +119,7 @@ export const messages = {
     more: 'Carregar mais',
     columns: {
       status: 'Estado',
+      email: 'E-mail',
       suffix: 'Final do código',
       expires: 'Validade',
       created: 'Emitido em',
@@ -130,8 +131,30 @@ export const messages = {
       EXPIRED: 'EXPIRADO',
       REVOKED: 'REVOGADO',
     } as Record<string, string>,
+    // 261229-cadastro-usuario U2 (BR5.3; board 17): with the registration on, an open invitation needs an e-mail.
+    noLongerValid: 'NÃO VALE MAIS',
+    withoutEmail: 'sem e-mail: emita outro',
+    emailErasedAfterUse: 'apagado após o uso',
+    emailErased: 'apagado',
     revoke: 'Revogar',
     issueTitle: 'Emitir convite',
+    // 261229-cadastro-usuario U2 (BR5.1, BR5.2; board 16).
+    email: 'E-mail da pessoa',
+    emailHelp: 'Só quem informar este e-mail no cadastro consegue entrar.',
+    emailPlaceholder: 'pessoa@exemplo.com',
+    emailInvalid: 'E-mail inválido. Confira o endereço.',
+    registrationOff:
+      'O cadastro está desligado, e o convite sai sem e-mail. Nada foi emitido: emita de novo.',
+    uncertain:
+      'Não foi possível confirmar se o convite foi emitido. É seguro tentar de novo sem mudar nada.',
+    inProgress: 'A tentativa anterior ainda está em andamento. Espere um pouco e tente de novo.',
+    lost: 'O convite foi emitido, mas o link não pode mais ser mostrado. Revogue esse convite na lista e emita outro.',
+    lostInvite: (suffix: string, when: string) =>
+      `Procure o convite com final ${suffix}, emitido em ${when}.`,
+    mayExist:
+      'Um convite pode já ter sido emitido na tentativa anterior. Se ele estiver na lista, revogue-o e emita outro.',
+    mayExistSince: (when: string) =>
+      `Procure na lista o mais recente, emitido por volta de ${when}.`,
     tenant: 'Tenant',
     tenantPlaceholder: 'Escolha o tenant',
     validity: 'Validade (horas)',
@@ -218,7 +241,9 @@ export const messages = {
     inProgress: 'A tentativa anterior ainda está em andamento. Espere um pouco e tente de novo.',
     inviteDialog: {
       title: 'Emitir convite',
-      requestOf: 'Pedido de',
+      // 261229-cadastro-usuario U2 (BR5.4; board 16).
+      requestEmail: 'E-mail do pedido',
+      emailFixed: 'O e-mail vem do pedido e não pode ser mudado aqui.',
       leaves: 'Ao emitir, o pedido sai da lista. Copie o e-mail antes, se precisar.',
       tenant: 'Tenant',
       tenantPlaceholder: 'Escolha o tenant',

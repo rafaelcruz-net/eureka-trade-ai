@@ -66,7 +66,11 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
       state: 'ON' as const,
       version: 1,
     })),
-    listInvites: jest.fn(async () => ({ items: [], nextCursor: null })),
+    listInvites: jest.fn(async () => ({
+      items: [],
+      nextCursor: null,
+      registrationRequired: false,
+    })),
     issueInvite: jest.fn(async () => {
       throw new Error('no invitation configured');
     }),

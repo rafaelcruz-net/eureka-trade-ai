@@ -32,6 +32,7 @@ const INVITE: Invite = {
   tenantId: 't-1',
   status: 'PENDING',
   codeSuffix: 'Cd34',
+  email: 'ana@example.com',
   createdAt: '2026-12-22T12:00:00Z',
   expiresAt: '2026-12-29T12:00:00Z',
   usedAt: null,
@@ -43,7 +44,11 @@ const NOT_FOUND = new ApiError(404, 'WAITLIST_REQUEST_NOT_FOUND');
 type Overrides = Parameters<typeof fakeAdminApi>[0];
 
 /** The screen with the given pages, one per reading. */
-async function open(pages: Array<Page | Error>, overrides: Overrides = {}) {
+async function open(
+  pages: Array<Page | Error>,
+  overrides: Overrides = {},
+  now: () => number = () => NOW,
+) {
   const listWaitlist = jest.fn(async () => {
     const answer = pages.length > 1 ? pages.shift()! : pages[0]!;
     if (answer instanceof Error) {
@@ -55,7 +60,7 @@ async function open(pages: Array<Page | Error>, overrides: Overrides = {}) {
   render(
     <Providers api={api}>
       <AdminShell title={text.title} titleId="waitlist-title">
-        <WaitlistPage guestAppOrigin="http://localhost:3000/" timeZone="UTC" now={() => NOW} />
+        <WaitlistPage guestAppOrigin="http://localhost:3000/" timeZone="UTC" now={now} />
       </AdminShell>
     </Providers>,
   );
@@ -261,8 +266,13 @@ describe('the waitlist (US4.1; BR1.2 to BR1.6, BR4.8)', () => {
 });
 
 describe('the invitation of a request (US4.2; BR2.6, BR2.7, BR4.1 to BR4.4)', () => {
-  async function openDialog(pages: Array<Page | Error>, overrides: Overrides = {}, id = 'ana') {
-    const api = await open(pages, overrides);
+  async function openDialog(
+    pages: Array<Page | Error>,
+    overrides: Overrides = {},
+    id = 'ana',
+    now?: () => number,
+  ) {
+    const api = await open(pages, overrides, now);
     await row(id);
     await userEvent.click(inviteButton(id));
     await screen.findByRole('option', { name: 'Beta' });
@@ -280,7 +290,12 @@ describe('the invitation of a request (US4.2; BR2.6, BR2.7, BR4.1 to BR4.4)', ()
     const api = await openDialog([page(['ana'])]);
 
     const dialog = screen.getByRole('dialog', { name: 'Emitir convite' });
-    expect(dialog).toHaveTextContent('Pedido de ana@example.com');
+    expect(dialog).toHaveTextContent('E-mail do pedido ana@example.com');
+    // 261229-cadastro-usuario U2 (BR5.4): the e-mail is text only.
+    expect(dialog).toHaveTextContent('O e-mail vem do pedido e não pode ser mudado aqui.');
+    expect(within(dialog).getAllByRole('textbox')).toEqual([
+      screen.getByLabelText('Validade (horas)'),
+    ]);
     expect(dialog).toHaveTextContent(
       'Ao emitir, o pedido sai da lista. Copie o e-mail antes, se precisar.',
     );
@@ -438,6 +453,24 @@ describe('the invitation of a request (US4.2; BR2.6, BR2.7, BR4.1 to BR4.4)', ()
       expect(screen.queryByTestId('waitlist-row-ana')).toBeNull();
     },
   );
+
+  it('after a sure refusal the validity counts from the next attempt', async () => {
+    let clock = NOW;
+    const invite = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(429, 'RATE_LIMITED'))
+      .mockResolvedValueOnce(ISSUED);
+    await openDialog([page(['ana'])], { inviteFromWaitlist: invite }, 'ana', () => clock);
+    await choose();
+    await submit();
+    await error();
+    clock += 2 * 3_600_000;
+    await submit();
+
+    expect(await screen.findByTestId('waitlist-invite-link')).toBeInTheDocument();
+    expect(invite.mock.calls[0][1].expiresAt).toBe('2026-12-29T12:00:00.000Z');
+    expect(invite.mock.calls[1][1].expiresAt).toBe('2026-12-29T14:00:00.000Z');
+  });
 
   it('another choice after an attempt without answer is a new instant with the same key; its conflict tells the lost link', async () => {
     const invite = jest

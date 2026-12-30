@@ -141,6 +141,10 @@ export function InviteFromWaitlistDialog({
 
   function refused(failure: unknown, startedAt: string) {
     const kind = actionFailure(failure);
+    if (kind === 'refused' && uncertainSince.current === null) {
+      // Nothing was issued: the validity counts from the next attempt, however late it comes.
+      attempt.current = null;
+    }
     if (kind === 'gone') {
       onGone();
     } else if (kind === 'uncertain' || kind === 'in-progress') {
@@ -195,7 +199,11 @@ export function InviteFromWaitlistDialog({
     >
       {outcome === null ? (
         <div className={formClasses}>
-          <RequestEmail label={text.requestOf} email={request.email} />
+          <RequestEmail label={text.requestEmail} email={request.email} />
+          {/* 261229-cadastro-usuario U2 (BR5.4): with the registration on or off. */}
+          <p className={mutedText} data-testid="waitlist-invite-email-fixed">
+            {text.emailFixed}
+          </p>
           <p className={noticeClasses('default')} data-testid="waitlist-invite-leaves">
             {text.leaves}
           </p>

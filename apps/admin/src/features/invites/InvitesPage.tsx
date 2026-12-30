@@ -16,7 +16,7 @@ import { Table } from '@/components/ui/table';
 import { inviteVariant } from '@/lib/status-variants';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { Invite } from '@/lib/api/admin-api';
-import { browserTimeZone, dateTime } from '@/lib/format';
+import { browserTimeZone, dateTime, visibleText } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 import { useFailure } from '@/features/auth/use-failure';
@@ -25,6 +25,28 @@ import { RevokeInviteDialog } from '@/features/invites/RevokeInviteDialog';
 
 const text = messages.invites;
 
+/** With the registration on, nobody can enter with an open invitation without an e-mail (BR5.3). */
+function lacksEmail(invite: Invite): boolean {
+  return invite.status === 'PENDING' && invite.email === null;
+}
+
+/** 261229-cadastro-usuario U2 (BR5.3; board 17): for whom the invitation is, as text, or why there is no e-mail. */
+function EmailCell({ invite }: { invite: Invite }) {
+  if (invite.status === 'PENDING' && invite.email !== null) {
+    return (
+      <td className="min-w-48 [overflow-wrap:anywhere]" data-testid="invite-email">
+        {visibleText(invite.email)}
+      </td>
+    );
+  }
+  const erased = invite.status === 'USED' ? text.emailErasedAfterUse : text.emailErased;
+  return (
+    <td className="min-w-48 text-muted-foreground" data-testid="invite-email">
+      {lacksEmail(invite) ? text.withoutEmail : erased}
+    </td>
+  );
+}
+
 /**
  * A2, the invitations (F6; BR5.1 to BR5.3; AC7.1.1 to AC7.1.4): the list newest first with the state in TEXT, the
  * validity and the suffix of the code, by cursor; "+ Emitir convite" and "Revogar" behind their dialogs.
@@ -32,13 +54,17 @@ const text = messages.invites;
 export function InvitesPage({
   guestAppOrigin = 'http://localhost:3000',
   timeZone = browserTimeZone(),
+  now,
 }: {
   guestAppOrigin?: string;
   timeZone?: string;
+  now?: () => number;
 }) {
   const api = useApi();
   const handled = useFailure();
   const [items, setItems] = useState<Invite[] | null>(null);
+  // 261229-cadastro-usuario U2 (BR5.1, BR5.3): what the last reading said; false until one succeeds.
+  const [registrationRequired, setRegistrationRequired] = useState(false);
   const [next, setNext] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [issuing, setIssuing] = useState(false);
@@ -52,6 +78,7 @@ export function InvitesPage({
         const page = await api.listInvites(cursor);
         setItems((current) => (cursor && current ? [...current, ...page.items] : page.items));
         setNext(page.nextCursor ?? null);
+        setRegistrationRequired(page.registrationRequired);
       } catch (failure) {
         if (!handled(failure)) {
           setFailed(true);
@@ -108,6 +135,7 @@ export function InvitesPage({
               <thead>
                 <tr>
                   <th scope="col">{text.columns.status}</th>
+                  {registrationRequired ? <th scope="col">{text.columns.email}</th> : null}
                   <th scope="col">{text.columns.suffix}</th>
                   <th scope="col">{text.columns.expires}</th>
                   <th scope="col">{text.columns.created}</th>
@@ -120,9 +148,12 @@ export function InvitesPage({
                     <td data-testid="invite-status">
                       {/* 261210-restyle-v2 U4 (BR3.1): the state in its badge, the text of today. */}
                       <Badge variant={inviteVariant(invite.status)}>
-                        {text.status[invite.status] ?? invite.status}
+                        {registrationRequired && lacksEmail(invite)
+                          ? text.noLongerValid
+                          : (text.status[invite.status] ?? invite.status)}
                       </Badge>
                     </td>
+                    {registrationRequired ? <EmailCell invite={invite} /> : null}
                     <td className="font-mono">…{invite.codeSuffix}</td>
                     <td className="whitespace-nowrap">{dateTime(invite.expiresAt, timeZone)}</td>
                     <td className="whitespace-nowrap">{dateTime(invite.createdAt, timeZone)}</td>
@@ -163,14 +194,22 @@ export function InvitesPage({
       {issuing ? (
         <IssueInviteDialog
           guestAppOrigin={guestAppOrigin}
+          timeZone={timeZone}
+          registrationRequired={registrationRequired}
+          now={now}
           returnFocusTo={opener.current}
           onFailure={handled}
           onClose={() => setIssuing(false)}
+          onStale={() => void load(null)}
           onIssued={(invite) => {
             // The list never keeps the code: only the row without it (BR5.1).
             const { code: _code, ...row } = invite;
             void _code;
-            setItems((current) => [row, ...(current ?? [])]);
+            // A repeated call can answer with an invitation that a new reading already brought.
+            setItems((current) => [
+              row,
+              ...(current ?? []).filter((other) => other.inviteId !== row.inviteId),
+            ]);
           }}
         />
       ) : null}
