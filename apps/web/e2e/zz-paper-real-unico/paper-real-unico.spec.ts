@@ -12,6 +12,7 @@ import {
   postWithinLoginLimit,
   signInWithinLoginLimit,
 } from '../support/login-limit';
+import { openRenewingSession } from '../support/session';
 import { LAMPORTS_PER_SOL, airdrop, encode, transfer } from '../real-bot-wallet/local-validator';
 
 const API = process.env.API_BASE_URL ?? 'http://localhost:8080';
@@ -343,7 +344,7 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
   test('at 360 px neither /pnl nor /bots scrolls sideways', async () => {
     await page.setViewportSize({ width: 360, height: 800 });
     for (const path of ['/pnl', '/bots']) {
-      await page.goto(path);
+      await openRenewingSession(page, path);
       await expect(page.getByTestId(path === '/pnl' ? 'pnl-block-PAPER' : 'bots-list')).toBeVisible(
         {
           timeout: 30_000,
@@ -477,7 +478,7 @@ test.describe.serial('PAPER and REAL bots in one view, one buy in each mode, nev
       ['/pnl?periodo=7d&comparar=1', 'pnl-block-PAPER-cards'],
     ];
     for (const [path, ready] of screens) {
-      await page.goto(path);
+      await openRenewingSession(page, path);
       await expect(page.getByTestId(ready)).toBeVisible({ timeout: 30_000 });
       expect(await sideScroll(), `${path} scrolls sideways at 360 px`).toBeLessThanOrEqual(0);
     }

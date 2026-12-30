@@ -189,7 +189,8 @@ async function checkSearchAndCreateLink(page: Page): Promise<void> {
 test('the common base of the canvas, in both themes, with one sign-in and no CSP violation', async ({
   page,
 }) => {
-  test.slow();
+  // Up to three windows of the login limit, plus the walk through the screens.
+  test.setTimeout(300_000);
   const consoleViolations = await recordCsp(page);
   const seen: string[] = [];
 
@@ -306,6 +307,9 @@ test.describe('the base of the canvas on a screen with the frame', () => {
   let consoleViolations: string[];
 
   test.beforeAll(async ({ browser }) => {
+    // Up to three windows of the login limit, as the other specs that sign in once: the entries before this one spend
+    // it (red ci 52650093107, after e2e/user-registration came in).
+    test.setTimeout(300_000);
     page = await browser.newPage({ viewport: { width: 1440, height: 900 }, locale: 'pt-BR' });
     consoleViolations = await recordCsp(page);
     // ONE sign-in for both themes (the login is limited per minute; signInWithinLoginLimit waits out a refusal).

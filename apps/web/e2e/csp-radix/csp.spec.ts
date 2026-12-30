@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Response } from '@playwright/test';
 import { signInWithinLoginLimit } from '../support/login-limit';
+import { openRenewingSession } from '../support/session';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
@@ -74,7 +75,7 @@ test.describe('the strict CSP with the Radix components of U1', () => {
   // 261216-web-canvas-fidelity U1 (adjusted, BR1.11; board Scanner, decision of the founder): the top bar of the scanner
   // has no "Enviar feedback" any more, so the dialog is opened from the dashboard; the check is the same.
   test('the feedback dialog (base Dialog) locks the scroll with a <style> that carries the nonce', async () => {
-    const nonce = nonceOf(await page.goto('/'));
+    const nonce = nonceOf(await openRenewingSession(page, '/'));
     await expect(page.getByTestId('dashboard-title')).toBeVisible({ timeout: 30_000 });
 
     await page.getByTestId('app-feedback-button').click();
@@ -95,7 +96,7 @@ test.describe('the strict CSP with the Radix components of U1', () => {
 
   test('at 390 px the menu opens the Sheet, whose scroll lock also carries the nonce', async () => {
     await page.setViewportSize(NARROW);
-    const nonce = nonceOf(await page.goto('/'));
+    const nonce = nonceOf(await openRenewingSession(page, '/'));
     await expect(page.getByTestId('dashboard-title')).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId('app-primary-nav')).toBeHidden();
 
@@ -120,7 +121,7 @@ test.describe('the strict CSP with the Radix components of U1', () => {
     ] as const) {
       await page.emulateMedia({ reducedMotion });
       // 261216-web-canvas-fidelity U1 (adjusted, BR1.11): "Enviar feedback" is opened from the dashboard.
-      await page.goto('/');
+      await openRenewingSession(page, '/');
       await page.getByTestId('app-feedback-button').click();
       const dialog = page.getByTestId('feedback-dialog');
       await expect(dialog).toBeVisible();
@@ -158,7 +159,7 @@ test.describe('the strict CSP with the Radix components of U1', () => {
       ['/', 'dashboard-title'],
       ['/scanner', 'scanner-filters'],
     ] as const) {
-      await page.goto(path);
+      await openRenewingSession(page, path);
       await expect(page.getByTestId(ready)).toBeVisible({ timeout: 30_000 });
       const overflow = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

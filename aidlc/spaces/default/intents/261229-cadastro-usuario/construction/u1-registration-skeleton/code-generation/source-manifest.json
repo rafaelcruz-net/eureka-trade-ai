@@ -189,6 +189,10 @@
     {"path": "scripts/load/reacceptance.mjs"},
     {"path": "scripts/load/registration.mjs"},
     {"path": "scripts/local-test.sh"},
-    {"path": "scripts/perf-audit.sh"}
+    {"path": "scripts/perf-audit.sh"},
+    {"path": "apps/web/e2e/canvas-fidelity-slice/slice.spec.ts"},
+    {"path": "apps/web/e2e/csp-radix/csp.spec.ts"},
+    {"path": "apps/web/e2e/support/session.ts"},
+    {"path": "apps/web/e2e/zz-paper-real-unico/paper-real-unico.spec.ts"}
   ]
 }

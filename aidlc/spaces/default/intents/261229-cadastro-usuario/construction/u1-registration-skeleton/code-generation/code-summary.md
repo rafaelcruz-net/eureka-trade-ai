@@ -6,7 +6,7 @@ A entrada por convite com cadastro. A pessoa abre o convite, preenche nome, e-ma
 
 O cadastro nasce desligado: só o ambiente de teste o liga.
 
-Commit de partida: `c468efa062f08609c47e28d707fe2576ec8a66d6`. Nada foi commitado.
+Commit de partida: `c468efa062f08609c47e28d707fe2576ec8a66d6`. A parte entrou na `main` no commit `ed9d2e9`.
 
 ## O que você precisa fazer
 
@@ -153,3 +153,14 @@ As três chaves novas chegam só ao contêiner da API, e `ComposeFilesTest` conf
 ## Decisão do fundador depois da revisão
 
 Um pedido por e-mail registrado **depois** da exclusão da conta, e ligado a ela, já nasce com a frase fixa no lugar do texto (2026-12-29). O contato fica até a resposta ser enviada. O teste foi escrito antes do código, em `DataRequestServiceTest`, e falhou antes da mudança.
+
+## Primeira CI e correção
+
+O run 52650093107 do `ci`, no commit `ed9d2e9`, terminou vermelho só no `smoke`: 132 casos passaram, 2 falharam e 3 não rodaram. Os seis casos de `e2e/user-registration` passaram, e os demais jobs ficaram verdes (o `e2e` não rodou, porque espera o `smoke`).
+
+| Caso | Causa | Correção |
+|---|---|---|
+| `canvas-fidelity-slice`, link com aparência de botão | A entrada do cadastro roda logo antes e gasta o limite de 10 tentativas de login por minuto. O preparo do caso espera 65 s, mas o prazo dele era de 60 s. | Prazo de 300 s, como nos outros specs com um login só. |
+| `zz-paper-real-unico`, "U3 8" | Defeito anterior a esta Unit: o caso saiu da tela enquanto a sessão era renovada. O cookie novo se perdeu, e o antigo, já trocado, encerrou a sessão (BR1.15 da U3 do MVP). | `e2e/support/session.ts` espera a renovação antes de seguir; usado também em `csp-radix`. |
+
+Nenhum caso saiu e nenhuma conferência mudou. O ajudante foi provado no Chromium com a API simulada, inclusive com a sessão perdida; os specs completos só rodam na CI.
