@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { Client } from 'pg';
+import { personInPortugal } from '../support/registration';
 import { generateTestWallet, installTestWallet, type SmokeWallet } from '../support/test-wallet';
 
 /**
@@ -45,6 +46,15 @@ async function insertOutdatedGuest(wallet: SmokeWallet): Promise<void> {
          (acceptance_id, user_id, tenant_id, terms_version, accepted_at, invite_id, source)
        values ($1, $2, $3, $4, now() - interval '30 days', null, 'REACCEPTANCE')`,
       [randomUUID(), userId, tenantId, OUTDATED_VERSION],
+    );
+    // 261229-cadastro-usuario U1 (BR8.1): an account created by SQL has its registration too (Portugal, no CPF).
+    const person = personInPortugal();
+    const [day, month, year] = person.birthDate.split('/');
+    await client.query(
+      `insert into user_registration
+         (user_id, tenant_id, full_name, email, country, birth_date, created_at, updated_at)
+       values ($1, $2, $3, $4, $5, $6, now(), now())`,
+      [userId, tenantId, person.fullName, person.email, person.country, `${year}-${month}-${day}`],
     );
     await client.query('commit');
   } catch (failure) {

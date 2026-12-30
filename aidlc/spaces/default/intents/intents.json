@@ -102,5 +102,13 @@
     "scope": "mvp",
     "status": "complete",
     "request": "895e0ca9"
+  },
+  {
+    "uuid": "01a2c2b8-3ce3-74b2-a6f8-b05dfa5cb55c",
+    "slug": "cadastro-usuario",
+    "dirName": "261229-cadastro-usuario",
+    "scope": "classic",
+    "status": "in-flight",
+    "request": "f32155df"
   }
 ]

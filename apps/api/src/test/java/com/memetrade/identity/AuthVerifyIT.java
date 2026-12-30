@@ -119,7 +119,12 @@ class AuthVerifyIT extends AbstractPostgresIT {
                 .put("message", message)
                 .put("signature", wallet.sign(message))
                 .put("provider", "PHANTOM")
-                .put("inviteCode", "ABC"));
+                .put("inviteCode", "ABC")
+                // 261229-cadastro-usuario U1: without it the answer is about the missing registration.
+                .set(
+                        "registration",
+                        com.memetrade.testsupport.TestRegistrations.json(
+                                json, com.memetrade.testsupport.TestRegistrations.portugal())));
 
         int status = mvc.perform(
                         org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/verify")

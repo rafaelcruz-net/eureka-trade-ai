@@ -1,0 +1,88 @@
+/**
+ * pt-BR texts of the registration (261229-cadastro-usuario U1; interaction-spec.md; boards CadastroConvite to
+ * CadastroAvisos). An error never repeats what the person typed (SD-8).
+ */
+export const registrationMessages = {
+  dataTitle: 'Seu cadastro',
+  dataIntro: 'Precisamos de alguns dados para criar a sua conta.',
+  stepOne: (validUntil: string) => `Passo 1 de 2 · Convite válido até ${validUntil}`,
+  stepTwo: 'Passo 2 de 2',
+  consentTitle: 'Aceites e carteira',
+  consentIntro: 'Leia os documentos e conecte a carteira para criar a conta.',
+  before: {
+    title: 'Antes de começar:',
+    wallet: 'você vai precisar da carteira Phantom ou Solflare instalada neste navegador.',
+    reload:
+      'Se você recarregar ou fechar a página, o que digitou se perde. Nada é guardado antes de você assinar.',
+  },
+  fields: {
+    fullName: {
+      label: 'Nome completo',
+      help: 'Para saber quem usa a conta.',
+      error: 'Escreva o seu nome completo.',
+    },
+    email: {
+      label: 'E-mail',
+      help: 'Use o mesmo e-mail que recebeu o convite.',
+      placeholder: 'voce@exemplo.com',
+      error: 'E-mail inválido. Confira o endereço.',
+      mismatch: 'Use o e-mail que recebeu o convite.',
+    },
+    country: {
+      label: 'País onde mora',
+      help: 'Define se o CPF é necessário.',
+      error: 'Escolha o país.',
+    },
+    birthDate: {
+      label: 'Data de nascimento',
+      help: 'O MemeTrade é só para maiores de 18 anos.',
+      placeholder: 'DD/MM/AAAA',
+      error: 'Esta data não existe. Confira o dia e o mês.',
+    },
+    cpf: {
+      label: 'CPF',
+      help: 'Para cada pessoa ter uma conta só. Fica cifrado.',
+      placeholder: '000.000.000-00',
+      error: 'CPF inválido. Confira os números.',
+    },
+  },
+  summary: (count: number) => (count === 1 ? 'Confira 1 campo.' : `Confira ${count} campos.`),
+  privacyLink: 'Política de privacidade',
+  newTab: '(abre em outra aba)',
+  submit: 'Continuar',
+  checking: 'Conferindo os seus dados…',
+  kept: 'O que você digitou continua aqui.',
+  limited: (seconds: number) => `Muitas tentativas. Tente de novo em ${seconds} s.`,
+  limitedNoWait: 'Muitas tentativas. Aguarde um pouco e tente de novo.',
+  checkFailedTitle: 'Não foi possível conferir os seus dados.',
+  checkFailedBody: 'Verifique a conexão e tente de novo.',
+  underage: {
+    title: 'Você ainda não pode entrar',
+    body: 'O MemeTrade é só para maiores de 18 anos. Não guardamos nada do que você digitou, e o convite continua aberto.',
+    fix: 'Corrigir a data',
+  },
+  invalid: {
+    title: 'Este convite não vale mais',
+    used: 'Este convite já foi usado. Se foi você, a sua conta pode já ter sido criada.',
+    goToEntry: 'Ir para a entrada',
+  },
+  back: 'Voltar ao cadastro',
+  acceptancesKept:
+    'Suas marcações ficam guardadas nesta aba até a conta ser criada. O cadastro não: se você recarregar a página, preencha de novo.',
+  installHelp:
+    'Depois de instalar, recarregue a página. Seus aceites continuam marcados, e você vai precisar preencher o cadastro de novo.',
+  signingHelp: 'A conta só é criada depois da assinatura.',
+  termsChanged:
+    'Os termos mudaram enquanto você lia. Leia a versão nova e marque os aceites de novo. O seu cadastro continua preenchido.',
+  walletRefused: 'Você recusou a assinatura na carteira.',
+  walletRefusedHelp: 'Nada foi guardado. Você pode tentar de novo sem preencher outra vez.',
+  walletLinked:
+    'Esta carteira já tem conta. Entre pela entrada normal. Se você acabou de tentar criar a conta, ela pode já ter sido criada.',
+  creationFailed:
+    'Não foi possível confirmar a criação da conta. Tente de novo ou entre pela entrada normal.',
+  notConcluded: {
+    body: 'Não foi possível concluir o cadastro com estes dados. Fale com o suporte.',
+    contact: 'Contato do suporte',
+    policy: 'Ver o contato na política de privacidade',
+  },
+} as const;

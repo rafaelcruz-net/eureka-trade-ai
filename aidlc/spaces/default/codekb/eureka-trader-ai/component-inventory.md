@@ -38,6 +38,11 @@ Atualização de 2026-12-13: a varredura focada do intent `261213-canvas-fidelit
 As features do web fora do scanner, as telas do admin, `web-ui-kit`, `e2e-tests` e `load-scenarios` foram só
 percorridas (textos, `data-testid` e o que os testes leem); o restante do backend não foi relido.
 
+Atualização de 2026-12-29: a varredura focada do intent `261229-cadastro-usuario` releu a fundo a entrada, a conta e os
+dados pessoais em `identity`, `privacy`, `audit` e `shared`, as telas ligadas a elas nos dois apps e os segredos no
+Terraform, e criou as entradas `waitlist` e `sitevisits`, descritas em
+[Atualização de 2026-12-29](#atualização-de-2026-12-29-intent-261229-cadastro-usuario).
+
 ## Backend (`apps/api`)
 
 ### shared
@@ -1069,3 +1074,105 @@ handoff completo está em
 - **2026-12-21**: `docs/privacy/u2-retencao-e-auditoria.md` diz como mudar o catálogo de retenção: a linha do
   `RetentionCatalog`, a propriedade do expurgo e o `retention.tsv` de cada versão não legacy mudam juntos.
 - **Profundidade (2026-12-21)**: profunda em `docs/privacy/`.
+
+## Atualização de 2026-12-29 (intent `261229-cadastro-usuario`)
+
+### identity (2026-12-29)
+- **2026-12-29**: a conta nasce em `domain/login/InviteAccountCreation`, numa transação depois da assinatura. O convite
+  não guarda e-mail, a conta não guarda cadastro e `IdentityAdministration` não tem operação de listar, ler ou bloquear
+  uma conta. O estado `DISABLED` é respeitado no login e na sessão, mas nada o grava. `TermsReacceptanceFilter` com
+  `RealTermsRoutes` é o modelo para uma trava de cadastro pendente. Os semeadores `SmokeAccountSeeder` e
+  `SmokeInviteSeeder` criam conta e convites sem cadastro.
+- **Profundidade (2026-12-29)**: profunda em `domain/{login,invite,account,person,session}/`, no aceite, na ativação dos
+  textos, nos controladores e filtros da entrada e nos repositórios de conta e convite; superficial no resto.
+
+### waitlist
+- **Local**: `apps/api/src/main/java/com/memetrade/waitlist/`
+- **Responsabilidade**: pedido de convite do site (e-mail normalizado e único, limite por IP, expurgo em 90 dias), lista,
+  exclusão e emissão do convite pelo administrador, e o total de pedidos por dia. Na emissão, o pedido é apagado antes
+  de o convite existir, e o e-mail não passa para ele.
+- **Dependências**: `identity.api`, `audit.api`, `shared`. Tabelas `waitlist_request` e `waitlist_daily_total` (`0038`).
+- **Relevância para o intent `261229-cadastro-usuario`**: é a única origem do e-mail para o qual o convite foi emitido.
+- **Profundidade (2026-12-29)**: profunda no domínio, na porta e no repositório; superficial em `web/`.
+
+### sitevisits
+- **Local**: `apps/api/src/main/java/com/memetrade/sitevisits/`
+- **Responsabilidade**: contagem de visitas do site por dia UTC (`site_visit_day`, `0039`), sem nenhum dado do visitante.
+- **Profundidade (2026-12-29)**: superficial.
+
+### privacy (2026-12-29)
+- **2026-12-29**: o `RetentionCatalog` tem 23 regras; a 23.ª é o pedido de convite, que vale desde a v5. O resumo de
+  acesso é um JSON gravado no pedido do titular por 12 meses, e a exclusão limpa carteira, sessões, feedback, nomes de
+  bots e os dados do REAL, com uma resposta de texto fixo. Nada disso conhece um cadastro.
+- **Profundidade (2026-12-29)**: profunda no catálogo, na anonimização e na montagem do resumo; superficial em `web/`.
+
+### audit (2026-12-29)
+- **2026-12-29**: `WalletHasher` calcula o HMAC da carteira com chave por variável de ambiente, conferida na subida.
+  `AuditEventValidator` recusa segredos, tokens, assinaturas e carteiras inteiras, mas não CPF, e-mail nem nome.
+  `AuditActions` não tem ação de cadastro concluído, bloqueio ou desbloqueio.
+- **Profundidade (2026-12-29)**: profunda nas três classes citadas; superficial no resto.
+
+### shared (2026-12-29)
+- **2026-12-29**: a máscara de log cobre só sequências Base58. `ErrorCode` não tem código para cadastro pendente, CPF,
+  idade, e-mail divergente ou conta bloqueada. `FilterOrder` tem posição livre depois da trava do novo aceite.
+- **Profundidade (2026-12-29)**: profunda em `error/`, `logging/` e `FilterOrder`; superficial no resto.
+
+### db-migrations (2026-12-29)
+- **2026-12-29**: 39 arquivos, até `0039-site-visits.sql`; a próxima migração é a `0040`. A `0038` cria as tabelas da
+  lista de espera e a `0039`, a das visitas.
+- **Profundidade (2026-12-29)**: profunda em `0001`, `0007`, `0013`, `0015` e `0038`; superficial nas demais.
+
+### api-resources (2026-12-29)
+- **2026-12-29**: a versão vigente dos textos é a `terms/v5/`, desde 2026-12-22 (a v4 nunca vigorou), e o REAL a exige em
+  `memetrade.real.required-terms-version`. No `route-registry.yml`, só a emissão de convite e a da lista de espera
+  recebem o tenant do cliente. O `application.yml` não tem nenhuma chave de cifra.
+- **Profundidade (2026-12-29)**: profunda em `application.yml`, `terms/v5/` e nas rotas de entrada e do admin.
+
+### api-tests (2026-12-29)
+- **2026-12-29**: 106 arquivos usam `AuthFlow`, `TestAccounts` ou `TestInvites`, que criam conta e convite sem cadastro
+  nem e-mail. `SensitiveValueScanner` procura carteiras, códigos de convite e textos de pedidos nos logs, não CPF.
+- **Profundidade (2026-12-29)**: profunda no suporte citado; superficial nos testes de lista fechada (nomes dos casos).
+
+### web-app (2026-12-29)
+- **2026-12-29**: `features/auth/InviteScreen.tsx` mostra os textos e as duas marcas, conecta a carteira e entra. As
+  marcas ficam no `sessionStorage`; a sessão, só na memória. `features/account/AccountScreen.tsx` já tem um título "Seus
+  dados", com carteira, data e termos. `middleware.ts` lista as páginas privadas que saem com `no-store`.
+- **Profundidade (2026-12-29)**: profunda em `features/auth/`, na conta, no middleware e em `lib/api/client.ts`.
+
+### web-reacceptance (2026-12-29)
+- **2026-12-29**: `ReacceptanceRedirect` trata o 403 do novo aceite num lugar só e leva a `/novo-aceite?voltar=`, com o
+  caminho de volta conferido por `return-path.ts`. É o modelo para a tela de completar o cadastro.
+- **Profundidade (2026-12-29)**: profunda.
+
+### web-ui-kit (2026-12-29)
+- **2026-12-29**: `CanvasField`, `CanvasInput` e `StepPills` cobrem rótulo, ajuda, erro e passos. Não há campo de data,
+  lista de países nem campo com máscara.
+- **Profundidade (2026-12-29)**: profunda nos campos; superficial no resto.
+
+### admin-app (2026-12-29)
+- **2026-12-29**: `IssueInviteDialog` pede só tenant e validade; `InvitesPage` não mostra e-mail nem quem usou o convite;
+  `InviteFromWaitlistDialog` mostra o e-mail do pedido, mas não o envia no corpo. `AccessSummaryView` e
+  `AnonymizeAccountDialog` listam dados e textos que um cadastro muda. Não existe tela de usuários.
+- **Profundidade (2026-12-29)**: profunda em `invites`, `waitlist` e nos dois componentes de pedidos citados.
+
+### admin-shell (2026-12-29)
+- **2026-12-29**: `ADMIN_NAV_ITEMS` tem 9 itens, com `/lista-de-espera` depois de `/convites`.
+- **Profundidade (2026-12-29)**: profunda em `AdminNav.tsx`.
+
+### e2e-tests (2026-12-29)
+- **2026-12-29**: `u3-identity-access` e `anonymization` criam conta por convite; `reacceptance` insere uma conta por SQL;
+  os demais entram com a conta semeada do smoke. Nenhum passa por cadastro.
+- **Profundidade (2026-12-29)**: profunda nesses três; superficial nos demais.
+
+### project-docs (2026-12-29)
+- **2026-12-29**: `docs/privacy/` descreve a retenção e a auditoria; o canvas da reestilização v2 tem o convite, a conta,
+  o novo aceite, os convites do admin e os usuários do REAL, mas nenhuma prancheta para o formulário de cadastro, para
+  completar o cadastro ou para a lista de usuários.
+- **Profundidade (2026-12-29)**: profunda em `docs/privacy/` e nessas pranchetas.
+
+### infra-terraform-services (2026-12-29)
+- **2026-12-29**: `secrets.tf` declara 11 segredos sem valor, entregues por contêiner como variável de ambiente;
+  `services_secrets.tftest.hcl` compara o conjunto exato de cada um. O RDS (`modules/data`) é cifrado em repouso e guarda
+  7 dias de backup. O KMS (`modules/kms`) serve só ao TxSigner.
+- **Profundidade (2026-12-29)**: profunda em `secrets.tf`, `iam.tf`, `modules/kms/` e `modules/data/`; superficial em
+  `api-worker.tf`.

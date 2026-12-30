@@ -31,6 +31,8 @@ class AdminGuestRoutesIT extends AbstractU8IT {
             "POST /api/v1/auth/verify",
             "POST /api/v1/auth/refresh",
             "GET /api/v1/invites/{code}",
+            // 261229-cadastro-usuario U1 (C1): the check of a registration before the signature.
+            "POST /api/v1/invites/{code}/registration-check",
             "GET /api/v1/legal/current",
             "GET /api/v1/legal/versions",
             "GET /api/v1/legal/versions/{version}",

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { passRegistration } from '../support/registration';
 import { generateTestWallet, installTestWallet } from '../support/test-wallet';
 
 /** One window of the per-IP login limit (BR1.11 of U1: 10 per minute), plus a margin. */
@@ -50,10 +51,13 @@ test('U3: convite → conta criada → tela Conta → Sair', async ({ page }) =>
   const started = Date.now();
   const response = await page.goto(`/convite/${code}`);
   // 261216-web-canvas-fidelity U3 (BR3.17; Q10; WebConvite): the summary of the documents replaced the texts in full.
-  await expect(page.getByTestId('invite-doc-summary')).toBeVisible();
+  // 261229-cadastro-usuario U1 (BR8.1): the invitation opens with the registration; the summary comes after it.
+  await expect(page.getByTestId('registration-form')).toBeVisible();
   const invitationMs = Date.now() - started;
   expect(response?.headers()['referrer-policy']).toBe('no-referrer');
   expect(response?.headers()['cache-control']).toBe('no-store');
+  await passRegistration(page);
+  await expect(page.getByTestId('invite-doc-summary')).toBeVisible();
   await expect(page.getByTestId('invite-connect-reason')).toContainText('Marque os dois aceites');
   // u1-legal-documents: the version comes from the effective current version of the catalog (the e2e run reads the
   // test catalog, whose current version is v2), so the account must show the version the invitation showed.

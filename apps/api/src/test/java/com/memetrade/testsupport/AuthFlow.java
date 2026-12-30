@@ -46,9 +46,26 @@ public final class AuthFlow {
                 .getResponse();
     }
 
-    /** U3: verification with an invitation code and the accepted terms version (either may be null). */
+    /**
+     * U3: verification with an invitation code and the accepted terms version (either may be null). With a code it
+     * sends the registration of someone in Portugal (261229-cadastro-usuario), who needs no CPF.
+     */
     public MockHttpServletResponse verifyWithInvite(
             TestWallet wallet, String message, String signature, String inviteCode, String termsVersion)
+            throws Exception {
+        ObjectNode registration =
+                inviteCode == null ? null : TestRegistrations.json(json, TestRegistrations.portugal());
+        return verifyWithRegistration(wallet, message, signature, inviteCode, termsVersion, registration);
+    }
+
+    /** 261229-cadastro-usuario: the same, with the registration given; {@code null} sends none. */
+    public MockHttpServletResponse verifyWithRegistration(
+            TestWallet wallet,
+            String message,
+            String signature,
+            String inviteCode,
+            String termsVersion,
+            ObjectNode registration)
             throws Exception {
         ObjectNode request = json.createObjectNode();
         request.put("walletAddress", wallet.address());
@@ -60,6 +77,9 @@ public final class AuthFlow {
         }
         if (termsVersion != null) {
             request.put("acceptedTermsVersion", termsVersion);
+        }
+        if (registration != null) {
+            request.set("registration", registration);
         }
         return mvc.perform(post("/api/v1/auth/verify")
                         .header("Idempotency-Key", UUID.randomUUID().toString())

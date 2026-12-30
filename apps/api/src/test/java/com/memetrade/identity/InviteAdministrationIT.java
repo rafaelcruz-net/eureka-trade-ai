@@ -3,6 +3,7 @@ package com.memetrade.identity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.memetrade.audit.api.AuditActions;
 import com.memetrade.identity.api.IdentityAdministration;
 import com.memetrade.identity.api.IdentityCounts;
@@ -13,6 +14,7 @@ import com.memetrade.identity.api.IssuedInvite;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.identity.api.Role;
 import com.memetrade.identity.domain.invite.InviteCodes;
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.wallet.WalletAddress;
@@ -46,12 +48,15 @@ class InviteAdministrationIT extends AbstractU3IT {
     @Autowired
     private TransactionTemplate transactions;
 
+    @Autowired
+    private ObjectMapper json;
+
     @Test
     void anInvitationIsIssuedPendingForAnActiveTenantWithOnlyTheDigestStoredAndOneEvent() {
         UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
         Instant expiresAt = clock.instant().plus(Duration.ofDays(7));
 
-        IssuedInvite issued = inTransaction(() -> administration.issue(tenant, expiresAt, ADMIN));
+        IssuedInvite issued = inTransaction(() -> issue(tenant, expiresAt, ADMIN));
 
         InviteView invite = issued.invite();
         assertThat(invite.status()).isEqualTo(InviteStatus.PENDING);
@@ -79,19 +84,17 @@ class InviteAdministrationIT extends AbstractU3IT {
         UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
         Instant now = clock.instant();
 
-        assertThat(inTransaction(() -> administration.issue(tenant, now.plus(Duration.ofHours(1)), ADMIN))
+        assertThat(inTransaction(() -> issue(tenant, now.plus(Duration.ofHours(1)), ADMIN))
                         .invite()
                         .status())
                 .isEqualTo(InviteStatus.PENDING);
-        assertThat(inTransaction(() -> administration.issue(tenant, now.plus(Duration.ofDays(30)), ADMIN))
+        assertThat(inTransaction(() -> issue(tenant, now.plus(Duration.ofDays(30)), ADMIN))
                         .invite()
                         .status())
                 .isEqualTo(InviteStatus.PENDING);
-        assertUnprocessable(
-                () -> administration.issue(tenant, now.plus(Duration.ofHours(1)).minusSeconds(1), ADMIN), "expiresAt");
-        assertUnprocessable(
-                () -> administration.issue(tenant, now.plus(Duration.ofDays(30)).plusSeconds(1), ADMIN), "expiresAt");
-        assertUnprocessable(() -> administration.issue(tenant, null, ADMIN), "expiresAt");
+        assertUnprocessable(() -> issue(tenant, now.plus(Duration.ofHours(1)).minusSeconds(1), ADMIN), "expiresAt");
+        assertUnprocessable(() -> issue(tenant, now.plus(Duration.ofDays(30)).plusSeconds(1), ADMIN), "expiresAt");
+        assertUnprocessable(() -> issue(tenant, null, ADMIN), "expiresAt");
     }
 
     @Test
@@ -100,9 +103,9 @@ class InviteAdministrationIT extends AbstractU3IT {
         Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
         long before = invitesOf(suspended);
 
-        assertUnprocessable(() -> administration.issue(suspended, expiresAt, ADMIN), "tenantId");
-        assertUnprocessable(() -> administration.issue(UUID.randomUUID(), expiresAt, ADMIN), "tenantId");
-        assertUnprocessable(() -> administration.issue(null, expiresAt, ADMIN), "tenantId");
+        assertUnprocessable(() -> issue(suspended, expiresAt, ADMIN), "tenantId");
+        assertUnprocessable(() -> issue(UUID.randomUUID(), expiresAt, ADMIN), "tenantId");
+        assertUnprocessable(() -> issue(null, expiresAt, ADMIN), "tenantId");
         assertThat(invitesOf(suspended)).isEqualTo(before);
     }
 
@@ -179,8 +182,7 @@ class InviteAdministrationIT extends AbstractU3IT {
         // A creation instant later than the other invitations of the shared database keeps it on the first page.
         clock.set(Instant.parse("2250-01-01T00:00:00Z"));
         UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
-        IssuedInvite issued =
-                inTransaction(() -> administration.issue(tenant, clock.instant().plus(Duration.ofHours(1)), ADMIN));
+        IssuedInvite issued = inTransaction(() -> issue(tenant, clock.instant().plus(Duration.ofHours(1)), ADMIN));
         clock.advance(Duration.ofHours(1).plusSeconds(1));
 
         InvitePage page = administration.list(Optional.empty(), 100, ADMIN);
@@ -234,7 +236,7 @@ class InviteAdministrationIT extends AbstractU3IT {
         Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
 
         for (Runnable call : new Runnable[] {
-            () -> inTransaction(() -> administration.issue(tenant, expiresAt, guest)),
+            () -> inTransaction(() -> issue(tenant, expiresAt, guest)),
             () -> inTransaction(() -> administration.revoke(UUID.randomUUID(), guest)),
             () -> administration.list(Optional.empty(), 20, guest),
             () -> administration.counts(guest),
@@ -252,7 +254,7 @@ class InviteAdministrationIT extends AbstractU3IT {
     void issuanceAndRevocationRequireTheCallersTransaction() {
         UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
 
-        assertThatThrownBy(() -> administration.issue(tenant, clock.instant().plus(Duration.ofDays(1)), ADMIN))
+        assertThatThrownBy(() -> issue(tenant, clock.instant().plus(Duration.ofDays(1)), ADMIN))
                 .isInstanceOf(IllegalTransactionStateException.class);
         assertThatThrownBy(() -> administration.revoke(UUID.randomUUID(), ADMIN))
                 .isInstanceOf(IllegalTransactionStateException.class);
@@ -263,8 +265,8 @@ class InviteAdministrationIT extends AbstractU3IT {
         UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
         long started = System.nanoTime();
         for (int i = 0; i < 10; i++) {
-            IssuedInvite issued = inTransaction(
-                    () -> administration.issue(tenant, clock.instant().plus(Duration.ofDays(1)), ADMIN));
+            IssuedInvite issued =
+                    inTransaction(() -> issue(tenant, clock.instant().plus(Duration.ofDays(1)), ADMIN));
             inTransaction(() -> administration.revoke(issued.invite().inviteId(), ADMIN));
             administration.list(Optional.empty(), 100, ADMIN);
         }
@@ -272,6 +274,35 @@ class InviteAdministrationIT extends AbstractU3IT {
 
         // NFR3.3: p95 <= 300 ms per action; the average of 30 actions far below it is a sanity bound, not the p95.
         assertThat(averageMillis).isLessThan(300);
+    }
+
+    /**
+     * 261229-cadastro-usuario U1 (C7): the e-mail is stored normalized and shown only while the invitation is open; it
+     * reaches neither the event nor the JSON kept for the idempotency key.
+     */
+    @Test
+    void theEmailOfAnInvitationIsShownOnlyWhileItIsOpenAndNeverStoredElsewhere() throws Exception {
+        UUID tenant = TestInvites.tenant(jdbc, "ACTIVE");
+        Instant expiresAt = clock.instant().plus(Duration.ofDays(1));
+
+        InviteView invite = inTransaction(() ->
+                        administration.issue(tenant, expiresAt, EmailAddress.parse(" Convite@Example.TEST "), ADMIN))
+                .invite();
+
+        assertThat(invite.email()).contains("convite@example.test");
+        assertThat(invite.toString()).doesNotContain("example.test");
+        String stored = json.writeValueAsString(invite);
+        assertThat(stored).doesNotContain("example.test").doesNotContain("email");
+        assertThat(json.readValue(stored, InviteView.class).email()).isEmpty();
+        assertThat(OutboxEvents.payloads(jdbc, AuditActions.INVITE_ISSUED))
+                .noneMatch(payload -> payload.contains("example.test"));
+        assertThat(inTransaction(() -> administration.revoke(invite.inviteId(), ADMIN))
+                        .email())
+                .isEmpty();
+    }
+
+    private IssuedInvite issue(UUID tenant, Instant expiresAt, Principal admin) {
+        return administration.issue(tenant, expiresAt, Optional.empty(), admin);
     }
 
     private UUID usedInvitation() {

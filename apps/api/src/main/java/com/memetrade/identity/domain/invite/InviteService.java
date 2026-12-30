@@ -9,6 +9,7 @@ import com.memetrade.identity.api.InviteStatus;
 import com.memetrade.identity.api.InviteView;
 import com.memetrade.identity.api.IssuedInvite;
 import com.memetrade.identity.api.TenantOption;
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.FieldViolation;
@@ -56,9 +57,12 @@ public class InviteService {
         this.clock = clock;
     }
 
-    /** F1: validates tenant and validity, stores only digest and suffix, records INVITE_ISSUED (never the code). */
+    /**
+     * F1: validates tenant and validity, stores only digest and suffix, records INVITE_ISSUED (never the code). The
+     * e-mail is optional (261229-cadastro-usuario C7) and never reaches the event.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
-    public IssuedInvite issue(UUID tenantId, Instant expiresAt, AdminActor admin) {
+    public IssuedInvite issue(UUID tenantId, Instant expiresAt, Optional<EmailAddress> email, AdminActor admin) {
         Instant now = now();
         requireActiveTenant(tenantId);
         Instant validUntil = requireValidity(expiresAt, now);
@@ -74,7 +78,8 @@ public class InviteService {
                 validUntil,
                 null,
                 null,
-                null);
+                null,
+                email);
         invites.insert(invite);
         audit.publish(AuditEventCommand.admin(
                 admin.adminId(),
@@ -128,7 +133,8 @@ public class InviteService {
                         invite.expiresAt(),
                         null,
                         null,
-                        now)
+                        now,
+                        invite.email())
                 .viewAt(now);
     }
 

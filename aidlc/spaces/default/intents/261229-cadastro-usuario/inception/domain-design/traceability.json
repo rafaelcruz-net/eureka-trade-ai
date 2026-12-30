@@ -1,0 +1,145 @@
+{
+  "stage": "domain-design",
+  "upstream_ids": [
+    "US1.1",
+    "US1.2",
+    "US2.1",
+    "US2.5",
+    "US3.1",
+    "US3.3",
+    "US4.1",
+    "US4.2",
+    "US5.1",
+    "US5.3",
+    "US5.2",
+    "US6.1",
+    "US6.3",
+    "US7.1",
+    "US7.2",
+    "US8.1",
+    "US8.3",
+    "US8.2",
+    "US2.2",
+    "US2.3",
+    "US2.4",
+    "US3.2",
+    "US6.2"
+  ],
+  "coverage": [
+    {
+      "id": "US1.1",
+      "status": "OK",
+      "target": "Invite"
+    },
+    {
+      "id": "US1.2",
+      "status": "OK",
+      "target": "GuestEntry"
+    },
+    {
+      "id": "US2.1",
+      "status": "OK",
+      "target": "UserRegistration"
+    },
+    {
+      "id": "US2.5",
+      "status": "OK",
+      "target": "CpfProtection"
+    },
+    {
+      "id": "US3.1",
+      "status": "OK",
+      "target": "AccountAccessGate"
+    },
+    {
+      "id": "US3.3",
+      "status": "OK",
+      "target": "RegistrationRefusal"
+    },
+    {
+      "id": "US4.1",
+      "status": "OK",
+      "target": "UserRegistration"
+    },
+    {
+      "id": "US4.2",
+      "status": "OK",
+      "target": "UserRegistration"
+    },
+    {
+      "id": "US5.1",
+      "status": "OK",
+      "target": "AccountDirectory"
+    },
+    {
+      "id": "US5.3",
+      "status": "OK",
+      "target": "UserAdministration"
+    },
+    {
+      "id": "US5.2",
+      "status": "OK",
+      "target": "AccountDirectory"
+    },
+    {
+      "id": "US6.1",
+      "status": "OK",
+      "target": "AccountStanding"
+    },
+    {
+      "id": "US6.3",
+      "status": "OK",
+      "target": "UserAdministration"
+    },
+    {
+      "id": "US7.1",
+      "status": "OK",
+      "target": "Privacy"
+    },
+    {
+      "id": "US7.2",
+      "status": "OK",
+      "target": "Privacy"
+    },
+    {
+      "id": "US8.1",
+      "status": "OK",
+      "target": "LegalTexts"
+    },
+    {
+      "id": "US8.3",
+      "status": "OK",
+      "target": "UserRegistration"
+    },
+    {
+      "id": "US8.2",
+      "status": "OK",
+      "target": "UserRegistration"
+    },
+    {
+      "id": "US2.2",
+      "status": "OK",
+      "target": "GuestEntry"
+    },
+    {
+      "id": "US2.3",
+      "status": "OK",
+      "target": "UserRegistration"
+    },
+    {
+      "id": "US2.4",
+      "status": "OK",
+      "target": "GuestEntry"
+    },
+    {
+      "id": "US3.2",
+      "status": "OK",
+      "target": "AccountAccessGate"
+    },
+    {
+      "id": "US6.2",
+      "status": "OK",
+      "target": "RiskControl"
+    }
+  ]
+}

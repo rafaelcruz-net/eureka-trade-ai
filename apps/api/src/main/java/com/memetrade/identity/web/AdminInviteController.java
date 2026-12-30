@@ -179,7 +179,8 @@ public class AdminInviteController {
         AtomicReference<IssuedInvite> fresh = new AtomicReference<>();
         IdempotentResponse stored = transactions.execute(status ->
                 idempotency.execute(idempotent(IdempotentOperation.ADMIN_INVITE_ISSUE, admin, request, body), () -> {
-                    IssuedInvite issued = administration.issue(body.tenantId(), body.expiresAt(), admin);
+                    IssuedInvite issued =
+                            administration.issue(body.tenantId(), body.expiresAt(), Optional.empty(), admin);
                     fresh.set(issued);
                     return IdempotentOutcome.of(
                             IdempotentResponse.fresh(201, write(InviteResponse.of(issued.invite()))));

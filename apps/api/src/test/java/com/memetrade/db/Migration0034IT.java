@@ -32,9 +32,10 @@ class Migration0034IT extends AbstractPostgresIT {
     void theEightChangesetsCreateTheThreeTablesAndTheColumn() throws Exception {
         // 261211-canvas-charts U1: the 0035 (two: the table of the snapshots and its privileges) comes after it, and
         // U3 the 0036 (two: the table of the hourly price and its privileges); 261216-web-canvas-fidelity U2 the 0037
-        // (one); 261221-site-comercial the 0038 (three: the waitlist) and the 0039 (two: the visits of the site).
+        // (one); 261221-site-comercial the 0038 (three: the waitlist) and the 0039 (two: the visits of the site);
+        // 261229-cadastro-usuario U1 the 0040 (three: the registration, the e-mail of the invitation, the privileges).
         assertThat(AnonymizationMigrationIT.changesetsFrom("0034-real-close-request.sql"))
-                .isEqualTo(8 + 2 + 2 + 1 + 3 + 2);
+                .isEqualTo(8 + 2 + 2 + 1 + 3 + 2 + 3);
         assertThat(jdbc.sql("select count(*) from pg_tables where tablename in ('bot_position_close_request',"
                                 + " 'real_close_item', 'real_close_outcome')")
                         .query(Long.class)

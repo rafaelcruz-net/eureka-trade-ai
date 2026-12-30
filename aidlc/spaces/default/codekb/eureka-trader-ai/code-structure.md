@@ -637,7 +637,7 @@ de a v3 ser a marcada.
 ### Layout das migrações
 
 - Um arquivo SQL formatado do Liquibase por mudança, `NNNN-<assunto>.sql`, incluído em ordem no
-  `db.changelog-master.yaml`; o último é `0037-u2-last-order-index.sql`, então a próxima é `0038`.
+  `db.changelog-master.yaml`; em 2026-12-29 o último é `0039-site-visits.sql`, então a próxima é `0040`.
 - Cada changeset é `--changeset memetrade:<NNNN>-<nome>` com `--rollback`; as mudanças são só de expansão
   (expand-contract). As permissões vêm dos privilégios padrão do dono do esquema (`infra/postgres/bootstrap/`).
 - Uma migração nova costuma ganhar um `MigrationNNNNIT` que conta os changesets do arquivo
@@ -652,4 +652,42 @@ de a v3 ser a marcada.
   feature em `src/features/<nome>/`, textos em `src/lib/i18n/messages.ts`, item em `ADMIN_NAV_ITEMS` com `testId`
   `admin-nav-<nome>` e ícone do `lucide-react`.
 - Nenhum app web tem um terceiro irmão: o site comercial seria a primeira saída estática (hoje os dois apps são
-  servidores Next.js `standalone` renderizados por requisição).
+  servidores Next.js `standalone` renderizados por requisição). Em 2026-12-29 ele existe, em `apps/site/`.
+
+## Atualização de 2026-12-29 (intent `261229-cadastro-usuario`)
+
+A tabela de 2026-12-21 acima mudou em três pontos: as migrações vão até `0039-site-visits.sql`; os textos vigentes são os
+de `terms/v5/` (tabela de retenção com 23 linhas); e o menu do admin tem 9 itens, com `/lista-de-espera`.
+
+### Onde vivem as peças que o cadastro toca
+
+`J/` é `apps/api/src/main/java/com/memetrade/`.
+
+| Peça | Caminho | Classificação |
+|---|---|---|
+| Criação da conta e login | `J/identity/domain/login/{InviteAccountCreation,LoginVerificationService,ChallengeService,RejectionReason}.java` | Service |
+| Corpo do login | `J/identity/web/{AuthController,AuthDtos,LoginGate}.java` | Controller / Model |
+| Convite | `J/identity/domain/invite/`, `J/identity/infra/JdbcInviteRepository.java`, `J/identity/web/{InviteLookupController,AdminInviteController,AdminInviteDtos}.java` | Service / Repository / Controller |
+| Conta e dados da pessoa | `J/identity/domain/account/`, `J/identity/domain/person/`, `J/identity/web/AccountController.java`, `J/identity/infra/{JdbcAccountDetailsRepository,JdbcPersonDataRepository}.java` | Service / Repository / Controller |
+| Trava do novo aceite | `J/identity/web/TermsReacceptanceFilter.java`, `J/identity/domain/realterms/RealTermsRoutes.java`, `J/shared/web/FilterOrder.java` | Middleware |
+| Lista de espera | `J/waitlist/` (`api`, `domain`, `infra`, `web`) | Service / Repository / Controller |
+| Catálogo de retenção e anonimização | `J/privacy/domain/{RetentionCatalog,Enforcer}.java`, `J/privacy/domain/anonymization/`, `J/privacy/infra/{AccessSummaryAssembler,AccessSummaryJson}.java` | Service |
+| HMAC com chave e auditoria | `J/audit/infra/WalletHasher.java`, `J/audit/domain/AuditEventValidator.java`, `J/audit/api/AuditActions.java` | Utility / Service |
+| Contas semeadas nos testes | `J/identity/infra/{SmokeAccountSeeder,SmokeInviteSeeder}.java` (perfil `test`); `apps/api/src/test/java/com/memetrade/testsupport/{AuthFlow,TestAccounts,TestInvites}.java` | Test |
+| Tela do convite | `apps/web/src/features/auth/{InviteScreen.tsx,login-flow.ts,acceptance-store.ts}` | Controller (UI) |
+| Novo aceite no app | `apps/web/src/features/reacceptance/` | Controller (UI) |
+| Conta no app | `apps/web/src/features/account/AccountScreen.tsx` | Controller (UI) |
+| Campos de formulário | `apps/web/src/components/ui/canvas/{field,step-pills}.tsx`, `apps/web/src/components/ui/native-controls.ts` | Utility (UI) |
+| Convites, lista de espera e pedidos no admin | `apps/admin/src/features/{invites,waitlist,data-requests,accounts}/` | Controller (UI) |
+| Segredos da API | `infra/terraform/modules/services/{secrets,iam,api-worker}.tf` | Configuration (IaC) |
+
+### Padrões que o código novo segue (2026-12-29)
+
+- Módulo novo ou porta nova: a interface pública fica em `api/`, e o ArchUnit confere quem pode usá-la. O `privacy`
+  fala com o `identity` só por `PersonDataPort` e `AccountAnonymizationPort`.
+- Dado apagado por prazo: linha no `RetentionCatalog`, declaração do expurgo, `retention.tsv` das versões não legacy e
+  a propriedade do prazo mudam juntos.
+- Chave nova: propriedade no `application.yml`, conferida na subida (como em `WalletHasher`), sem `toString` nem
+  leitura do valor, e mascarada no actuator.
+- Página privada nova do app: entra em `isPrivatePage` do `middleware.ts`, para sair com `no-store`.
+- Textos do app: só nos 11 catálogos que `prohibited-terms.test.ts` lista; um `messages.ts` novo exige mudar o teste.

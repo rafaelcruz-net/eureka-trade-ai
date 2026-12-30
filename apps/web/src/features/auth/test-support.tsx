@@ -28,6 +28,8 @@ export const INVITE: InviteLookup = {
   termsVersion: 'v1',
   termsText: 'Versão provisória, pendente de revisão jurídica.\n\nPrimeiro parágrafo dos termos.',
   riskNoticeText: 'Tokens de memes são voláteis.\n\nO modo REAL está indisponível no beta.',
+  // 261229-cadastro-usuario U1: the registration is off by default, as in the API.
+  registrationRequired: false,
 };
 
 /** U3: the Account screen as C3 answers it. */
@@ -84,6 +86,7 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
       expiresAt: '2026-10-28T12:05:00Z',
     })),
     verifyLogin: jest.fn(async () => SESSION),
+    checkRegistration: jest.fn(async () => undefined),
     refreshSession: jest.fn(async () => {
       throw new Error('no session');
     }),

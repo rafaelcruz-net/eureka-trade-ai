@@ -24,6 +24,9 @@ public interface InviteRepository {
     /** PENDING → USED; false when the row was no longer PENDING. */
     boolean markUsed(UUID inviteId, UUID userId, Instant usedAt);
 
+    /** Erases the e-mail of the invitation the account used, when an earlier version left it (BR5.3). */
+    void eraseEmailUsedBy(UUID tenantId, UUID userId);
+
     /** PENDING → REVOKED; false when the row was no longer PENDING. */
     boolean markRevoked(UUID inviteId, Instant revokedAt);
 

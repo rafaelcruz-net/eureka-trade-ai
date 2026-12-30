@@ -34,25 +34,30 @@
     `infra/observability/`;
   - `frontend` e `admin`: lint, formatação, verificação de tipos e Jest com o
     piso de 80% de `apps/web` e `apps/admin`; o `admin` roda também `check:api`;
-    o `frontend` roda também os testes `node:test` de `scripts/load/` e o build
-    do convidado com `check:bundle` (sem código administrativo) [commit
-    `e601f2e`; Q1, 261216-web-canvas-fidelity];
+    o `frontend` roda também os testes `node:test` de `scripts/load/` e de
+    `scripts/site/` e o build do convidado com `check:bundle` (sem código
+    administrativo) [commits `e601f2e` e `af86ab7`;
+    Q1, 261216-web-canvas-fidelity];
+  - `site`: lint, formatação, verificação de tipos, Jest com o piso de 80% e o
+    build estático de `apps/site`, com a guarda da CSP e o limite de peso da
+    página [commit `2fda3ed`; Q1, 261221-site-comercial];
   - `contract`: testes de contrato do OpenAPI e `check:api` do `apps/web`;
   - `smoke`: `bash scripts/verify.sh`;
   - `txsigner`: `mvnw verify` do `apps/txsigner` (testes, JaCoCo 80%, Spotless);
-  - `e2e`: só no push para `main`, depois dos seis jobs acima, roda o
+  - `e2e`: só no push para `main`, depois dos sete jobs acima, roda o
     `scripts/verify.sh` de novo.
-  O workflow `load-test` é só manual. Só o responsável do projeto altera os
-  arquivos de `.github/workflows/`.
+  Os workflows `load-test`, `captures` e `site-captures` são só manuais. Só o
+  responsável do projeto altera os arquivos de `.github/workflows/`.
 - **Workflow `captures`** [C-18, C-19; 261210-restyle-v2]: manual
   (`workflow_dispatch`), fora do `verify.sh`; tira as capturas de todas as
   telas dos dois apps em 1280 px e 360 px no Chromium, no Firefox e no WebKit
   (`apps/web/e2e-captures/`) e é a prova visual de cada ponto de controle de uma
   troca de visual. Desde o intent `261210-restyle-v2`, a suíte fotografa cada
   tela nos dois temas num só run [Q5, 261210-restyle-v2]; com os dois temas o
-  run estimado na viabilidade é de 1,5 a 2 h, e por isso o job tem
-  `timeout-minutes: 180` (aplicado pelo responsável; no commit `6d0ecfc`)
-  [Q1, 261216-web-canvas-fidelity]. Um run por parte e um antes da publicação
+  run foi estimado na viabilidade em 1,5 a 2 h, e por isso o job tem
+  `timeout-minutes: 180` (aplicado pelo responsável, no commit `9c55737`)
+  [Q1, 261216-web-canvas-fidelity]; os runs completos de 2026-12-25 levaram de
+  35 a 45 minutos. Um run por parte e um antes da publicação
   na AWS (Q7 da viabilidade). Desde o intent `261213-canvas-fidelity`, o
   `apps/admin` também é fotografado nos dois temas, num só run com o web, e a
   suíte ganha a captura do detalhe do token e a da entrada do admin; o tempo do
@@ -71,10 +76,13 @@
   [Q3, 261216-web-canvas-fidelity; Q4 da viabilidade; C-12, R-01, R-02, R-05].
 - **Pendências da CI, com o responsável** [Q5]: melhorias decididas e ainda não
   aplicadas: as ações em Node 24 e o CodeQL v4 (texto pronto no `ci-config.md`
-  do intent `261113-trading-real-bot`), a proteção do download do Maven,
-  `terraform fmt`, `validate` e `test` e o Checkov na CI. O `WorkflowsTest`
-  precisa aceitar `id-token: write` só no `deploy.yml` antes que esse workflow
-  entre. O responsável acrescenta o `deploy.yml` antes da primeira implantação,
+  do intent `261113-trading-real-bot`), `terraform fmt`, `validate` e `test` e o
+  Checkov na CI. A proteção do download do Maven já foi aplicada (cache do
+  wrapper, dependências baixadas antes com até três tentativas e cópia usada no
+  build das imagens; commits `7a64d44`, `b810e8a` e `6d0ecfc`). O
+  `WorkflowsTest` já aceita `id-token: write` só no job `deploy` do `deploy.yml`
+  e no job `publish` do `site-publish.yml`; nenhum dos dois workflows existe
+  ainda no repositório. O responsável acrescenta o `deploy.yml` antes da primeira implantação,
   a partir do texto pronto ajustado neste intent: só o Environment `mainnet`,
   sem a conferência do run `deploy devnet <sha>` do texto antigo
   (`cd-config.md` do intent `261113-trading-real-bot`, seção 4.4), e com o
@@ -87,16 +95,17 @@
   Os minutos do Actions contam na cota do plano; se a cota apertar, a frequência
   dos jobs é revista com dados de consumo [Q1].
 - **Repositório**: um único repositório (monorepo). Layout: `apps/web/`
-  (Next.js do usuário), `apps/admin/` (Next.js da administração), `apps/api/`
-  (Spring Boot, módulos por pacote), `apps/txsigner/` (serviço de assinatura
+  (Next.js do usuário), `apps/admin/` (Next.js da administração), `apps/site/`
+  (site comercial estático), `apps/api/` (Spring Boot, módulos por pacote), `apps/txsigner/` (serviço de assinatura
   isolado), `infra/` (composições Docker de teste e do REAL,
   `infra/observability/` com as regras de alerta, `infra/terraform/` com a IaC
   da AWS), `docs/` (ADRs, anexos de contrato, privacidade, `docs/runbooks/`,
-  desempenho), `scripts/` (`verify.sh`, `verify-checkpoint.sh`, carga),
+  desempenho), `scripts/` (`verify.sh`, `verify-checkpoint.sh`, carga em
+  `scripts/load/`, publicação do site em `scripts/site/`),
   `security/exceptions.yml`, com `.editorconfig`, `.gitattributes` e
   `docker-compose.yml` na raiz [Q6].
 - **Ferramentas de build**: Maven (wrapper) no backend e no TxSigner; pnpm nos
-  dois apps web, com o Node 24 LTS fixado em `.nvmrc` e em `engines`. Lockfiles
+  três apps web, com o Node 24 LTS fixado em `.nvmrc` e em `engines`. Lockfiles
   são versionados e a CI instala a partir deles.
 - **Proteção de segredos**: nenhum segredo entra no repositório. Variáveis ficam
   em `.env` local, ignorado pelo git; o repositório guarda só um `.env.example`
@@ -107,19 +116,19 @@
   Security [Q1]. Se um segredo vazar, primeiro revogamos e trocamos o segredo,
   depois limpamos o histórico.
 - **Segurança na CI**: o workflow `security` roda Gitleaks (histórico e árvore),
-  CodeQL (Java e TypeScript), OWASP Dependency-Check e `pnpm audit` nos dois
-  apps. Achado Crítico ou Alto bloqueia; achado Médio gera aviso. Exceções ficam
+  CodeQL (Java e TypeScript), OWASP Dependency-Check e `pnpm audit` nos três
+  apps web. Achado Crítico ou Alto bloqueia; achado Médio gera aviso. Exceções ficam
   em `security/exceptions.yml`, cada uma com justificativa, validade de no máximo
   90 dias e aprovação registrada do responsável; exceção vencida volta a
   bloquear.
 - **Integridade da CI**: ações de terceiros são fixadas pelo SHA do commit, não
   por tag (o `WorkflowsTest` confere); cada workflow declara `permissions`
-  mínimas (por padrão, só leitura do conteúdo); a única exceção prevista é
-  `id-token: write` no job de implantação do `deploy.yml`, que roda num GitHub
-  Environment. Nenhum segredo de produção fica disponível em workflows
+  mínimas (por padrão, só leitura do conteúdo); as únicas exceções previstas são
+  `id-token: write` no job de implantação do `deploy.yml` e no job de publicação
+  do `site-publish.yml`, que rodam num GitHub Environment. Nenhum segredo de produção fica disponível em workflows
   disparados por branch ou fork não confiável.
 - **Atualização de dependências**: o Dependabot abre PRs semanais (Maven, npm dos
-  dois apps, Docker, Docker Compose e GitHub Actions). Versões novas dos pacotes
+  três apps web, Docker, Docker Compose e GitHub Actions). Versões novas dos pacotes
   npm esperam 5 dias. Os alertas do Dependabot e as correções automáticas de
   segurança estão ligados, e as correções de segurança entram sem a espera [Q1].
 - **Versões e releases**: um único tronco, sem branches de release de longa
@@ -157,27 +166,40 @@
   C-22; I-02]: o site comercial fica em `apps/site/`, no mesmo
   repositório, com pnpm próprio (sem workspace, como os outros dois apps), o
   Node 24 LTS do `.nvmrc` e de `engines`, o `packageManager` fixado e o
-  lockfile versionado. Ele gera só arquivos estáticos. A CI ganha um job `site`
+  lockfile versionado. Ele gera só arquivos estáticos. A CI tem um job `site`
   no `ci` (instalação pelo lockfile, lint, formatação, verificação de tipos,
   Jest com o piso de 80%, build estático e a guarda da CSP sobre a saída do
-  build); o `security` passa a rodar o `pnpm audit` do `apps/site`, e o
-  Dependabot ganha a entrada npm de `/apps/site`, com a mesma espera de 5 dias
-  dos outros apps. Os textos prontos do job, do `security` e da entrada do
-  Dependabot saem na parte B1, e o responsável os aplica antes do ponto de
-  controle do esqueleto; nenhum workflow muda pelas mãos do AI-DLC.
+  build); o `security` roda o `pnpm audit` do `apps/site`, e o
+  Dependabot tem a entrada npm de `/apps/site`, com a mesma espera de 5 dias
+  dos outros apps. O responsável aplicou os três textos prontos no commit
+  `2fda3ed`; nenhum workflow muda pelas mãos do AI-DLC.
 - **Pendências da CI do intent `261221-site-comercial`, com o responsável**
-  [Q1, Q5, Q10, 261221-site-comercial; C-22, D-03, I-02]: o job `site` do
-  `ci`, o `pnpm audit` do site no `security` e a entrada do Dependabot (texto
-  pronto da B1, aplicado antes do ponto de controle do esqueleto); o workflow
-  novo de capturas do site, manual (`workflow_dispatch`), que roda a suíte de
-  capturas própria do `apps/site` (texto pronto entregue pelo AI-DLC e aplicado
-  pelo responsável antes do primeiro run de capturas do site); o texto pronto
-  do workflow de publicação do site (envio ao S3 e invalidação do CloudFront,
-  B5), que só entra com a primeira publicação. O `captures.yml` não muda por
+  [Q1, Q5, Q10, 261221-site-comercial; C-22, D-03, I-02]: já aplicados: o job
+  `site` do `ci`, o `pnpm audit` do site, a entrada do Dependabot, o workflow
+  manual `site-captures`, que roda a suíte de capturas própria do `apps/site`, e
+  o cenário `waitlist` do `load-test` (commit `2fda3ed`), e os testes de
+  `scripts/site/` e a conferência do `site-visits-alerts` (commit `af86ab7`).
+  Falta só o workflow de publicação do site (`site-publish.yml`: envio ao S3 e
+  invalidação do CloudFront, B5), com o texto pronto entregue, que só entra com
+  a primeira publicação. O `captures.yml` não muda por
   causa do site: a tela "Lista de espera" do admin sai na suíte de hoje, pelo
   filtro de telas, e a entrada `screens` continua sendo a pendência do intent
   `261216-web-canvas-fidelity`. Nenhum workflow muda pelas mãos do AI-DLC. Os
   minutos do Actions ficam por conta do responsável.
+- **Mudanças de CI e de `verify.sh` do intent `261229-cadastro-usuario`, com o
+  responsável** [Q1, Q2, Q5, 261229-cadastro-usuario]: a primeira parte entrega
+  os textos prontos, e o responsável os aplica no mesmo commit que põe a parte em
+  `main`, porque sem eles a CI fica vermelha:
+  - no `ci.yml`, passo "Compose config" do job `backend`: um valor de exemplo
+    para cada chave nova que o `docker-compose.yml` passar a exigir, como já
+    acontece com `MEMETRADE_AUDIT_WALLET_HMAC_KEY`;
+  - no `verify.sh`: as chaves novas geradas ao acaso em cada run, a linha do
+    spec novo e os valores do cadastro de teste (CPF, e-mail e nome) na busca
+    final nos logs, ao lado das carteiras e dos códigos de convite.
+  O `captures.yml` não muda por causa deste intent, e a entrada `screens`
+  continua sendo a pendência do intent `261216-web-canvas-fidelity`. Os scripts
+  `scripts/load-test.sh` e `scripts/perf-audit.sh`, que também geram as chaves do
+  ambiente, mudam junto com o código. Nenhum workflow muda pelas mãos do AI-DLC.
 
 ## Walking Skeleton
 
@@ -353,7 +375,10 @@
   (captura, prancheta e desvios) [Q5, Q12, 261216-web-canvas-fidelity]. A regra de `project.md` que deixou o run do `captures` só para
   o fim valeu apenas para o intent `261213-canvas-fidelity` e não se repete:
   foi uma das causas de o app não seguir o canvas [Q9 da captura,
-  261216-web-canvas-fidelity].
+  261216-web-canvas-fidelity]. Só uma decisão registrada do fundador, intent a
+  intent, leva o run para o fim: foi assim no `261221-site-comercial`
+  (`project.md`, 2026-12-22) e é assim no `261229-cadastro-usuario`
+  [Q4, 261229-cadastro-usuario].
 - **Depois do esqueleto**: com o esqueleto verificado e aprovado, o framework
   oferece seguir automaticamente ou revisar cada ponto de controle. Plan
   Approval, confirmação de resumo, escolha do comando de verificação e falhas
@@ -365,7 +390,7 @@
   primeira visita e a escolha aplicada antes da primeira pintura, as fontes
   locais e a CSP por hash, sem `'unsafe-inline'`), servida localmente a partir
   da saída do build → formulário de pedido de convite → rota pública nova da
-  API (CORS só para a origem do site, limite por IP e por e-mail, um pedido por
+  API (CORS só para a origem do site, limite por IP, um pedido por
   e-mail) → tabela nova no banco, com a guarda de 90 dias e a limpeza. A fatia
   prova o risco principal do intent: a CSP por hash vale para a página gerada,
   sem piscar o tema e sem violação de CSP no navegador (R-01). Um spec de ponta
@@ -375,18 +400,54 @@
   mensagem de recebido e o segundo pedido do mesmo e-mail; como ele não muda a
   conta do smoke, a pasta não leva o prefixo `zz-`. Os specs atuais continuam
   sem mudança. A prova do ponto de controle é o run verde do `ci` do commit,
-  com o job `site` já aplicado pelo responsável, mais o run do workflow de
-  capturas do site (a suíte própria do `apps/site`) nos dois temas, comparado
-  lado a lado com a prancheta numa tabela no resumo da Unit e aprovado pelo
-  fundador. O texto da política (B2), a "Lista de espera" no admin (B3), a
-  página completa (B4), a infraestrutura na AWS (B5) e a contagem de visitas
-  (B6) entram depois do esqueleto aprovado, e nenhum ambiente na nuvem
-  participa da fatia.
+  com o job `site` já aplicado pelo responsável, e a aprovação do fundador; o
+  run do workflow de capturas do site (a suíte própria do `apps/site`) nos dois
+  temas, comparado lado a lado com a prancheta, aconteceu uma vez só, no fim das
+  implementações (`project.md`, 2026-12-22). O texto da política (B2), a "Lista
+  de espera" no admin (B3), a página completa (B4), a infraestrutura na AWS (B5)
+  e a contagem de visitas (B6) entram depois do esqueleto aprovado, e nenhum
+  ambiente na nuvem participa da fatia.
+- **Fatia do intent `261229-cadastro-usuario`** [Q1, Q2,
+  261229-cadastro-usuario]: a entrada de uma pessoa nova com o cadastro, do
+  convite ao banco: convite ligado a um e-mail → navegador (`/convite/<código>`)
+  → formulário "Seus dados" (nome completo, e-mail, país, data de nascimento e
+  CPF) guardado só na memória da tela → aceites → assinatura da carteira → API
+  (conferências do cadastro no servidor) → uma única transação que cria conta,
+  carteira, aceite e cadastro, com o CPF cifrado → banco → painel. A fatia prova
+  os três riscos principais: o CPF nunca fica legível no banco nem nos logs; a
+  conta e o cadastro nascem juntos ou não nascem; e os specs de hoje continuam
+  passando com o cadastro obrigatório.
+  A linha do cadastro já sai na anonimização desde esta fatia, para nenhum
+  commit de `main` guardar dado pessoal fora do alcance da exclusão.
+  Um spec de ponta a ponta novo (`e2e/user-registration`), que o responsável
+  acrescenta ao `verify.sh`, cria o próprio convite, entra com um cadastro
+  sintético, confere no banco que a linha existe e que o CPF não está legível,
+  confere que um e-mail diferente do convite e uma data de menor de 18 anos são
+  recusados sem criar conta nem gravar os dados, e confere a largura de 360 px e
+  nenhuma violação de CSP. Como ele cria a própria conta e não muda a do smoke,
+  a pasta não leva o prefixo `zz-`.
+  Ficam para depois do esqueleto aprovado: a trava de cadastro pendente para
+  quem já tem conta, o campo de e-mail na emissão do convite pelo admin (na fatia
+  o convite com e-mail vem do semeador de teste), a tela de usuários e o
+  bloqueio, a cópia dos dados, a política v6 e os segredos no Terraform. A
+  verificação continua sendo `bash scripts/verify.sh`, na CI, e nenhum ambiente na
+  nuvem participa da fatia.
+- **Contas de teste com o cadastro obrigatório** [Q2, 261229-cadastro-usuario]:
+  a trava vale também no ambiente de teste; ela nunca é desligada para um spec
+  passar. O `SmokeAccountSeeder` grava um cadastro sintético para a conta do
+  smoke, num passo próprio que pode rodar de novo sem duplicar, como já faz com o
+  aceite; o `SmokeInviteSeeder` liga um e-mail sintético a cada convite de teste.
+  Os specs que entram por convite (`u3-identity-access` e `anonymization`) passam
+  a preencher o formulário, e o `reacceptance`, que cria a conta por SQL, grava
+  também o cadastro. A conta sem cadastro, para provar a trava, é criada só pelo
+  spec que a testa. Nos testes da API, o cadastro entra em `AuthFlow`,
+  `TestAccounts` e `TestInvites`, e não em cada um dos 106 arquivos que os usam;
+  os cenários de `scripts/load/` que criam conta mudam no mesmo commit.
 
 ## Testing Posture
 
 - **Methodology**: custom
-- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos e, no pedido de convite, o pedido único por e-mail, a guarda de 90 dias e o apagamento do pedido quando ele vira convite), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada, inclusive na busca de token da lista do scanner [Q1, 261211-canvas-charts; Q3, 261213-canvas-fidelity; Q6, 261221-site-comercial].
+- **Ordering**: No núcleo financeiro (limites de risco, ledger, P&L, inclusive a série horária do P&L PAPER, o agrupamento do 30D em 4 h e o ponto `unknown` como lacuna, e deduplicação), na lógica de dados pessoais (anonimização, exclusão, novo aceite dos termos e expurgos, inclusive o alcance da tabela de retratos e, no pedido de convite, o pedido único por e-mail, a guarda de 90 dias e o apagamento do pedido quando ele vira convite, e, no cadastro do usuário, a idade mínima de 18 anos, os dígitos e a unicidade do CPF, a igualdade com o e-mail do convite, a cifra e o HMAC do CPF, a gravação da conta e do cadastro na mesma transação, o alcance da exclusão, da cópia dos dados e dos prazos de guarda, a trava de cadastro pendente com as rotas liberadas e o bloqueio da conta que mantém o saque), na lógica da carteira do bot, do saque e da política de assinatura do TxSigner (inclusive os estados e a idempotência das ordens REAL), na seleção de tokens da descoberta automática, nas regras de exclusão do bot (REAL só parado e sem posição aberta, recusa com fechamento pendente e apagamento de verdade só do rascunho que nunca operou) e na derivação do preço horário, da variação de 24 h e da tendência e nas purgas por retenção das séries novas escrevemos os testes antes do código a partir da regra de negócio, e em todas as demais camadas implementamos cada camada testável e, em seguida, escrevemos e executamos os testes dessa camada, inclusive na busca de token da lista do scanner [Q1, 261211-canvas-charts; Q3, 261213-canvas-fidelity; Q6, 261221-site-comercial; Q3, 261229-cadastro-usuario].
 - **Methodology evidence**: decisão do responsável do projeto na entrevista
   (Q10, opção A). TDD no núcleo financeiro porque código gerado com IA tende a
   passar em testes escritos depois sobre o próprio código; com o teste escrito
@@ -439,9 +500,16 @@
   guarda de 90 dias e o apagamento quando o pedido vira convite entram na
   lógica de dados pessoais (testes antes do código), porque um pedido que fique
   além do prazo ou sobreviva ao convite contradiz a política de privacidade; o
-  site estático, a tela "Lista de espera", o CORS, o limite por IP e por
-  e-mail e a contagem de visitas seguem a ordem das demais camadas, com os
+  site estático, a tela "Lista de espera", o CORS, o limite por IP
+  e a contagem de visitas seguem a ordem das demais camadas, com os
   testes obrigatórios por risco listados abaixo [Q6, 261221-site-comercial].
+  No intent `261229-cadastro-usuario` (escopo `classic`), o cadastro guarda os
+  dados pessoais mais sensíveis do produto até hoje. As regras dele entram na
+  lógica de dados pessoais (testes antes do código), porque um erro ali expõe um
+  CPF, deixa entrar um menor de idade ou prende o dinheiro de alguém, e isso não
+  aparece na tela. O formulário, as telas do admin, os controladores, a migração
+  e a infraestrutura seguem a ordem das demais camadas, com os testes
+  obrigatórios por risco listados abaixo [Q3, 261229-cadastro-usuario].
 - **Volume de testes**: o volume do projeto continua `Comprehensive`; cada intent
   segue a Test Strategy que o próprio estado registra (o intent
   `261121-paper-real-unico` registra `Standard`; o `261201-mainnet-beta-launch`
@@ -452,6 +520,7 @@
   `261213-canvas-fidelity` também.
   O `261216-web-canvas-fidelity` também registra `Standard`.
   O `261221-site-comercial` também registra `Standard`.
+  O `261229-cadastro-usuario` também registra `Standard`.
 - **Piso de cobertura**: 80% de cobertura de linhas, medido separadamente no
   backend (JaCoCo, unitários e integração mesclados), no TxSigner (JaCoCo) e em
   cada app web (Jest, `coverageThreshold.global.lines = 80`). As exclusões ficam
@@ -721,8 +790,10 @@
     `NeverSumModesArchitectureTest` e do `ModeBoundaryArchitectureTest` não
     ganham entrada sem decisão registrada do responsável;
   - um ponto sem preço confiável (patrimônio vazio na marcação) vira lacuna
-    `unknown` na série, na rota e no gráfico, nunca zero nem uma linha ligando
-    os pontos vizinhos;
+    `unknown` na série, na rota e no gráfico, nunca zero; no gráfico do P&L uma
+    ponte tracejada liga os pontos vizinhos da lacuna e, na tendência do scanner,
+    a linha segue contínua entre os pontos conhecidos (decisão do fundador em
+    2026-12-20, `project.md`);
   - o agrupamento do 30D em pontos de 4 h, com cenários determinísticos de
     resultado conhecido em decimal exato, inclusive um grupo com hora `unknown`;
   - o preço horário derivado das amostras de 5 min, a variação de 24 h e a
@@ -837,8 +908,9 @@
   de convite inclui ou mantém verdes os testes de:
   - o mesmo e-mail (depois de normalizado) nunca gera um segundo pedido, e a
     resposta ao segundo pedido não revela se o e-mail já estava na lista;
-  - o limite por IP e o limite por e-mail recusam com `429 RATE_LIMITED` e
-    `Retry-After`, no formato `ProblemDetail` de hoje;
+  - o limite por IP recusa com `429 RATE_LIMITED` e `Retry-After`, no formato
+    `ProblemDetail` de hoje; a rota não tem limite por e-mail (decisão do
+    fundador, `project.md`, 2026-12-22);
   - o CORS da rota aceita só a origem do site e só os métodos dela, sem
     credenciais, e nenhuma outra rota passa a aceitar a origem do site
     (`GuestCorsPolicyTest`);
@@ -871,14 +943,14 @@
   suíte de capturas própria dentro do `apps/site`, fora do `verify.sh` e
   separada da `apps/web/e2e-captures/`: fotografa a página do site nos dois
   temas, em 1280 px e 360 px, no Chromium, no Firefox e no WebKit; em 360 px a
-  página não rola para o lado em nenhum dos temas. Ela roda num workflow novo,
-  manual (`workflow_dispatch`), cujo texto pronto o AI-DLC entrega e o
-  responsável aplica; nenhum workflow muda pelas mãos do AI-DLC. Cada run
+  página não rola para o lado em nenhum dos temas. Ela roda no workflow manual
+  `site-captures`, aplicado pelo responsável no commit `2fda3ed`. Cada run
   registra no resumo da Unit o tempo, as telas fotografadas e o SHA, e a
   comparação lado a lado com as pranchetas do canvas
   (`docs/design/site-comercial/canvas`) é uma tabela por prancheta no resumo da
   Unit (captura, prancheta e desvios), sem fotografar as pranchetas pela suíte,
-  aprovada pelo fundador em cada parte. A tela "Lista de espera" do admin
+  aprovada pelo fundador uma vez só, no fim das implementações do intent
+  (`project.md`, 2026-12-22). A tela "Lista de espera" do admin
   continua na suíte `apps/web/e2e-captures/`, escolhida pelo filtro de telas,
   nos dois temas, para provar que o visual do kit do admin não mudou.
 - **Referência de casos do intent `261221-site-comercial`** [Q3,
@@ -893,11 +965,97 @@
   resumo da Unit; nenhum `plan` contra a conta real e nenhum `apply` neste
   intent.
 - **Portão de carga do site** [Q9, 261221-site-comercial; R-04]: a
-  rota do pedido de convite e a da contagem de visitas entram num cenário de
-  carga novo de `scripts/load/`, com o seu teste `node:test` e o texto pronto
-  para o `load-test.yml`; o relatório registra as pausas do GC e o heap usado,
+  rota do pedido de convite e a da contagem de visitas estão no cenário de
+  carga `waitlist` de `scripts/load/`, com o seu teste `node:test`, e nas opções
+  do `load-test.yml`; o relatório registra as pausas do GC e o heap usado,
   sem portão. A publicação da API com essas rotas só sai com um run verde desse
-  cenário no mesmo SHA.
+  cenário no mesmo SHA; o último run verde é do commit `95a1da2`.
+- **Cadastro do usuário: testes obrigatórios por risco** [Q3, Q5,
+  261229-cadastro-usuario]: toda mudança no cadastro inclui ou mantém verdes os
+  testes de:
+  - idade: a pessoa que faz 18 anos hoje passa e a que faz amanhã não passa, com
+    o relógio injetável e a regra de fuso escrita no desenho; data futura ou
+    impossível é recusada; a recusa por idade não grava nem audita os dados
+    enviados;
+  - CPF: dígitos verificadores conferidos no servidor, inclusive os números de
+    dígitos repetidos, com e sem pontuação; dois cadastros ao mesmo tempo com o
+    mesmo CPF criam uma conta só, e o convite de quem perdeu a corrida continua
+    válido;
+  - e-mail: comparado com o do convite depois de normalizado; um e-mail diferente
+    é recusado, e a resposta não mostra o e-mail do convite;
+  - cifra: o CPF não aparece legível em nenhuma coluna do banco; o mesmo CPF
+    cifrado duas vezes dá valores diferentes; um valor adulterado ou uma chave
+    errada falha com erro claro, nunca com um dado errado; o HMAC usa chave
+    própria; com uma chave ausente ou curta a API não sobe;
+  - uma transação só: qualquer falha depois da assinatura desfaz conta, carteira,
+    aceite, cadastro e uso do convite juntos;
+  - trava de cadastro pendente: as rotas liberadas respondem sem o cadastro
+    (entre elas a leitura da carteira do bot, os saques, sair, renovar a sessão,
+    os documentos legais, os pedidos de titular e o envio do próprio cadastro), e
+    todas as demais são recusadas com um código de erro próprio; o teste percorre
+    o registro de rotas, para uma rota nova não escapar;
+  - bloqueio: tudo o que os requisitos disserem que o bloqueio impede é recusado,
+    em PAPER e em REAL, inclusive nas tarefas em segundo plano; a leitura da carteira do bot e o saque para a carteira
+    principal continuam, com ou sem o kill switch; bloquear e desbloquear é só do
+    papel ADMIN, com auditoria;
+  - administração: a lista de usuários só responde ao papel ADMIN, devolve o CPF
+    só mascarado e nunca o valor inteiro, nem num campo a mais da resposta;
+  - isolamento: nenhuma rota do convidado mostra ou muda o cadastro de outra
+    conta;
+  - exclusão, cópia e prazos: a anonimização não deixa CPF, HMAC do CPF, nome,
+    e-mail, país nem data de nascimento em nenhuma tabela, inclusive no convite
+    usado, no registro de idempotência e no resumo do pedido de titular; o
+    catálogo de retenção, a declaração do expurgo e o `retention.tsv` continuam
+    iguais linha a linha;
+  - logs, auditoria e erros: nenhum deles leva CPF, e-mail, nome ou data de
+    nascimento; o `SensitiveValueScanner` ganha esses tipos de valor, e o
+    `verify.sh` procura os valores do cadastro de teste nos logs;
+  - navegador: nada do formulário vai para `localStorage`, `sessionStorage`,
+    cookie ou endereço da página, conferido no Jest e no spec de ponta a ponta;
+  - chave do cadastro desligada: a entrada por convite e o login funcionam como
+    hoje, e nenhuma rota nova responde nem grava dado
+    [Q6, 261229-cadastro-usuario];
+  - texto legal: a versão que o REAL exige e a versão vigente andam juntas
+    (`RequiredTermsVersionTest`), e a v5 continua sem mudança.
+- **Dados de teste do cadastro** [Q2, Q8, 261229-cadastro-usuario]: só pessoas
+  inventadas. O CPF de teste sai de um único ajudante do código de teste, com
+  semente fixa; nunca é o CPF de alguém conhecido nem copiado de um cadastro. O
+  e-mail usa um domínio reservado para exemplo (`example.test`), e o nome deixa
+  claro que é de teste. O gerador de CPF não entra no código de produção. A regra
+  vale também para capturas, pranchetas, documentos e cenários de carga.
+- **Listas fechadas que o cadastro alcança** [261229-cadastro-usuario]: antes do
+  push de cada parte rodamos os testes que uma rota, tabela, prazo, segredo ou
+  texto novo quebra de propósito: `RouteRegistryTest`, `U7ContractsTest`,
+  `GuestOpenApiContractTest`, `AdminOpenApiContractTest`, `RetentionCatalogTest`,
+  `RetentionConformanceTest`, `PrivacyRetentionConformanceTest`,
+  `RetentionEnforcerDeclarationTest`, `AnonymizationMigrationIT`,
+  `MigrationsBackwardCompatIT`, o `Migration0040IT` novo, os testes dos textos
+  legais, `ComposeFilesTest`, `prohibited-terms.test.ts` e
+  `services_secrets.tftest.hcl`, este rodado à mão.
+- **Capturas das telas do cadastro** [Q4, 261229-cadastro-usuario]: o
+  formulário, a trava, a tela Conta, o convite e a tela de usuários do admin
+  entram na suíte `apps/web/e2e-captures/`, nos dois temas, em 1280 px e 360 px,
+  nos três motores, com dados sintéticos. As pranchetas das telas novas são
+  feitas e aprovadas antes do código. Um run só do `captures`, completo e com o
+  `apps/admin`, no fim das implementações, comparado lado a lado com as
+  pranchetas numa tabela por tela e aprovado pelo fundador; o ponto de controle
+  de cada parte é o run verde do `ci` do commit e a aprovação do fundador. O run
+  único no fim é a decisão do fundador para este intent, a ser confirmada na
+  aprovação desta etapa; só neste intent, ele fica no lugar da regra de
+  2026-12-17 de `project.md`, que pede o run em cada parte.
+- **Portão de carga do cadastro** [Q7, 261229-cadastro-usuario]: não há cenário
+  novo; os de hoje são atualizados para criar contas com cadastro. A publicação
+  da API com o cadastro só sai com três runs verdes no mesmo SHA: `u3` (entrada
+  por convite, agora com o formulário e a cifra, mantido o limite de p95 de
+  500 ms), `charts` (leituras pesadas, porque a trava acrescenta uma conferência
+  a cada requisição) e `real` (a trava e o bloqueio alcançam as rotas e os bots
+  do REAL). O `charts` já era exigido pela busca de token. Neste intent nada é
+  publicado; os runs ficam para o SHA final.
+- **Referência de casos do intent `261229-cadastro-usuario`**
+  [261229-cadastro-usuario]: medida no commit de partida da primeira parte com
+  `playwright test --list` sobre as pastas do `verify.sh` e registrada no resumo
+  da Unit; no fim de cada parte, os casos são contados contra ela, sem perda. O
+  número conhecido é de 131 casos no commit `af86ab7`.
 
 ## Guard Policy
 
@@ -1049,10 +1207,12 @@
   redirecionamento do `www`) fica escrito e testado à mão, sem `apply`, dentro
   da conta `mainnet` e do teto de US$ 400 por mês. A publicação do site espera:
   a aprovação do advogado da política com a finalidade "pedido de convite"
-  (D-01); a API com as rotas novas na mainnet, pelo fluxo de implantação acima
+  (D-01; dada em 2026-12-22, com a v5, que vale desde essa data); a API com as rotas novas na mainnet, pelo fluxo de implantação acima
   (D-04), que só sai com um run verde do cenário de carga das rotas públicas
   no mesmo SHA; `ci` e `security` verdes no SHA; a aprovação do fundador; e o
-  run do workflow de capturas do site aprovado. O site é publicado pelo workflow de publicação
+  run do workflow de capturas do site aprovado (aprovado em 2026-12-25); e a
+  chave do pedido de convite (`MEMETRADE_WAITLIST_ENABLED`, desligada por padrão)
+  ligada numa implantação só dela. O site é publicado pelo workflow de publicação
   (texto pronto da B5, aplicado pelo responsável), com credencial AWS por OIDC
   restrita ao bucket e à invalidação do CloudFront; cada publicação é marcada
   com o SHA do commit, o rollback publica de novo a saída do build do SHA
@@ -1060,6 +1220,43 @@
   (a página abre no domínio raiz com a CSP no cabeçalho, o `www` redireciona e
   o formulário chega à API). Os convites continuam presos às condições do
   lançamento do beta acima (C-17).
+- **Cadastro do usuário e publicação** [Q5, Q6, Q7, 261229-cadastro-usuario]: o
+  intent `261229-cadastro-usuario` não implanta nada (a fase de operação fica
+  fora do escopo `classic`). O cadastro fica atrás de uma chave de configuração
+  da API, desligada por padrão e ligada só no ambiente de teste, como o pedido de
+  convite do site. Com ela desligada, a entrada e o login funcionam como hoje e
+  nenhum dado do cadastro é pedido nem gravado. A ordem de publicação é:
+  1. os segredos novos são criados no Secrets Manager;
+  2. a migração e a API sobem com a chave desligada, junto com os apps;
+  3. o advogado aprova a política v6; ela entra em vigor num commit próprio, com
+     a data escolhida pelo fundador e a versão exigida pelo REAL mudada junto. A
+     versão é escolhida na subida da API, então a data nova pede uma API
+     reiniciada;
+  4. a chave é ligada numa implantação só dela, depois de a v6 estar vigente.
+  Fora do perfil de teste, a API não sobe com a chave ligada enquanto a versão
+  vigente não for a v6 ou outra mais nova. A v6 é uma pasta nova em `terms/`; a v5 não muda.
+- **Migração do cadastro** [261229-cadastro-usuario]: a partir da `0040`, só de
+  expansão (expand-contract), com `--rollback` e o seu `Migration0040IT`. O
+  cadastro fica em tabela própria, e uma coluna nova em tabela que já existe
+  aceita vazio, porque durante a troca das tarefas, ou numa volta de imagem, a
+  API antiga ainda cria contas e convites sem esses dados; essas contas completam
+  o cadastro no próximo login.
+- **Volta do cadastro** [Q6, 261229-cadastro-usuario]: a primeira ação é desligar
+  a chave; a imagem anterior só volta se isso não bastar. A migração não é
+  revertida, os dados gravados ficam cifrados e as chaves não são apagadas. O
+  saque continua disponível durante toda a volta.
+- **Chaves do CPF** [Q5, 261229-cadastro-usuario]: são duas, uma para a cifra e
+  outra para o HMAC (a marca que permite achar um CPF repetido sem ler o CPF),
+  diferentes entre si e das demais chaves do projeto. Na AWS ficam no Secrets
+  Manager e chegam só ao contêiner que as usa, com o papel de execução limitado a
+  elas; localmente, no `.env`, com a linha sem valor no `.env.example`. Nenhum
+  valor entra no repositório, no Terraform nem no log. Elas ficam **fora** da
+  troca manual de 90 dias dos outros segredos: cada CPF guardado leva a versão da
+  chave usada, e a troca só acontece com um plano escrito e ensaiado de
+  recifragem e de novo cálculo do HMAC. Perder a chave da cifra é perder os CPFs;
+  o runbook diz como ela é guardada e recuperada. A API continua sem permissão no
+  KMS, que é só do TxSigner. A mudança de segredos e de papéis leva uma avaliação
+  de risco no resumo da Unit, e os testes do Terraform rodam à mão.
 
 ## Code Style
 
@@ -1315,6 +1512,45 @@
   com rota e rótulo próprios, separados de `/pedidos` (pedidos de titular),
   usando o kit do admin como está; em 360 px a tabela rola dentro de uma
   `TableScroll` e a página não rola para o lado.
+- **Cadastro na API** [Q5, 261229-cadastro-usuario]: o cadastro é do módulo
+  `identity`, que cria a conta; os outros módulos o leem só por interface
+  pública, com regra ArchUnit. A normalização de e-mail tem um lugar só, usado
+  pelo `identity` e pela `waitlist`, sem cópia da regra. O CPF tem um tipo próprio
+  cujo texto padrão sai mascarado; o valor inteiro só existe entre a chegada da
+  requisição e a cifra, e só a peça da cifra o lê de volta. A cifra autentica o
+  valor (um dado adulterado é recusado) e usa só o que o JDK oferece, sem pacote
+  novo.
+- **Contrato do cadastro** [261229-cadastro-usuario]: os campos e as rotas novas
+  entram em `openapi-guest.yaml` e `openapi-admin.yaml`, com os tipos dos apps
+  gerados deles, e no `tenancy/route-registry.yml` com o teste negativo. Cada
+  recusa tem um código de erro estável, e o erro de campo diz o nome do campo,
+  nunca o valor. Nenhuma resposta leva o CPF inteiro. Nenhum dado pessoal vai no
+  caminho nem nos parâmetros do endereço, porque o endereço vai para logs. Uma
+  escrita com `Idempotency-Key` não devolve dado do cadastro, porque a resposta
+  fica guardada por 24 horas. As recusas do login continuam com uma auditoria por
+  tentativa, só com o código do motivo.
+- **Trava e bloqueio** [261229-cadastro-usuario]: a trava de cadastro pendente é
+  um filtro próprio, com posição no `FilterOrder`, no desenho do
+  `TermsReacceptanceFilter`: caminho comparado por `RequestPaths.normalized`,
+  lista fechada de rotas liberadas que reusa `RealTermsRoutes`, e recusa quando o
+  estado não pode ser lido. O bloqueio da conta não usa o estado `DISABLED` como
+  ele é hoje, porque esse estado encerra a sessão e corta o saque.
+- **Formulário do cadastro no app** [261229-cadastro-usuario]: os dados ficam só
+  no estado da tela; recarregar a página apaga o que foi digitado, e o texto da
+  tela avisa. A conferência no navegador ajuda a pessoa; quem decide é o
+  servidor. O campo usa o kit de hoje (`CanvasField`, `CanvasInput` e o
+  `<select>` nativo), com rótulo visível, erro ligado ao campo e foco no primeiro
+  erro. Nenhum pacote novo de CPF, máscara, data ou países: a lista de países é um
+  arquivo do projeto com os códigos ISO 3166-1, e um teste confere que a do app e a
+  da API são iguais. Uma página nova do convidado entra em `isPrivatePage`, para
+  sair com `no-store`, e um `messages.ts` novo entra no `prohibited-terms.test.ts`.
+- **"Usuários" no admin** [Q4, 261229-cadastro-usuario]: a tela segue o padrão das
+  telas do admin (`src/app/<rota>/page.tsx` com `AdminShell`, feature própria,
+  textos no catálogo, item no `ADMIN_NAV_ITEMS` com ícone do `lucide-react`) e
+  usa o kit do admin como está, nos dois temas. O CPF chega já mascarado da API;
+  o app nunca recebe o valor inteiro para esconder. Bloquear e desbloquear pedem
+  confirmação num diálogo que diz que o saque continua disponível. Em 360 px a
+  tabela rola dentro de uma `TableScroll` e a página não rola para o lado.
 ## Forbidden
 
 <!-- Team-specific forbidden patterns -->

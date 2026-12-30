@@ -19,6 +19,17 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { TermsConsentBoxes } from '@/features/reacceptance/TermsConsentBoxes';
+import { DpoEmail } from '@/features/legal/DeploymentFields';
+import {
+  NO_VALUES,
+  refusedFields,
+  toRegistration,
+  type RegistrationErrors,
+  type RegistrationInput,
+  type RegistrationValues,
+} from '@/features/registration/checks';
+import { registrationMessages } from '@/features/registration/messages';
+import { RegistrationForm } from '@/features/registration/RegistrationForm';
 import { Logo } from '@/components/shell/Logo';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import {
@@ -38,6 +49,7 @@ import { LegalSummary } from '@/features/reacceptance/LegalSummary';
 
 const text = messages.invite;
 const legalText = reacceptanceMessages.invite;
+const registrationText = registrationMessages;
 /**
  * 261216-web-canvas-fidelity U3 (BR3.17; WebConvite): the states of error, of limit and of the wallet missing in the
  * notice of the canvas (the text says the state; the roles of today stay on the elements).
@@ -48,6 +60,10 @@ const INFO_NOTICE = cn(canvasNoticeVariants({ variant: 'default' }), 'flex-col')
 /** 261210-restyle-v2 U2 (W10, W11): the title of the central card, as the one of the sign-in (bold, 28 px). */
 const CENTRAL_TITLE_CLASSES = 'text-[1.75rem] leading-9 font-bold tracking-tight';
 
+/** A notice that takes the focus when the step changes (accessibility-checklist.md). */
+const FOCUSED_NOTICE =
+  'outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background';
+
 export const PHANTOM_DOWNLOAD = 'https://phantom.app/download';
 export const SOLFLARE_DOWNLOAD = 'https://solflare.com/download';
 
@@ -57,7 +73,7 @@ type Load =
   | { kind: 'notFound' }
   | { kind: 'rateLimited'; seconds?: number }
   | { kind: 'error' }
-  | { kind: 'invalid'; status: string }
+  | { kind: 'invalid'; status: string; registrationRequired: boolean }
   | { kind: 'ready'; invite: InviteLookup };
 
 /** u3-reacceptance (BR3.8): the documents of the effective current version (L1), loaded with the invitation. */
@@ -69,14 +85,28 @@ type Legal =
 type Flow =
   | { kind: 'idle' }
   | { kind: 'signing' }
-  | { kind: 'rejected'; key: string }
+  | { kind: 'rejected'; reason: string; help?: string; toEntry?: boolean }
   | { kind: 'linked' };
+
+/**
+ * 261229-cadastro-usuario U1 (functional-spec.md, states of the screen): the step of an open invitation that asks for
+ * the registration. Without it the screen is always at the consent, as before.
+ */
+type Step = 'data' | 'checking' | 'underage' | 'consent' | 'notConcluded';
+
+/** The notice above the button of the form: too many attempts, or a check the server did not answer. */
+type FormNotice = { kind: 'limited'; seconds?: number } | { kind: 'failed' };
 
 /**
  * Entry with an invitation (US1.1; BR3.1, BR6.1, BR6.2; F4, F5). Shows the terms and the risk notice, keeps the two
  * marks in the browser session, and only then lets the person connect Phantom or Solflare; the account is created by
  * the verification with the code and the accepted version. Loading, technical error and every refusal are distinct
  * states, always in text. No field ever asks for a secret phrase or a private key; the code is never logged.
+ *
+ * 261229-cadastro-usuario U1 (BR7.1 to BR7.6, SD-8; F1 to F5; boards 1 to 7 and 18): when the invitation asks for the
+ * registration, the form comes first, is checked by the server, and goes with the signature. What the person typed
+ * lives only in the state of this component: it stays through every error and is dropped when the account is created,
+ * when the page closes and when the invitation is worth nothing.
  */
 export function InviteScreen({
   code,
@@ -98,9 +128,49 @@ export function InviteScreen({
   const [termsChanged, setTermsChanged] = useState(false);
   const [wallets, setWallets] = useState<WalletPort[]>([]);
   const [typed, setTyped] = useState('');
+  const notice = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState<Step>('data');
+  const [values, setValues] = useState<RegistrationValues>(NO_VALUES);
+  const [refused, setRefused] = useState<RegistrationErrors | null>(null);
+  const [formNotice, setFormNotice] = useState<FormNotice | null>(null);
+  /** Where the focus goes after a change of step; a new object moves it again. */
+  const [focus, setFocus] = useState<{ on: 'title' | 'notice' } | null>(null);
 
   useEffect(() => walletSource(setWallets), [walletSource]);
   useEffect(() => heading.current?.focus(), []);
+  useEffect(() => {
+    if (focus) {
+      (focus.on === 'title' ? heading : notice).current?.focus();
+    }
+  }, [focus]);
+
+  const goTo = useCallback((next: Step) => {
+    setStep(next);
+    setRefused(null);
+    setFormNotice(null);
+    setFlow({ kind: 'idle' });
+    setFocus({ on: next === 'underage' || next === 'notConcluded' ? 'notice' : 'title' });
+  }, []);
+
+  /** The invitation is worth nothing, or the registration was turned off: what was typed goes away. */
+  const discardData = useCallback(() => {
+    setValues(NO_VALUES);
+    setStep('data');
+    setRefused(null);
+    setFormNotice(null);
+  }, []);
+
+  const showInvalid = useCallback(
+    (status: string, registrationRequired: boolean) => {
+      discardData();
+      setFlow({ kind: 'idle' });
+      setLoad({ kind: 'invalid', status, registrationRequired });
+      if (registrationRequired) {
+        setFocus({ on: 'notice' });
+      }
+    },
+    [discardData],
+  );
 
   const fetchInvite = useCallback(async () => {
     if (!code) {
@@ -110,15 +180,18 @@ export function InviteScreen({
     try {
       const invite = await api.lookupInvite(code);
       if (invite.status !== 'PENDING') {
-        setLoad({ kind: 'invalid', status: invite.status });
+        showInvalid(invite.status, invite.registrationRequired);
         return;
+      }
+      if (!invite.registrationRequired) {
+        discardData();
       }
       setAcceptance(readAcceptance(invite.termsVersion));
       setLoad({ kind: 'ready', invite });
     } catch (failure) {
       setLoad(loadFailure(failure));
     }
-  }, [api, code]);
+  }, [api, code, discardData, showInvalid]);
 
   useEffect(() => {
     void fetchInvite();
@@ -153,6 +226,91 @@ export function InviteScreen({
     writeAcceptance(load.invite.termsVersion, next);
   }
 
+  const registrationRequired =
+    (load.kind === 'ready' && load.invite.registrationRequired) ||
+    (load.kind === 'invalid' && load.registrationRequired);
+
+  /** F2: the check of the server before the signature; nothing is stored there. */
+  async function check(registration: RegistrationInput) {
+    if (!code || step === 'checking') {
+      return;
+    }
+    setFormNotice(null);
+    setStep('checking');
+    try {
+      await api.checkRegistration(code, registration);
+      goTo('consent');
+    } catch (failure) {
+      if (await refuseRegistration(failure, 'check')) {
+        return;
+      }
+      setStep('data');
+      setFormNotice(
+        failure instanceof ApiError && failure.status === 429
+          ? { kind: 'limited', seconds: failure.retryAfterSeconds }
+          : { kind: 'failed' },
+      );
+    }
+  }
+
+  function backToData(errors: RegistrationErrors) {
+    setFlow({ kind: 'idle' });
+    setFormNotice(null);
+    setStep('data');
+    setRefused(errors);
+  }
+
+  /** The refusals the check and the creation share; false when the failure is none of them. */
+  async function refuseRegistration(
+    failure: unknown,
+    source: 'check' | 'creation',
+  ): Promise<boolean> {
+    if (!(failure instanceof ApiError)) {
+      return false;
+    }
+    if (failure.code === 'INVITE_NOT_FOUND') {
+      discardData();
+      setFlow({ kind: 'idle' });
+      setLoad({ kind: 'notFound' });
+      return true;
+    }
+    if (
+      failure.code === 'INVITE_INVALID' &&
+      (source === 'check' || failure.reason !== 'TENANT_INACTIVE')
+    ) {
+      showInvalid(failure.reason ?? 'USED', registrationRequired);
+      return true;
+    }
+    // The registration was turned on or off with the page open: the invitation says what to do now.
+    const switched =
+      source === 'check'
+        ? failure.status === 404
+        : failure.fields.some(({ field }) => field === 'registration');
+    if (switched) {
+      goTo('data');
+      await fetchInvite();
+      return true;
+    }
+    if (failure.code === 'UNDERAGE') {
+      goTo('underage');
+      return true;
+    }
+    if (failure.code === 'INVITE_EMAIL_MISMATCH') {
+      backToData({ email: 'mismatch' });
+      return true;
+    }
+    if (failure.code === 'REGISTRATION_NOT_ACCEPTED') {
+      goTo('notConcluded');
+      return true;
+    }
+    const errors = refusedFields(failure.fields, source);
+    if (Object.keys(errors).length > 0) {
+      backToData(errors);
+      return true;
+    }
+    return false;
+  }
+
   async function connect(wallet: WalletPort) {
     if (load.kind !== 'ready' || !code) {
       return;
@@ -162,8 +320,10 @@ export function InviteScreen({
       const opened = await signInWithInvite(wallet, api, {
         code,
         termsVersion: load.invite.termsVersion,
+        ...(registrationRequired ? { registration: toRegistration(values) } : {}),
       });
       clearAcceptance();
+      setValues(NO_VALUES);
       session.signIn(opened);
       router.replace(HOME);
     } catch (failure) {
@@ -176,18 +336,7 @@ export function InviteScreen({
       setFlow({ kind: 'linked' });
       return;
     }
-    if (failure instanceof ApiError && failure.code === 'INVITE_NOT_FOUND') {
-      setFlow({ kind: 'idle' });
-      setLoad({ kind: 'notFound' });
-      return;
-    }
-    if (
-      failure instanceof ApiError &&
-      failure.code === 'INVITE_INVALID' &&
-      failure.reason !== 'TENANT_INACTIVE'
-    ) {
-      setFlow({ kind: 'idle' });
-      setLoad({ kind: 'invalid', status: failure.reason ?? 'USED' });
+    if (await refuseRegistration(failure, 'creation')) {
       return;
     }
     if (failure instanceof ApiError && failure.code === 'TERMS_NOT_ACCEPTED') {
@@ -195,9 +344,12 @@ export function InviteScreen({
       setFlow({ kind: 'idle' });
       setTermsChanged(true);
       await fetchInvite();
+      if (registrationRequired) {
+        setFocus({ on: 'title' });
+      }
       return;
     }
-    setFlow({ kind: 'rejected', key: rejectionKey(failure) });
+    setFlow({ kind: 'rejected', ...rejection(failure, registrationRequired) });
   }
 
   function submitCode(event: FormEvent) {
@@ -206,6 +358,23 @@ export function InviteScreen({
     if (value) {
       router.push(`/convite/${encodeURIComponent(value)}`);
     }
+  }
+
+  const inRegistration = load.kind === 'ready' && registrationRequired;
+  const atData = inRegistration && (step === 'data' || step === 'checking');
+  const validUntil = load.kind === 'ready' ? formatInstant(load.invite.expiresAt, timeZone) : '';
+
+  function title(): string {
+    if (load.kind === 'invalid' && load.registrationRequired) {
+      return registrationText.invalid.title;
+    }
+    if (!inRegistration) {
+      return text.title;
+    }
+    if (atData) {
+      return registrationText.dataTitle;
+    }
+    return step === 'underage' ? registrationText.underage.title : registrationText.consentTitle;
   }
 
   return (
@@ -219,16 +388,28 @@ export function InviteScreen({
       <main
         id="conteudo"
         aria-labelledby="invite-title"
-        className="mx-auto flex w-full max-w-[30rem] flex-1 flex-col justify-center px-4 py-10"
+        // 261229-cadastro-usuario U1 (design-system-mapping.md): 560 px with the registration, 480 px without it.
+        className={cn(
+          'mx-auto flex w-full flex-1 flex-col justify-center px-4 py-10',
+          registrationRequired ? 'max-w-[35rem]' : 'max-w-[30rem]',
+        )}
       >
         <CanvasCard size="large" className="w-full p-6 md:p-9 [&_p]:my-0">
+          {inRegistration && step !== 'underage' && (
+            <p
+              className="text-support font-semibold text-muted-foreground"
+              data-testid="invite-step"
+            >
+              {atData ? registrationText.stepOne(validUntil) : registrationText.stepTwo}
+            </p>
+          )}
           <h1
             id="invite-title"
             ref={heading}
             tabIndex={-1}
             className={cn(pageTitleClasses, CENTRAL_TITLE_CLASSES)}
           >
-            {text.title}
+            {title()}
           </h1>
           {load.kind === 'missing' && (
             <p className={mutedText} data-testid="invite-no-code">
@@ -289,13 +470,72 @@ export function InviteScreen({
             </div>
           )}
           {load.kind === 'invalid' && (
-            <div role="alert" className={ALERT_NOTICE} data-testid="invite-status">
-              <p>{text.status[load.status] ?? text.status.USED}</p>
-              <p>{text.askAnother}</p>
+            <div
+              role="alert"
+              ref={notice}
+              tabIndex={-1}
+              className={cn(ALERT_NOTICE, FOCUSED_NOTICE)}
+              data-testid="invite-status"
+            >
+              <InvalidInvite
+                status={load.status}
+                registrationRequired={load.registrationRequired}
+              />
             </div>
           )}
-          {load.kind === 'ready' && (
+          {atData && (
+            <>
+              <p className={mutedText}>{registrationText.dataIntro}</p>
+              <BeforeRegistration />
+              <RegistrationForm
+                values={values}
+                refused={refused}
+                busy={step === 'checking'}
+                notice={formNotice && <RegistrationNotice notice={formNotice} />}
+                onChange={setValues}
+                onSubmit={(registration) => void check(registration)}
+              />
+            </>
+          )}
+          {inRegistration && step === 'underage' && (
+            <>
+              <div
+                role="alert"
+                ref={notice}
+                tabIndex={-1}
+                className={cn(ALERT_NOTICE, FOCUSED_NOTICE)}
+                data-testid="registration-underage"
+              >
+                <p>{registrationText.underage.body}</p>
+              </div>
+              <button
+                type="button"
+                className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}
+                data-testid="registration-fix-date"
+                onClick={() => goTo('data')}
+              >
+                {registrationText.underage.fix}
+              </button>
+            </>
+          )}
+          {inRegistration && step === 'notConcluded' && (
+            <>
+              <div
+                role="alert"
+                ref={notice}
+                tabIndex={-1}
+                className={cn(ALERT_NOTICE, FOCUSED_NOTICE)}
+                data-testid="registration-not-concluded"
+              >
+                <p>{registrationText.notConcluded.body}</p>
+                <SupportContact legal={legal} />
+              </div>
+              <BackToRegistration onBack={() => goTo('data')} />
+            </>
+          )}
+          {load.kind === 'ready' && (!registrationRequired || step === 'consent') && (
             <ReadyInvite
+              onBack={registrationRequired ? () => goTo('data') : undefined}
               invite={load.invite}
               legal={legal}
               onRetryLegal={() => void fetchLegal()}
@@ -327,6 +567,177 @@ function loadFailure(failure: unknown): Load {
     return { kind: 'rateLimited', seconds: failure.retryAfterSeconds };
   }
   return { kind: 'error' };
+}
+
+/** The text of a refusal that leaves the person at the wallet (board 18); without the registration, the ones of today. */
+function rejection(
+  failure: unknown,
+  registrationRequired: boolean,
+): { reason: string; help?: string; toEntry?: boolean } {
+  const key = rejectionKey(failure);
+  if (registrationRequired) {
+    if (key === 'USER_CANCELLED') {
+      return { reason: registrationText.walletRefused, help: registrationText.walletRefusedHelp };
+    }
+    if (failure instanceof ApiError && failure.status === 429) {
+      return {
+        reason: failure.retryAfterSeconds
+          ? registrationText.limited(failure.retryAfterSeconds)
+          : registrationText.limitedNoWait,
+        help: registrationText.kept,
+      };
+    }
+    if (failure instanceof ApiError && (failure.status === 0 || failure.status >= 500)) {
+      return {
+        reason: registrationText.creationFailed,
+        help: registrationText.kept,
+        toEntry: true,
+      };
+    }
+  }
+  return { reason: text.rejected[key] ?? (text.rejected.GENERIC as string) };
+}
+
+/**
+ * Why the invitation is worth nothing. A used one with the registration on says the account may already exist, with
+ * the way to the normal entry (F5); every other case keeps the texts of today.
+ */
+function InvalidInvite({
+  status,
+  registrationRequired,
+}: {
+  status: string;
+  registrationRequired: boolean;
+}) {
+  if (registrationRequired && status === 'USED') {
+    return (
+      <>
+        <p>{registrationText.invalid.used}</p>
+        <a href="/entrar" className={textLinkClasses} data-testid="invite-go-to-entry">
+          {registrationText.invalid.goToEntry}
+        </a>
+      </>
+    );
+  }
+  const reason =
+    status === 'TENANT_INACTIVE'
+      ? text.rejected.TENANT_INACTIVE
+      : (text.status[status] ?? (registrationRequired ? undefined : text.status.USED));
+  return (
+    <>
+      {reason && <p>{reason}</p>}
+      <p>{text.askAnother}</p>
+    </>
+  );
+}
+
+/** BR7.1: what the person needs and what a reload loses, before any field. */
+function BeforeRegistration() {
+  return (
+    <section className={INFO_NOTICE} data-testid="registration-before">
+      <p>
+        <strong className="font-semibold">{registrationText.before.title}</strong>{' '}
+        {registrationText.before.wallet}
+      </p>
+      <InstallLinks />
+      <p>{registrationText.before.reload}</p>
+    </section>
+  );
+}
+
+function InstallLinks() {
+  return (
+    <p>
+      <a
+        href={PHANTOM_DOWNLOAD}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={textLinkClasses}
+        data-testid="registration-install-phantom"
+      >
+        {text.installPhantom} <span className="sr-only">{text.newTab}</span>
+      </a>
+      {' · '}
+      <a
+        href={SOLFLARE_DOWNLOAD}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={textLinkClasses}
+        data-testid="registration-install-solflare"
+      >
+        {text.installSolflare} <span className="sr-only">{text.newTab}</span>
+      </a>
+    </p>
+  );
+}
+
+function RegistrationNotice({ notice }: { notice: FormNotice }) {
+  if (notice.kind === 'limited') {
+    return (
+      <div role="alert" className={ALERT_NOTICE} data-testid="registration-limited">
+        <p>
+          {notice.seconds
+            ? registrationText.limited(notice.seconds)
+            : registrationText.limitedNoWait}
+        </p>
+        <p>{registrationText.kept}</p>
+      </div>
+    );
+  }
+  return (
+    <div role="alert" className={ALERT_NOTICE} data-testid="registration-check-failed">
+      <p className="font-semibold">{registrationText.checkFailedTitle}</p>
+      <p>
+        {registrationText.checkFailedBody} {registrationText.kept}
+      </p>
+      <button
+        type="submit"
+        className={buttonVariants({ variant: 'outline' })}
+        data-testid="registration-check-retry"
+      >
+        {text.retry}
+      </button>
+    </div>
+  );
+}
+
+/** The contact of the privacy policy; when the environment does not set it, the page of the policy has it. */
+function SupportContact({ legal }: { legal: Legal }) {
+  const email = legal.kind === 'ready' ? legal.documents.deployment.dpoEmail : null;
+  if (email) {
+    return (
+      <p>
+        {registrationText.notConcluded.contact}
+        {': '}
+        <DpoEmail email={email} testId="registration-support" />
+      </p>
+    );
+  }
+  return (
+    <a
+      href="/privacidade"
+      target="_blank"
+      rel="noopener noreferrer"
+      className={textLinkClasses}
+      data-testid="registration-support"
+    >
+      {registrationText.notConcluded.policy} <span className="sr-only">{text.newTab}</span>
+    </a>
+  );
+}
+
+function BackToRegistration({ onBack, disabled }: { onBack: () => void; disabled?: boolean }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      className={cn(buttonVariants({ variant: 'outline' }), 'self-start')}
+      data-testid="registration-back"
+      onClick={onBack}
+    >
+      {registrationText.back}
+    </button>
+  );
 }
 
 /**
@@ -411,6 +822,7 @@ function ReadyInvite({
   onMark,
   onConnect,
   onRetry,
+  onBack,
 }: {
   invite: InviteLookup;
   legal: Legal;
@@ -423,7 +835,10 @@ function ReadyInvite({
   onMark: (change: Partial<Acceptance>) => void;
   onConnect: (wallet: WalletPort) => void;
   onRetry: () => void;
+  /** 261229-cadastro-usuario U1: only when the invitation asks for the registration (the step 2 of 2). */
+  onBack?: () => void;
 }) {
+  const withRegistration = onBack !== undefined;
   const documentsReady = legal.kind === 'ready';
   // BR3.8: connecting needs both marks AND the documents loaded.
   const accepted = acceptance.terms && acceptance.risk && documentsReady;
@@ -431,15 +846,23 @@ function ReadyInvite({
   return (
     <>
       {/* 261213-canvas-fidelity U3 (BR7.1, BR7.3): the h2 of the canvas opens the part of the documents. */}
-      <h2 className={sectionTitleClasses} data-testid="invite-invited">
-        {text.invited}
-      </h2>
-      <p className={mutedText} data-testid="invite-valid-until">
-        {text.validUntil(formatInstant(invite.expiresAt, timeZone))}
-      </p>
+      {withRegistration ? (
+        <p className={mutedText} data-testid="invite-consent-intro">
+          {registrationText.consentIntro}
+        </p>
+      ) : (
+        <>
+          <h2 className={sectionTitleClasses} data-testid="invite-invited">
+            {text.invited}
+          </h2>
+          <p className={mutedText} data-testid="invite-valid-until">
+            {text.validUntil(formatInstant(invite.expiresAt, timeZone))}
+          </p>
+        </>
+      )}
       {termsChanged && (
         <p role="alert" className={ALERT_NOTICE} data-testid="invite-terms-changed">
-          {text.termsChanged}
+          {withRegistration ? registrationText.termsChanged : text.termsChanged}
         </p>
       )}
       <InviteLegal legal={legal} termsVersion={invite.termsVersion} onRetry={onRetryLegal} />
@@ -452,7 +875,7 @@ function ReadyInvite({
         consent={acceptance}
         disabled={!documentsReady}
         labels={{ terms: text.acceptTerms, risk: text.acceptRisk }}
-        help={text.acceptancesKept}
+        help={withRegistration ? registrationText.acceptancesKept : text.acceptancesKept}
         onChange={(next) => onMark(next)}
       />
 
@@ -478,7 +901,9 @@ function ReadyInvite({
               {text.installSolflare}
             </a>
           </p>
-          <p className={mutedText}>{text.installHelp}</p>
+          <p className={mutedText}>
+            {withRegistration ? registrationText.installHelp : text.installHelp}
+          </p>
         </section>
       ) : !accepted ? (
         <div className="grid justify-items-start gap-2">
@@ -520,11 +945,12 @@ function ReadyInvite({
       {flow.kind === 'signing' && (
         <p role="status" className="text-sm" data-testid="invite-signing">
           {text.signing}
+          {withRegistration && ` ${registrationText.signingHelp}`}
         </p>
       )}
       {flow.kind === 'linked' && (
         <div role="alert" className={ALERT_NOTICE} data-testid="invite-wallet-linked">
-          <p>{text.walletLinked}</p>
+          <p>{withRegistration ? registrationText.walletLinked : text.walletLinked}</p>
           <a href="/entrar" className={textLinkClasses} data-testid="invite-go-to-entry">
             {text.goToEntry}
           </a>
@@ -533,10 +959,14 @@ function ReadyInvite({
       {flow.kind === 'rejected' && (
         <div role="alert" className={ALERT_NOTICE} data-testid="invite-rejected">
           <h2 className={sectionTitleClasses}>{text.rejectedTitle}</h2>
-          <p data-testid="invite-rejected-reason">
-            {text.rejected[flow.key] ?? text.rejected.GENERIC}
-          </p>
+          <p data-testid="invite-rejected-reason">{flow.reason}</p>
+          {flow.help && <p>{flow.help}</p>}
           <p className={mutedText}>{text.tryAgainHelp}</p>
+          {flow.toEntry && (
+            <a href="/entrar" className={textLinkClasses} data-testid="invite-go-to-entry">
+              {text.goToEntry}
+            </a>
+          )}
           <button
             type="button"
             className={buttonVariants({ variant: 'outline' })}
@@ -547,6 +977,7 @@ function ReadyInvite({
           </button>
         </div>
       )}
+      {onBack && <BackToRegistration onBack={onBack} disabled={busy} />}
     </>
   );
 }

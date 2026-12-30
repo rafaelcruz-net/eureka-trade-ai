@@ -114,6 +114,12 @@ test('the run signs every guest up with its invitation, creates one request per 
     ['code-a', 'code-b'],
   );
   assert.equal(JSON.parse(verifications[0].init.body).acceptedTermsVersion, 'v2');
+  // 261229-cadastro-usuario U1: every account is created with a registration, without a CPF outside Brazil.
+  for (const verification of verifications) {
+    const { registration } = JSON.parse(verification.init.body);
+    assert.equal(registration.country, 'PT');
+    assert.equal(registration.cpf, undefined);
+  }
   const creations = calls.filter((c) => c.path === GUEST_ROUTE && c.init.method === 'POST');
   const firstGuest = creations.filter((c) => c.init.headers.Authorization === 'Bearer token-0');
   assert.deepEqual(

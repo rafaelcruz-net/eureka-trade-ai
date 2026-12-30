@@ -78,6 +78,29 @@ class SensitiveValueScannerTest {
         assertThat(SensitiveValueScanner.report(List.of())).isEqualTo("no sensitive value found");
     }
 
+    /** 261229-cadastro-usuario U1 (BR3.5; NFR2.5), written before the code. */
+    @Test
+    void thePersonalDataOfARegistrationIsFoundInAnyForm() {
+        String digits = TestCpfs.number(1);
+        SensitiveValueScanner people = new SensitiveValueScanner()
+                .registerCpf(digits)
+                .register(Kind.EMAIL, TestRegistrations.EMAIL)
+                .register(Kind.PERSON_NAME, TestRegistrations.FULL_NAME)
+                .register(Kind.BIRTH_DATE, TestRegistrations.BIRTH_DATE);
+        String punctuated = digits.substring(0, 3) + "." + digits.substring(3, 6) + "." + digits.substring(6, 9) + "-"
+                + digits.substring(9);
+
+        assertThat(people.scan("logs", "body " + digits)).containsExactly(new Finding("logs", Kind.CPF));
+        assertThat(people.scan("logs", "body " + punctuated)).containsExactly(new Finding("logs", Kind.CPF));
+        assertThat(people.scan("db", "x " + TestRegistrations.EMAIL)).containsExactly(new Finding("db", Kind.EMAIL));
+        assertThat(people.scan("db", TestRegistrations.FULL_NAME)).containsExactly(new Finding("db", Kind.PERSON_NAME));
+        assertThat(people.scan("db", "{\"d\":\"" + TestRegistrations.BIRTH_DATE + "\"}"))
+                .containsExactly(new Finding("db", Kind.BIRTH_DATE));
+        assertThat(people.scan("logs", "lamports=" + TestCpfs.number(2))).isEmpty();
+        assertThat(SensitiveValueScanner.report(people.scan("logs", punctuated)))
+                .doesNotContain(punctuated);
+    }
+
     @Test
     void blankRegisteredValuesAreIgnored() {
         SensitiveValueScanner empty =

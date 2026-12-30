@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { passRegistration } from '../support/registration';
 import {
   generateTestWallet,
   installTestWallet,
@@ -39,6 +40,8 @@ function preconditions(): {
 /** Accepts the terms of the invitation and creates the account; returns the access token the app received. */
 async function createTheAccount(page: Page, inviteCode: string): Promise<string> {
   await page.goto(`/convite/${inviteCode}`);
+  // 261229-cadastro-usuario U1 (BR8.1): the registration comes before the acceptances.
+  await passRegistration(page);
   // 261216-web-canvas-fidelity U3 (BR3.17; Q10): the summary of the documents replaced the texts in full.
   await expect(page.getByTestId('invite-doc-summary')).toBeVisible();
   await page.getByTestId('invite-accept-terms').check();

@@ -71,8 +71,20 @@ public class AuthenticationFilter extends OncePerRequestFilter {
                 || isInvitationLookup(request.getMethod(), path)
                 || isLegalDocumentRead(request.getMethod(), path)
                 || isInviteRequest(request.getMethod(), path)
-                || isSiteVisit(request.getMethod(), path);
+                || isSiteVisit(request.getMethod(), path)
+                || isRegistrationCheck(request.getMethod(), path);
     }
+
+    /**
+     * 261229-cadastro-usuario U1 (SD-1): the check of a registration is public ONLY for POST, for one invitation; a
+     * token sent with it is not read. The switch, the limit and the size are checked before, by its own gate.
+     */
+    static boolean isRegistrationCheck(String method, String normalizedPath) {
+        return "POST".equals(method)
+                && REGISTRATION_CHECK.matcher(normalizedPath).matches();
+    }
+
+    static final Pattern REGISTRATION_CHECK = Pattern.compile("^/api/v1/invites/[^/]{1,128}/registration-check$");
 
     /**
      * u1-legal-documents (BR1.7, NFR6.2): the legal documents are public ONLY for reading ({@code GET} and

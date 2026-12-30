@@ -124,6 +124,12 @@
 
 - NEVER mudar o visual do `apps/admin` por efeito de uma mudança feita para o site comercial (`apps/site`). (origem: C-19 e Q12 da descoberta de práticas do intent 261221-site-comercial) (affirmed 2026-12-21)
 
+- NEVER registrar o CPF em log. (origem: fluxo do cadastro declarado pelo fundador e Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
+
+- NEVER guardar o CPF no navegador. (origem: fluxo do cadastro declarado pelo fundador e Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
+
+- NEVER usar dados de pessoas reais em testes, capturas, pranchetas ou exemplos do cadastro. (origem: Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
@@ -179,6 +185,14 @@ None. (affirmed 2026-12-14)
 - ALWAYS apagar o pedido de convite do site comercial 90 dias depois de feito ou quando ele vira convite, o que vier primeiro. (origem: C-14 e Q12 da descoberta de práticas do intent 261221-site-comercial) (affirmed 2026-12-21)
 
 - ALWAYS publicar o site comercial só depois de o advogado aprovar a política de privacidade com a finalidade "pedido de convite" e o prazo de guarda. (origem: C-13 e Q12 da descoberta de práticas do intent 261221-site-comercial) (affirmed 2026-12-21)
+
+- ALWAYS guardar o CPF cifrado no banco e mostrá-lo no admin só mascarado. (origem: fluxo do cadastro declarado pelo fundador e Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
+
+- ALWAYS manter disponíveis o saque para a carteira principal registrada e a leitura da carteira do bot para uma conta com cadastro pendente ou bloqueada. (origem: fluxo do cadastro declarado pelo fundador e Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
+
+- ALWAYS incluir os dados do cadastro na exclusão da conta, na cópia dos dados da pessoa e no catálogo de retenção. (origem: fluxo do cadastro declarado pelo fundador e Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
+
+- ALWAYS pôr em vigor a política de privacidade v6, com os dados do cadastro, só depois da aprovação do advogado. (origem: fluxo do cadastro declarado pelo fundador e Q8 da descoberta de práticas do intent 261229-cadastro-usuario) (affirmed 2026-12-29)
 
 ## Corrections
 

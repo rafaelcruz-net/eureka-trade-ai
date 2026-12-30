@@ -1,7 +1,10 @@
 package com.memetrade.identity.infra;
 
+import com.memetrade.identity.domain.ratelimit.InviteAttemptWindows;
 import com.memetrade.identity.domain.ratelimit.InviteLookupRateLimiter;
 import com.memetrade.identity.domain.ratelimit.LoginRateLimiter;
+import com.memetrade.shared.config.ProcessRole;
+import com.memetrade.shared.web.ExpiringWindows;
 import java.time.Clock;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -40,5 +43,22 @@ public class RateLimitConfig {
                 clock,
                 com.memetrade.identity.domain.ratelimit.InternalNetworks.parse(
                         properties.rateLimit().internalNetworks()));
+    }
+
+    /** 261229-cadastro-usuario U1 (BR4.4, NFR6.6): the creations tried with one invitation, only in the api process. */
+    @Configuration(proxyBeanMethods = false)
+    @ProcessRole(ProcessRole.Kind.API)
+    public static class RegistrationLimits {
+
+        @Bean
+        public InviteAttemptWindows inviteAttemptWindows(RegistrationProperties properties, Clock clock) {
+            return new InviteAttemptWindows(properties.inviteAttemptsPerHour(), clock);
+        }
+
+        /** The domain knows nothing of the web package, so the common one-minute task reaches the windows through this. */
+        @Bean
+        public ExpiringWindows inviteAttemptWindowsEviction(InviteAttemptWindows windows) {
+            return windows::evictExpired;
+        }
     }
 }

@@ -9,6 +9,7 @@
 // The functions take their I/O as arguments, so scripts/load/load-test-data-requests.test.mjs runs them without a network.
 // Synthetic values only; never targets anything but localhost.
 import { createPrivateKey, generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { portugal } from './registration.mjs';
 
 export const DATA_REQUEST_LIMITS_MS = { guest: 500, admin: 1000 };
 export const GUEST_ROUTE = '/api/v1/privacy/requests';
@@ -93,8 +94,11 @@ function signed(wallet, message) {
   return base58(sign(null, Buffer.from(message, 'utf8'), wallet.key));
 }
 
-/** The guest account of one invitation: challenge, then the verification with the code and the current terms. */
-export async function signUp(io, wallet, code, termsVersion) {
+/**
+ * The guest account of one invitation: challenge, then the verification with the code, the current terms and the
+ * registration (261229-cadastro-usuario U1: someone who lives in Portugal, without a CPF).
+ */
+export async function signUp(io, wallet, code, termsVersion, registration = portugal()) {
   const challenge = await call(io, 'POST', '/api/v1/auth/challenge', { body: { walletAddress: wallet.address } });
   if (challenge.status !== 200) throw new Error(`challenge failed with ${challenge.status}`);
   const verified = await call(io, 'POST', '/api/v1/auth/verify', {
@@ -105,6 +109,7 @@ export async function signUp(io, wallet, code, termsVersion) {
       provider: 'PHANTOM',
       inviteCode: code,
       acceptedTermsVersion: termsVersion,
+      registration,
     },
   });
   if (verified.status !== 200) throw new Error(`account creation failed with ${verified.status}`);

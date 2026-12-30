@@ -19,6 +19,8 @@ import com.memetrade.identity.domain.login.LoginChallengeRepository;
 import com.memetrade.identity.domain.login.LoginSettings;
 import com.memetrade.identity.domain.login.LoginVerificationService;
 import com.memetrade.identity.domain.login.NonceGenerator;
+import com.memetrade.identity.domain.ratelimit.InviteAttemptWindows;
+import com.memetrade.identity.domain.registration.RegistrationService;
 import com.memetrade.identity.domain.session.AccessTokens;
 import com.memetrade.identity.domain.session.AccountRepository;
 import com.memetrade.identity.domain.session.RefreshTokens;
@@ -29,6 +31,7 @@ import com.memetrade.identity.domain.signature.Ed25519SignatureVerifier;
 import com.memetrade.identity.domain.terms.CurrentTerms;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Optional;
 import java.util.Set;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -75,8 +78,13 @@ public class IdentityConfig {
     }
 
     @Bean
-    public InviteLookupService inviteLookupService(InviteRepository invites, CurrentTerms terms, Clock clock) {
-        return new InviteLookupService(invites, terms, clock);
+    public InviteLookupService inviteLookupService(
+            InviteRepository invites,
+            IdentityDirectory directory,
+            CurrentTerms terms,
+            Clock clock,
+            RegistrationProperties registration) {
+        return new InviteLookupService(invites, directory, terms, clock, registration.enabled());
     }
 
     @Bean
@@ -181,8 +189,11 @@ public class IdentityConfig {
             CurrentTerms terms,
             SessionService sessions,
             AuditEventPublisher audit,
-            LoginSettings settings) {
-        return new InviteAccountCreation(invites, directory, accounts, guests, terms, sessions, audit, settings);
+            LoginSettings settings,
+            Optional<RegistrationService> registrations,
+            InviteAttemptWindows inviteAttempts) {
+        return new InviteAccountCreation(
+                invites, directory, accounts, guests, terms, sessions, audit, settings, registrations, inviteAttempts);
     }
 
     /** U8: the administrator wallets of the configuration (BR1.1, BR1.4). */

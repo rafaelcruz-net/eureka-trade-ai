@@ -379,7 +379,10 @@ mecânica está em [architecture.md](architecture.md#textos-legais-aceite-e-dado
 | Ledger, depósitos e saques do REAL | `real_ledger_entry` | Nunca apagado nem editado; sem vínculo depois da anonimização |
 | Ordens, saídas condicionais, liberações, divergências do REAL | tabelas do REAL | 5 anos; pedidos de decisão, conferências e comandos 13 meses |
 
-Nenhuma tabela guarda nome, e-mail da conta, documento ou dado de pagamento.
+| E-mail do pedido de convite do site | `waitlist_request` | 90 dias depois do pedido, ou quando ele vira convite, o que vier primeiro (desde a migração `0038` e a política v5, 2026-12-22) |
+
+Nenhuma tabela guarda nome, e-mail da conta, documento ou dado de pagamento. Conferido de novo em 2026-12-29: o único
+e-mail guardado fora dos pedidos de titular é o do pedido de convite, que não tem ligação com a conta.
 
 ### No navegador
 
@@ -428,6 +431,10 @@ um formulário de pedido de convite que grava na API, contagem de visitas própr
 `apps/admin` e a finalidade "pedido de convite" na política de privacidade. Esta seção registra o que o código tem
 hoje para isso, lido no commit `cbb6f99`.
 
+**Atualização de 2026-12-29**: o intent foi construído depois desta varredura. O site (`apps/site`), o pedido de
+convite, a tela "Lista de espera" e a contagem de visitas existem no código; a política vigente é a v5. Os itens "Sem
+lista de espera" e "Sem contagem de visitas" abaixo ficam como registro do estado de 2026-12-21.
+
 ### O que o código tem hoje para isso
 
 - **Convite**: o beta é fechado por convite de uso único. O administrador emite o convite na tela "Convites" do
@@ -465,3 +472,40 @@ hoje para isso, lido no commit `cbb6f99`.
   mainnet e das pendências SP-09, SP-10, SP-16, SP-17 e SP-18 fechadas.
 - Todo dado pessoal novo (o e-mail do pedido de convite) precisa de finalidade, base legal e prazo na política e de uma
   linha no catálogo de retenção que o código aplica.
+
+## Contexto do intent `261229-cadastro-usuario` (2026-12-29)
+
+O intent acrescenta um cadastro mínimo à entrada por convite: nome completo, e-mail (igual ao do convite), país, data
+de nascimento e CPF, gravados junto com a conta depois da assinatura da carteira. Quem já tem conta preenche no próximo
+login, junto com o aceite de uma política nova. O administrador passa a ver os dados e a poder bloquear a conta. Esta
+seção registra o que o código tem hoje, lido no commit `c468efa`.
+
+### Como uma pessoa entra hoje
+
+1. Pede um convite no site; o e-mail entra na "Lista de espera" do admin.
+2. O administrador emite o convite, pela lista de espera ou pela tela "Convites", e manda o link à mão. O convite é de
+   uso único, com validade de 1 hora a 30 dias (padrão 7 dias).
+3. A pessoa abre `/convite/<código>`, lê os textos vigentes e marca o aceite dos termos e do risco.
+4. Conecta a Phantom ou a Solflare e assina a mensagem de login.
+5. A conta nasce nessa hora, com a carteira e o aceite, e a pessoa cai no painel.
+
+Nenhum passo pergunta quem a pessoa é. A conta é só a carteira, o tenant, o papel, o estado e as datas.
+
+### O que falta para o cadastro
+
+- **Nenhum dado de cadastro existe**: nem nome, e-mail, país, data de nascimento ou CPF, em tabela, rota ou tela.
+- **O convite não sabe o e-mail**: a emissão direta não o pergunta. Pela lista de espera, o pedido é apagado, com o
+  e-mail, na mesma transação que cria o convite. A regra "o mesmo e-mail do convite" não tem com o que comparar.
+- **Não há tela de usuários no admin**: a tela "REAL" lista só quem tem carteira do bot; a de "Convites" não diz quem
+  usou cada convite.
+- **Não há bloqueio de conta**: o estado `DISABLED` existe no banco e o login o respeita, mas nada o grava.
+
+### Regras de negócio que o cadastro precisa respeitar
+
+- O saque para a carteira principal registrada fica disponível a qualquer momento. Hoje ele passa sem o novo aceite;
+  uma trava de "cadastro pendente" e o bloqueio da conta precisam manter essa saída.
+- O pedido de convite é apagado quando vira convite. Guardar o e-mail no convite é um dado novo, com finalidade e
+  prazo próprios na política.
+- Uma versão nova dos textos exige novo aceite de todos os convidados e aprovação do advogado registrada.
+- A política v5 e os termos já dizem que o produto é para maiores de 18 anos; hoje nada confere a idade.
+- Exclusão, cópia dos dados e catálogo de retenção valem para todo dado pessoal novo.

@@ -125,6 +125,13 @@ services:
       ACCESS_TOKEN_SIGNING_KEY: ${ACCESS_TOKEN_SIGNING_KEY:?set ACCESS_TOKEN_SIGNING_KEY in .env}
       # u2-retention (BR2.4, NFR6.2): key of the HMAC of the wallets in the audit trail; required, at least 32 bytes.
       MEMETRADE_AUDIT_WALLET_HMAC_KEY: ${MEMETRADE_AUDIT_WALLET_HMAC_KEY:?}
+      # 261229-cadastro-usuario U1 (BR5.1, BR5.2, NFR1.8): the registration of a person, OFF unless .env turns it on, and
+      # its three keys (Base64), only for this service. The digest key is always required; the two keys of the CPF only
+      # with the registration on, and the api refuses to start without them (docs/runbooks/cadastro-local.md).
+      MEMETRADE_REGISTRATION_ENABLED: ${MEMETRADE_REGISTRATION_ENABLED:-false}
+      MEMETRADE_REQUEST_DIGEST_HMAC_KEY: ${MEMETRADE_REQUEST_DIGEST_HMAC_KEY:?set MEMETRADE_REQUEST_DIGEST_HMAC_KEY in .env}
+      MEMETRADE_REGISTRATION_CPF_KEY: ${MEMETRADE_REGISTRATION_CPF_KEY:-}
+      MEMETRADE_REGISTRATION_CPF_HMAC_KEY: ${MEMETRADE_REGISTRATION_CPF_HMAC_KEY:-}
       GUEST_APP_ORIGIN: ${GUEST_APP_ORIGIN:-http://localhost:3000}
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       ADMIN_WALLET_ADDRESSES: ${ADMIN_WALLET_ADDRESSES:-}
@@ -200,6 +207,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
       # u2-retention (BR2.4, NFR6.1): the worker publishes audit events too and validates the same key.
       MEMETRADE_AUDIT_WALLET_HMAC_KEY: ${MEMETRADE_AUDIT_WALLET_HMAC_KEY:?}
+      # 261229-cadastro-usuario U1: the same switch of the api; the worker gets none of the keys (NFR1.8).
+      MEMETRADE_REGISTRATION_ENABLED: ${MEMETRADE_REGISTRATION_ENABLED:-false}
       # 261201-bot-delete-discovery U4 (SC-2): one scheduler thread and one connection more for the job of the closing.
       # 261211-canvas-charts U1 (NFR7.8): one more of each for the scheduler of the chart series (40 and 32).
       DB_POOL_MAX_SIZE: '40'

@@ -4,6 +4,7 @@ import com.memetrade.identity.api.InviteStatus;
 import com.memetrade.identity.domain.invite.Invite;
 import com.memetrade.identity.domain.invite.InviteCodes;
 import com.memetrade.identity.domain.invite.InviteRepository;
+import com.memetrade.shared.email.EmailAddress;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -12,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.slf4j.Logger;
@@ -46,10 +48,21 @@ public class SmokeInviteSeeder {
     private final TransactionTemplate transactions;
     private final Clock clock;
     private final List<String> codes;
+    private final Optional<EmailAddress> email;
 
     public SmokeInviteSeeder(
             InviteRepository invites, TransactionTemplate transactions, Clock clock, String code, String codeList) {
         this(invites, transactions, clock, code, codeList, "");
+    }
+
+    public SmokeInviteSeeder(
+            InviteRepository invites,
+            TransactionTemplate transactions,
+            Clock clock,
+            String code,
+            String codeList,
+            String anonymizationCode) {
+        this(invites, transactions, clock, code, codeList, anonymizationCode, "", "");
     }
 
     /**
@@ -57,6 +70,10 @@ public class SmokeInviteSeeder {
      * ({@code memetrade.smoke.anonymization-invite-code}, from SMOKE_ANONYMIZATION_INVITE_CODE) is a second
      * single-use invitation for the throw-away account of the e2e/anonymization spec, so that spec never touches the
      * account of the smoke. Absent or empty, nothing more is seeded and the current scripts/verify.sh keeps working.
+     *
+     * <p>261229-cadastro-usuario U1 (BR8.1): {@code registrationCode} (SMOKE_REGISTRATION_INVITE_CODE) is the
+     * invitation of the e2e/user-registration spec, empty by default, and {@code inviteEmail} (SMOKE_INVITE_EMAIL) the
+     * one invented e-mail every seeded invitation is tied to. A malformed e-mail stops the start without echoing it.
      */
     @org.springframework.beans.factory.annotation.Autowired
     public SmokeInviteSeeder(
@@ -65,11 +82,14 @@ public class SmokeInviteSeeder {
             Clock clock,
             @Value("${memetrade.smoke.invite-code:}") String code,
             @Value("${memetrade.smoke.invite-codes:}") String codeList,
-            @Value("${memetrade.smoke.anonymization-invite-code:}") String anonymizationCode) {
+            @Value("${memetrade.smoke.anonymization-invite-code:}") String anonymizationCode,
+            @Value("${memetrade.smoke.registration-invite-code:}") String registrationCode,
+            @Value("${memetrade.smoke.invite-email:}") String inviteEmail) {
         this.invites = invites;
         this.transactions = transactions;
         this.clock = clock;
-        this.codes = parse(code, codeList, anonymizationCode);
+        this.codes = parse(code, codeList, anonymizationCode, registrationCode);
+        this.email = parseEmail(inviteEmail);
     }
 
     @EventListener(ApplicationReadyEvent.class)
@@ -105,15 +125,26 @@ public class SmokeInviteSeeder {
                 now.plus(VALIDITY),
                 null,
                 null,
-                null));
+                null,
+                email));
         return true;
     }
 
-    private static List<String> parse(String code, String codeList, String anonymizationCode) {
+    private static Optional<EmailAddress> parseEmail(String inviteEmail) {
+        if (inviteEmail == null || inviteEmail.isBlank()) {
+            return Optional.empty();
+        }
+        return Optional.of(EmailAddress.parse(inviteEmail)
+                .orElseThrow(() -> new IllegalStateException(
+                        "The test profile got a malformed e-mail of the smoke invitations in SMOKE_INVITE_EMAIL")));
+    }
+
+    private static List<String> parse(String code, String codeList, String anonymizationCode, String registrationCode) {
         Set<String> all = new LinkedHashSet<>();
         List<String> candidates = new ArrayList<>();
         candidates.add(code);
         candidates.add(anonymizationCode);
+        candidates.add(registrationCode);
         if (codeList != null) {
             candidates.addAll(Arrays.asList(codeList.split(",")));
         }
@@ -124,8 +155,8 @@ public class SmokeInviteSeeder {
             }
             if (!InviteCodes.isWellFormed(trimmed)) {
                 throw new IllegalStateException("The test profile got a malformed smoke invitation code in"
-                        + " SMOKE_INVITE_CODE, SMOKE_INVITE_CODES or SMOKE_ANONYMIZATION_INVITE_CODE (43 characters of"
-                        + " base64url expected)");
+                        + " SMOKE_INVITE_CODE, SMOKE_INVITE_CODES, SMOKE_ANONYMIZATION_INVITE_CODE or"
+                        + " SMOKE_REGISTRATION_INVITE_CODE (43 characters of base64url expected)");
             }
             all.add(trimmed);
         }

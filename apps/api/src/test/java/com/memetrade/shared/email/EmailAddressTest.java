@@ -1,4 +1,4 @@
-package com.memetrade.waitlist.domain;
+package com.memetrade.shared.email;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -15,7 +15,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * 261221-site-comercial U1, Step 10 (BR1.1, BR1.2; NFR4.7; SD-4): the function of the API over the table of cases that
- * the test of the site reads too.
+ * the test of the site reads too. Since 261229-cadastro-usuario U1 (BR1.3, C7) the same rule serves the waitlist and the
+ * registration, with no change of any result.
  */
 class EmailAddressTest {
 
@@ -74,5 +75,13 @@ class EmailAddressTest {
         assertThat(EmailAddress.parse("a@example.com").orElseThrow())
                 .hasSameHashCodeAs(EmailAddress.parse("A@example.com").orElseThrow())
                 .isNotEqualTo("a@example.com");
+    }
+
+    /** 261229-cadastro-usuario (BR3.4): the value never leaves through the standard text. */
+    @Test
+    void theStandardTextNeverShowsTheValue() {
+        assertThat(EmailAddress.parse("pessoa@example.test").orElseThrow().toString())
+                .isEqualTo("EmailAddress[hidden]")
+                .doesNotContain("pessoa");
     }
 }

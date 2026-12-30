@@ -78,6 +78,7 @@ class InviteTest {
                 T,
                 usedAt,
                 usedBy,
-                revokedAt);
+                revokedAt,
+                java.util.Optional.empty());
     }
 }

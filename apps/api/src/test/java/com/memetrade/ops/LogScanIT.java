@@ -239,6 +239,7 @@ class LogScanIT extends AbstractPostgresIT {
                 .getResponse();
         String code = json.readTree(issued.getContentAsString()).get("code").asText();
         scanner.register(Kind.INVITE_CODE, code);
+        com.memetrade.testsupport.TestInvites.tieToTestEmail(jdbc, code);
         TestWallet wallet = TestWallet.generate();
         scanner.register(Kind.WALLET_ADDRESS, wallet.address());
 

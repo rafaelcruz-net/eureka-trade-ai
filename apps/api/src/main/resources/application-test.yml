@@ -11,6 +11,11 @@ memetrade:
     # u5-anonymization: a second single-use invitation for the throw-away account of the e2e/anonymization spec,
     # generated per run by scripts/verify.sh; empty creates nothing.
     anonymization-invite-code: ${SMOKE_ANONYMIZATION_INVITE_CODE:}
+    # 261229-cadastro-usuario U1 (BR8.1): the single-use invitation of the e2e/user-registration spec, generated per run
+    # by scripts/verify.sh (empty creates nothing), and the invented e-mail every seeded invitation is tied to; the specs
+    # and the load scenarios read the same variable.
+    registration-invite-code: ${SMOKE_REGISTRATION_INVITE_CODE:}
+    invite-email: ${SMOKE_INVITE_EMAIL:convite@example.test}
   market:
     simulated:
       # U5 (cicd-pipeline.md): STANDARD by default; FREQUENT_SIGNALS only for the load scenario u5, and only here

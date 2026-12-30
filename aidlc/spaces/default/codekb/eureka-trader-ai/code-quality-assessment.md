@@ -689,3 +689,49 @@ intent (`ideation/rough-mockups/wireframes.md`).
   `.github/workflows/` são só do responsável.
 - **Nome da tela**: `/pedidos` do admin já são os pedidos de titular; a lista de espera precisa de rota e rótulo
   próprios.
+
+Em 2026-12-29 esse intent está construído: os textos ganharam uma v5, a lista de espera tem a tela `/lista-de-espera` e
+o convite continua sem guardar o e-mail.
+
+## Área da entrada, da conta e do cadastro (2026-12-29)
+
+### Avaliação rápida
+
+| Critério | Nota | Evidência |
+|---|---|---|
+| Clareza dos nomes | boa | `InviteAccountCreation`, `TermsReacceptanceFilter`, `PersonDataPort`, `RealTermsRoutes` |
+| Tamanho das funções | razoável | `InviteScreen.tsx` tem 552 linhas e sete estados; `AnonymizationService` concentra a ordem inteira da exclusão |
+| Tratamento de erros | boa | uma recusa auditada por tentativa de login; corrida da carteira vira recusa própria; erro de campo sem o valor |
+| Presença de testes | boa | `InviteVerificationIT`, `InviteConcurrencyIT`, `AuthVerifyIT`, `TermsReacceptanceRoutesIT`, `AnonymizationNoWalletLeftIT`, `InviteScreen.test.tsx` |
+| Duplicação | razoável | a resposta fixa de exclusão está na API e no catálogo do admin |
+| Código morto | razoável | o estado `DISABLED` é lido em todo lugar e nunca gravado |
+
+### Dívida técnica da área
+
+- **Bloqueio pela metade**: `DISABLED` existe no banco, no login e na sessão, mas nenhuma rota o grava, e os dados da
+  pessoa o mostram como conta ativa.
+- **Máscara e auditoria só para carteiras**: a máscara de log procura só Base58, e `AuditEventValidator` recusa segredos e
+  carteiras inteiras. Um CPF, um e-mail ou um nome passaria pelos dois.
+- **Normalização de e-mail num módulo só**: `EmailAddress` pertence à `waitlist`.
+- **Contas de teste em três lugares**: semeadores do perfil `test`, ajudantes dos testes da API e SQL solto nos specs e
+  nos cenários de carga. Um campo obrigatório novo na conta precisa mudar todos.
+
+### Riscos para o intent `261229-cadastro-usuario`
+
+- **Bloqueio contra saque**: usar `DISABLED` para bloquear corta a sessão e, com ela, o saque do REAL, que o projeto exige
+  sempre disponível.
+- **E-mail do convite**: não há de onde tirar o e-mail, os convites já emitidos não o têm, e guardá-lo muda a política,
+  que hoje promete apagar o pedido quando ele vira convite.
+- **CPF único e cifrado**: a cifra não permite índice único; é preciso um HMAC do CPF com chave própria. Um hash sem chave
+  se quebra por tentativa. Trocar essas chaves exige recifrar os dados, ao contrário dos segredos de hoje.
+- **Cópias do dado**: resumo de acesso em JSON puro por 12 meses, registro de idempotência por 24 horas e backups do RDS
+  por 7 dias.
+- **Mensagem que revela**: "CPF já cadastrado" confirma a terceiros que a pessoa usa o produto.
+- **Novo aceite e cadastro juntos**: são duas travas na mesma entrada; a ordem entre elas e as rotas liberadas de cada
+  uma precisam ser uma decisão só.
+- **Testes de ponta a ponta**: quase todos entram com a conta do smoke. Sem cadastro no semeador, todos param na trava
+  nova.
+- **Dados perdidos no formulário**: como o CPF não pode ficar no navegador, recarregar a página ou sair para instalar a
+  carteira apaga o que foi digitado.
+- **Sem prancheta**: o canvas não tem o formulário, o "completar cadastro" nem a tela de usuários do admin. O título
+  "Seus dados" já é usado na Conta com outro conteúdo.

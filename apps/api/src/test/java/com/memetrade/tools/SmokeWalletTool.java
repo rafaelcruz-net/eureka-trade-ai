@@ -1,5 +1,6 @@
 package com.memetrade.tools;
 
+import com.memetrade.testsupport.TestCpfs;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,10 +26,18 @@ public final class SmokeWalletTool {
     /** U3: argument that prints a fresh invitation code instead of generating a wallet. */
     static final String INVITE_CODE = "--invite-code";
 
+    /** 261229-cadastro-usuario U1: argument that prints the synthetic CPF of the number that follows it. */
+    static final String CPF = "--cpf";
+
     public static void main(String[] args) throws IOException {
-        if (args.length != 1) {
-            throw new IllegalArgumentException(
-                    "Usage: SmokeWalletTool <key file outside the repository> | " + INVITE_CODE);
+        if (args.length == 2 && CPF.equals(args[0])) {
+            // BR8.2: the CPF of the e2e/user-registration spec, from the only maker of test CPFs (fixed seed).
+            System.out.println(TestCpfs.number(Integer.parseInt(args[1])));
+            return;
+        }
+        if (args.length != 1 || CPF.equals(args[0])) {
+            throw new IllegalArgumentException("Usage: SmokeWalletTool <key file outside the repository> | "
+                    + INVITE_CODE + " | " + CPF + " <number>");
         }
         if (INVITE_CODE.equals(args[0])) {
             // U3 (Q1 of the Infrastructure Design): the smoke invitation code, seeded by the test profile only.

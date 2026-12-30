@@ -169,6 +169,7 @@ class RouteRegistryTest {
                 .extracting(RouteRegistry.Entry::key, RouteRegistry.Entry::scope)
                 .containsExactlyInAnyOrder(
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/invites/{code}", "GLOBAL"),
+                        org.assertj.core.groups.Tuple.tuple("POST /api/v1/invites/{code}/registration-check", "GLOBAL"),
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/account", "CLIENT"),
                         // 261121-paper-real-unico U1 (C3): matched by "/account" too; a CLIENT route of its own.
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/real/account-limits", "CLIENT"),

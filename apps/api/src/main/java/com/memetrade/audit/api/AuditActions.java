@@ -288,5 +288,11 @@ public final class AuditActions {
      */
     public static final String WAITLIST_REQUEST_DELETED = "WAITLIST_REQUEST_DELETED";
 
+    /**
+     * 261229-cadastro-usuario U1 (BR6.1): the registration of a person was written together with the account. Actor the
+     * person, target {@code user:<id>}, no details: never the name, e-mail, country, birth date or CPF.
+     */
+    public static final String REGISTRATION_COMPLETED = "REGISTRATION_COMPLETED";
+
     private AuditActions() {}
 }

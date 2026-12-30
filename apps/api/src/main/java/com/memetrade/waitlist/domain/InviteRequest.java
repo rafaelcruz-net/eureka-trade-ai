@@ -1,5 +1,6 @@
 package com.memetrade.waitlist.domain;
 
+import com.memetrade.shared.email.EmailAddress;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;

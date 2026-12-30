@@ -473,3 +473,44 @@ Solana (pública), Phantom e Solflare (no navegador). Detalhe em
 
 Nenhum serviço novo hoje. O site comercial pediria CloudFront, S3, ACM (certificado em `us-east-1` cobrindo o domínio
 raiz e o `www`) e o DNS do domínio, que hoje o fundador gerencia fora do Terraform.
+
+## Dependências da área do cadastro (2026-12-29)
+
+Lido no commit `c468efa` para o intent `261229-cadastro-usuario`.
+
+### Dentro do backend
+
+- `waitlist` → `identity.api` (`IdentityAdministration`, para emitir o convite), `audit.api` e `shared`. O `identity`
+  não depende da `waitlist`: o `EmailAddress` dela não está ao alcance dele.
+- `InviteAccountCreation` → repositórios de convite, conta e aceite, `SessionService` e `AuditEventPublisher`, todos na
+  transação do `LoginVerificationService`.
+- `privacy` → `identity.api` (`PersonDataPort` para o resumo de acesso, `AccountAnonymizationPort` para a exclusão) e as
+  portas `TenantErasure` ligadas em `PrivacyConfig` (hoje, seleção do ciclo e fatos de criação dos bots).
+- `TermsReacceptanceFilter` → `TermsStatus` do `identity`; `RealTermsRoutes` é a lista fechada das rotas do REAL
+  liberadas.
+- `memetrade.real.required-terms-version` → versão marcada em `terms/` (`RequiredTermsVersionTest`).
+
+### Entre aplicações
+
+- `apps/web` e `apps/admin` → tipos gerados de `openapi-guest.yaml` e `openapi-admin.yaml`.
+- `apps/admin` repete o texto fixo da resposta de exclusão do `AnonymizationService`.
+- `apps/web/e2e/`, `apps/web/e2e-captures/` e `scripts/load/` → contas e convites semeados pelo perfil `test`, ou
+  linhas inseridas por SQL em `app_user`, `wallet` e `terms_acceptance`.
+
+### Teste ↔ código que o intent alcança
+
+| Mudança | Testes de lista fechada ou de guarda que a alcançam |
+|---|---|
+| Rota nova (cadastro, usuários, bloqueio) | `RouteRegistryTest`, `U7ContractsTest`, `GuestOpenApiContractTest`, `AdminOpenApiContractTest`, `check:api` dos apps |
+| Campo novo no `verify`, no convite ou na conta | Os mesmos de contrato, `AuthVerifyIT`, `InviteVerificationIT`, `AdminInviteRouteIT`, `AccountRouteIT` |
+| Tabela ou coluna de cadastro | `Migration0040IT` novo, `AnonymizationMigrationIT`, `MigrationsBackwardCompatIT` |
+| Linha nova de retenção | `RetentionCatalogTest` (hoje exatamente 23 linhas), `RetentionConformanceTest`, `PrivacyRetentionConformanceTest`, `RetentionEnforcerDeclarationTest` |
+| Textos v6 | `TermsV5ContentTest`, `TermsV5ActivationTest` (a v5 é a única marcada), `RequiredTermsVersionTest`, `TermsProhibitedTermsTest` |
+| Exclusão da conta | `NoWalletAddressAfterAnonymizationIT`, `AnonymizationNoWalletLeftIT` |
+| Segredo novo | `infra/terraform/tests/services_secrets.tftest.hcl` (conjunto exato por contêiner) |
+| Cadastro obrigatório | 106 arquivos de teste da API que usam `AuthFlow`, `TestAccounts` ou `TestInvites`; specs que entram com a conta do smoke |
+
+### Pacotes
+
+Nenhum pacote de CPF, de máscara ou de países está nos apps, e a lista fechada do `real-lint.test.ts` recusa um novo sem
+decisão do fundador. Na API, a cifra e o HMAC do JDK bastam sem pacote novo.

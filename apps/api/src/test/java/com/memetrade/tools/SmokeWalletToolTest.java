@@ -68,6 +68,31 @@ class SmokeWalletToolTest {
         assertThat(out.toString(StandardCharsets.UTF_8).strip()).matches("[A-Za-z0-9_-]{43}");
     }
 
+    /** 261229-cadastro-usuario U1 (BR8.2): the same number always prints the same synthetic CPF, alone. */
+    @Test
+    void theCpfOfANumberIsPrintedAloneAndIsAlwaysTheSame() throws Exception {
+        assertThat(printed("--cpf", "1")).isEqualTo(com.memetrade.testsupport.TestCpfs.number(1));
+        assertThat(printed("--cpf", "1")).isEqualTo(printed("--cpf", "1")).isNotEqualTo(printed("--cpf", "2"));
+        assertThat(com.memetrade.identity.domain.registration.Cpf.parse(printed("--cpf", "7")))
+                .isPresent();
+        assertThatThrownBy(() -> SmokeWalletTool.main(new String[] {"--cpf"}))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> SmokeWalletTool.main(new String[] {"--cpf", "x"}))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    private static String printed(String... args) throws Exception {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        java.io.PrintStream previous = System.out;
+        System.setOut(new java.io.PrintStream(out, true, StandardCharsets.UTF_8));
+        try {
+            SmokeWalletTool.main(args);
+        } finally {
+            System.setOut(previous);
+        }
+        return out.toString(StandardCharsets.UTF_8).strip();
+    }
+
     @Test
     void neverOverwritesAnExistingFileAndRequiresOneArgument() throws Exception {
         Path file = Files.writeString(dir.resolve("existing.json"), "{}");

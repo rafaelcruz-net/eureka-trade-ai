@@ -22,6 +22,10 @@ memetrade:
   # origin is raised here only (never by a variable of the test overlay).
   site-visits:
     ip-limit-per-minute: 100000
+  # 261229-cadastro-usuario U1 (SD-2, PD-4): the scenario u3 checks the form of many people from one host, so the limit
+  # per origin is raised here; the limit per invitation stays.
+  registration:
+    check-rate-limit-per-minute: ${REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE:1000}
   # U7 (cicd-pipeline.md, Passo 23): the load cycle driver of com.memetrade.ledger.loadtest. With people at 0 (the
   # default, every scenario but u7 and u7-jobs) it does nothing; scripts/load-test.sh sets the values of u7 and u7-jobs.
   loadtest:

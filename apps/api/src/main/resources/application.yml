@@ -443,6 +443,21 @@ memetrade:
     retention: 90d
     # At most 1 hour between two rounds of the purge.
     purge-interval: 1h
+  registration:
+    # 261229-cadastro-usuario U1 (BR5.1, BR5.2, SD-2, SD-4): the registration of a person at the invitation. Off by
+    # default in the api and the worker; on, outside the test environment, the api only starts with the privacy policy v6
+    # or later in force.
+    enabled: ${MEMETRADE_REGISTRATION_ENABLED:false}
+    # Checks of the form per origin and minute (an IPv6 counts by its /64); raised only by the test and load environments.
+    check-rate-limit-per-minute: ${REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE:10}
+    # Creations of one invitation per hour that reach the CPF; fixed here.
+    invite-attempts-per-hour: 5
+    # Three keys in Base64, only from the environment, different from each other and from the other keys of the api. The
+    # digest key (32 bytes or more) is always required in the api; the keys of the CPF (exactly 32 bytes, and 32 or more)
+    # only with the registration on. They are never logged nor shown by the actuator; the worker gets none of them.
+    request-digest-hmac-key: ${MEMETRADE_REQUEST_DIGEST_HMAC_KEY:}
+    cpf-key: ${MEMETRADE_REGISTRATION_CPF_KEY:}
+    cpf-hmac-key: ${MEMETRADE_REGISTRATION_CPF_HMAC_KEY:}
   site-visits:
     # 261221-site-comercial U6 (BR2.1, SD-2): calls of the count of visits per origin and minute (an IPv6 counts by its
     # /64); raised only by the loadtest profile. The count has no switch and takes the origin of waitlist.site-origin.

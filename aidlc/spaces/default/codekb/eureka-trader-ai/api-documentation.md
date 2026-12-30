@@ -487,3 +487,44 @@ O schema `Invite` tem `inviteId`, `tenantId`, `status` (`PENDING`, `USED`, `EXPI
 - Entrada `GLOBAL` (ou `CLIENT` com `negativeTest`) em `tenancy/route-registry.yml` e a operação no
   `openapi-guest.yaml` (ou no `openapi-admin.yaml`, grupo `admin`, para `/api/v1/admin/**`), com os tipos gerados de
   novo e o `check:api` dos apps.
+
+## Entrada por convite, conta e administração de usuários (2026-12-29)
+
+Lido no commit `c468efa` para o intent `261229-cadastro-usuario`. O contrato do convidado tem 75 operações e o do
+administrador, 46.
+
+### Entrada e conta (convidado)
+
+| Método e caminho | Corpo ou resposta | Recusas próprias |
+|---|---|---|
+| `GET /api/v1/invites/{code}` | Estado, validade, versão e textos; nada pessoal | 404 `INVITE_NOT_FOUND`, 429 |
+| `POST /api/v1/auth/challenge` | Mensagem com nonce para a carteira assinar | 429 |
+| `POST /api/v1/auth/verify` | `walletAddress`, `message`, `signature`, `provider`, `inviteCode` (até 128), `acceptedTermsVersion` (até 32); lista fechada, campo desconhecido responde 400 com o nome | 401, 404 `INVITE_NOT_FOUND`, 422 `INVITE_INVALID`, 422 `TERMS_NOT_ACCEPTED`, 409 `WALLET_ALREADY_LINKED` |
+| `GET /api/v1/account` | Carteira mascarada, provedor, sessão, situação dos termos e data de criação; sem nome nem e-mail | 401 |
+| `POST /api/v1/terms/acceptances` | `{version}` | 409 `TERMS_VERSION_OUTDATED` |
+
+A resposta do `verify` nunca fica no registro de idempotência. A da emissão do convite fica por 24 horas, sem o código.
+
+### Site comercial (público, desde 2026-12)
+
+| Método e caminho | Uso |
+|---|---|
+| `POST /api/v1/waitlist/requests` | Pedido de convite: só o e-mail; a resposta não diz se ele já estava na lista |
+| `POST /api/v1/site/visits` | Conta uma visita no total do dia; não guarda nada do visitante |
+
+### Lista de espera (administrador)
+
+| Método e caminho | Uso |
+|---|---|
+| `GET /api/v1/admin/waitlist/requests` | Lista os pedidos: e-mail, quando pediu e quando será apagado |
+| `GET /api/v1/admin/waitlist/summary` | Totais da lista e das visitas |
+| `POST /api/v1/admin/waitlist/requests/{requestId}/invite` | Emite o convite com `{tenantId, expiresAt}` e apaga o pedido; o convite não guarda o e-mail |
+| `POST /api/v1/admin/waitlist/requests/{requestId}/delete` | Apaga o pedido |
+
+### O que não existe
+
+- Campos de cadastro (nome, e-mail, país, data de nascimento, CPF) em qualquer rota.
+- E-mail no pedido e na resposta de `/api/v1/admin/invites`, e quem usou cada convite.
+- Lista de contas, detalhe de conta e bloqueio. `GET /api/v1/admin/real/users` traz só quem tem carteira do bot.
+- Códigos de erro para e-mail divergente, CPF inválido ou repetido, menor de idade, cadastro pendente e conta
+  bloqueada. O erro de vários campos já existe: 422 com `code` `VALIDATION_FAILED` e a lista `fields`, sem o valor.

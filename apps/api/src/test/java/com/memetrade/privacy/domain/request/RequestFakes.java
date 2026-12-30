@@ -90,6 +90,11 @@ final class RequestFakes {
         }
 
         @Override
+        public int eraseTexts(UUID tenantId, UUID userId, String keptResponse) {
+            throw new UnsupportedOperationException("only the anonymization erases the texts");
+        }
+
+        @Override
         public List<DataSubjectRequest> page(Optional<DataRequestStatus> status, Optional<PageKey> after, int limit) {
             return requests.values().stream()
                     .filter(r -> status.map(s -> r.status() == s).orElse(true))

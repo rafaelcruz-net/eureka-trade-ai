@@ -235,6 +235,15 @@ public enum ErrorCode {
      * or, for an invitation, past its term); nothing was issued or deleted.
      */
     WAITLIST_REQUEST_NOT_FOUND(404, "not-found", "Waitlist request not found"),
+    /** 261229-cadastro-usuario U1 (BR2.1, C1): the person is not 18 yet; nothing was written. */
+    UNDERAGE(422, "registration", "Minimum age not reached"),
+    /** 261229-cadastro-usuario U1 (BR2.2, C1): not the e-mail of the invitation; the answer never says which it is. */
+    INVITE_EMAIL_MISMATCH(422, "registration", "E-mail does not match the invitation"),
+    /**
+     * 261229-cadastro-usuario U1 (BR2.5, C1): the registration was not accepted; the answer has one fixed text and no
+     * reason, because it must not say that a CPF has an account.
+     */
+    REGISTRATION_NOT_ACCEPTED(409, "registration", "Registration not accepted"),
     UPSTREAM_UNAVAILABLE(503, "unavailable", "Upstream unavailable");
 
     private static final String TYPE_BASE = "https://memetrade.app/problems/";

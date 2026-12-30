@@ -130,6 +130,22 @@ const REAL_PROPERTIES = [
   },
 ];
 
+const REGISTRATION_MESSAGE =
+  'The data of the registration lives only in the state of the page: no storage, cookie nor console (SD-8).';
+const REGISTRATION_GLOBALS = ['localStorage', 'sessionStorage', 'indexedDB', 'console'].map(
+  (name) => ({ name, message: REGISTRATION_MESSAGE }),
+);
+const REGISTRATION_PROPERTIES = [
+  ...['window', 'globalThis', 'self'].flatMap((object) =>
+    ['localStorage', 'sessionStorage', 'indexedDB', 'console'].map((property) => ({
+      object,
+      property,
+      message: REGISTRATION_MESSAGE,
+    })),
+  ),
+  { object: 'document', property: 'cookie', message: REGISTRATION_MESSAGE },
+];
+
 const config = [
   {
     ignores: [
@@ -258,6 +274,19 @@ const config = [
         ...REAL_SYNTAX.filter((entry) => !entry.selector.includes("callee.name='Number'")),
         ...NO_EVENT_SOURCE_SYNTAX,
       ],
+    },
+  },
+  {
+    // 261229-cadastro-usuario U1 (SD-8, NFR3.1, NFR3.3; project.md: the CPF never stays in the browser): the folder of
+    // the registration never touches the storage, a cookie nor the console. Its tests are outside the block: they read
+    // the storage to prove it stays empty.
+    files: ['src/features/registration/**/*.{ts,tsx}'],
+    ignores: ['src/features/registration/**/*.test.{ts,tsx}'],
+    rules: {
+      'react/no-danger': 'error',
+      'no-console': 'error',
+      'no-restricted-globals': ['error', ...REGISTRATION_GLOBALS, NO_EVENT_SOURCE_GLOBAL],
+      'no-restricted-properties': ['error', ...REGISTRATION_PROPERTIES],
     },
   },
   {

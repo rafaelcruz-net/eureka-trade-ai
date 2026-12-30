@@ -53,6 +53,8 @@ class TermsReacceptanceRoutesIT extends AbstractPostgresIT {
             "POST /api/v1/auth/challenge",
             "POST /api/v1/auth/verify",
             "GET /api/v1/invites/{code}",
+            // 261229-cadastro-usuario U1 (C1): the check of a registration before the signature.
+            "POST /api/v1/invites/{code}/registration-check",
             // 261221-site-comercial U1 (C1): the public request for an invite.
             "POST /api/v1/waitlist/requests",
             // 261221-site-comercial U6 (C2): the public count of visits.

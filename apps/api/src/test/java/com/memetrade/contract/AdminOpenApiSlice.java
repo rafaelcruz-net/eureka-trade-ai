@@ -176,6 +176,13 @@ public abstract class AdminOpenApiSlice {
     @MockitoBean
     com.memetrade.waitlist.web.WaitlistRouteMetrics waitlistRouteMetrics;
 
+    /** 261229-cadastro-usuario U1: the collaborators of the gate of the check, a filter of the web slice. */
+    @MockitoBean
+    com.memetrade.identity.infra.RegistrationProperties registrationProperties;
+
+    @MockitoBean
+    com.memetrade.identity.web.RegistrationCheckIpLimiter registrationCheckIpLimiter;
+
     /** 261221-site-comercial U6: the collaborators of the gate of the visits, a filter of the web slice. */
     @MockitoBean
     com.memetrade.sitevisits.web.VisitIpLimiter visitIpLimiter;

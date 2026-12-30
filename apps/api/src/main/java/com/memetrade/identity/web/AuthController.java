@@ -17,6 +17,9 @@ import com.memetrade.identity.domain.login.LoginVerificationService;
 import com.memetrade.identity.domain.login.LoginVerificationService.VerifyCommand;
 import com.memetrade.identity.domain.login.RejectionReason;
 import com.memetrade.identity.domain.login.VerificationOutcome;
+import com.memetrade.identity.domain.registration.CpfInUseException;
+import com.memetrade.identity.domain.registration.RegistrationEvents;
+import com.memetrade.identity.domain.registration.RegistrationStorageException;
 import com.memetrade.identity.domain.session.AuthenticatedSession;
 import com.memetrade.identity.domain.session.OpenedSession;
 import com.memetrade.identity.domain.session.RefreshOutcome;
@@ -33,6 +36,7 @@ import com.memetrade.shared.web.CorrelationId;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
+import io.swagger.v3.oas.annotations.headers.Header;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -42,6 +46,8 @@ import jakarta.validation.Valid;
 import java.time.Clock;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -57,6 +63,8 @@ import org.springframework.web.bind.annotation.RestController;
 @com.memetrade.shared.config.ProcessRole(com.memetrade.shared.config.ProcessRole.Kind.API)
 public class AuthController {
 
+    private static final Logger log = LoggerFactory.getLogger(AuthController.class);
+
     private final ChallengeService challenges;
     private final LoginVerificationService verification;
     private final SessionService sessions;
@@ -65,6 +73,7 @@ public class AuthController {
     private final TransactionTemplate transactions;
     private final LoginMetrics metrics;
     private final LoginGate gate;
+    private final RegistrationEvents registrations;
     private final Clock clock;
     private final ObjectMapper json;
 
@@ -77,6 +86,7 @@ public class AuthController {
             TransactionTemplate transactions,
             LoginMetrics metrics,
             LoginGate gate,
+            RegistrationEvents registrations,
             Clock clock,
             ObjectMapper json) {
         this.challenges = challenges;
@@ -87,6 +97,7 @@ public class AuthController {
         this.transactions = transactions;
         this.metrics = metrics;
         this.gate = gate;
+        this.registrations = registrations;
         this.clock = clock;
         this.json = json;
     }
@@ -188,23 +199,33 @@ public class AuthController {
                             schema = @Schema(implementation = ProblemResponse.class)))
     @ApiResponse(
             responseCode = "409",
-            description = "WALLET_ALREADY_LINKED: a carteira já tem conta; o convite continua pendente (U3)",
+            description = "WALLET_ALREADY_LINKED: a carteira já tem conta; ou REGISTRATION_NOT_ACCEPTED: o cadastro não"
+                    + " pôde ser concluído. O convite continua pendente (U3)",
             content =
                     @Content(
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemResponse.class)))
     @ApiResponse(
             responseCode = "422",
-            description = "INVITE_INVALID com reason EXPIRED, REVOKED, USED ou TENANT_INACTIVE; ou TERMS_NOT_ACCEPTED"
-                    + " (U3)",
+            description = "INVITE_INVALID com reason EXPIRED, REVOKED, USED, TENANT_INACTIVE ou EMAIL_MISSING; ou"
+                    + " TERMS_NOT_ACCEPTED (U3). Com o cadastro ligado, também VALIDATION_FAILED (campos com o prefixo"
+                    + " registration.), UNDERAGE e INVITE_EMAIL_MISMATCH; nada é gravado e o convite continua aberto",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "429",
+            description =
+                    "RATE_LIMITED: limites de login por IP e por carteira; com inviteCode, também 5 tentativas por"
+                            + " hora por convite",
+            headers = @Header(name = "Retry-After", schema = @Schema(type = "integer")),
             content =
                     @Content(
                             mediaType = "application/problem+json",
                             schema = @Schema(implementation = ProblemResponse.class)))
     @PostMapping("/verify")
     public ResponseEntity<GuestSession> verify(@Valid @RequestBody VerifyRequest body, HttpServletRequest request) {
-        walletOf(body.walletAddress());
-        gate.beforeVerification(request, body.walletAddress());
         VerifyCommand command = new VerifyCommand(
                 body.walletAddress(),
                 body.message(),
@@ -212,26 +233,74 @@ public class AuthController {
                 body.provider().name(),
                 CorrelationId.current(),
                 body.inviteCode(),
-                body.acceptedTermsVersion());
+                body.acceptedTermsVersion(),
+                body.registration() == null ? null : body.registration().toInput());
+        if (verification.carriesUnexpectedRegistration(command)) {
+            // 261229-cadastro-usuario BR4.8: before any other check, so nothing is counted, spent or recorded.
+            logRefusedEntrance(command, "REGISTRATION_NOT_REQUESTED");
+            throw ApiException.validation("registration", "Is not accepted in this entrance.");
+        }
+        walletOf(body.walletAddress());
+        gate.beforeVerification(request, body.walletAddress());
         VerificationOutcome outcome;
         try {
             outcome = verification.verify(command);
         } catch (WalletAlreadyLinkedException concurrentLink) {
             // BR3.7: the creation was rolled back; a NEW transaction consumes the challenge and records the refusal.
             outcome = verification.rejectAfterRollback(command, RejectionReason.WALLET_ALREADY_LINKED);
+        } catch (CpfInUseException repeated) {
+            // 261229-cadastro-usuario BR4.6: same treatment; the invitation stays open.
+            outcome = verification.rejectAfterRollback(command, RejectionReason.CPF_IN_USE);
+        } catch (RegistrationStorageException unreadable) {
+            // Rolled back: nothing was written and the message was not spent. The cause carries no value (SD-3).
+            log.error("Registration not written; route=/api/v1/auth/verify", unreadable);
+            throw new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "The registration could not be saved; try again.");
         }
         // The transaction has committed here: the challenge state and the audit event exist before the response.
         return switch (outcome) {
             case VerificationOutcome.Accepted accepted -> {
                 metrics.accepted();
+                if (command.registration() != null) {
+                    registrations.completedByInvitation();
+                }
                 yield sessionResponse(accepted.session());
             }
             case VerificationOutcome.Rejected rejected -> {
                 metrics.rejected(rejected.reason().name());
                 gate.afterRejectedVerification(request, body.walletAddress());
+                countRefusal(rejected.reason());
+                logRefusedEntrance(command, rejected.reason().name());
                 throw rejection(rejected);
             }
+            case VerificationOutcome.InvalidRegistration invalid -> {
+                registrations.refused(RegistrationEvents.Refusal.VALIDATION);
+                logRefusedEntrance(command, "VALIDATION");
+                throw RegistrationProblems.invalidFields(invalid.fields());
+            }
+            case VerificationOutcome.AttemptsExhausted exhausted -> {
+                metrics.rateLimited("registration_invite");
+                logRefusedEntrance(command, "INVITE_LIMIT");
+                throw RegistrationProblems.tooManyAttempts(exhausted.retryAfter(), "INVITE_LIMIT");
+            }
         };
+    }
+
+    private void countRefusal(RejectionReason reason) {
+        switch (reason) {
+            case UNDERAGE -> registrations.refused(RegistrationEvents.Refusal.UNDERAGE);
+            case INVITE_EMAIL_MISMATCH -> registrations.refused(RegistrationEvents.Refusal.EMAIL_MISMATCH);
+            case CPF_IN_USE -> registrations.refused(RegistrationEvents.Refusal.CPF_IN_USE);
+            default -> {
+                // Not a refusal of the registration.
+            }
+        }
+    }
+
+    /** One line per refused entrance by invitation: never the code, the wallet nor a value of the registration. */
+    private static void logRefusedEntrance(VerifyCommand command, String reason) {
+        if (command.inviteCode() != null) {
+            log.info("Entrance by invitation refused: route=/api/v1/auth/verify, reason={}", reason);
+        }
     }
 
     ResponseEntity<GuestSession> sessionResponse(OpenedSession session) {
@@ -278,6 +347,10 @@ public class AuthController {
             case INVITE_REVOKED -> invalidInvitation("REVOKED");
             case INVITE_USED -> invalidInvitation("USED");
             case TENANT_INACTIVE -> invalidInvitation("TENANT_INACTIVE");
+            case INVITE_EMAIL_MISSING -> invalidInvitation("EMAIL_MISSING");
+            case UNDERAGE -> RegistrationProblems.underage();
+            case INVITE_EMAIL_MISMATCH -> RegistrationProblems.emailMismatch();
+            case CPF_IN_USE -> RegistrationProblems.notAccepted();
             case TERMS_NOT_ACCEPTED ->
                 new ApiException(
                         ErrorCode.TERMS_NOT_ACCEPTED,
@@ -296,7 +369,7 @@ public class AuthController {
         };
     }
 
-    private static ApiException invalidInvitation(String reason) {
+    static ApiException invalidInvitation(String reason) {
         return new ApiException(
                 ErrorCode.INVITE_INVALID, "This invitation can no longer be used.", List.of(), reason, Map.of());
     }

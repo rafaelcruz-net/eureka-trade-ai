@@ -79,6 +79,12 @@ export ACCESS_TOKEN_SIGNING_KEY="$(head -c 48 /dev/urandom | base64 | tr -d '\n'
 export MSYS2_ENV_CONV_EXCL="ACCESS_TOKEN_SIGNING_KEY${MSYS2_ENV_CONV_EXCL:+;$MSYS2_ENV_CONV_EXCL}"
 # u2-retention (NFR6.2): ephemeral HMAC key of the audit wallet references, required by the api and the worker.
 export MEMETRADE_AUDIT_WALLET_HMAC_KEY="${MEMETRADE_AUDIT_WALLET_HMAC_KEY:-$(openssl rand -hex 32)}"
+# 261229-cadastro-usuario U1 (NFR1.6, NFR1.8): the three keys of the registration, random per run and never printed,
+# kept from the rewriting of values that start with "/" by Git Bash on Windows.
+export MEMETRADE_REQUEST_DIGEST_HMAC_KEY="${MEMETRADE_REQUEST_DIGEST_HMAC_KEY:-$(openssl rand -base64 32)}"
+export MEMETRADE_REGISTRATION_CPF_KEY="${MEMETRADE_REGISTRATION_CPF_KEY:-$(openssl rand -base64 32)}"
+export MEMETRADE_REGISTRATION_CPF_HMAC_KEY="${MEMETRADE_REGISTRATION_CPF_HMAC_KEY:-$(openssl rand -base64 32)}"
+export MSYS2_ENV_CONV_EXCL="MEMETRADE_REQUEST_DIGEST_HMAC_KEY;MEMETRADE_REGISTRATION_CPF_KEY;MEMETRADE_REGISTRATION_CPF_HMAC_KEY;$MSYS2_ENV_CONV_EXCL"
 
 # The test overlay requires the smoke wallet address (public address only, generated in test code).
 sh apps/api/mvnw -q -B -ntp -f apps/api/pom.xml test-compile exec:java \

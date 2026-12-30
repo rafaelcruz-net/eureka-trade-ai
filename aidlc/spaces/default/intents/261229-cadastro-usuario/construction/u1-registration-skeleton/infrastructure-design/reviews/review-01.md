@@ -1,0 +1,21 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-29T20:25:12Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Minor | aidlc/spaces/default/intents/261229-cadastro-usuario/construction/u1-registration-skeleton/infrastructure-design/infrastructure-specification.md > Configuração da API | A chave da marca do corpo passa a ser obrigatória sempre no processo api, mas o desenho só a prevê nas composições e nos scripts. Os testes da API sobem o contexto do Spring sem essas variáveis e hoje recebem a chave fixa da auditoria por `apps/api/src/test/resources/config/application.yml`. Sem uma entrada igual para a chave nova, os jobs `backend` e `contract` ficam vermelhos. | Acrescentar esse arquivo à lista de lugares que mudam, com uma chave de teste claramente falsa em Base64 de 32 bytes (e as do CPF onde um teste ligar o cadastro). Escolher um valor que o Gitleaks não aponte. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261229-cadastro-usuario/construction/u1-registration-skeleton/infrastructure-design/cicd-pipeline.md > Textos prontos | No `scripts/verify.sh`, os segredos efêmeros e a linha `MSYS2_ENV_CONV_EXCL` ficam dentro do bloco `if [ ! -f .env ]`. A chave da auditoria é gerada fora dele, para valer com ou sem `.env`. O texto pronto não diz onde as três chaves novas entram. Se entrarem no bloco, quem tem um `.env` sem as chaves do CPF não consegue subir a composição de teste, que as exige. | Dizer no texto pronto que as três chaves são geradas fora do bloco, no padrão `VAR="${VAR:-...}"`, antes do primeiro comando do compose, e que a exclusão da conversão de caminho do Git Bash também fica fora do bloco. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261229-cadastro-usuario/construction/u1-registration-skeleton/infrastructure-design/monitoring-design.md > Logs & Tracing | A busca nos logs cita CPF, nome e e-mail, mas não o código do convite novo (`SMOKE_REGISTRATION_INVITE_CODE`), embora o `verify.sh` procure hoje os outros códigos de convite. Além disso, ela lê só `api worker admin txsigner jupiter-stub`. O NFR2.2 (o banco não registra valores de parâmetros) é dado como coberto por essa busca em `traceability.json`, mas os logs do `postgres` não entram nela. | Incluir o código do convite novo na lista procurada e os logs do `postgres` (e do `web`) na busca do texto pronto. Se o `postgres` ficar de fora, corrigir o alvo do NFR2.2 na rastreabilidade. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261229-cadastro-usuario/construction/u1-registration-skeleton/infrastructure-design/infrastructure-specification.md > Configuração da API | No arquivo base, `MEMETRADE_REGISTRATION_ENABLED` fica "vazia". Uma variável passada vazia vale mais que o padrão do `application.yml` e pode falhar na leitura como booleano. O contrato C11 pede padrão `false` e o mesmo valor na api e no worker. A tabela também não diz se a composição de teste põe `true` no worker. | Declarar `${MEMETRADE_REGISTRATION_ENABLED:-false}` na api e no worker do arquivo base, e `true` nos dois serviços na composição de teste. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261229-cadastro-usuario/construction/u1-registration-skeleton/infrastructure-design/cicd-pipeline.md > Publicação e volta | A chave da marca é exigida mesmo com o cadastro desligado, e o Terraform só a recebe na U3. Assim, do commit desta Unit até a U3, nenhum SHA de `main` sobe a API na AWS. Isso inclui a publicação pendente da API para o site comercial. O texto diz que nada é publicado nesta Unit, mas não avisa dessa trava. | Escrever que `main` não é implantável até a U3 e que uma publicação antes disso parte de um SHA anterior ou antecipa o segredo. Levar o ponto ao fundador na aprovação. | New |
+
+### Summary
+
+O ambiente local, a CI e a carga, mudados como descrito, sobem. O `docker compose config` precisa só dos três valores de exemplo previstos, os três scripts que sobem a API estão citados, e não há vazamento de segredo nem de dado pessoal real. Restam cinco pontos menores para fixar na geração de código. Nenhum comando de teste foi executado nesta revisão, porque o desenho ainda não tem código.

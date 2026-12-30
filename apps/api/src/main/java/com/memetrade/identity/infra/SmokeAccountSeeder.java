@@ -27,6 +27,9 @@ import org.springframework.transaction.support.TransactionTemplate;
  * reacceptance lock lets the existing smoke specs through. That step runs OUTSIDE the early return of the account
  * creation: a start with the account already present still records the acceptance that is missing, and a second run
  * records nothing ({@code ON CONFLICT DO NOTHING} on {@code (user_id, terms_version)}).
+ *
+ * <p>261229-cadastro-usuario U1 (BR8.1): in a step of its own too, the account gets the registration of an invented
+ * person who lives in Portugal, so without a CPF; an account that already has one keeps it.
  */
 @Component
 @Profile("test")
@@ -66,12 +69,14 @@ public class SmokeAccountSeeder {
         Boolean created = transactions.execute(status -> insertIfAbsent(wallet));
         String version = terms.current().version();
         Boolean accepted = transactions.execute(status -> acceptCurrentIfAbsent(wallet, version));
+        Boolean registered = transactions.execute(status -> registerIfAbsent(wallet));
         log.warn(
-                "TEST PROFILE ACTIVE: smoke BETA_USER account {} for wallet {}; terms {} {}",
+                "TEST PROFILE ACTIVE: smoke BETA_USER account {} for wallet {}; terms {} {}; registration {}",
                 Boolean.TRUE.equals(created) ? "created" : "already present",
                 wallet,
                 version,
-                Boolean.TRUE.equals(accepted) ? "accepted" : "already accepted");
+                Boolean.TRUE.equals(accepted) ? "accepted" : "already accepted",
+                Boolean.TRUE.equals(registered) ? "created" : "already present");
     }
 
     private boolean insertIfAbsent(WalletAddress wallet) {
@@ -118,6 +123,23 @@ public class SmokeAccountSeeder {
                         """)
                 .param("id", UUID.randomUUID())
                 .param("version", version)
+                .param("now", Timestamp.from(clock.instant()))
+                .param("address", wallet.full())
+                .update();
+        return inserted == 1;
+    }
+
+    /** The registration of an invented person in Portugal for the account of the smoke wallet, only when missing. */
+    private boolean registerIfAbsent(WalletAddress wallet) {
+        int inserted = jdbc.sql("""
+                        insert into user_registration
+                            (user_id, tenant_id, full_name, email, country, birth_date, created_at, updated_at)
+                        select u.user_id, u.tenant_id, 'Pessoa de Teste do Smoke', 'smoke@example.test', 'PT',
+                               date '1990-05-17', :now, :now
+                        from wallet w join app_user u on u.user_id = w.user_id
+                        where w.address = :address
+                        on conflict (user_id) do nothing
+                        """)
                 .param("now", Timestamp.from(clock.instant()))
                 .param("address", wallet.full())
                 .update();

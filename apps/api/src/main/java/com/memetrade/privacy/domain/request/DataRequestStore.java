@@ -38,6 +38,16 @@ public interface DataRequestStore {
     /** Writes the mutable fields of a request read with {@link #lockById(UUID)}. */
     void update(DataSubjectRequest request);
 
+    /**
+     * 261229-cadastro-usuario (BR5.3, BR5.4): replaces by {@link ErasedText#PHRASE} the details, the response and the
+     * refusal reason of every request of the account, and the contact of those whose reply was already sent. What is
+     * absent stays absent; type, status and dates never change.
+     *
+     * @param keptResponse the standard reply of a deletion, which stays
+     * @return how many requests changed; zero when nothing was left to erase
+     */
+    int eraseTexts(UUID tenantId, UUID userId, String keptResponse);
+
     /** The administrator list (NFR3.2): by due date then id, optionally of one status, after a key. */
     List<DataSubjectRequest> page(Optional<DataRequestStatus> status, Optional<PageKey> after, int limit);
 

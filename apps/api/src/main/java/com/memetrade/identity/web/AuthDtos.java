@@ -69,7 +69,12 @@ public final class AuthDtos {
 
             @Schema(description = "Versão vigente dos termos aceita; obrigatória com inviteCode", maxLength = 32)
             @Size(max = 32)
-            String acceptedTermsVersion) {
+            String acceptedTermsVersion,
+
+            @Schema(
+                    description = "Cadastro de quem entra por convite; obrigatório com inviteCode e o cadastro ligado,"
+                            + " recusado com 400 nos demais casos")
+            RegistrationBody registration) {
 
         @Override
         public String toString() {

@@ -1,0 +1,380 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-registration-skeleton",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR1.7",
+    "NFR1.8",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR2.5",
+    "NFR2.6",
+    "NFR2.7",
+    "NFR2.8",
+    "NFR2.9",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR5.1",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR6.5",
+    "NFR6.6",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR7.7",
+    "NFR7.8",
+    "NFR7.9",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR8.7",
+    "NFR8.8",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "MEMETRADE_REGISTRATION_CPF_KEY na tarefa da API"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "MEMETRADE_REGISTRATION_CPF_KEY, com a versão na tabela"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "MEMETRADE_REGISTRATION_CPF_HMAC_KEY na tarefa da API"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "docker-compose.yml e a composição de teste com as três chaves"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "perfil test só na composição de teste"
+    },
+    {
+      "id": "NFR1.8",
+      "status": "OK",
+      "target": "docker-compose.yml: chaves só no serviço api; Gitleaks de hoje"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "texto pronto do verify.sh: busca dos valores nos logs"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.6",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.7",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.8",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR2.9",
+      "status": "OK",
+      "target": "cópias do PostgreSQL de hoje, 7 dias"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "jobs smoke e e2e com os specs de saque de hoje"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE: 10 por padrão, 1.000 só no teste e na carga"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR6.5",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "scripts/load-test.sh, cenário u3"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "scripts/load-test.sh, cenário u3"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "scripts/load-test.sh, cenário u3"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "scripts/load-test.sh, relatório do cenário u3"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "OK",
+      "target": "índice único da migração 0040"
+    },
+    {
+      "id": "NFR7.8",
+      "status": "OK",
+      "target": "20 conexões, sem mudança"
+    },
+    {
+      "id": "NFR7.9",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "migração 0040, só acréscimo"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "MEMETRADE_REGISTRATION_ENABLED"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "migração 0040 e runbook da U3 para a volta"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "monitoring-design: métrica HTTP das duas rotas"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "job smoke com o spec e2e/user-registration"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "monitoring-design: contador na porta de gestão"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "monitoring-design: contador na porta de gestão"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "monitoring-design: contador; alarme na U3"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "log da API, uma linha por recusa"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "métrica de limite de hoje na porta de gestão"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "só código da aplicação, sem recurso de infraestrutura"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "OK",
+      "target": "jobs backend e frontend da CI"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "OK",
+      "target": "texto pronto do verify.sh; contagem no fechamento"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "OK",
+      "target": "SmokeWalletTool --cpf e SMOKE_INVITE_EMAIL"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "OK",
+      "target": "jobs backend e contract da CI"
+    }
+  ]
+}

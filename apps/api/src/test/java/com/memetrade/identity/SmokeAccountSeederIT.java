@@ -106,6 +106,42 @@ class SmokeAccountSeederIT extends AbstractPostgresIT {
                 .isEqualTo(1);
     }
 
+    /**
+     * 261229-cadastro-usuario U1 (BR8.1): the smoke account has ONE registration, of an invented person in Portugal
+     * without a CPF, however many times the seed runs; an account that already has one keeps it as it is.
+     */
+    @Test
+    void theSmokeAccountHasOneRegistrationWithoutACpfAndAnExistingOneIsKept(CapturedOutput output) {
+        seeder.seed();
+        seeder.seed();
+
+        assertThat(registrations(SMOKE.address())).containsExactly("PT|smoke@example.test|true");
+        assertThat(output.getAll()).doesNotContain("smoke@example.test").doesNotContain("Pessoa de Teste do Smoke");
+
+        TestWallet other = TestWallet.generate();
+        com.memetrade.testsupport.TestAccounts.betaUser(jdbc, other.address());
+        assertThat(registrations(other.address())).hasSize(1);
+        java.util.List<String> before = registrations(other.address());
+        new SmokeAccountSeeder(
+                        jdbc,
+                        new org.springframework.transaction.support.TransactionTemplate(transactionManager),
+                        clock,
+                        currentTerms,
+                        other.address())
+                .seed();
+        assertThat(registrations(other.address())).isEqualTo(before);
+    }
+
+    private java.util.List<String> registrations(String address) {
+        return jdbc.sql("""
+                        select r.country, r.email, r.cpf_encrypted is null and r.cpf_fingerprint is null
+                        from user_registration r join wallet w on w.user_id = r.user_id where w.address = :a
+                        """)
+                .param("a", address)
+                .query((rs, n) -> rs.getString(1) + "|" + rs.getString(2) + "|" + rs.getBoolean(3))
+                .list();
+    }
+
     @Autowired
     private org.springframework.transaction.PlatformTransactionManager transactionManager;
 

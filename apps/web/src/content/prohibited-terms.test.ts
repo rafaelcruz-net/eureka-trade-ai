@@ -17,6 +17,7 @@ import * as legal from '@/features/legal/messages';
 import * as pnlMode from '@/features/pnl/mode-messages';
 import * as reacceptance from '@/features/reacceptance/messages';
 import * as real from '@/features/real/messages';
+import * as registration from '@/features/registration/messages';
 import * as main from '@/lib/i18n/messages';
 import { messages } from '@/lib/i18n/messages';
 
@@ -37,6 +38,7 @@ const CATALOGS: Readonly<Record<string, Record<string, unknown>>> = {
   'features/pnl/mode-messages.ts': pnlMode,
   'features/reacceptance/messages.ts': reacceptance,
   'features/real/messages.ts': real,
+  'features/registration/messages.ts': registration,
 };
 
 const SRC = join(__dirname, '..');

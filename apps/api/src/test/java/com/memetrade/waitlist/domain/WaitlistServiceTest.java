@@ -3,6 +3,7 @@ package com.memetrade.waitlist.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.testsupport.MutableClock;
 import java.time.Duration;
 import java.time.Instant;

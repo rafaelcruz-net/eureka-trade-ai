@@ -317,3 +317,19 @@ Nenhuma tecnologia nova no código; o que importa para o site comercial:
 
 O canvas do site comercial carrega as fontes do Google Fonts e usa estilo inline, o que o `README.md` dele diz valer
 só no canvas: no código, as fontes são servidas pelo próprio site e não há `style`.
+
+## Atualização de 2026-12-29 (intent `261229-cadastro-usuario`)
+
+Nenhuma tecnologia nova na área do cadastro. O que importa para ele:
+
+| Área | Tecnologia de hoje | Onde |
+|---|---|---|
+| Criptografia na API | HMAC-SHA-256 e SHA-256 do JDK, Ed25519 nativo; nenhuma cifra de campo e nenhuma biblioteca para isso | `J/audit/infra/WalletHasher.java`, `J/identity/domain/invite/` |
+| Segredos | AWS Secrets Manager, entregues como variável de ambiente pelo ECS; 11 segredos declarados, sem valor no Terraform | `infra/terraform/modules/services/secrets.tf` |
+| KMS | só para o TxSigner; a API e o worker não chamam a AWS | `infra/terraform/modules/kms/main.tf` |
+| Banco | RDS PostgreSQL cifrado em repouso, 7 dias de backup | `infra/terraform/modules/data/main.tf` |
+| Formulários no app | React com estado local, campos do kit do canvas e `<select>` nativo; sem biblioteca de formulário, de data, de máscara ou de países | `apps/web/src/components/ui/` |
+| Validação na API | Bean Validation nos DTOs, com erro por campo sem o valor | `J/shared/error/ProblemDetailsHandler.java` |
+| E-mail | nenhum (sem SES, sem JavaMail) | — |
+
+`J/` é `apps/api/src/main/java/com/memetrade/`.

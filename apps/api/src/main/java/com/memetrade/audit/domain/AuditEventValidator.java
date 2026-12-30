@@ -6,6 +6,7 @@ import com.memetrade.audit.api.AuditEventCommand;
 import com.memetrade.audit.api.AuditPublishRejectedException;
 import com.memetrade.audit.api.AuditPublishRejectedException.Reason;
 import java.math.BigInteger;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -39,7 +40,24 @@ public final class AuditEventValidator {
             "secret",
             "privatekey",
             "seedphrase",
-            "mnemonic");
+            "mnemonic",
+            // 261229-cadastro-usuario (BR3.5): nothing of the registration of a person.
+            "cpf",
+            "email",
+            "fullname",
+            "birthdate");
+
+    private static final Pattern EMAIL = Pattern.compile("[^\\s@]+@[^\\s@]+\\.[^\\s@]+");
+
+    /** Only the punctuated form: eleven plain digits may be an amount in lamports (BR3.5). */
+    private static final Pattern PUNCTUATED_CPF =
+            Pattern.compile("(?<![0-9])[0-9]{3}\\.[0-9]{3}\\.[0-9]{3}-[0-9]{2}(?![0-9])");
+
+    /** Every action of the registration of a person (contract-summary.md C13). */
+    private static final String REGISTRATION_ACTION = "REGISTRATION_";
+
+    private static final Set<String> REGISTRATION_REASONS = Set.of("UNDERAGE", "CPF_IN_USE");
+    private static final Set<String> REGISTRATION_FIELDS = Set.of("fullName", "email", "country", "birthDate", "cpf");
 
     /** Header, payload and signature of a JWS in compact form (the access token of the API is one). */
     private static final Pattern JWT = Pattern.compile("eyJ[A-Za-z0-9_-]{2,}\\.[A-Za-z0-9_-]{2,}\\.[A-Za-z0-9_-]*");
@@ -87,12 +105,36 @@ public final class AuditEventValidator {
         }
         validateDetails(event.details());
         validateReal(event.real());
+        if (event.action().startsWith(REGISTRATION_ACTION)) {
+            validateRegistration(event.details());
+        }
         if (AuditActions.ACCOUNT_ANONYMIZED.equals(event.action())) {
             for (String key : event.details().keySet()) {
                 if (!AuditActions.ACCOUNT_ANONYMIZED_DETAILS.contains(key)) {
                     // u5-anonymization (NFR8.2): only the three counts, never a wallet, a name or a text.
                     throw new AuditPublishRejectedException("details." + key, Reason.FORBIDDEN_KEY);
                 }
+            }
+        }
+    }
+
+    /**
+     * 261229-cadastro-usuario (BR3.5): an event of the registration carries only a reason and the names of the fields,
+     * both from closed lists, so no value of the person fits in it in any form.
+     */
+    private static void validateRegistration(Map<String, String> details) {
+        for (Map.Entry<String, String> entry : details.entrySet()) {
+            String field = "details." + entry.getKey();
+            boolean allowed =
+                    switch (entry.getKey()) {
+                        case "reason" -> REGISTRATION_REASONS.contains(entry.getValue());
+                        case "fields" ->
+                            REGISTRATION_FIELDS.containsAll(
+                                    List.of(entry.getValue().split(",", -1)));
+                        default -> throw new AuditPublishRejectedException(field, Reason.FORBIDDEN_KEY);
+                    };
+            if (!allowed) {
+                throw new AuditPublishRejectedException(field, Reason.FORBIDDEN_VALUE);
             }
         }
     }
@@ -163,12 +205,19 @@ public final class AuditEventValidator {
         return false;
     }
 
-    /** True when the text carries a JWT, a Bearer credential or a Base58 64-byte signature. */
+    /**
+     * True when the text carries a JWT, a Bearer credential, a Base58 64-byte signature, an e-mail address or a
+     * punctuated CPF.
+     */
     public static boolean containsForbiddenValue(String text) {
         if (text == null || text.isEmpty()) {
             return false;
         }
-        return JWT.matcher(text).find() || BEARER.matcher(text).find() || containsSignature(text);
+        return JWT.matcher(text).find()
+                || BEARER.matcher(text).find()
+                || EMAIL.matcher(text).find()
+                || PUNCTUATED_CPF.matcher(text).find()
+                || containsSignature(text);
     }
 
     /** True when {@code action} follows the upper-case-with-underscores format (safe as a metric label). */

@@ -66,6 +66,12 @@ fi
 # u2-retention (NFR6.2): ephemeral HMAC key of the audit wallet references, required by the api and the worker,
 # with or without a .env (a value already in the environment or in .env wins).
 export MEMETRADE_AUDIT_WALLET_HMAC_KEY="${MEMETRADE_AUDIT_WALLET_HMAC_KEY:-$(openssl rand -hex 32)}"
+# 261229-cadastro-usuario U1 (NFR1.6, NFR1.8): the three keys of the registration, with or without a .env, random per
+# run and never printed. A base64 key can start with "/", and Git Bash on Windows would rewrite it as a path.
+export MEMETRADE_REQUEST_DIGEST_HMAC_KEY="${MEMETRADE_REQUEST_DIGEST_HMAC_KEY:-$(openssl rand -base64 32)}"
+export MEMETRADE_REGISTRATION_CPF_KEY="${MEMETRADE_REGISTRATION_CPF_KEY:-$(openssl rand -base64 32)}"
+export MEMETRADE_REGISTRATION_CPF_HMAC_KEY="${MEMETRADE_REGISTRATION_CPF_HMAC_KEY:-$(openssl rand -base64 32)}"
+export MSYS2_ENV_CONV_EXCL="MEMETRADE_REQUEST_DIGEST_HMAC_KEY;MEMETRADE_REGISTRATION_CPF_KEY;MEMETRADE_REGISTRATION_CPF_HMAC_KEY${MSYS2_ENV_CONV_EXCL:+;$MSYS2_ENV_CONV_EXCL}"
 
 # 261113-trading-real-bot U1: TxSigner secrets (ephemeral unless already in the environment or .env) and its image.
 export TXSIGNER_DB_OWNER_PASSWORD="${TXSIGNER_DB_OWNER_PASSWORD:-$(random_secret)}"
@@ -104,6 +110,22 @@ SMOKE_ANONYMIZATION_INVITE_CODE="$(sh apps/api/mvnw -q -B -ntp -f apps/api/pom.x
   -Dexec.args="--invite-code" | tr -d '\r\n')"
 export SMOKE_ANONYMIZATION_INVITE_CODE
 [ "${#SMOKE_ANONYMIZATION_INVITE_CODE}" -eq 43 ] || { log "anonymization invitation code generation failed"; exit 1; }
+# 261229-cadastro-usuario U1 (BR8.1, BR8.2): the invitation of e2e/user-registration and its invented person; every
+# seeded invitation is tied to the same e-mail.
+log "generating the registration invitation code and the synthetic CPF (test-scope tool)"
+SMOKE_REGISTRATION_INVITE_CODE="$(sh apps/api/mvnw -q -B -ntp -f apps/api/pom.xml exec:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.memetrade.tools.SmokeWalletTool \
+  -Dexec.args="--invite-code" | tr -d '\r\n')"
+export SMOKE_REGISTRATION_INVITE_CODE
+[ "${#SMOKE_REGISTRATION_INVITE_CODE}" -eq 43 ] || { log "registration invitation code generation failed"; exit 1; }
+SMOKE_REGISTRATION_CPF="$(sh apps/api/mvnw -q -B -ntp -f apps/api/pom.xml exec:java \
+  -Dexec.classpathScope=test \
+  -Dexec.mainClass=com.memetrade.tools.SmokeWalletTool \
+  -Dexec.args="--cpf 1" | tr -d '\r\n')"
+[ "${#SMOKE_REGISTRATION_CPF}" -eq 11 ] || { log "synthetic CPF generation failed"; exit 1; }
+SMOKE_REGISTRATION_NAME="Pessoa de Teste do Cadastro"
+export SMOKE_INVITE_EMAIL="convite@example.test"
 
 
 log "starting postgres, api and web with the test profile"
@@ -157,10 +179,14 @@ SMOKE_WALLET_FILE="$KEY_FILE" \
   MANAGEMENT_BASE_URL="http://localhost:8081" \
   SMOKE_INVITE_CODE="$SMOKE_INVITE_CODE" \
   SMOKE_ANONYMIZATION_INVITE_CODE="$SMOKE_ANONYMIZATION_INVITE_CODE" \
+  SMOKE_REGISTRATION_INVITE_CODE="$SMOKE_REGISTRATION_INVITE_CODE" \
+  SMOKE_REGISTRATION_CPF="$SMOKE_REGISTRATION_CPF" \
+  SMOKE_REGISTRATION_NAME="$SMOKE_REGISTRATION_NAME" \
+  SMOKE_INVITE_EMAIL="$SMOKE_INVITE_EMAIL" \
   SOLANA_RPC_URL="http://127.0.0.1:8899" \
   DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB:-memetrade}" \
   "${PNPM[@]}" --dir apps/web exec playwright test e2e/u1-walking-skeleton e2e/u2-audit-trail e2e/u4-discovery e2e/u7-ledger-pnl e2e/u5-bots-decision e2e/u8-admin-feedback e2e/u4-admin-width e2e/u9-dashboard e2e/u3-identity-access e2e/legal-documents e2e/csp-radix \
-    e2e/reacceptance e2e/data-requests e2e/anonymization e2e/real-bot-wallet e2e/real-swap e2e/real-ops e2e/real-ui e2e/real-v1-exports e2e/real-v2-exits e2e/u3-real-csp e2e/theme-first-paint e2e/canvas-fidelity-slice e2e/site-waitlist e2e/zz-paper-real-unico e2e/zz-pnl-chart e2e/zz-discovery-paper e2e/zz-bot-deletion e2e/zz-real-discovery e2e/zz-real-close-delete e2e/zz-u2-screen-width e2e/zz-admin-default-filter
+    e2e/reacceptance e2e/data-requests e2e/anonymization e2e/real-bot-wallet e2e/real-swap e2e/real-ops e2e/real-ui e2e/real-v1-exports e2e/real-v2-exits e2e/u3-real-csp e2e/theme-first-paint e2e/canvas-fidelity-slice e2e/site-waitlist e2e/user-registration e2e/zz-paper-real-unico e2e/zz-pnl-chart e2e/zz-discovery-paper e2e/zz-bot-deletion e2e/zz-real-discovery e2e/zz-real-close-delete e2e/zz-u2-screen-width e2e/zz-admin-default-filter
 
 log "scanning the api, worker and admin logs for full wallet addresses and the feedback text (NFR7.3)"
 SERVICE_LOGS="$("${COMPOSE[@]}" logs --no-color api worker admin txsigner jupiter-stub)"
@@ -168,6 +194,23 @@ for needle in "$SMOKE_BETA_WALLET_ADDRESS" "$ADMIN_WALLET_ADDRESSES" "$SMOKE_FEE
   "$SMOKE_ANONYMIZATION_INVITE_CODE"; do
   if printf '%s' "$SERVICE_LOGS" | grep -qF -- "$needle"; then
     log "a full wallet address or the feedback text appeared in the logs"
+    exit 1
+  fi
+done
+
+# 261229-cadastro-usuario U1 (NFR2.1): neither the services nor PostgreSQL write a value of a registration; the first
+# words of the name are the same in every test person. The message never says which value it was.
+log "scanning the logs of the services and of the database for the values of the test registrations"
+DATABASE_LOGS="$("${COMPOSE[@]}" logs --no-color postgres)"
+if printf '%s' "$SERVICE_LOGS" | grep -qF -- "$SMOKE_REGISTRATION_INVITE_CODE"; then
+  log "the invitation code of the registration appeared in the logs"
+  exit 1
+fi
+for needle in "$SMOKE_REGISTRATION_CPF" \
+  "${SMOKE_REGISTRATION_CPF:0:3}.${SMOKE_REGISTRATION_CPF:3:3}.${SMOKE_REGISTRATION_CPF:6:3}-${SMOKE_REGISTRATION_CPF:9:2}" \
+  "Pessoa de Teste" "$SMOKE_INVITE_EMAIL"; do
+  if printf '%s\n%s' "$SERVICE_LOGS" "$DATABASE_LOGS" | grep -qF -- "$needle"; then
+    log "a value of a test registration appeared in the logs"
     exit 1
   fi
 done

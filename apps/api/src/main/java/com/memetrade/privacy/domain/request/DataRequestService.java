@@ -192,7 +192,7 @@ public class DataRequestService {
                     && store.existsOpen(account.get().tenantId(), account.get().userId(), type.get())) {
                 throw RequestErrors.alreadyOpen();
             }
-            DataSubjectRequest request = DataSubjectRequest.fromEmail(
+            DataSubjectRequest received = DataSubjectRequest.fromEmail(
                     UUID.randomUUID(),
                     account.map(ref -> new DataSubjectRequest.LinkedAccount(ref.tenantId(), ref.userId())),
                     type.get(),
@@ -200,6 +200,8 @@ public class DataRequestService {
                     command.contact().trim(),
                     receivedAt.get(),
                     responseTime);
+            // 261229-cadastro-usuario BR5.3: the deletion already ran, so nothing would erase this text later.
+            DataSubjectRequest request = accountDeleted(received) ? received.withErasedDetails() : received;
             insert(request);
             events.created(request, Actor.admin(command.admin()));
             return IdempotentOutcome.of(IdempotentResponse.fresh(201, RequestDigests.stored(request.requestId())));
@@ -232,7 +234,9 @@ public class DataRequestService {
             if (current.status().isClosed()) {
                 throw RequestErrors.closed();
             }
-            DataSubjectRequest next = apply(current, to, command);
+            DataSubjectRequest answered = apply(current, to, command);
+            // 261229-cadastro-usuario BR5.3: read with the row locked, so a deletion under way is never missed.
+            DataSubjectRequest next = accountDeleted(current) ? answered.withErasedAnswer() : answered;
             store.update(next);
             events.transitioned(next, current.status(), Actor.admin(command.admin()));
             return IdempotentOutcome.of(IdempotentResponse.fresh(200, RequestDigests.stored(next.requestId())));
@@ -251,7 +255,8 @@ public class DataRequestService {
                 throw RequestErrors.invalidTransition("Only a closed EMAIL request records that its reply was sent.");
             }
             if (current.replySentAt().isEmpty()) {
-                store.update(current.replySent(clock.instant()));
+                DataSubjectRequest sent = current.replySent(clock.instant());
+                store.update(accountDeleted(current) ? sent.withErasedContact() : sent);
             }
             return IdempotentOutcome.of(IdempotentResponse.fresh(200, RequestDigests.stored(requestId)));
         });
@@ -330,6 +335,14 @@ public class DataRequestService {
         }
         return people.findAccount(request.userId().get())
                 .map(account -> account.state() == AccountState.ACTIVE)
+                .orElse(false);
+    }
+
+    /** 261229-cadastro-usuario SD-9: whether the account of the request was already deleted. */
+    private boolean accountDeleted(DataSubjectRequest request) {
+        return request.userId()
+                .flatMap(people::findAccount)
+                .map(account -> account.state() == AccountState.ANONYMIZED)
                 .orElse(false);
     }
 

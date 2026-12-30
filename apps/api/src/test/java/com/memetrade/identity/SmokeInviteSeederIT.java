@@ -144,6 +144,47 @@ class SmokeInviteSeederIT extends AbstractU3IT {
                 .isEqualTo(1);
     }
 
+    /**
+     * 261229-cadastro-usuario U1 (BR8.1): every invitation of the start is tied to the e-mail of the configuration, and
+     * the invitation of the e2e/user-registration spec is seeded once with the others.
+     */
+    @Test
+    void everySeededInvitationIsTiedToTheEmailOfTheConfigurationAndTheOneOfTheRegistrationSpecJoinsThem() {
+        // LOAD_B creates an account in another test, and a used invitation keeps no e-mail.
+        for (String code : new String[] {SMOKE_CODE, LOAD_A}) {
+            assertThat(emailOf(code)).isEqualTo("convite@example.test");
+        }
+        String registration = TestInvites.newCode();
+        SmokeInviteSeeder seeder = new SmokeInviteSeeder(
+                invites, transactions, clock, SMOKE_CODE, "", "", registration, "Outro@Example.test");
+
+        seeder.seed();
+        seeder.seed();
+
+        assertThat(seeder.codes()).containsExactly(SMOKE_CODE, registration);
+        assertThat(emailOf(registration)).isEqualTo("outro@example.test");
+        assertThat(emailOf(SMOKE_CODE)).as("already seeded, left as it is").isEqualTo("convite@example.test");
+    }
+
+    @Test
+    void aMalformedCodeOfTheRegistrationSpecOrAMalformedEmailStopsTheStartWithoutEchoingIt() {
+        assertThatThrownBy(() -> new SmokeInviteSeeder(invites, transactions, clock, "", "", "", "bad", ""))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("SMOKE_REGISTRATION_INVITE_CODE")
+                .hasMessageNotContaining("bad");
+        assertThatThrownBy(() -> new SmokeInviteSeeder(invites, transactions, clock, "", "", "", "", "sem-arroba"))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("SMOKE_INVITE_EMAIL")
+                .hasMessageNotContaining("sem-arroba");
+    }
+
+    private String emailOf(String code) {
+        return jdbc.sql("select email from invite where code_digest = :d")
+                .param("d", InviteCodes.digest(code))
+                .query(String.class)
+                .single();
+    }
+
     /** u5-anonymization: without SMOKE_ANONYMIZATION_INVITE_CODE nothing more is seeded; a malformed one stops. */
     @Test
     void anAbsentInvitationOfTheAnonymizationSpecSeedsNothingMoreAndAMalformedOneStops() {

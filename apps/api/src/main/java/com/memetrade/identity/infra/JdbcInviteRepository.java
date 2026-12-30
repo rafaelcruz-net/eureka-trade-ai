@@ -4,6 +4,7 @@ import com.memetrade.identity.api.InviteStatus;
 import com.memetrade.identity.domain.invite.Invite;
 import com.memetrade.identity.domain.invite.InviteCursor;
 import com.memetrade.identity.domain.invite.InviteRepository;
+import com.memetrade.shared.email.EmailAddress;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -22,7 +23,7 @@ public class JdbcInviteRepository implements InviteRepository {
 
     private static final String COLUMNS = """
             invite_id, tenant_id, code_digest, code_suffix, status, issued_by, created_at, expires_at, used_at,
-            used_by_user_id, revoked_at
+            used_by_user_id, revoked_at, email
             """;
 
     private final JdbcClient jdbc;
@@ -35,8 +36,8 @@ public class JdbcInviteRepository implements InviteRepository {
     public void insert(Invite invite) {
         jdbc.sql("""
                         insert into invite (invite_id, tenant_id, code_digest, code_suffix, status, issued_by,
-                                            created_at, expires_at)
-                        values (:id, :tenant, :digest, :suffix, :status, :issuedBy, :created, :expires)
+                                            created_at, expires_at, email)
+                        values (:id, :tenant, :digest, :suffix, :status, :issuedBy, :created, :expires, :email)
                         """)
                 .param("id", invite.inviteId())
                 .param("tenant", invite.tenantId())
@@ -46,6 +47,7 @@ public class JdbcInviteRepository implements InviteRepository {
                 .param("issuedBy", invite.issuedBy())
                 .param("created", Timestamp.from(invite.createdAt()))
                 .param("expires", Timestamp.from(invite.expiresAt()))
+                .param("email", invite.email().map(EmailAddress::value).orElse(null))
                 .update();
     }
 
@@ -73,10 +75,11 @@ public class JdbcInviteRepository implements InviteRepository {
                 .optional();
     }
 
+    /** The use also erases the e-mail, which has no purpose any more (261229-cadastro-usuario BR4.7). */
     @Override
     public boolean markUsed(UUID inviteId, UUID userId, Instant usedAt) {
         return jdbc.sql("""
-                        update invite set status = 'USED', used_at = :at, used_by_user_id = :user
+                        update invite set status = 'USED', used_at = :at, used_by_user_id = :user, email = null
                         where invite_id = :id and status = 'PENDING'
                         """)
                         .param("at", Timestamp.from(usedAt))
@@ -84,6 +87,14 @@ public class JdbcInviteRepository implements InviteRepository {
                         .param("id", inviteId)
                         .update()
                 == 1;
+    }
+
+    @Override
+    public void eraseEmailUsedBy(UUID tenantId, UUID userId) {
+        jdbc.sql("""
+                        update invite set email = null
+                        where used_by_user_id = :user and tenant_id = :tenant and email is not null
+                        """).param("user", userId).param("tenant", tenantId).update();
     }
 
     @Override
@@ -147,7 +158,21 @@ public class JdbcInviteRepository implements InviteRepository {
                 instant(rs, "expires_at"),
                 instant(rs, "used_at"),
                 rs.getObject("used_by_user_id", UUID.class),
-                instant(rs, "revoked_at"));
+                instant(rs, "revoked_at"),
+                email(rs));
+    }
+
+    private static Optional<EmailAddress> email(ResultSet rs) throws SQLException {
+        String stored = rs.getString("email");
+        if (stored == null) {
+            return Optional.empty();
+        }
+        Optional<EmailAddress> email = EmailAddress.parse(stored);
+        if (email.isEmpty()) {
+            // Read as "no e-mail" it would only refuse the person without a trace of why.
+            throw new IllegalStateException("The stored e-mail of an invitation is not a valid address");
+        }
+        return email;
     }
 
     private static Instant instant(ResultSet rs, String column) throws SQLException {

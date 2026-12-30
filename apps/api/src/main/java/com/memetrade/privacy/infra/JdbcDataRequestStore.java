@@ -6,6 +6,7 @@ import com.memetrade.privacy.domain.request.DataRequestStatus;
 import com.memetrade.privacy.domain.request.DataRequestStore;
 import com.memetrade.privacy.domain.request.DataRequestType;
 import com.memetrade.privacy.domain.request.DataSubjectRequest;
+import com.memetrade.privacy.domain.request.ErasedText;
 import com.memetrade.privacy.domain.request.OpenRequestConflictException;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -129,7 +130,7 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
                         update data_subject_request set
                             status = :status, response = :response, refusal_reason = :reason, closed_at = :closedAt,
                             identity_verified = :verified, access_summary = cast(:summary as jsonb),
-                            overdue_notified_at = :notifiedAt, reply_sent_at = :sentAt
+                            overdue_notified_at = :notifiedAt, reply_sent_at = :sentAt, contact = :contact
                         where request_id = :id
                         """)
                 .param("status", request.status().name())
@@ -142,11 +143,35 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
                         request.accessSummary().map(AccessSummaryJson::write).orElse(null))
                 .param("notifiedAt", timestamp(request.overdueNotifiedAt()))
                 .param("sentAt", timestamp(request.replySentAt()))
+                .param("contact", request.contact().orElse(null))
                 .param("id", request.requestId())
                 .update();
         if (rows != 1) {
             throw new IllegalStateException("The request to update does not exist: " + request.requestId());
         }
+    }
+
+    @Override
+    public int eraseTexts(UUID tenantId, UUID userId, String keptResponse) {
+        return jdbc.sql("""
+                        update data_subject_request set
+                            details = :erased,
+                            response = case
+                                when response is null or (type = 'DELETION' and response = :kept) then response
+                                else :erased end,
+                            refusal_reason = case when refusal_reason is null then null else :erased end,
+                            contact = case when reply_sent_at is null then contact else :erased end
+                        where tenant_id = :tenant and user_id = :user
+                          and (details <> :erased
+                               or (response <> :erased and not (type = 'DELETION' and response = :kept))
+                               or refusal_reason <> :erased
+                               or (reply_sent_at is not null and contact <> :erased))
+                        """)
+                .param("erased", ErasedText.PHRASE)
+                .param("kept", keptResponse)
+                .param("tenant", tenantId)
+                .param("user", userId)
+                .update();
     }
 
     @Override

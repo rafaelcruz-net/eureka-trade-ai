@@ -53,6 +53,17 @@ public final class TestInvites {
         return tenantId;
     }
 
+    /**
+     * 261229-cadastro-usuario U1: ties an invitation issued by the administrator to the test e-mail. The registration is
+     * on in the tests, and the administrator only sends the e-mail from U2 on.
+     */
+    public static void tieToTestEmail(JdbcClient jdbc, String code) {
+        jdbc.sql("update invite set email = :email where code_digest = :digest")
+                .param("email", TestRegistrations.EMAIL)
+                .param("digest", digest(code))
+                .update();
+    }
+
     public static Builder pending(JdbcClient jdbc) {
         return new Builder(jdbc);
     }
@@ -68,6 +79,7 @@ public final class TestInvites {
         private Instant expiresAt = MutableClock.DEFAULT_START.plus(Duration.ofDays(1));
         private Instant createdAt;
         private Instant revokedAt;
+        private String email = TestRegistrations.EMAIL;
 
         private Builder(JdbcClient jdbc) {
             this.jdbc = jdbc;
@@ -98,14 +110,21 @@ public final class TestInvites {
             return this;
         }
 
+        /** 261229-cadastro-usuario: the e-mail the invitation is tied to; {@code null} for one issued without it. */
+        public Builder email(String value) {
+            this.email = value;
+            return this;
+        }
+
         public Created insert() {
             UUID tenant = tenantId != null ? tenantId : TestInvites.tenant(jdbc, "ACTIVE");
             Instant created = createdAt != null ? createdAt : expiresAt.minus(Duration.ofDays(2));
             UUID inviteId = UUID.randomUUID();
             jdbc.sql("""
                             insert into invite (invite_id, tenant_id, code_digest, code_suffix, status, issued_by,
-                                                created_at, expires_at, revoked_at)
-                            values (:id, :tenant, :digest, :suffix, :status, 'Adm1…test', :created, :expires, :revoked)
+                                                created_at, expires_at, revoked_at, email)
+                            values (:id, :tenant, :digest, :suffix, :status, 'Adm1…test', :created, :expires, :revoked,
+                                    :email)
                             """)
                     .param("id", inviteId)
                     .param("tenant", tenant)
@@ -115,6 +134,7 @@ public final class TestInvites {
                     .param("created", Timestamp.from(created))
                     .param("expires", Timestamp.from(expiresAt))
                     .param("revoked", revokedAt == null ? null : Timestamp.from(revokedAt))
+                    .param("email", email)
                     .update();
             return new Created(inviteId, code, tenant, expiresAt);
         }

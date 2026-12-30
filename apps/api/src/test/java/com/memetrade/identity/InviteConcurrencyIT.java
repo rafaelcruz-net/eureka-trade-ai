@@ -13,6 +13,7 @@ import com.memetrade.shared.error.ApiException;
 import com.memetrade.testsupport.AbstractU3IT;
 import com.memetrade.testsupport.AuthFlow;
 import com.memetrade.testsupport.TestInvites;
+import com.memetrade.testsupport.TestRegistrations;
 import com.memetrade.testsupport.TestWallet;
 import java.util.ArrayList;
 import java.util.List;
@@ -186,6 +187,7 @@ class InviteConcurrencyIT extends AbstractU3IT {
         body.put("provider", "PHANTOM");
         body.put("inviteCode", signed.code());
         body.put("acceptedTermsVersion", "v1");
+        body.set("registration", TestRegistrations.json(json, TestRegistrations.portugal()));
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         headers.set("Idempotency-Key", UUID.randomUUID().toString());

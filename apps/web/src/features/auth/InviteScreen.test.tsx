@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { ApiError } from '@/lib/api/client';
+import { ApiError, createApiClient } from '@/lib/api/client';
+import { guestApi } from '@/lib/api/guest-api';
 import { tokenStore } from '@/lib/auth/token-store';
 import { messages } from '@/lib/i18n/messages';
 import { ACCEPTANCE_STORAGE_KEY } from '@/features/auth/acceptance-store';
@@ -13,6 +14,9 @@ import {
   Providers,
 } from '@/features/auth/test-support';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
+import { toRegistration } from '@/features/registration/checks';
+import { registrationMessages } from '@/features/registration/messages';
+import { PERSON } from '@/features/registration/test-support';
 import type { WalletPort } from '@/features/auth/wallets';
 import InvitePage from '@/app/convite/[codigo]/page';
 import InviteWithoutCodePage from '@/app/convite/page';
@@ -506,5 +510,476 @@ describe('invitation in the layout of the canvas', () => {
       screen.getByTestId('invite-connect-disabled').compareDocumentPosition(secret) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+});
+
+/**
+ * 261229-cadastro-usuario U1 (BR7.1 to BR7.6, SD-8, NFR3.1, NFR3.3, NFR8.8; F1 to F5; boards 1 to 7 and 18): the
+ * invitation that asks for the registration.
+ */
+describe('invitation with the registration', () => {
+  const WITH_REGISTRATION = { ...INVITE, registrationRequired: true };
+  const field = registrationMessages.fields;
+
+  function registrationApi(overrides: Parameters<typeof fakeApi>[0] = {}) {
+    return fakeApi({ lookupInvite: jest.fn(async () => WITH_REGISTRATION), ...overrides });
+  }
+
+  function refusing(failure: unknown) {
+    return jest.fn(async () => Promise.reject(failure));
+  }
+
+  async function fillAndContinue() {
+    // Pasted, not typed key by key: RegistrationForm.test.tsx types; here the 26 cases stay fast on a slow machine.
+    await screen.findByTestId('registration-form');
+    for (const name of ['fullName', 'email', 'birthDate', 'cpf'] as const) {
+      await userEvent.click(screen.getByLabelText(field[name].label));
+      await userEvent.paste(PERSON[name]);
+    }
+    await userEvent.click(screen.getByTestId('registration-submit'));
+  }
+
+  async function toWallet() {
+    await fillAndContinue();
+    await acceptBoth();
+    await userEvent.click(screen.getByTestId('invite-connect-phantom'));
+  }
+
+  function expectDataKept() {
+    expect(screen.getByLabelText(field.fullName.label)).toHaveValue(PERSON.fullName);
+    expect(screen.getByLabelText(field.email.label)).toHaveValue(PERSON.email);
+    expect(screen.getByLabelText(field.birthDate.label)).toHaveValue(PERSON.birthDate);
+    expect(screen.getByLabelText(field.cpf.label)).toHaveValue(PERSON.cpf);
+  }
+
+  beforeEach(() => {
+    replace.mockReset();
+    push.mockReset();
+    tokenStore.clear();
+    window.sessionStorage.clear();
+  });
+
+  it('says what the person needs and what a reload loses before any field, and shows no consent yet', async () => {
+    renderInvite(registrationApi());
+
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Seu cadastro' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('invite-step')).toHaveTextContent(/^Passo 1 de 2 · .*29\/10\/2026/);
+    const before = screen.getByTestId('registration-before');
+    expect(before).toHaveTextContent('carteira Phantom ou Solflare instalada');
+    expect(before).toHaveTextContent('Se você recarregar ou fechar a página');
+    expect(
+      before.compareDocumentPosition(screen.getByLabelText(field.fullName.label)) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.queryByTestId('invite-accept-terms')).toBeNull();
+  });
+
+  it('checks the data on the server and goes to the consent with the focus on the title', async () => {
+    const { api } = renderInvite(registrationApi());
+    await fillAndContinue();
+
+    const title = await screen.findByRole('heading', { level: 1, name: 'Aceites e carteira' });
+    expect(title).toHaveFocus();
+    expect(screen.getByTestId('invite-step')).toHaveTextContent('Passo 2 de 2');
+    expect(api.checkRegistration).toHaveBeenCalledWith(CODE, {
+      fullName: PERSON.fullName,
+      email: PERSON.email,
+      country: 'BR',
+      birthDate: '1990-12-31',
+      cpf: PERSON.cpf,
+    });
+    expect(screen.getByTestId('invite-consent')).toHaveAccessibleDescription(
+      registrationMessages.acceptancesKept,
+    );
+  });
+
+  it('creates the account with the registration, without a repetition by itself, and goes home', async () => {
+    const { api } = renderInvite(registrationApi());
+    await toWallet();
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(api.verifyLogin).toHaveBeenCalledWith(
+      expect.objectContaining({
+        inviteCode: CODE,
+        registration: expect.objectContaining({ birthDate: '1990-12-31', cpf: PERSON.cpf }),
+      }),
+    );
+    expect(api.requestChallenge).toHaveBeenCalledWith(expect.any(String), { retry: false });
+  });
+
+  it('says it is checking while the server answers', async () => {
+    renderInvite(
+      registrationApi({ checkRegistration: jest.fn(() => new Promise<never>(() => undefined)) }),
+    );
+    await fillAndContinue();
+
+    expect(screen.getByTestId('registration-checking')).toHaveTextContent(
+      registrationMessages.checking,
+    );
+    expectDataKept();
+  });
+
+  it('"Voltar ao cadastro" keeps what was typed', async () => {
+    renderInvite(registrationApi());
+    await fillAndContinue();
+
+    await userEvent.click(await screen.findByTestId('registration-back'));
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Seu cadastro' })).toHaveFocus();
+    expectDataKept();
+  });
+
+  it('the e-mail of another person is an error of the field, and never names the right one', async () => {
+    renderInvite(
+      registrationApi({
+        checkRegistration: refusing(new ApiError(422, 'INVITE_EMAIL_MISMATCH')),
+      }),
+    );
+    await fillAndContinue();
+
+    expect(await screen.findByTestId('registration-email-error')).toHaveTextContent(
+      field.email.mismatch,
+    );
+    expect(screen.getByLabelText(field.email.label)).toHaveFocus();
+    expectDataKept();
+  });
+
+  it('the fields the check refused are marked', async () => {
+    renderInvite(
+      registrationApi({
+        checkRegistration: refusing(
+          new ApiError(422, 'VALIDATION_FAILED', undefined, 'c', [
+            { field: 'birthDate', message: 'm' },
+            { field: 'cpf', message: 'm' },
+          ]),
+        ),
+      }),
+    );
+    await fillAndContinue();
+
+    expect(await screen.findByTestId('registration-summary')).toHaveTextContent(
+      'Confira 2 campos.',
+    );
+    expect(screen.getByLabelText(field.birthDate.label)).toHaveFocus();
+  });
+
+  it('a person under 18 reads why, with the focus on the notice, and can correct the date', async () => {
+    renderInvite(registrationApi({ checkRegistration: refusing(new ApiError(422, 'UNDERAGE')) }));
+    await fillAndContinue();
+
+    const notice = await screen.findByTestId('registration-underage');
+    expect(notice).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Você ainda não pode');
+    await userEvent.click(screen.getByTestId('registration-fix-date'));
+    expectDataKept();
+  });
+
+  it('too many attempts say how long to wait and keep the data', async () => {
+    renderInvite(
+      registrationApi({
+        checkRegistration: refusing(new ApiError(429, 'RATE_LIMITED', 'X', 'c', [], [], 40)),
+      }),
+    );
+    await fillAndContinue();
+
+    expect(await screen.findByTestId('registration-limited')).toHaveTextContent(
+      'Muitas tentativas. Tente de novo em 40 s.',
+    );
+    expectDataKept();
+  });
+
+  it('a check without an answer is not repeated by itself; "Tentar de novo" sends it again', async () => {
+    const checkRegistration = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(0, 'TIMEOUT'))
+      .mockResolvedValueOnce(undefined);
+    renderInvite(registrationApi({ checkRegistration }));
+    await fillAndContinue();
+
+    await screen.findByTestId('registration-check-failed');
+    expect(checkRegistration).toHaveBeenCalledTimes(1);
+    expectDataKept();
+    await userEvent.click(screen.getByTestId('registration-check-retry'));
+    expect(await screen.findByTestId('invite-consent')).toBeInTheDocument();
+  });
+
+  it.each([
+    [new ApiError(422, 'INVITE_INVALID', 'REVOKED'), text.status.REVOKED],
+    [new ApiError(422, 'INVITE_INVALID', 'EMAIL_MISSING'), text.askAnother],
+    [new ApiError(422, 'INVITE_INVALID', 'TENANT_INACTIVE'), text.rejected.TENANT_INACTIVE],
+  ])('an invitation that stops being worth during the check drops the data: %s', async (f, t) => {
+    renderInvite(registrationApi({ checkRegistration: refusing(f) }));
+    await fillAndContinue();
+
+    const notice = await screen.findByTestId('invite-status');
+    expect(notice).toHaveTextContent(t as string);
+    expect(notice).toHaveFocus();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
+      'Este convite não vale mais',
+    );
+    expect(screen.queryByTestId('registration-form')).toBeNull();
+  });
+
+  it('an unknown code during the check shows "not found"', async () => {
+    renderInvite(
+      registrationApi({ checkRegistration: refusing(new ApiError(404, 'INVITE_NOT_FOUND')) }),
+    );
+    await fillAndContinue();
+
+    expect(await screen.findByTestId('invite-not-found')).toBeInTheDocument();
+  });
+
+  it('a used invitation says the account may exist and leads to the entry, not to another invitation', async () => {
+    renderInvite(
+      registrationApi({
+        lookupInvite: jest.fn(async () => ({ ...WITH_REGISTRATION, status: 'USED' as const })),
+      }),
+    );
+
+    const notice = await screen.findByTestId('invite-status');
+    expect(notice).toHaveTextContent('já foi usado');
+    expect(notice).toHaveTextContent('pode já ter sido criada');
+    expect(notice).not.toHaveTextContent(text.askAnother);
+    expect(screen.getByTestId('invite-go-to-entry')).toHaveAttribute('href', '/entrar');
+  });
+
+  it('an invitation without an e-mail asks for another one', async () => {
+    renderInvite(
+      registrationApi({
+        lookupInvite: jest.fn(async () => ({
+          ...WITH_REGISTRATION,
+          status: 'EMAIL_MISSING' as const,
+        })),
+      }),
+    );
+
+    expect(await screen.findByTestId('invite-status')).toHaveTextContent(text.askAnother);
+  });
+
+  it('a CPF of another account shows only the neutral text and the support, and goes back to the data', async () => {
+    renderInvite(
+      registrationApi({
+        verifyLogin: refusing(new ApiError(409, 'REGISTRATION_NOT_ACCEPTED')),
+        getCurrentLegalDocuments: jest.fn(async () => ({
+          ...LEGAL_CURRENT,
+          deployment: { ...LEGAL_CURRENT.deployment, dpoEmail: 'suporte@example.test' },
+        })),
+      }),
+    );
+    await toWallet();
+
+    const notice = await screen.findByTestId('registration-not-concluded');
+    expect(notice).toHaveTextContent(registrationMessages.notConcluded.body);
+    expect(notice).not.toHaveTextContent(/CPF|outra conta/);
+    expect(notice).toHaveFocus();
+    expect(screen.getByTestId('registration-support')).toHaveAttribute(
+      'href',
+      'mailto:suporte@example.test',
+    );
+    await userEvent.click(screen.getByTestId('registration-back'));
+    expectDataKept();
+  });
+
+  it('without a configured contact, the support is found in the privacy policy', async () => {
+    renderInvite(
+      registrationApi({ verifyLogin: refusing(new ApiError(409, 'REGISTRATION_NOT_ACCEPTED')) }),
+    );
+    await toWallet();
+
+    expect(await screen.findByTestId('registration-support')).toHaveAttribute(
+      'href',
+      '/privacidade',
+    );
+  });
+
+  it('a signature refused in the wallet keeps the data and a new attempt works', async () => {
+    const signMessage = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('User rejected the request'))
+      .mockResolvedValueOnce(new Uint8Array([1]));
+    renderInvite(registrationApi(), [fakeWallet({ signMessage })]);
+    await toWallet();
+
+    expect(await screen.findByTestId('invite-rejected-reason')).toHaveTextContent(
+      registrationMessages.walletRefused,
+    );
+    await userEvent.click(screen.getByTestId('invite-try-again'));
+    await userEvent.click(screen.getByTestId('invite-connect-phantom'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+  });
+
+  it('a lost answer says the account may exist; the new attempt finds the invitation used', async () => {
+    const verifyLogin = jest
+      .fn()
+      .mockRejectedValueOnce(new ApiError(0, 'TIMEOUT'))
+      .mockRejectedValueOnce(new ApiError(422, 'INVITE_INVALID', 'USED'));
+    renderInvite(registrationApi({ verifyLogin }));
+    await toWallet();
+
+    expect(await screen.findByTestId('invite-rejected-reason')).toHaveTextContent(
+      registrationMessages.creationFailed,
+    );
+    expect(verifyLogin).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('invite-go-to-entry')).toHaveAttribute('href', '/entrar');
+    await userEvent.click(screen.getByTestId('invite-try-again'));
+    await userEvent.click(screen.getByTestId('invite-connect-phantom'));
+    expect(await screen.findByTestId('invite-status')).toHaveTextContent('já ter sido criada');
+  });
+
+  it('too many attempts at the creation keep the person at the wallet', async () => {
+    renderInvite(
+      registrationApi({
+        verifyLogin: refusing(new ApiError(429, 'RATE_LIMITED', 'X', 'c', [], [], 30)),
+      }),
+    );
+    await toWallet();
+
+    expect(await screen.findByTestId('invite-rejected-reason')).toHaveTextContent('em 30 s.');
+  });
+
+  it('a wallet that already has an account is told the account may have just been created', async () => {
+    renderInvite(
+      registrationApi({ verifyLogin: refusing(new ApiError(409, 'WALLET_ALREADY_LINKED')) }),
+    );
+    await toWallet();
+
+    expect(await screen.findByTestId('invite-wallet-linked')).toHaveTextContent(
+      registrationMessages.walletLinked,
+    );
+  });
+
+  it('the fields the creation refused, with their prefix, take the person back to the data', async () => {
+    renderInvite(
+      registrationApi({
+        verifyLogin: refusing(
+          new ApiError(422, 'VALIDATION_FAILED', undefined, 'c', [
+            { field: 'registration.cpf', message: 'm' },
+          ]),
+        ),
+      }),
+    );
+    await toWallet();
+
+    expect(await screen.findByTestId('registration-cpf-error')).toHaveTextContent(field.cpf.error);
+    expectDataKept();
+  });
+
+  it('new terms ask for the consent again and keep the registration filled', async () => {
+    const lookupInvite = jest
+      .fn()
+      .mockResolvedValueOnce(WITH_REGISTRATION)
+      .mockResolvedValueOnce({ ...WITH_REGISTRATION, termsVersion: 'v2' });
+    renderInvite(
+      registrationApi({
+        lookupInvite,
+        verifyLogin: refusing(new ApiError(422, 'TERMS_NOT_ACCEPTED')),
+      }),
+    );
+    await toWallet();
+
+    expect(await screen.findByTestId('invite-terms-changed')).toHaveTextContent(
+      registrationMessages.termsChanged,
+    );
+    expect(screen.getByTestId('invite-accept-terms')).not.toBeChecked();
+    await userEvent.click(screen.getByTestId('registration-back'));
+    expectDataKept();
+  });
+
+  it('when the registration is turned off with the page open, the invitation opens again without it', async () => {
+    const lookupInvite = jest
+      .fn()
+      .mockResolvedValueOnce(WITH_REGISTRATION)
+      .mockResolvedValueOnce(INVITE);
+    const { api } = renderInvite(
+      registrationApi({
+        lookupInvite,
+        checkRegistration: refusing(new ApiError(404, 'NOT_FOUND')),
+      }),
+    );
+    await fillAndContinue();
+
+    expect(await screen.findByTestId('invite-invited')).toBeInTheDocument();
+    await acceptBoth();
+    await userEvent.click(screen.getByTestId('invite-connect-phantom'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/'));
+    expect(api.verifyLogin).toHaveBeenCalledWith(
+      expect.not.objectContaining({ registration: expect.anything() }),
+    );
+  });
+
+  it('when the registration is turned on with the page open, the invitation opens again with the form', async () => {
+    const lookupInvite = jest
+      .fn()
+      .mockResolvedValueOnce(INVITE)
+      .mockResolvedValueOnce(WITH_REGISTRATION);
+    renderInvite(
+      fakeApi({
+        lookupInvite,
+        verifyLogin: refusing(
+          new ApiError(422, 'VALIDATION_FAILED', undefined, 'c', [
+            { field: 'registration', message: 'm' },
+          ]),
+        ),
+      }),
+    );
+    await acceptBoth();
+    await userEvent.click(screen.getByTestId('invite-connect-phantom'));
+
+    expect(await screen.findByTestId('registration-form')).toBeInTheDocument();
+  });
+
+  it('keeps nothing of the registration in the storage, in a cookie nor in the console', async () => {
+    const calls = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+      jest.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    renderInvite(registrationApi({ verifyLogin: refusing(new ApiError(0, 'NETWORK')) }));
+    await toWallet();
+    await screen.findByTestId('invite-rejected');
+
+    const stored = JSON.stringify([{ ...window.localStorage }, { ...window.sessionStorage }]);
+    const written = JSON.stringify(calls.flatMap((call) => call.mock.calls));
+    for (const value of [PERSON.fullName, PERSON.email, PERSON.cpf, '1990', CODE]) {
+      expect(stored + document.cookie + written).not.toContain(value);
+    }
+    for (const call of calls) {
+      call.mockRestore();
+    }
+  });
+});
+
+/** 261229-cadastro-usuario U1 (SD-8, NFR8.8): what the client sends for the two requests with the registration. */
+describe('requests with the registration', () => {
+  it('never enter the cache and are never repeated by themselves', async () => {
+    const calls: Array<[string, RequestInit]> = [];
+    const client = createApiClient({
+      baseUrl: 'http://api',
+      sleep: async () => undefined,
+      newId: () => 'id',
+      fetchImpl: (async (url: string, init: RequestInit) => {
+        calls.push([url, init]);
+        return { ok: false, status: 503, json: async () => ({}) };
+      }) as never,
+    });
+    const api = guestApi(client);
+    const registration = toRegistration(PERSON);
+
+    await expect(api.checkRegistration(CODE, registration)).rejects.toThrow('503');
+    await expect(
+      api.verifyLogin({
+        walletAddress: 'w',
+        message: 'm',
+        signature: 's',
+        provider: 'PHANTOM',
+        registration,
+      }),
+    ).rejects.toThrow('503');
+
+    expect(calls.map(([url, init]) => [url, init.cache])).toEqual([
+      [`http://api/api/v1/invites/${CODE}/registration-check`, 'no-store'],
+      ['http://api/api/v1/auth/verify', 'no-store'],
+    ]);
+    expect(calls[0]?.[0]).not.toContain(PERSON.email);
   });
 });

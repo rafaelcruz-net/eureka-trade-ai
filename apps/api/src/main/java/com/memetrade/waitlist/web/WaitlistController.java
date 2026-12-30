@@ -2,12 +2,12 @@ package com.memetrade.waitlist.web;
 
 import com.memetrade.identity.api.IdempotencyKey;
 import com.memetrade.shared.config.ProcessRole;
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.ProblemResponse;
 import com.memetrade.shared.web.CorrelationId;
 import com.memetrade.shared.web.ProblemWriter;
-import com.memetrade.waitlist.domain.EmailAddress;
 import com.memetrade.waitlist.domain.WaitlistService;
 import com.memetrade.waitlist.domain.WaitlistStorageException;
 import com.memetrade.waitlist.web.WaitlistDtos.InviteRequestBody;

@@ -53,8 +53,10 @@ class InviteLookupIT extends AbstractU3IT {
 
         assertThat(json.readTree(body).fieldNames())
                 .toIterable()
-                .containsExactlyInAnyOrder("status", "expiresAt", "termsVersion", "termsText", "riskNoticeText");
+                .containsExactlyInAnyOrder(
+                        "status", "expiresAt", "termsVersion", "termsText", "riskNoticeText", "registrationRequired");
         assertThat(body)
+                .doesNotContain(com.memetrade.testsupport.TestRegistrations.EMAIL)
                 .doesNotContain(invite.tenantId().toString())
                 .doesNotContain(invite.inviteId().toString())
                 .doesNotContain(invite.code());

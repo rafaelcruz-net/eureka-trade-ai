@@ -48,6 +48,13 @@ anterior; o estado atual e as travas da reestilização v2 estão em
 [Frontends: tema e travas da reestilização v2](#frontends-tema-e-travas-da-reestilização-v2-2026-12-10). O backend, a
 infraestrutura e a nuvem não foram relidos.
 
+**Atualização de 2026-12-29 (varredura focada do intent `261229-cadastro-usuario`)**: relidos a fundo a entrada por
+convite, o login, a sessão, o aceite dos termos, a conta e os dados da pessoa no `identity`; o módulo novo `waitlist`; o
+catálogo de retenção, a anonimização e o resumo de acesso do `privacy`; as telas correspondentes dos dois apps; e os
+segredos e o banco no Terraform. O intent `261221-site-comercial` foi construído depois da varredura anterior: existem o
+app `apps/site` e os módulos `waitlist` e `sitevisits`. O estado atual e o que falta para o cadastro estão em
+[Entrada por convite, conta e cadastro](#entrada-por-convite-conta-e-cadastro-2026-12-29).
+
 ### Architectural Style
 
 **Monólito modular** com fronteiras verificadas por ArchUnit (`apps/api/src/test/java/com/memetrade/architecture/`,
@@ -313,6 +320,11 @@ Inventário dono deste tema (outros artefatos apontam para cá). Tabelas por mig
 | `real_decision_request`, `real_order`, `real_liquidation` (0019) | `realexecution` (M6) | Fila de decisões dos bots, ordens com estado, cotação, assinatura, saída lida da rede, taxa, quem pagou e aluguel; liquidações da pessoa | Origem `BOT` com `bot_id` ou `USER_LIQUIDATION` sem `bot_id`; índice único de ordem em andamento por bot |
 | `real_conditional_order` (0022) | `realexits` | Condicionais por posição (mint) da carteira do bot, com estado, lado executado e assinaturas | Uma não final por posição; sem `bot_id` |
 | `decision.mode` (0021) | `decision` | Passa a aceitar `REAL` | As linhas PAPER não mudam |
+| `waitlist_request`, `waitlist_daily_total` (0038) | `waitlist` | Pedido de convite do site (e-mail normalizado e instante) e o total de pedidos por dia, sem e-mail | E-mail único; expurgo em 90 dias; apagado quando vira convite ou pelo administrador |
+| `site_visit_day` (0039) | `sitevisits` | Total de visitas do site por dia UTC | Nenhuma coluna sobre o visitante; a aplicação não apaga |
+
+Em 2026-12-29 nenhuma tabela guarda cadastro da pessoa: `app_user` tem só tenant, papel, estado e datas, e `invite` não
+tem e-mail.
 
 Logs: JSON no stdout, com qualquer palavra Base58 de 32 a 44 caracteres mascarada (`Base58AddressValueMasker`) e
 `WalletAddress.toString()` sempre mascarado. Navegador: token de acesso só em memória.
@@ -911,6 +923,64 @@ ficam na memória de cada instância da API.
   (`RetentionEnforcerDeclaration`), no `retention.tsv` de toda versão não legacy e no texto da política.
 - A tela "Lista de espera" do admin passa pelo `AdminRouteFilter`, pelo `AdminAuthorization.requireAdministrator`, pela
   entrada `ADMIN` com `negativeTest` no `route-registry.yml` e pelo `openapi-admin.yaml` com os tipos gerados.
+
+### Entrada por convite, conta e cadastro (2026-12-29)
+
+Estado lido no commit `c468efa`. `J/` é `apps/api/src/main/java/com/memetrade/`.
+
+**Criação da conta**
+
+- `J/identity/domain/login/InviteAccountCreation.java` faz tudo numa transação, depois da assinatura conferida: trava o
+  convite pelo digest, recusa convite inválido, carteira de administrador ou já ligada, tenant inativo e versão de
+  termos errada; cria `app_user` e `wallet`; marca o convite como `USED`; grava o aceite; audita `ACCOUNT_CREATED`; abre
+  a sessão. Um cadastro gravado "só depois da assinatura" entra nessa transação.
+- `LoginVerificationService` trata a corrida de duas entradas com a mesma carteira: a violação do índice único vira a
+  recusa `WALLET_ALREADY_LINKED` depois do rollback. O mesmo desenho serve para um CPF repetido.
+- O corpo do `POST /api/v1/auth/verify` é uma lista fechada de campos: um campo novo exige mudar o DTO, o contrato e os
+  tipos do app.
+
+**Travas de uma conta que já existe**
+
+- `TermsReacceptanceFilter` responde `403 TERMS_REACCEPTANCE_REQUIRED` em toda rota de cliente, menos os prefixos
+  liberados (documentos legais, aceite, conta, sair, renovar e pedidos de titular) e as rotas de `RealTermsRoutes`
+  (leitura da carteira do bot e saques). Quando não consegue ler o estado do aceite, falha fechado com 503.
+- Não existe trava de "cadastro pendente". O `FilterOrder` tem posição livre entre o limite por pessoa (+17) e o limite
+  do corpo da seleção (+19).
+- O prefixo `/api/v1/account` já passa pela trava do aceite; uma rota de cadastro sob ele passaria também.
+
+**Estado da conta e bloqueio**
+
+- `app_user.status` aceita `ACTIVE`, `DISABLED` e `ANONYMIZED`. O login recusa quem não está ativo, e cada requisição
+  relê o estado. Nenhum código de produção grava `DISABLED`.
+- Bloquear por esse estado encerra a sessão, e com ela a leitura da carteira do bot e o saque. Isso contraria a regra do
+  projeto de saque sempre disponível.
+
+**Convite e e-mail**
+
+- `invite` guarda o digest do código, os 4 últimos caracteres, o tenant, quem emitiu, as datas e quem usou. Não guarda
+  e-mail.
+- `J/waitlist/domain/WaitlistAdministration.java` apaga o pedido e emite o convite pela porta `IdentityAdministration`,
+  que recebe só tenant, validade e administrador. O e-mail se perde ali.
+- O normalizador de e-mail (`EmailAddress`) é do domínio da `waitlist`; o `identity` não pode usá-lo sem criar uma
+  porta ou mover a peça para o `shared`.
+
+**Dados pessoais**
+
+- Não há cifra de campo na API. As únicas chaves são de HMAC (referência da carteira na auditoria) e de assinatura do
+  token de acesso, por variável de ambiente vinda do Secrets Manager. A API não chama a AWS e não tem permissão no KMS,
+  que é só do TxSigner.
+- O RDS é cifrado em repouso e guarda 7 dias de backup; um dado apagado continua nos backups por esse prazo.
+- A máscara de log e o validador da auditoria reconhecem carteiras e segredos, não CPF, e-mail nem nome.
+- O resumo de acesso é gravado em JSON puro no pedido do titular por 12 meses. A resposta da emissão do convite fica 24
+  horas no registro de idempotência.
+- `AnonymizationService` limpa carteira, sessões, feedback, nomes de bots, dados do REAL e as linhas das portas
+  `TenantErasure`; a resposta fixa de exclusão está repetida no catálogo de textos do admin.
+
+**Versões dos textos**
+
+- A vigente é a v5, desde 2026-12-22. A v4 nunca vigorou. O REAL exige a v5
+  (`memetrade.real.required-terms-version`), e um teste confere que esse valor é o da versão marcada.
+- Uma v6 é uma pasta nova em `terms/`. A versão é escolhida na subida da API; uma API no ar não muda de versão sozinha.
 
 ## Interaction Diagrams
 
@@ -1531,6 +1601,10 @@ site comercial seguiria o mesmo caminho, com CORS do domínio raiz e um limitado
 
 ### Onde o pedido de convite e a contagem de visitas entrariam (2026-12-21)
 
+**Atualização de 2026-12-29**: o desenho abaixo é o plano de 2026-12-21 e já foi construído (`apps/site`, módulos
+`waitlist` e `sitevisits`, tela "Lista de espera"). Duas diferenças: a emissão a partir da lista usa a rota própria
+`POST /api/v1/admin/waitlist/requests/{requestId}/invite`, e a contagem de visitas grava só o total por dia.
+
 ```mermaid
 flowchart LR
   Site["Site estático no domínio raiz (ainda não existe)"] -->|"POST pedido de convite (novo)"| Api["API: filtros CORS, limite por IP, autenticação"]
@@ -1542,8 +1616,86 @@ flowchart LR
   Store -.->|"linha nova"| Catalog["RetentionCatalog + retention.tsv"]
 ```
 
-Texto do diagrama: hoje nada disso existe. O site estático enviaria o pedido de convite e o beacon de visita à API;
-os dois passariam pela cadeia de filtros de hoje, inclusive o `IdempotencyKeyFilter`, que exige a chave em todo `POST`.
+Texto do diagrama: em 2026-12-21 nada disso existia. O site estático enviaria o pedido de convite e o beacon de visita
+à API; os dois passariam pela cadeia de filtros, inclusive o `IdempotencyKeyFilter`, que exige a chave em todo `POST`.
 O pedido seria gravado numa tabela nova com expurgo em 90 dias, que entra no catálogo de retenção e no `retention.tsv`.
 A tela "Lista de espera" do admin leria e apagaria os pedidos por rotas administrativas novas e reutilizaria a emissão
 de convite que já existe.
+
+### Convite, aceite, assinatura e criação da conta (2026-12-29)
+
+```mermaid
+sequenceDiagram
+  actor P as Pessoa
+  participant Adm as apps/admin
+  participant Web as apps/web InviteScreen
+  participant W as Phantom ou Solflare
+  participant API as API identity
+  participant DB as PostgreSQL
+  Adm->>API: POST emitir convite com tenant e validade, sem e-mail
+  API->>DB: invite PENDING com o digest do codigo
+  API-->>Adm: codigo completo uma unica vez
+  Adm-->>P: link enviado a mao, fora do produto
+  P->>Web: abre /convite/codigo
+  Web->>API: GET /api/v1/invites/codigo
+  API-->>Web: estado, validade, versao e textos
+  P->>Web: marca termos e risco
+  Web->>W: conecta a carteira
+  Web->>API: POST /api/v1/auth/challenge
+  API->>DB: login_challenge
+  API-->>Web: mensagem com nonce
+  Web->>W: pede a assinatura
+  W-->>Web: assinatura
+  Web->>API: POST /api/v1/auth/verify com codigo e versao aceita
+  API->>DB: consome o nonce
+  alt convite, carteira, tenant ou versao recusados
+    API->>DB: LOGIN_REJECTED na saida da auditoria
+    API-->>Web: 401, 404, 409 ou 422
+  else tudo confere
+    API->>DB: numa transacao app_user, wallet, invite USED, terms_acceptance, ACCOUNT_CREATED, user_session
+    API-->>Web: token de acesso e cookie de renovacao
+    Web-->>P: painel
+  end
+```
+
+<!-- Text fallback: o administrador emite o convite com tenant e validade, sem e-mail; a API guarda o digest e devolve o código uma vez; o link é enviado à mão. A pessoa abre o convite, o app lê o estado e os textos, ela marca termos e risco e conecta a carteira. O app pede o desafio, a carteira assina e o app envia assinatura, código e versão aceita. A API consome o nonce; se o convite, a carteira, o tenant ou a versão forem recusados, registra a recusa e responde 401, 404, 409 ou 422. Se tudo confere, uma única transação cria a conta e a carteira, marca o convite como usado, grava o aceite e a auditoria e abre a sessão; a pessoa cai no painel. -->
+
+O formulário "Seus dados" do intent entraria entre a abertura do convite e o aceite, só na memória da tela, e os dados
+iriam no `verify`, para a mesma transação.
+
+### Novo aceite no login de uma conta existente (2026-12-29)
+
+```mermaid
+sequenceDiagram
+  actor P as Pessoa
+  participant Web as apps/web
+  participant Auth as AuthenticationFilter
+  participant T as TermsReacceptanceFilter
+  participant API as Controladores
+  participant DB as PostgreSQL
+  P->>Web: conecta e assina em /entrar
+  Web->>API: POST /api/v1/auth/verify sem convite
+  API->>DB: consome o nonce e exige conta ACTIVE
+  API-->>Web: sessao aberta, mesmo sem o aceite da versao vigente
+  Web->>Auth: GET do painel com o token
+  Auth->>DB: rele a sessao e o estado da conta
+  Auth->>T: pessoa e tenant
+  T->>DB: existe aceite da versao vigente
+  alt rota liberada como conta, documentos, pedidos de titular, carteira do bot ou saque
+    T->>API: segue sem o novo aceite
+    API-->>Web: resposta normal
+  else aceite em falta
+    T-->>Web: 403 TERMS_REACCEPTANCE_REQUIRED com currentVersion
+    Web-->>P: /novo-aceite com o caminho de volta
+    P->>Web: aceita
+    Web->>API: POST /api/v1/terms/acceptances
+    API->>DB: terms_acceptance com origem REACCEPTANCE
+    API-->>Web: aceite registrado
+    Web-->>P: volta para a tela pedida
+  end
+```
+
+<!-- Text fallback: a pessoa entra assinando com a carteira, sem convite; a API exige conta ativa e abre a sessão mesmo sem o aceite da versão vigente. Em cada requisição, o filtro de autenticação relê a sessão e o estado da conta, e o filtro do novo aceite confere se existe aceite da versão vigente. As rotas liberadas (conta, documentos legais, pedidos de titular, leitura da carteira do bot e saque) seguem sem o novo aceite. Nas demais, a API responde 403 com a versão vigente, o app abre a tela de novo aceite com o caminho de volta, a pessoa aceita, a API grava o aceite com origem REACCEPTANCE e o app volta para a tela pedida. -->
+
+Não existe hoje um passo de cadastro nesse caminho. Uma trava nova para "cadastro pendente" teria a mesma forma e
+precisaria das mesmas rotas liberadas.

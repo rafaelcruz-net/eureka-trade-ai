@@ -11,6 +11,7 @@ import com.memetrade.identity.api.TenantOption;
 import com.memetrade.identity.domain.invite.InviteService;
 import com.memetrade.identity.domain.invite.InviteService.AdminActor;
 import com.memetrade.identity.domain.login.LoginSettings;
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.wallet.WalletAddress;
@@ -46,8 +47,8 @@ public class IdentityAdministrationImpl implements IdentityAdministration {
     }
 
     @Override
-    public IssuedInvite issue(UUID tenantId, Instant expiresAt, Principal admin) {
-        return invites.issue(tenantId, expiresAt, actor(admin));
+    public IssuedInvite issue(UUID tenantId, Instant expiresAt, Optional<EmailAddress> email, Principal admin) {
+        return invites.issue(tenantId, expiresAt, email, actor(admin));
     }
 
     @Override

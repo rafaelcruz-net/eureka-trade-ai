@@ -6,6 +6,9 @@
 //                        generated here: 20 simultaneous verifications with an invitation (p95 at most 500 ms, timed
 //                        per request because the route also serves sign-ins without invitation), then DURATION_S of
 //                        invitation lookups and Account screens (server p95 at most 300 ms each) and no 429.
+//                        261229-cadastro-usuario U1 (NFR7.1 to NFR7.5): before the verification each person opens the
+//                        invitation and the 20 check their registration at the same time (p95 at most 500 ms, timed
+//                        per request); the creation carries it, with one synthetic CPF per person.
 //   LOAD_SCENARIO=growth the U4 actions with 10000 tokens per source: recorded only, never failed (NFR3.5, before G1).
 // Server-side p95 per route comes from the Prometheus histogram on the management port. During the run the script
 // also reads hikaricp_connections_pending every 5 s (fails when above 0 for more than 10 s in a row), the memory of
@@ -104,6 +107,7 @@ import {
   priceReadStats,
   priceTraffic,
 } from './charts.mjs';
+import { REGISTRATION_LIMIT_S, brazil, openAndCheck, portugal } from './registration.mjs';
 import { createRequire } from 'node:module';
 
 const run = promisify(execFile);
@@ -356,7 +360,7 @@ ${rows}
 
 // ----- U3 scenario -----
 
-const U3_LIMITS_S = { verifyWithInvite: 0.5, lookup: 0.3, account: 0.3 };
+const U3_LIMITS_S = { registrationCheck: REGISTRATION_LIMIT_S, verifyWithInvite: 0.5, lookup: 0.3, account: 0.3 };
 
 /** A wallet generated in this test process (never a real one): public key in Base58 and its signing key. */
 function u3Wallet() {
@@ -376,8 +380,11 @@ async function currentTermsVersion() {
   return body.version;
 }
 
-/** Challenge, then the verification with the invitation; returns the client-side time of the verification only. */
-async function createAccount(code, wallet, termsVersion) {
+/**
+ * Challenge, then the verification with the invitation and the registration (261229-cadastro-usuario U1; Portugal,
+ * without a CPF, unless the scenario gives another); returns the client-side time of the verification only.
+ */
+async function createAccount(code, wallet, termsVersion, registration = portugal()) {
   const challenge = await post('/api/v1/auth/challenge', { walletAddress: wallet.address });
   const signature = base58(sign(null, Buffer.from(challenge.body.message, 'utf8'), wallet.key));
   const started = performance.now();
@@ -388,6 +395,7 @@ async function createAccount(code, wallet, termsVersion) {
     provider: 'PHANTOM',
     inviteCode: code,
     acceptedTermsVersion: termsVersion,
+    registration,
   });
   const seconds = (performance.now() - started) / 1000;
   if (verified.status !== 200) throw new Error(`account creation failed with ${verified.status}`);
@@ -433,10 +441,11 @@ function u3Markdown(report) {
 |---|---|---|
 ${rows}
 
-- Verificação com convite: ${report.accountsCreated} contas criadas em verificações simultâneas (tempo medido por requisição no cliente)
+- Conferência do cadastro e verificação com convite: ${report.accountsCreated} contas criadas com cadastro, em requisições simultâneas (tempo medido por requisição no cliente)
 - Respostas 429 na consulta do convite e na tela Conta (perfil \`loadtest\`): ${report.rateLimited}
 - Espera do pool: máximo de ${report.pool.maxPending} conexões pendentes; maior sequência ${report.pool.longestPendingSeconds} s (limite 10 s)
 - Memória máxima: api ${Math.round(report.maxMemoryMb.api ?? 0)} MB, postgres ${Math.round(report.maxMemoryMb.postgres ?? 0)} MB (limite ${MEMORY_LIMIT_MB} MB)
+- Coletor e heap da api (só registro, sem portão): maior pausa ${report.jvm.gcPauseMaxSeconds} s; maior heap em uso ${Math.round(report.jvm.maxHeapMb)} MB
 - Erros de cliente: ${report.errors}
 - Falhas: ${report.failures.length === 0 ? 'nenhuma' : report.failures.join(', ')}
 `;
@@ -446,17 +455,27 @@ async function runU3() {
   const codes = (process.env.SMOKE_INVITE_CODES ?? '').split(',').filter((code) => code.length > 0);
   if (codes.length < USERS) throw new Error(`SMOKE_INVITE_CODES has ${codes.length} codes, ${USERS} needed`);
   const termsVersion = await currentTermsVersion();
+  // 261229-cadastro-usuario U1 (NFR7.1 to NFR7.3): the check and then the creation, all the people at the same time in
+  // each step; one refusal stops the run, so every person gets to an account.
+  const io = { apiBase: API, now: () => performance.now(), fetch: (url, init) => fetch(url, init) };
+  const people = codes.slice(0, USERS).map((code, n) => ({ code, registration: brazil(n) }));
+  const checks = await Promise.all(people.map((person) => openAndCheck(io, person.code, person.registration)));
   const created = await Promise.all(
-    codes.slice(0, USERS).map(async (code) => ({ code, ...(await createAccount(code, u3Wallet(), termsVersion)) })),
+    people.map(async ({ code, registration }) => ({
+      code,
+      ...(await createAccount(code, u3Wallet(), termsVersion, registration)),
+    })),
   );
   const state = { errors: 0, rateLimited: 0 };
   const deadline = Date.now() + DURATION_S * 1_000;
   const pool = { maxPending: 0, longestPendingSeconds: 0, poolReadErrors: 0 };
   const memory = { maxMemoryMb: {} };
+  const jvm = { gcPauseMaxSeconds: 0, maxHeapMb: 0 };
   await Promise.all([
     ...created.map((account, i) => u3User(i, deadline, account, state)),
     watchPool(deadline, pool),
     watchMemory(deadline, memory),
+    watchJvm(deadline, jvm),
   ]);
   const metrics = await (await fetch(`${MANAGEMENT}/actuator/prometheus`)).text();
   const report = {
@@ -467,7 +486,9 @@ async function runU3() {
     accountsCreated: created.length,
     errors: state.errors,
     rateLimited: state.rateLimited,
+    jvm,
     p95Seconds: {
+      registrationCheck: percentile95(checks),
       verifyWithInvite: percentile95(created.map((account) => account.seconds)),
       lookup: p95(metrics, '/api/v1/invites/{code}'),
       account: p95(metrics, '/api/v1/account'),

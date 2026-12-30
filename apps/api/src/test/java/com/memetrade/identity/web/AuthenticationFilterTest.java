@@ -128,6 +128,22 @@ class AuthenticationFilterTest {
         }
     }
 
+    /** 261229-cadastro-usuario U1 (SD-1): the check of a registration needs no session, only for POST on its path. */
+    @Test
+    void onlyThePostOfTheCheckOfARegistrationPassesWithoutToken() throws Exception {
+        String route = "/api/v1/invites/abc/registration-check";
+        assertThat(AuthenticationFilter.isRegistrationCheck("POST", route)).isTrue();
+        assertThat(AuthenticationFilter.isRegistrationCheck("POST", route + "/x"))
+                .isFalse();
+        assertThat(AuthenticationFilter.isRegistrationCheck("POST", "/api/v1/invites/a/b/registration-check"))
+                .isFalse();
+        for (String method : new String[] {"GET", "HEAD", "PUT", "PATCH", "DELETE"}) {
+            assertThat(run(new MockHttpServletRequest(method, route)).getStatus())
+                    .as(method)
+                    .isEqualTo(401);
+        }
+    }
+
     /** 261221-site-comercial U6 (SD-1): the count of visits needs no session, only for POST on its own path. */
     @Test
     void onlyThePostOfTheCountOfVisitsPassesWithoutToken() throws Exception {

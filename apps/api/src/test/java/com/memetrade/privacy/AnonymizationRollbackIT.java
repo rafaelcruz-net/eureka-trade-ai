@@ -5,11 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.memetrade.audit.api.AuditActions;
 import com.memetrade.bots.api.BotOwnerDataPort;
+import com.memetrade.botwallet.api.RealAnonymization;
 import com.memetrade.feedback.api.FeedbackOwnerDataPort;
 import com.memetrade.identity.api.AccountAnonymizationPort;
 import com.memetrade.identity.api.IdempotencyGuard;
 import com.memetrade.identity.api.IdempotencyKey;
 import com.memetrade.identity.api.Principal;
+import com.memetrade.identity.api.RegistrationErasure;
 import com.memetrade.privacy.domain.anonymization.AnonymizationEvents;
 import com.memetrade.privacy.domain.anonymization.AnonymizationOutcomes;
 import com.memetrade.privacy.domain.anonymization.AnonymizationService;
@@ -19,6 +21,7 @@ import com.memetrade.privacy.domain.request.DataRequestEvents;
 import com.memetrade.privacy.domain.request.DataRequestStatus;
 import com.memetrade.privacy.domain.request.DataRequestStore;
 import com.memetrade.privacy.domain.request.DataSubjectRequest;
+import com.memetrade.testsupport.TestRegistrations;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.Collection;
@@ -45,8 +48,16 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
         J3,
         J1,
         J6,
-        CONCLUSION
+        CONCLUSION,
+        REGISTRATION
     }
+
+    /** 261229-cadastro-usuario (BR5.3): the last write point, after the conclusion. */
+    @Autowired
+    private RegistrationErasure registrationErasure;
+
+    @Autowired
+    private RealAnonymization realWallets;
 
     @Autowired
     private DataRequestStore store;
@@ -87,6 +98,8 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
         UUID active = seedBot(person, "ACTIVE");
         UUID draft = seedBot(person, "DRAFT");
         seedFeedback(person, 2);
+        TestRegistrations.insert(jdbc, person.tenantId(), person.userId());
+        String detailsBefore = details(deletion.requestId());
         List<Map<String, Object>> botsBefore = bots(deletion.userId());
         long challenges = challengesOf(deletion.wallet());
         double failuresBefore = failures("ROLLED_BACK");
@@ -117,6 +130,19 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
         assertThat(events(AuditActions.DATA_REQUEST_TRANSITIONED, deletion.requestId()))
                 .isEqualTo(1);
         assertThat(failures("ROLLED_BACK")).isEqualTo(failuresBefore + 1);
+        assertThat(jdbc.sql("select count(*) from user_registration where user_id = :u")
+                        .param("u", deletion.userId())
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(details(deletion.requestId())).isEqualTo(detailsBefore);
+    }
+
+    private String details(String requestId) {
+        return jdbc.sql("select details from data_subject_request where request_id = :id")
+                .param("id", UUID.fromString(requestId))
+                .query(String.class)
+                .single();
     }
 
     private double failures(String reason) {
@@ -181,8 +207,26 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
                     throw new InjectedFailure(Point.J6);
                 };
         DataRequestEvents conclusion = point != Point.CONCLUSION ? requestEvents : new ConcludeThenFail(requestEvents);
+        RegistrationErasure registration = (tenantId, userId) -> {
+            registrationErasure.eraseRegistration(tenantId, userId);
+            if (point == Point.REGISTRATION) {
+                throw new InjectedFailure(Point.REGISTRATION);
+            }
+        };
         return new AnonymizationService(
-                store, idempotency, people, bots, feedback, events, conclusion, outcomes, timeouts, clock);
+                store,
+                idempotency,
+                people,
+                bots,
+                feedback,
+                events,
+                conclusion,
+                outcomes,
+                timeouts,
+                clock,
+                realWallets,
+                List.of(),
+                registration);
     }
 
     /** The failure of the test bean, after the real write of its point. */

@@ -18,6 +18,7 @@ import com.memetrade.identity.domain.legal.LegalSettings;
 import com.memetrade.identity.domain.login.InviteAccountCreation;
 import com.memetrade.identity.domain.login.LoginSettings;
 import com.memetrade.identity.domain.login.RejectionReason;
+import com.memetrade.identity.domain.ratelimit.InviteAttemptWindows;
 import com.memetrade.identity.domain.session.AccountRepository;
 import com.memetrade.identity.domain.session.SessionService;
 import java.io.IOException;
@@ -112,7 +113,7 @@ class CurrentTermsActivationTest {
     private static InviteAccountCreation.Request request(String version) {
         // u2-retention (BR2.1, BR2.15): the wallet of a consumed challenge is always a valid address; the audit event
         // now carries it in its own field, which refuses anything else.
-        return new InviteAccountCreation.Request(WALLET, "PHANTOM", CODE, version, "corr-1");
+        return new InviteAccountCreation.Request(WALLET, "PHANTOM", CODE, version, "corr-1", null);
     }
 
     /** InviteAccountCreation over this catalog, with a PENDING invitation of an ACTIVE tenant. */
@@ -137,7 +138,8 @@ class CurrentTermsActivationTest {
                     NOW.plus(Duration.ofDays(1)),
                     null,
                     null,
-                    null);
+                    null,
+                    Optional.empty());
             when(invites.findByDigestForUpdate(anyString())).thenReturn(Optional.of(invite));
             when(invites.markUsed(any(), any(), any())).thenReturn(true);
             when(directory.tenant(tenant))
@@ -153,7 +155,9 @@ class CurrentTermsActivationTest {
                     catalog,
                     mock(SessionService.class),
                     mock(AuditEventPublisher.class),
-                    settings);
+                    settings,
+                    Optional.empty(),
+                    new InviteAttemptWindows(5, Clock.systemUTC()));
         }
     }
 

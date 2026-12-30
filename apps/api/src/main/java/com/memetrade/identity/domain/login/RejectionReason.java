@@ -24,5 +24,14 @@ public enum RejectionReason {
     /** The tenant of the invitation is not ACTIVE (BR3.2 check 5). */
     TENANT_INACTIVE,
     /** The current version of the terms was not accepted (BR3.1, BR3.2 check 6). */
-    TERMS_NOT_ACCEPTED
+    TERMS_NOT_ACCEPTED,
+    // 261229-cadastro-usuario U1 (F3, BR6.2): the registration sent with the invitation.
+    /** The invitation is open but tied to no e-mail (BR2.3); checked right after its state. */
+    INVITE_EMAIL_MISSING,
+    /** The person is not 18 yet (BR2.1). */
+    UNDERAGE,
+    /** The e-mail is not the one of the invitation (BR2.2). */
+    INVITE_EMAIL_MISMATCH,
+    /** The CPF is in the registration of another account (BR2.5); never told to the person. */
+    CPF_IN_USE
 }

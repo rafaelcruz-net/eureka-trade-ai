@@ -431,6 +431,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/invites/{code}/registration-check': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Confere o cadastro de quem recebeu o convite, sem sessão; não grava nada, e o CPF é conferido só pelos dígitos */
+    post: operations['checkRegistration'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/ledger': {
     parameters: {
       query?: never;
@@ -1923,10 +1940,12 @@ export interface components {
     InviteLookup: {
       /** Format: date-time */
       expiresAt: string;
+      /** @description Verdadeiro com o cadastro ligado */
+      registrationRequired: boolean;
       /** @description Texto simples; nunca HTML */
       riskNoticeText: string;
       /** @enum {string} */
-      status: 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED';
+      status: 'PENDING' | 'USED' | 'EXPIRED' | 'REVOKED' | 'EMAIL_MISSING';
       /** @description Texto simples; nunca HTML */
       termsText: string;
       /** @description Versão vigente a aceitar */
@@ -3048,6 +3067,16 @@ export interface components {
       /** @enum {string} */
       trigger?: 'SCHEDULED' | 'ON_DEMAND';
     };
+    RegistrationInput: {
+      /** Format: date */
+      birthDate: string;
+      /** @description ISO 3166-1 alfa-2 */
+      country: string;
+      /** @description Com ou sem pontuação. Obrigatório com country BR; recusado com outro país */
+      cpf?: string;
+      email: string;
+      fullName: string;
+    };
     /** @description Dados de mercado usados na avaliação */
     RejectionMarket: {
       /** @description Pontos com 4 casas, ou UNKNOWN */
@@ -3267,6 +3296,8 @@ export interface components {
       message: string;
       /** @enum {string} */
       provider: 'PHANTOM' | 'SOLFLARE';
+      /** @description Cadastro de quem entra por convite; obrigatório com inviteCode e o cadastro ligado, recusado com 400 nos demais casos */
+      registration?: components['schemas']['RegistrationInput'];
       /** @description Assinatura em base58 */
       signature: string;
       walletAddress: string;
@@ -3435,7 +3466,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description WALLET_ALREADY_LINKED: a carteira já tem conta; o convite continua pendente (U3) */
+      /** @description WALLET_ALREADY_LINKED: a carteira já tem conta; ou REGISTRATION_NOT_ACCEPTED: o cadastro não pôde ser concluído. O convite continua pendente (U3) */
       409: {
         headers: {
           [name: string]: unknown;
@@ -3444,9 +3475,19 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description INVITE_INVALID com reason EXPIRED, REVOKED, USED ou TENANT_INACTIVE; ou TERMS_NOT_ACCEPTED (U3) */
+      /** @description INVITE_INVALID com reason EXPIRED, REVOKED, USED, TENANT_INACTIVE ou EMAIL_MISSING; ou TERMS_NOT_ACCEPTED (U3). Com o cadastro ligado, também VALIDATION_FAILED (campos com o prefixo registration.), UNDERAGE e INVITE_EMAIL_MISMATCH; nada é gravado e o convite continua aberto */
       422: {
         headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: limites de login por IP e por carteira; com inviteCode, também 5 tentativas por hora por convite */
+      429: {
+        headers: {
+          'Retry-After'?: number;
           [name: string]: unknown;
         };
         content: {
@@ -4390,6 +4431,88 @@ export interface operations {
       429: {
         headers: {
           'Retry-After'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  checkRegistration: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        /** @description Código do convite recebido no link */
+        code: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegistrationInput'];
+      };
+    };
+    responses: {
+      /** @description Pode seguir para os aceites; a chave é exigida e nunca guardada */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED: corpo fora do formato ou acima de 4 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description Outra origem no navegador, ou o pedido declara um modo de operação (guarda comum da API) */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description INVITE_NOT_FOUND, igual para código desconhecido e mal formado; NOT_FOUND com o cadastro desligado, sem ler o corpo */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description INVITE_INVALID com reason EXPIRED, REVOKED, USED, TENANT_INACTIVE ou EMAIL_MISSING; VALIDATION_FAILED com os campos; UNDERAGE; ou INVITE_EMAIL_MISMATCH. Não diz se o CPF já tem conta */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: 10 por minuto por IP, contado antes de ler o corpo */
+      429: {
+        headers: {
+          'Retry-After'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE */
+      503: {
+        headers: {
           [name: string]: unknown;
         };
         content: {

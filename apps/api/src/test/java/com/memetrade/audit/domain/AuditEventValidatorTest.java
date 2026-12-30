@@ -10,10 +10,12 @@ import com.memetrade.audit.api.AuditEventCommand;
 import com.memetrade.audit.api.AuditPublishRejectedException;
 import com.memetrade.audit.api.AuditPublishRejectedException.Reason;
 import com.memetrade.testsupport.SyntheticIds;
+import com.memetrade.testsupport.TestCpfs;
 import com.memetrade.testsupport.TestWallet;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -285,6 +287,76 @@ class AuditEventValidatorTest {
         assertThat(AuditEventValidator.containsForbiddenValue(null)).isFalse();
         assertThat(AuditEventValidator.containsForbiddenValue("")).isFalse();
         assertThat(AuditEventValidator.isValidAction(null)).isFalse();
+    }
+
+    // ----- 261229-cadastro-usuario U1, Step 11, written before the code (BR3.5; NFR2.4): nothing of a registration.
+    // -----
+
+    @ParameterizedTest
+    @ValueSource(strings = {"cpf", "CPF", "email", "eMail", "fullName", "FULLNAME", "birthDate", "birthdate"})
+    void aKeyOfTheRegistrationIsRefusedInAnyEventWhateverTheCase(String key) {
+        assertRejected(
+                () -> validator.validate(anonymous(Map.of(key, "harmless"))), "details." + key, Reason.FORBIDDEN_KEY);
+    }
+
+    @Test
+    void anEmailOrAPunctuatedCpfIsRefusedInAnyEventAndNeverRepeated() {
+        String email = "convite@example.test";
+        String digits = TestCpfs.number(1);
+        String punctuated = digits.substring(0, 3) + "." + digits.substring(3, 6) + "." + digits.substring(6, 9) + "-"
+                + digits.substring(9);
+
+        for (String value : List.of(email, "sent to " + email + ".", punctuated, "cpf=" + punctuated + ";")) {
+            assertRejected(
+                    () -> validator.validate(anonymous(Map.of("note", value))), "details.note", Reason.FORBIDDEN_VALUE);
+            assertRejected(
+                    () -> validator.validate(event("system", "corr", "x:" + value)),
+                    "targetRef",
+                    Reason.FORBIDDEN_VALUE);
+            assertThatThrownBy(() -> validator.validate(anonymous(Map.of("note", value))))
+                    .message()
+                    .doesNotContain(email)
+                    .doesNotContain(punctuated);
+        }
+    }
+
+    @Test
+    void elevenDigitsWithoutPunctuationAreAnAmountInTheOtherActions() {
+        assertThatCode(() -> validator.validate(anonymous(Map.of("lamports", TestCpfs.number(1)))))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    void theActionsOfTheRegistrationAcceptOnlyAReasonAndFieldNamesOfTheClosedLists() {
+        assertThatCode(() -> validator.validate(registration("COMPLETED", Map.of())))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> validator.validate(registration("REFUSED", Map.of("reason", "CPF_IN_USE"))))
+                .doesNotThrowAnyException();
+        assertThatCode(() -> validator.validate(registration("CHANGED", Map.of("fields", "fullName,cpf"))))
+                .doesNotThrowAnyException();
+
+        assertRejected(
+                () -> validator.validate(registration("COMPLETED", Map.of("lamports", TestCpfs.number(1)))),
+                "details.lamports",
+                Reason.FORBIDDEN_KEY);
+        for (String reason : List.of(TestCpfs.number(1), "Pessoa de Teste", "")) {
+            assertRejected(
+                    () -> validator.validate(registration("REFUSED", Map.of("reason", reason))),
+                    "details.reason",
+                    Reason.FORBIDDEN_VALUE);
+        }
+        for (String fields : List.of("fullName,Pessoa", "cpf,", ",", "cpf cpf")) {
+            assertRejected(
+                    () -> validator.validate(registration("CHANGED", Map.of("fields", fields))),
+                    "details.fields",
+                    Reason.FORBIDDEN_VALUE);
+        }
+    }
+
+    private static AuditEventCommand registration(String what, Map<String, String> details) {
+        UUID user = UUID.randomUUID();
+        return AuditEventCommand.person(
+                UUID.randomUUID(), user, "REGISTRATION_" + what, "user:" + user, "corr", NOW, details);
     }
 
     /** A compact JWS built at run time, so no token-shaped literal lives in the repository. */

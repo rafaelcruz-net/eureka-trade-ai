@@ -228,6 +228,50 @@ public record DataSubjectRequest(
         return status.isOpen() && !dueAt.isAfter(now);
     }
 
+    /** 261229-cadastro-usuario BR5.3: what was answered about a deleted account, only as the fixed phrase. */
+    DataSubjectRequest withErasedAnswer() {
+        return with(
+                status,
+                response.map(any -> ErasedText.PHRASE),
+                refusalReason.map(any -> ErasedText.PHRASE),
+                closedAt,
+                identityVerified,
+                accessSummary,
+                overdueNotifiedAt,
+                replySentAt);
+    }
+
+    /** 261229-cadastro-usuario BR5.3: a request about an account already deleted, without what the person wrote. */
+    DataSubjectRequest withErasedDetails() {
+        return withTexts(ErasedText.PHRASE, contact);
+    }
+
+    /** 261229-cadastro-usuario BR5.4: without the e-mail, which has no use once the last reply was sent. */
+    DataSubjectRequest withErasedContact() {
+        return withTexts(details, contact.map(any -> ErasedText.PHRASE));
+    }
+
+    private DataSubjectRequest withTexts(String newDetails, Optional<String> newContact) {
+        return new DataSubjectRequest(
+                requestId,
+                tenantId,
+                userId,
+                type,
+                origin,
+                newDetails,
+                newContact,
+                status,
+                receivedAt,
+                dueAt,
+                response,
+                refusalReason,
+                closedAt,
+                identityVerified,
+                accessSummary,
+                overdueNotifiedAt,
+                replySentAt);
+    }
+
     private DataSubjectRequest with(
             DataRequestStatus newStatus,
             Optional<String> newResponse,

@@ -48,6 +48,9 @@ class AnonymizationServiceTest {
 
     private final MutableClock clock = new MutableClock();
     private final List<String> calls = new ArrayList<>();
+    /** 261229-cadastro-usuario: the erasures of the registration and of the texts, apart from the calls above. */
+    private final List<String> erasures = new ArrayList<>();
+
     private final Store store = new Store();
     private final Accounts accounts = new Accounts();
     private final Bots bots = new Bots();
@@ -65,7 +68,10 @@ class AnonymizationServiceTest {
             requestEvents,
             outcomes,
             () -> calls.add("TIMEOUT"),
-            clock);
+            clock,
+            (tenantId, userId) -> new com.memetrade.botwallet.api.RealAnonymization.CloseOutcome.Closed(false),
+            List.of(),
+            (tenantId, userId) -> erasures.add("REGISTRATION " + tenantId + "/" + userId));
     private final Principal admin = new Principal(UUID.randomUUID(), UUID.randomUUID(), Role.ADMIN);
     private final UUID tenant = UUID.randomUUID();
     private final UUID person = UUID.randomUUID();
@@ -226,6 +232,36 @@ class AnonymizationServiceTest {
         assertThat(result.alreadyAnonymized()).isFalse();
         assertThat(store.requests.get(request.requestId()).status()).isEqualTo(DataRequestStatus.DONE);
         assertThat(calls).containsSubsequence("J2", "J3", "J1", "J6", "CONCLUDED");
+    }
+
+    // ------------------------------------------------------------------ 261229-cadastro-usuario BR5.3, SD-9
+
+    @Test
+    void theRegistrationAndTheTextsAreErasedByTheDeletionAndByEveryRepetition() {
+        List<String> both = List.of("TEXTS " + tenant + "/" + person, "REGISTRATION " + tenant + "/" + person);
+        accounts.add(person, tenant, Role.BETA_USER);
+        DataSubjectRequest request = deletionInProgress();
+
+        service.anonymize(command(request));
+        assertThat(erasures).containsExactlyElementsOf(both);
+
+        erasures.clear();
+        service.anonymize(command(request));
+        assertThat(erasures).as("a concluded deletion again").containsExactlyElementsOf(both);
+
+        erasures.clear();
+        service.anonymize(command(deletionInProgress()));
+        assertThat(erasures).as("another deletion of the same account").containsExactlyElementsOf(both);
+    }
+
+    @Test
+    void aRefusedDeletionErasesNothing() {
+        accounts.add(person, tenant, Role.ADMIN);
+        DataSubjectRequest request = deletionInProgress();
+
+        assertRefused(() -> service.anonymize(command(request)), ErrorCode.ADMIN_ACCOUNT_NOT_ANONYMIZABLE, 409);
+
+        assertThat(erasures).isEmpty();
     }
 
     // ------------------------------------------------------------------ BR5.5: the repetition
@@ -470,6 +506,13 @@ class AnonymizationServiceTest {
         @Override
         public void update(DataSubjectRequest request) {
             requests.put(request.requestId(), request);
+        }
+
+        @Override
+        public int eraseTexts(UUID tenantId, UUID userId, String keptResponse) {
+            assertThat(keptResponse).isEqualTo(AnonymizationService.DELETION_RESPONSE);
+            erasures.add("TEXTS " + tenantId + "/" + userId);
+            return 1;
         }
 
         @Override

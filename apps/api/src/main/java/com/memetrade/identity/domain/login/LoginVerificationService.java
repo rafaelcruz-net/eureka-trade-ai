@@ -3,6 +3,8 @@ package com.memetrade.identity.domain.login;
 import com.memetrade.audit.api.AuditActions;
 import com.memetrade.audit.api.AuditEventCommand;
 import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.domain.registration.FieldProblem;
+import com.memetrade.identity.domain.registration.RegistrationInput;
 import com.memetrade.identity.domain.session.Account;
 import com.memetrade.identity.domain.session.AccountRepository;
 import com.memetrade.identity.domain.session.OpenedSession;
@@ -12,6 +14,7 @@ import com.memetrade.shared.wallet.WalletAddress;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.transaction.annotation.Transactional;
@@ -65,8 +68,23 @@ public class LoginVerificationService {
         this.invitations = invitations;
     }
 
+    /**
+     * 261229-cadastro-usuario BR4.8: a registration came without an invitation or while nobody asks for one. The route
+     * refuses it before any other check, so nothing is spent, stored or recorded.
+     */
+    public boolean carriesUnexpectedRegistration(VerifyCommand command) {
+        boolean asked = command.inviteCode() != null && invitations != null && invitations.requiresRegistration();
+        return command.registration() != null && !asked;
+    }
+
     @Transactional
     public VerificationOutcome verify(VerifyCommand command) {
+        if (command.inviteCode() != null && invitations != null) {
+            List<FieldProblem> problems = invitations.registrationProblems(command.registration());
+            if (!problems.isEmpty()) {
+                return new VerificationOutcome.InvalidRegistration(problems);
+            }
+        }
         Instant now = clock.instant();
         Optional<LoginMessage> parsed = LoginMessage.parse(command.message());
         if (parsed.isEmpty()) {
@@ -147,17 +165,20 @@ public class LoginVerificationService {
                         command.provider(),
                         command.inviteCode(),
                         command.acceptedTermsVersion(),
-                        command.correlationId()),
+                        command.correlationId(),
+                        command.registration()),
                 now);
         return switch (result) {
             case InviteAccountCreation.Result.Created created -> new VerificationOutcome.Accepted(created.session());
             case InviteAccountCreation.Result.Refused refused -> reject(command, refused.reason(), now);
+            case InviteAccountCreation.Result.AttemptsExhausted exhausted ->
+                new VerificationOutcome.AttemptsExhausted(exhausted.retryAfter());
         };
     }
 
     /**
      * BR3.7 / NFR6.9: the verification transaction was rolled back by a unique violation of the wallet (a concurrent
-     * creation won). In a NEW transaction the challenge becomes CONSUMED (when it is still ISSUED) and exactly one
+     * creation won) or by a CPF of another account (261229-cadastro-usuario BR4.6). In a NEW transaction the challenge becomes CONSUMED (when it is still ISSUED) and exactly one
      * LOGIN_REJECTED is written before the answer, so the signature never becomes valid again.
      */
     @Transactional
@@ -198,7 +219,8 @@ public class LoginVerificationService {
 
     /**
      * Verification input (the fields of C1) plus the request correlation id. {@code inviteCode} and
-     * {@code acceptedTermsVersion} arrive with U3 and are {@code null} in a sign-in without invitation.
+     * {@code acceptedTermsVersion} arrive with U3 and are {@code null} in a sign-in without invitation;
+     * {@code registration} (261229-cadastro-usuario) is {@code null} when none was sent.
      */
     public record VerifyCommand(
             String walletAddress,
@@ -207,12 +229,13 @@ public class LoginVerificationService {
             String provider,
             String correlationId,
             String inviteCode,
-            String acceptedTermsVersion) {
+            String acceptedTermsVersion,
+            RegistrationInput registration) {
 
         /** U1 sign-in without invitation. */
         public VerifyCommand(
                 String walletAddress, String message, String signature, String provider, String correlationId) {
-            this(walletAddress, message, signature, provider, correlationId, null, null);
+            this(walletAddress, message, signature, provider, correlationId, null, null, null);
         }
 
         @Override

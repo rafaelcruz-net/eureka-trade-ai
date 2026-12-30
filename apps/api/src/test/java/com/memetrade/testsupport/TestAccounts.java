@@ -58,6 +58,23 @@ public final class TestAccounts {
     }
 
     private static Seeded seedPerson(JdbcClient jdbc, String walletAddress, String tenantStatus, String userStatus) {
+        Seeded seeded = accountOnly(jdbc, walletAddress, tenantStatus, userStatus);
+        // 261229-cadastro-usuario: like a person who joined by invitation; a test about the lack of it removes the row.
+        // The tests of older migrations stop at a schema that does not have the table yet.
+        if (jdbc.sql("select to_regclass('public.user_registration') is not null")
+                .query(Boolean.class)
+                .single()) {
+            TestRegistrations.insert(jdbc, seeded.tenantId(), seeded.userId());
+        }
+        return seeded;
+    }
+
+    /** 261229-cadastro-usuario: the rows the image before the registration writes for an account, and no others. */
+    public static Seeded accountOfThePreviousImage(JdbcClient jdbc, String walletAddress) {
+        return accountOnly(jdbc, walletAddress, "ACTIVE", "ACTIVE");
+    }
+
+    private static Seeded accountOnly(JdbcClient jdbc, String walletAddress, String tenantStatus, String userStatus) {
         UUID tenantId = UUID.randomUUID();
         UUID userId = UUID.randomUUID();
         Timestamp now = Timestamp.from(Instant.parse("2026-01-01T00:00:00Z"));

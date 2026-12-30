@@ -29,6 +29,10 @@ die() { log "$*"; exit 1; }
 
 random_secret() { head -c 48 /dev/urandom | base64 | tr -d '\n/+=' | head -c 40; }
 
+# Base64 of exactly 32 random bytes, the size the encryption of the CPF accepts.
+random_key() { head -c 32 /dev/urandom | base64 | tr -d '\n'; }
+REGISTRATION_KEYS="MEMETRADE_REQUEST_DIGEST_HMAC_KEY MEMETRADE_REGISTRATION_CPF_KEY MEMETRADE_REGISTRATION_CPF_HMAC_KEY"
+
 compose_files() {
   COMPOSE=(docker compose --env-file "$SECRETS_FILE")
   if [ -f .env ]; then
@@ -81,13 +85,23 @@ DB_OWNER_USER=memetrade_owner
 DB_RETENTION_USER=memetrade_retention
 EOF
     # Every *_PASSWORD and *_KEY of .env.example, plus the TxSigner ones of the REAL overlay, gets an 80-character
-    # random alphanumeric value (also valid base64, about 60 bytes, enough for the 32-byte keys).
+    # random alphanumeric value (also valid base64, about 60 bytes, enough for the 32-byte keys). The keys of the
+    # registration have a size of their own and are added below.
     local name
     for name in $(sed -n 's/^\([A-Z0-9_]*_\(PASSWORD\|KEY\)\)=.*/\1/p' .env.example) \
       TXSIGNER_DB_OWNER_PASSWORD TXSIGNER_DB_PASSWORD TXSIGNER_SERVICE_TOKEN; do
+      case " $REGISTRATION_KEYS " in *" $name "*) continue ;; esac
       printf '%s=%s%s\n' "$name" "$(random_secret)" "$(random_secret)" >>"$SECRETS_FILE"
     done
   fi
+  # 261229-cadastro-usuario U1: also completes a file created before the registration. A key that exists never changes,
+  # because the CPFs stored with it could not be read any more.
+  local key
+  for key in $REGISTRATION_KEYS; do
+    if [ -z "$(secret_value "$key")" ]; then
+      printf '%s=%s\n' "$key" "$(random_key)" >>"$SECRETS_FILE"
+    fi
+  done
 }
 usage() {
   cat <<'EOF'

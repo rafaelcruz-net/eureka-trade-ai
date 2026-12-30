@@ -4,6 +4,7 @@ import { tokenStore } from '@/lib/auth/token-store';
 
 export type ChallengeResponse = components['schemas']['ChallengeResponse'];
 export type VerifyRequest = components['schemas']['VerifyRequest'];
+export type RegistrationInput = components['schemas']['RegistrationInput'];
 export type GuestSession = components['schemas']['GuestSession'];
 export type ScannerPage = components['schemas']['ScannerPage'];
 export type ScannerRow = components['schemas']['ScannerRow'];
@@ -283,20 +284,36 @@ export function guestApi(
         ),
       );
     },
-    requestChallenge(walletAddress: string) {
+    requestChallenge(walletAddress: string, options: { retry?: boolean } = {}) {
       return client.request<ChallengeResponse>('/api/v1/auth/challenge', {
         method: 'POST',
         body: { walletAddress },
         idempotent: true,
+        retry: options.retry,
       });
     },
+    /**
+     * 261229-cadastro-usuario U1 (SD-8, NFR8.8): with a registration the request never enters the cache and is never
+     * repeated by itself, so the screen shows a failure within the 10 s of one request (the limit is 15 s).
+     */
     verifyLogin(body: VerifyRequest) {
       return client.request<GuestSession>('/api/v1/auth/verify', {
         method: 'POST',
         body,
         idempotent: true,
         credentials: true,
+        ...(body.registration ? { noStore: true, retry: false } : {}),
       });
+    },
+    /**
+     * 261229-cadastro-usuario U1 (C1, F2): checks the registration before the signature; nothing is stored. The key is
+     * required by the API and never kept; the request is never repeated by itself.
+     */
+    checkRegistration(code: string, registration: RegistrationInput) {
+      return client.request<void>(
+        `/api/v1/invites/${encodeURIComponent(code)}/registration-check`,
+        { method: 'POST', body: registration, idempotent: true, noStore: true, retry: false },
+      );
     },
     /** The shared single-flight renewal: concurrent callers get the same answer of ONE refresh request. */
     refreshSession() {

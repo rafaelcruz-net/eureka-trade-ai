@@ -285,6 +285,7 @@ class AdminInviteRouteIT extends AbstractU3IT {
                         .getContentAsString())
                 .get("code")
                 .asText();
+        TestInvites.tieToTestEmail(jdbc, code);
 
         assertThat(new AuthFlow(mvc, json)
                         .createAccount(TestWallet.generate(), code)

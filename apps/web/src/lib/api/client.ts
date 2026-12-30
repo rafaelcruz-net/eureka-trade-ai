@@ -70,6 +70,11 @@ export interface RequestOptions {
    */
   revalidate?: boolean;
   /**
+   * 261229-cadastro-usuario U1 (SD-8): the request and its answer never enter the cache of the browser (the data of
+   * the registration).
+   */
+  noStore?: boolean;
+  /**
    * 261113-trading-real-bot U7 (BR8.4): `blob` reads the body as a file (the fiscal CSV); the default is JSON. The file
    * stays in memory only until the browser saves it; nothing is kept by the app.
    */
@@ -178,6 +183,7 @@ export function createApiClient(settings: ClientSettings) {
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
       credentials: options.credentials ? 'include' : 'omit',
       ...(options.revalidate ? { cache: 'no-cache' as RequestCache } : {}),
+      ...(options.noStore ? { cache: 'no-store' as RequestCache } : {}),
     };
     const retryable =
       options.retry !== false &&

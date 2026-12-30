@@ -27,6 +27,12 @@ public final class FilterOrder {
      */
     public static final int SITE_VISITS_GATE = Ordered.HIGHEST_PRECEDENCE + 5;
 
+    /**
+     * 261229-cadastro-usuario U1 (SD-1): the entry of the public check of a registration (normal path, switch, limit
+     * per origin and body size), after CORS and before authentication (the route needs no session).
+     */
+    public static final int REGISTRATION_CHECK_GATE = Ordered.HIGHEST_PRECEDENCE + 6;
+
     public static final int AUTHENTICATION = Ordered.HIGHEST_PRECEDENCE + 10;
     /** U2: only an administrator passes {@code /api/v1/admin/**}, right after authentication (C8). */
     public static final int ADMIN_ROUTE = Ordered.HIGHEST_PRECEDENCE + 15;

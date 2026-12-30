@@ -6,6 +6,7 @@ import com.memetrade.feedback.api.FeedbackOwnerDataPort;
 import com.memetrade.identity.api.AccountAnonymizationPort;
 import com.memetrade.identity.api.IdempotencyGuard;
 import com.memetrade.identity.api.PersonDataPort;
+import com.memetrade.identity.api.RegistrationErasure;
 import com.memetrade.privacy.domain.anonymization.AnonymizationEvents;
 import com.memetrade.privacy.domain.anonymization.AnonymizationOutcomes;
 import com.memetrade.privacy.domain.anonymization.AnonymizationService;
@@ -99,7 +100,8 @@ public class PrivacyConfig {
             Clock clock,
             com.memetrade.botwallet.api.RealAnonymization realWallets,
             com.memetrade.decision.api.SelectionRecordErasure selectionRecords,
-            com.memetrade.bots.api.CreationFactErasure creationFacts) {
+            com.memetrade.bots.api.CreationFactErasure creationFacts,
+            RegistrationErasure registrations) {
         return new AnonymizationService(
                 store,
                 idempotency,
@@ -112,7 +114,8 @@ public class PrivacyConfig {
                 timeouts,
                 clock,
                 realWallets,
-                java.util.List.of(selectionRecords::eraseTenant, creationFacts::eraseTenant));
+                java.util.List.of(selectionRecords::eraseTenant, creationFacts::eraseTenant),
+                registrations);
     }
 
     @Bean

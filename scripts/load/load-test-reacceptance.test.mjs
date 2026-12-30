@@ -94,7 +94,7 @@ function fakeApi({ current = 'v2', accepts = () => 200, lock = true, metricsText
   return { io, inserted, calls };
 }
 
-test('an outdated guest is the same four rows as the e2e spec, with one acceptance of v1 only', () => {
+test('an outdated guest is the same five rows as the e2e spec, with one acceptance of v1 and the registration', () => {
   const statements = outdatedGuestStatements('Addr111', 'v1', {
     tenantId: 't',
     userId: 'u',
@@ -102,7 +102,11 @@ test('an outdated guest is the same four rows as the e2e spec, with one acceptan
     acceptanceId: 'a',
   });
 
-  assert.equal(statements.length, 4);
+  // 261229-cadastro-usuario U1: the registration of the account created by SQL, without a CPF.
+  assert.equal(statements.length, 5);
+  assert.match(statements[4].text, /insert into user_registration/);
+  assert.deepEqual(statements[4].values.slice(0, 2), ['u', 't']);
+  assert.doesNotMatch(statements[4].text, /cpf|@example/);
   assert.match(statements[1].text, /'BETA_USER'/);
   assert.deepEqual(statements[2].values, ['w', 'u', 'Addr111']);
   assert.match(statements[3].text, /null, 'REACCEPTANCE'/);

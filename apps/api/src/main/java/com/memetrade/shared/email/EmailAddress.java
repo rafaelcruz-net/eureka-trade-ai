@@ -1,11 +1,13 @@
-package com.memetrade.waitlist.domain;
+package com.memetrade.shared.email;
 
 import java.util.Locale;
 import java.util.Optional;
 
 /**
- * An e-mail of the waitlist, already normalised and checked (BR1.1, BR1.2, SD-4). The browser has the same function;
- * both read the same table of cases in their tests ({@code waitlist/email-cases.json}).
+ * An e-mail already normalised and checked: the only rule of e-mail of the api, used by the waitlist
+ * (261221-site-comercial BR1.1, BR1.2, SD-4) and by the registration of a person (261229-cadastro-usuario BR1.3, C7).
+ * The browser of the site has the same function; both read the same table of cases in their tests
+ * ({@code waitlist/email-cases.json}).
  *
  * <ul>
  *   <li>normalising cuts only the common space (U+0020) of the two ends and writes the text in lower case;

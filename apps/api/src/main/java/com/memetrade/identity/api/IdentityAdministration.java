@@ -1,5 +1,6 @@
 package com.memetrade.identity.api;
 
+import com.memetrade.shared.email.EmailAddress;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -18,10 +19,12 @@ public interface IdentityAdministration {
      * run inside the caller's transaction, together with the idempotency record (NFR6.3): the invitation, the
      * {@code INVITE_ISSUED} event and the stored response commit together.
      *
+     * @param email who the invitation is for (261229-cadastro-usuario C7); optional, and never in the event nor in the
+     *     stored response. With the registration on, an invitation without it does not let anyone in
      * @throws com.memetrade.shared.error.ApiException {@code 422 VALIDATION_FAILED} on {@code tenantId} or
      *     {@code expiresAt}
      */
-    IssuedInvite issue(UUID tenantId, Instant expiresAt, Principal admin);
+    IssuedInvite issue(UUID tenantId, Instant expiresAt, Optional<EmailAddress> email, Principal admin);
 
     /**
      * Revokes a PENDING invitation (BR1.4); a REVOKED one is returned as it is, without a new event. Must run inside

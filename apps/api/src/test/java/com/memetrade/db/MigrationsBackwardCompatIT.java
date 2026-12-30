@@ -174,6 +174,42 @@ class MigrationsBackwardCompatIT extends AbstractPostgresIT {
         }
     }
 
+    /**
+     * 261229-cadastro-usuario U1 (BR5.6, NFR8.4): the previous image inserts an invitation without the new column and an
+     * account without a registration; both writes and the reads by name still work on the schema of 0040.
+     */
+    @Test
+    void thePreviousImageStillCreatesInvitationsAndAccountsWithoutTheRegistration() {
+        JdbcClient app = connect(APP, url);
+        TestAccounts.Seeded guest = TestAccounts.accountOfThePreviousImage(app, SyntheticIds.mint());
+        UUID inviteId = UUID.randomUUID();
+
+        // JdbcInviteRepository.insert of the previous image, verbatim.
+        assertThatCode(() -> app.sql("""
+                                insert into invite (invite_id, tenant_id, code_digest, code_suffix, status, issued_by,
+                                                    created_at, expires_at)
+                                values (:id, :tenant, :digest, 'abcd', 'PENDING', 'previous', :created, :expires)
+                                """)
+                        .param("id", inviteId)
+                        .param("tenant", guest.tenantId())
+                        .param("digest", "b".repeat(64))
+                        .param("created", Timestamp.from(Instant.parse("2026-11-01T00:00:00Z")))
+                        .param("expires", Timestamp.from(Instant.parse("2026-11-02T00:00:00Z")))
+                        .update())
+                .doesNotThrowAnyException();
+
+        assertThat(app.sql("select count(*) from invite where invite_id = :id and email is null")
+                        .param("id", inviteId)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+        assertThat(app.sql("select count(*) from user_registration where user_id = :id")
+                        .param("id", guest.userId())
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
     @Test
     void theWidenedRoleCheckAcceptsAdminAndStillRefusesAnythingElse() {
         JdbcClient app = connect(APP, url);

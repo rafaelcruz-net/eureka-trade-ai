@@ -3,9 +3,9 @@ package com.memetrade.waitlist;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import com.memetrade.shared.email.EmailAddress;
 import com.memetrade.testsupport.AbstractPostgresIT;
 import com.memetrade.testsupport.Concurrently;
-import com.memetrade.waitlist.domain.EmailAddress;
 import com.memetrade.waitlist.domain.WaitlistService;
 import com.memetrade.waitlist.domain.WaitlistStorageException;
 import java.time.Duration;

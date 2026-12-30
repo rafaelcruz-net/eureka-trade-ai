@@ -21,7 +21,8 @@ public final class RequestDigest {
         return sha256Hex(canonical(body));
     }
 
-    private static byte[] canonical(byte[] body) {
+    /** The content that every digest of a request reads: the JSON with its members in order, or the raw bytes. */
+    public static byte[] canonical(byte[] body) {
         if (body.length == 0) {
             return body;
         }

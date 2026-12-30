@@ -137,15 +137,29 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: "WALLET_ALREADY_LINKED: a carteira já tem conta; o convite\
-            \ continua pendente (U3)"
+          description: "WALLET_ALREADY_LINKED: a carteira já tem conta; ou REGISTRATION_NOT_ACCEPTED:\
+            \ o cadastro não pôde ser concluído. O convite continua pendente (U3)"
         "422":
           content:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: "INVITE_INVALID com reason EXPIRED, REVOKED, USED ou TENANT_INACTIVE;\
-            \ ou TERMS_NOT_ACCEPTED (U3)"
+          description: "INVITE_INVALID com reason EXPIRED, REVOKED, USED, TENANT_INACTIVE\
+            \ ou EMAIL_MISSING; ou TERMS_NOT_ACCEPTED (U3). Com o cadastro ligado,\
+            \ também VALIDATION_FAILED (campos com o prefixo registration.), UNDERAGE\
+            \ e INVITE_EMAIL_MISMATCH; nada é gravado e o convite continua aberto"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: limites de login por IP e por carteira; com\
+            \ inviteCode, também 5 tentativas por hora por convite"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
       summary: Verifica a assinatura e abre a sessão; o cookie de renovação vem em
         Set-Cookie
       tags:
@@ -1134,6 +1148,83 @@ paths:
         \ nunca vai para log"
       tags:
       - invite-lookup-controller
+  /api/v1/invites/{code}/registration-check:
+    post:
+      operationId: checkRegistration
+      parameters:
+      - description: Código do convite recebido no link
+        in: path
+        name: code
+        required: true
+        schema:
+          type: string
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+        required: true
+      responses:
+        "204":
+          description: Pode seguir para os aceites; a chave é exigida e nunca guardada
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: corpo fora do formato ou acima de 4 KiB;\
+            \ Idempotency-Key ausente ou fora do formato"
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "Outra origem no navegador, ou o pedido declara um modo de\
+            \ operação (guarda comum da API)"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "INVITE_NOT_FOUND, igual para código desconhecido e mal formado;\
+            \ NOT_FOUND com o cadastro desligado, sem ler o corpo"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "INVITE_INVALID com reason EXPIRED, REVOKED, USED, TENANT_INACTIVE\
+            \ ou EMAIL_MISSING; VALIDATION_FAILED com os campos; UNDERAGE; ou INVITE_EMAIL_MISMATCH.\
+            \ Não diz se o CPF já tem conta"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: 10 por minuto por IP, contado antes de ler o\
+            \ corpo"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE
+      security: []
+      summary: "Confere o cadastro de quem recebeu o convite, sem sessão; não grava\
+        \ nada, e o CPF é conferido só pelos dígitos"
+      tags:
+      - registration-check-controller
   /api/v1/ledger:
     get:
       operationId: listLedgerEntries
@@ -4431,6 +4522,9 @@ components:
         expiresAt:
           type: string
           format: date-time
+        registrationRequired:
+          type: boolean
+          description: Verdadeiro com o cadastro ligado
         riskNoticeText:
           type: string
           description: Texto simples; nunca HTML
@@ -4441,6 +4535,7 @@ components:
           - USED
           - EXPIRED
           - REVOKED
+          - EMAIL_MISSING
         termsText:
           type: string
           description: Texto simples; nunca HTML
@@ -4449,6 +4544,7 @@ components:
           description: Versão vigente a aceitar
       required:
       - expiresAt
+      - registrationRequired
       - riskNoticeText
       - status
       - termsText
@@ -6851,6 +6947,33 @@ components:
       - divergenceCount
       - divergences
       - status
+    RegistrationInput:
+      type: object
+      additionalProperties: false
+      properties:
+        birthDate:
+          type: string
+          format: date
+        country:
+          type: string
+          description: ISO 3166-1 alfa-2
+          pattern: "^[A-Z]{2}$"
+        cpf:
+          type: string
+          description: Com ou sem pontuação. Obrigatório com country BR; recusado
+            com outro país
+          maxLength: 14
+        email:
+          type: string
+          maxLength: 254
+        fullName:
+          type: string
+          maxLength: 120
+      required:
+      - birthDate
+      - country
+      - email
+      - fullName
     RejectionMarket:
       type: object
       additionalProperties: false
@@ -7401,6 +7524,10 @@ components:
           enum:
           - PHANTOM
           - SOLFLARE
+        registration:
+          $ref: "#/components/schemas/RegistrationInput"
+          description: "Cadastro de quem entra por convite; obrigatório com inviteCode\
+            \ e o cadastro ligado, recusado com 400 nos demais casos"
         signature:
           type: string
           description: Assinatura em base58

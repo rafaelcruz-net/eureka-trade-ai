@@ -11,6 +11,7 @@
 // The functions take their I/O as arguments, so scripts/load/load-test-reacceptance.test.mjs runs them without a
 // network or a database. Synthetic values only; never targets anything but localhost.
 import { generateKeyPairSync, randomUUID, sign } from 'node:crypto';
+import { registrationStatement } from './registration.mjs';
 
 export const REACCEPTANCE_LIMITS_MS = { accept: 500, check: 5 };
 export const ACCEPT_ROUTE = '/api/v1/terms/acceptances';
@@ -54,8 +55,9 @@ export function assertLocal(base) {
 }
 
 /**
- * The SQL of one outdated guest, the same rows as e2e/reacceptance/smoke.spec.ts: tenant, BETA_USER, public wallet and
- * ONE acceptance of `version` without an invitation (source REACCEPTANCE). Parameterised; values are never inlined.
+ * The SQL of one outdated guest, the same rows as e2e/reacceptance/smoke.spec.ts: tenant, BETA_USER, public wallet,
+ * ONE acceptance of `version` without an invitation (source REACCEPTANCE) and, since 261229-cadastro-usuario U1, the
+ * registration of the person (Portugal, no CPF). Parameterised; values are never inlined.
  */
 export function outdatedGuestStatements(address, version = OUTDATED_VERSION, ids = {}) {
   const tenantId = ids.tenantId ?? randomUUID();
@@ -79,6 +81,7 @@ export function outdatedGuestStatements(address, version = OUTDATED_VERSION, ids
         " values ($1, $2, $3, $4, now() - interval '30 days', null, 'REACCEPTANCE')",
       values: [ids.acceptanceId ?? randomUUID(), userId, tenantId, version],
     },
+    registrationStatement(userId, tenantId),
   ];
 }
 

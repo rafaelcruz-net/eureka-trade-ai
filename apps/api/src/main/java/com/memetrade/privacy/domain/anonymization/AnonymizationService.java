@@ -14,6 +14,7 @@ import com.memetrade.identity.api.IdempotentOperation;
 import com.memetrade.identity.api.IdempotentOutcome;
 import com.memetrade.identity.api.IdempotentResponse;
 import com.memetrade.identity.api.Principal;
+import com.memetrade.identity.api.RegistrationErasure;
 import com.memetrade.identity.api.Role;
 import com.memetrade.privacy.domain.request.Actor;
 import com.memetrade.privacy.domain.request.DataRequestEvents;
@@ -49,13 +50,14 @@ import org.springframework.transaction.annotation.Transactional;
  *       stored, so the same key may be repeated after a 503;
  *   <li>the {@code lock_timeout} of the bots commands, then the request locked ({@code FOR UPDATE}): two anonymizations of
  *       the same request are serialised, and the second answers as a repetition (NFR5.5);
- *   <li>a DELETION whose account is already ANONYMIZED is a repetition: the same request, person and instant, nothing
- *       written and no event (BR5.5);
+ *   <li>a DELETION whose account is already ANONYMIZED is a repetition: the same request, person and instant, and no
+ *       event (BR5.5); it only erases a registration or a text an earlier version left;
  *   <li>the checks of BR5.1 in the order of security-design.md: DELETION and IN_PROGRESS (409 REQUEST_NOT_ELIGIBLE), the
  *       linked account (409 NO_LINKED_ACCOUNT), a BETA_USER (409 ADMIN_ACCOUNT_NOT_ANONYMIZABLE), the confirmed identity
  *       of an EMAIL request (409 IDENTITY_NOT_VERIFIED, AC6.1.2); nothing changes on a refusal;
  *   <li>J2 (bots), J3 (feedback), J1 (account, in the lock order sessions then account), J6 (ACCOUNT_ANONYMIZED) and the
- *       conclusion of the request (DONE with the model response, DATA_REQUEST_TRANSITIONED).
+ *       conclusion of the request (DONE with the model response, DATA_REQUEST_TRANSITIONED), then the free texts of the
+ *       requests and the registration of the person.
  * </ol>
  *
  * Any exception rolls everything back and the request stays IN_PROGRESS; a lock not obtained in time is 503
@@ -88,66 +90,15 @@ public class AnonymizationService {
     private final Clock clock;
     private final RealAnonymization realWallets;
     private final java.util.List<TenantErasure> erasures;
-
-    public AnonymizationService(
-            DataRequestStore requests,
-            IdempotencyGuard idempotency,
-            AccountAnonymizationPort accounts,
-            BotOwnerDataPort bots,
-            FeedbackOwnerDataPort feedback,
-            AnonymizationEvents events,
-            DataRequestEvents requestEvents,
-            AnonymizationOutcomes outcomes,
-            AnonymizationTimeouts timeouts,
-            Clock clock) {
-        this(
-                requests,
-                idempotency,
-                accounts,
-                bots,
-                feedback,
-                events,
-                requestEvents,
-                outcomes,
-                timeouts,
-                clock,
-                (tenantId, userId) -> new RealAnonymization.CloseOutcome.Closed(false));
-    }
+    private final RegistrationErasure registrations;
 
     /**
-     * 261113-trading-real-bot U5 (BR6.1, BR6.2): with the M1 {@code closeForAnonymization}, called first, so a bot wallet
-     * with a balance, a position or something in progress refuses the anonymization before anything is written.
-     */
-    public AnonymizationService(
-            DataRequestStore requests,
-            IdempotencyGuard idempotency,
-            AccountAnonymizationPort accounts,
-            BotOwnerDataPort bots,
-            FeedbackOwnerDataPort feedback,
-            AnonymizationEvents events,
-            DataRequestEvents requestEvents,
-            AnonymizationOutcomes outcomes,
-            AnonymizationTimeouts timeouts,
-            Clock clock,
-            RealAnonymization realWallets) {
-        this(
-                requests,
-                idempotency,
-                accounts,
-                bots,
-                feedback,
-                events,
-                requestEvents,
-                outcomes,
-                timeouts,
-                clock,
-                realWallets,
-                java.util.List.of());
-    }
-
-    /**
-     * 261201-bot-delete-discovery U1 (NFR3.9, SD-6): with the erasure ports of the modules that own rows tied to the
-     * tenant (cycle selection records, creation facts), called in the same transaction after the bots are stopped.
+     * @param realWallets 261113-trading-real-bot U5 (BR6.1, BR6.2): called first, so a bot wallet with a balance, a
+     *     position or something in progress refuses the anonymization before anything is written
+     * @param erasures 261201-bot-delete-discovery U1 (NFR3.9, SD-6): the ports of the modules that own rows tied to the
+     *     tenant (cycle selection records, creation facts), called after the bots are stopped
+     * @param registrations 261229-cadastro-usuario U1 (BR5.3, SD-9): the registration of the account, erased by the
+     *     deletion and by every repetition
      */
     public AnonymizationService(
             DataRequestStore requests,
@@ -161,7 +112,9 @@ public class AnonymizationService {
             AnonymizationTimeouts timeouts,
             Clock clock,
             RealAnonymization realWallets,
-            java.util.List<TenantErasure> erasures) {
+            java.util.List<TenantErasure> erasures,
+            RegistrationErasure registrations) {
+        this.registrations = Objects.requireNonNull(registrations, "registrations");
         this.erasures = java.util.List.copyOf(Objects.requireNonNull(erasures, "erasures"));
         this.realWallets = Objects.requireNonNull(realWallets, "realWallets");
         this.requests = Objects.requireNonNull(requests, "requests");
@@ -224,12 +177,19 @@ public class AnonymizationService {
             // BR5.5: the repetition of a concluded deletion answers the same result; another deletion still in
             // progress is concluded without touching the account again; any other status stays not eligible.
             if (request.status() == DataRequestStatus.DONE) {
+                eraseWhatThePersonWrote(target.get().tenantId(), target.get().userId());
                 attempt.repeated();
                 return AnonymizationResult.repetition(
                         request.requestId(), target.get().userId(), anonymizedAt);
             }
             if (request.status() == DataRequestStatus.IN_PROGRESS) {
-                return concludeRepetition(request, target.get().userId(), anonymizedAt, command.admin(), attempt);
+                return concludeRepetition(
+                        request,
+                        target.get().tenantId(),
+                        target.get().userId(),
+                        anonymizedAt,
+                        command.admin(),
+                        attempt);
             }
         }
         AnonymizationTarget account = eligible(request, target);
@@ -239,6 +199,7 @@ public class AnonymizationService {
     /** A deletion in progress whose account is already anonymized: concluded, with no account write and no J6. */
     private AnonymizationResult concludeRepetition(
             DataSubjectRequest request,
+            UUID tenantId,
             UUID userId,
             Instant anonymizedAt,
             Principal admin,
@@ -246,8 +207,18 @@ public class AnonymizationService {
         DataSubjectRequest done = request.done(Optional.of(DELETION_RESPONSE), Optional.empty(), clock.instant());
         requests.update(done);
         requestEvents.transitioned(done, request.status(), Actor.admin(admin));
+        eraseWhatThePersonWrote(tenantId, userId);
         attempt.repeated();
         return AnonymizationResult.repetition(request.requestId(), userId, anonymizedAt);
+    }
+
+    /**
+     * 261229-cadastro-usuario (BR5.3, BR5.4, SD-9): the registration and the free texts of every request of the account.
+     * A repetition calls it too, because a deletion made by an earlier version left both.
+     */
+    private void eraseWhatThePersonWrote(UUID tenantId, UUID userId) {
+        requests.eraseTexts(tenantId, userId, DELETION_RESPONSE);
+        registrations.eraseRegistration(tenantId, userId);
     }
 
     /** BR5.1, in the order of security-design.md NFR2.1. */
@@ -300,7 +271,7 @@ public class AnonymizationService {
         AccountAnonymization anonymized = accounts.anonymizeAccount(tenantId, userId, now);
         if (anonymized.alreadyAnonymized()) {
             // Another request of the same person anonymized the account in between: this one is concluded too.
-            return concludeRepetition(request, userId, anonymized.anonymizedAt(), admin, attempt);
+            return concludeRepetition(request, tenantId, userId, anonymized.anonymizedAt(), admin, attempt);
         }
         AnonymizationResult result = new AnonymizationResult(
                 request.requestId(),
@@ -314,6 +285,7 @@ public class AnonymizationService {
         DataSubjectRequest done = request.done(Optional.of(DELETION_RESPONSE), Optional.empty(), now);
         requests.update(done);
         requestEvents.transitioned(done, request.status(), Actor.admin(admin));
+        eraseWhatThePersonWrote(tenantId, userId);
         attempt.succeeded(result);
         return result;
     }

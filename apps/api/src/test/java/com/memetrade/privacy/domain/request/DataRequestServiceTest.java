@@ -591,6 +591,58 @@ class DataRequestServiceTest {
                 .satisfies(error -> assertThat(((ApiException) error).code()).isEqualTo(ErrorCode.INVALID_TRANSITION));
     }
 
+    // ---------------------------------------------------------------- 261229-cadastro-usuario BR5.3, BR5.4
+
+    @Test
+    void theAnswerOfARequestOfADeletedAccountIsStoredAsTheFixedPhrase() {
+        UUID deleted = people.account(TENANT, AccountState.ANONYMIZED);
+        DataSubjectRequest answered = emailRequest("OTHER", Optional.of(deleted));
+        DataSubjectRequest refused = emailRequest("CORRECTION", Optional.of(deleted));
+        transition(answered.requestId(), "IN_PROGRESS", null, null, false);
+        transition(refused.requestId(), "IN_PROGRESS", null, null, false);
+
+        assertThat(transition(answered.requestId(), "DONE", "Cara Pessoa de Teste", null, false)
+                        .response())
+                .contains(ErasedText.PHRASE);
+        assertThat(transition(refused.requestId(), "REFUSED", null, "Pessoa de Teste pediu", false)
+                        .refusalReason())
+                .contains(ErasedText.PHRASE);
+
+        DataSubjectRequest sent = service.markReplySent(admin, answered.requestId(), key());
+
+        assertThat(sent.contact()).contains(ErasedText.PHRASE);
+        assertThat(sent.replySentAt()).contains(NOW);
+        assertThat(store.requests.get(refused.requestId()).contact()).contains("titular@example.org");
+    }
+
+    /** 261229-cadastro-usuario BR5.3: the contact stays, because the reply still has to be sent. */
+    @Test
+    void theTextOfARequestRegisteredAfterTheDeletionIsStoredAsTheFixedPhrase() {
+        DataSubjectRequest deleted =
+                emailRequest("OTHER", Optional.of(people.account(TENANT, AccountState.ANONYMIZED)));
+        DataSubjectRequest active = emailRequest("OTHER", Optional.of(people.account(TENANT, AccountState.ACTIVE)));
+        DataSubjectRequest unlinked = emailRequest("OTHER", Optional.empty());
+
+        assertThat(store.requests.get(deleted.requestId()).details()).isEqualTo(ErasedText.PHRASE);
+        assertThat(deleted.details()).isEqualTo(ErasedText.PHRASE);
+        assertThat(deleted.contact()).contains("titular@example.org");
+        assertThat(active.details()).isEqualTo(DETAILS);
+        assertThat(unlinked.details()).isEqualTo(DETAILS);
+    }
+
+    @Test
+    void theContactOfAnActiveAccountStaysAfterTheReply() {
+        UUID active = people.account(TENANT, AccountState.ACTIVE);
+        DataSubjectRequest email = emailRequest("OTHER", Optional.of(active));
+        transition(email.requestId(), "IN_PROGRESS", null, null, false);
+        transition(email.requestId(), "DONE", "Respondido.", null, false);
+
+        DataSubjectRequest sent = service.markReplySent(admin, email.requestId(), key());
+
+        assertThat(sent.contact()).contains("titular@example.org");
+        assertThat(sent.response()).contains("Respondido.");
+    }
+
     @Test
     void noEventEverCarriesTheText() {
         create(person, "ACCESS");

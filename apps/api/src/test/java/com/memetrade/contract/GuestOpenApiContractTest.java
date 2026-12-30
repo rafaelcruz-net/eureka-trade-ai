@@ -87,6 +87,41 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         assertThat(String.valueOf(responses.get("503"))).contains("application/problem+json");
     }
 
+    /** 261229-cadastro-usuario U1 (C1): public, answers without a body and takes only the fields of the registration. */
+    @Test
+    void theCheckOfARegistrationIsPublicAndAnswersNoValue() {
+        String route = "/api/v1/invites/{code}/registration-check";
+        Map<String, Object> operation = operation(route, "post");
+
+        assertThat(keys(paths().get(route))).containsExactly("post");
+        assertThat(operation.get("operationId")).isEqualTo("checkRegistration");
+        assertThat(operation.get("security")).as("no session").isIn(null, List.of());
+        assertThat(String.valueOf(operation.get("parameters"))).contains("Idempotency-Key", "required=true", "uuid");
+        Map<String, Object> responses = map(operation.get("responses"));
+        assertThat(responses.keySet()).containsExactlyInAnyOrder("204", "400", "403", "404", "422", "429", "503");
+        assertThat(map(responses.get("204"))).doesNotContainKey("content");
+        assertThat(String.valueOf(responses.get("429"))).contains("Retry-After", "application/problem+json");
+        Map<String, Object> body = schema("RegistrationInput");
+        assertThat(strings(body.get("required")))
+                .containsExactlyInAnyOrder("fullName", "email", "country", "birthDate");
+        assertThat(body.get("additionalProperties")).isEqualTo(false);
+        Map<String, Object> fields = map(body.get("properties"));
+        assertThat(fields.keySet()).containsExactlyInAnyOrder("fullName", "email", "country", "birthDate", "cpf");
+        assertThat(map(fields.get("fullName")).get("maxLength")).isEqualTo(120);
+        assertThat(map(fields.get("email")).get("maxLength")).isEqualTo(254);
+        assertThat(map(fields.get("country")).get("pattern")).isEqualTo("^[A-Z]{2}$");
+        assertThat(map(fields.get("birthDate")).get("format")).isEqualTo("date");
+        assertThat(map(fields.get("cpf")).get("maxLength")).isEqualTo(14);
+        assertThat(String.valueOf(map(schema("VerifyRequest").get("properties")).get("registration")))
+                .contains("RegistrationInput");
+        assertThat(String.valueOf(map(schema("InviteLookup").get("properties")).get("status")))
+                .contains("EMAIL_MISSING");
+        // SD-10: no answer of the guest api carries a registration.
+        assertThat(generated.split("#/components/schemas/RegistrationInput", -1))
+                .as("only the two request bodies point to it")
+                .hasSize(3);
+    }
+
     @Test
     void c1RoutesExistAndTheChallengeRequestRejectsUndeclaredFields() {
         assertThat(paths())
@@ -565,7 +600,8 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         assertThat(String.valueOf(responses("/api/v1/invites/{code}", "get").get("429")))
                 .contains("Retry-After");
         assertThat(strings(schema("InviteLookup").get("required")))
-                .containsExactlyInAnyOrder("status", "expiresAt", "termsVersion", "termsText", "riskNoticeText");
+                .containsExactlyInAnyOrder(
+                        "status", "expiresAt", "termsVersion", "termsText", "riskNoticeText", "registrationRequired");
         assertThat(keys(schema("InviteLookup").get("properties"))).doesNotContain("tenantId", "inviteId", "code");
 
         assertThat(String.valueOf(operation("/api/v1/account", "get").get("security")))

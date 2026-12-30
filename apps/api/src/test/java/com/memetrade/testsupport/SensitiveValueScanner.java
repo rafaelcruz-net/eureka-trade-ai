@@ -33,6 +33,11 @@ public final class SensitiveValueScanner {
         REQUEST_TEXT,
         /** u4-data-requests (BR4.3, NFR1.1): the e-mail contact of a request received by e-mail. */
         CONTACT,
+        /** 261229-cadastro-usuario U1 (BR3.5): what a person typed in the registration; see {@link #registerCpf}. */
+        CPF,
+        EMAIL,
+        PERSON_NAME,
+        BIRTH_DATE,
         JWT,
         AUTHORIZATION_HEADER,
         BEARER_PREFIX
@@ -59,6 +64,15 @@ public final class SensitiveValueScanner {
             registered.computeIfAbsent(kind, k -> new LinkedHashSet<>()).add(value);
         }
         return this;
+    }
+
+    /** Registers a CPF both as eleven digits and with the punctuation of the documents. */
+    public SensitiveValueScanner registerCpf(String digits) {
+        return register(Kind.CPF, digits)
+                .register(
+                        Kind.CPF,
+                        digits.substring(0, 3) + "." + digits.substring(3, 6) + "." + digits.substring(6, 9) + "-"
+                                + digits.substring(9));
     }
 
     /** Scans one place where the full wallet address is NOT allowed. */

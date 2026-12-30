@@ -26,6 +26,12 @@ export DB_RETENTION_PASSWORD="${DB_RETENTION_PASSWORD:-$(random_secret)}"
 export ACCESS_TOKEN_SIGNING_KEY="${ACCESS_TOKEN_SIGNING_KEY:-$(head -c 48 /dev/urandom | base64 | tr -d '\n')}"
 # u2-retention (NFR6.2): ephemeral HMAC key of the audit wallet references, required by the api and the worker.
 export MEMETRADE_AUDIT_WALLET_HMAC_KEY="${MEMETRADE_AUDIT_WALLET_HMAC_KEY:-$(openssl rand -hex 32)}"
+# 261229-cadastro-usuario U1 (NFR1.6, NFR1.8): the three keys of the registration, random per run and never printed. A
+# base64 key can start with "/", and Git Bash on Windows would rewrite it as a path when it calls docker.exe.
+export MEMETRADE_REQUEST_DIGEST_HMAC_KEY="${MEMETRADE_REQUEST_DIGEST_HMAC_KEY:-$(openssl rand -base64 32)}"
+export MEMETRADE_REGISTRATION_CPF_KEY="${MEMETRADE_REGISTRATION_CPF_KEY:-$(openssl rand -base64 32)}"
+export MEMETRADE_REGISTRATION_CPF_HMAC_KEY="${MEMETRADE_REGISTRATION_CPF_HMAC_KEY:-$(openssl rand -base64 32)}"
+export MSYS2_ENV_CONV_EXCL="ACCESS_TOKEN_SIGNING_KEY;MEMETRADE_REQUEST_DIGEST_HMAC_KEY;MEMETRADE_REGISTRATION_CPF_KEY;MEMETRADE_REGISTRATION_CPF_HMAC_KEY${MSYS2_ENV_CONV_EXCL:+;$MSYS2_ENV_CONV_EXCL}"
 
 sh apps/api/mvnw -q -B -ntp -f apps/api/pom.xml test-compile exec:java \
   -Dexec.classpathScope=test -Dexec.mainClass=com.memetrade.tools.SmokeWalletTool -Dexec.args="$KEY_FILE" >/dev/null
@@ -39,6 +45,8 @@ export SMOKE_BETA_WALLET_ADDRESS
 # U3 (cicd-pipeline.md): LOAD_SCENARIO=u3 seeds one invitation per simulated user (SMOKE_INVITE_CODES, test profile
 # only), runs 20 simultaneous verifications with an invitation (p95 <= 500 ms, NFR3.1) and then 5 minutes of
 # invitation lookups and Account screens (p95 <= 300 ms, NFR3.2). The lookup limit is raised for this run only.
+# 261229-cadastro-usuario U1: before the verifications each person opens the invitation and the 20 check their
+# registration at the same time (p95 <= 500 ms, NFR7.2); every scenario that creates an account sends a registration.
 LOAD_SCENARIO="${LOAD_SCENARIO:-u1}"
 case "$LOAD_SCENARIO" in
   u1) export MARKET_SIMULATED_TOKENS_PER_SOURCE="${MARKET_SIMULATED_TOKENS_PER_SOURCE:-200}" DURATION_S="${DURATION_S:-300}" ;;

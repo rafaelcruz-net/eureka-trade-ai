@@ -221,6 +221,79 @@ class ComposeFilesTest {
         assertThat(read("apps/api/src/main/resources/application.yml")).contains("${MEMETRADE_WAITLIST_ENABLED:false}");
     }
 
+    /**
+     * 261229-cadastro-usuario U1 (BR5.1, BR8.1; NFR1.6, NFR1.8): the digest key is always required and the keys of the
+     * CPF only in the test composition, where the registration is on in the api and the worker; only the api gets a key.
+     */
+    @Test
+    @Tag("u1-registration-skeleton")
+    void onlyTheApiGetsTheKeysOfTheRegistrationAndOnlyTheTestOverlayTurnsItOn() throws IOException {
+        String digest = "MEMETRADE_REQUEST_DIGEST_HMAC_KEY";
+        List<String> cpfKeys = List.of("MEMETRADE_REGISTRATION_CPF_KEY", "MEMETRADE_REGISTRATION_CPF_HMAC_KEY");
+        Map<String, Object> base = environment(services(false), "api");
+        Map<String, Object> test = environment(services(true), "api");
+
+        for (Map<String, Object> api : List.of(base, test)) {
+            assertThat(String.valueOf(api.get(digest))).startsWith("${" + digest + ":?");
+        }
+        for (String key : cpfKeys) {
+            assertThat(base).containsEntry(key, "${" + key + ":-}");
+            assertThat(String.valueOf(test.get(key))).startsWith("${" + key + ":?");
+        }
+        for (String service : List.of("api", "worker")) {
+            assertThat(environment(services(false), service))
+                    .containsEntry("MEMETRADE_REGISTRATION_ENABLED", "${MEMETRADE_REGISTRATION_ENABLED:-false}");
+            assertThat(environment(services(true), service)).containsEntry("MEMETRADE_REGISTRATION_ENABLED", "true");
+        }
+        for (Map<String, Map<String, Object>> services : List.of(services(false), services(true))) {
+            services.forEach((name, service) -> {
+                if (!name.equals("api")) {
+                    assertThat(String.valueOf(service))
+                            .as(name)
+                            .doesNotContain(digest)
+                            .doesNotContain("MEMETRADE_REGISTRATION_CPF");
+                }
+            });
+        }
+        assertThat(base)
+                .doesNotContainKeys(
+                        "REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE",
+                        "SMOKE_INVITE_EMAIL",
+                        "SMOKE_REGISTRATION_INVITE_CODE");
+        assertThat(test)
+                .containsEntry(
+                        "REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE", "${REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE:-1000}")
+                .containsEntry("SMOKE_INVITE_EMAIL", "${SMOKE_INVITE_EMAIL:-convite@example.test}")
+                .containsEntry("SMOKE_REGISTRATION_INVITE_CODE", "${SMOKE_REGISTRATION_INVITE_CODE:-}");
+        String example = read(".env.example");
+        assertThat(example).contains("\n" + digest + "=\n").contains("\nMEMETRADE_REGISTRATION_ENABLED=\n");
+        cpfKeys.forEach(key -> assertThat(example).contains("\n" + key + "=\n"));
+        for (String overlay : List.of("infra/docker-compose.real.yml", "infra/docker-compose.loadtest-real.yml")) {
+            assertThat(read(overlay)).as(overlay).doesNotContain(digest).doesNotContain("MEMETRADE_REGISTRATION");
+        }
+    }
+
+    /** The scripts of this Unit that start the stack make the three keys per run, safe from Git Bash on Windows. */
+    @Test
+    @Tag("u1-registration-skeleton")
+    void theLoadAndAuditScriptsMakeTheKeysOfTheRegistrationPerRun() throws IOException {
+        for (String script : List.of("scripts/load-test.sh", "scripts/perf-audit.sh")) {
+            String text = read(script);
+            String protectedKeys = text.lines()
+                    .filter(line -> line.startsWith("export MSYS2_ENV_CONV_EXCL="))
+                    .collect(java.util.stream.Collectors.joining(";"));
+            for (String key : List.of(
+                    "MEMETRADE_REQUEST_DIGEST_HMAC_KEY",
+                    "MEMETRADE_REGISTRATION_CPF_KEY",
+                    "MEMETRADE_REGISTRATION_CPF_HMAC_KEY")) {
+                assertThat(text)
+                        .as(script)
+                        .contains("export " + key + "=\"${" + key + ":-$(openssl rand -base64 32)}\"");
+                assertThat(protectedKeys).as(script).contains(key);
+            }
+        }
+    }
+
     @Test
     void testcontainersUsesTheSamePostgresMajorAsCompose() throws IOException {
         assertThat(read("docker-compose.yml")).contains("image: " + AbstractPostgresIT.POSTGRES_IMAGE + "@sha256:");
@@ -337,6 +410,10 @@ class ComposeFilesTest {
                 "SMOKE_INVITE_CODES",
                 // u5-anonymization: the invitation of the throw-away account of e2e/anonymization (test profile only).
                 "SMOKE_ANONYMIZATION_INVITE_CODE",
+                // 261229-cadastro-usuario U1: the invitations of the test profile and the raised limit of the check.
+                "SMOKE_INVITE_EMAIL",
+                "SMOKE_REGISTRATION_INVITE_CODE",
+                "REGISTRATION_CHECK_RATE_LIMIT_PER_MINUTE",
                 "INVITE_LOOKUP_RATE_LIMIT_PER_MINUTE",
                 // U7 (Passo 23): the size of the load cycle driver, read only by the loadtest profile.
                 "LOADTEST_LEDGER_PEOPLE",

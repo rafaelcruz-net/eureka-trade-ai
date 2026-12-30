@@ -1,5 +1,5 @@
 import { ApiError } from '@/lib/api/client';
-import type { GuestApi, GuestSession } from '@/lib/api/guest-api';
+import type { GuestApi, GuestSession, RegistrationInput } from '@/lib/api/guest-api';
 import { encodeBase58 } from '@/lib/base58';
 import type { WalletPort } from '@/features/auth/wallets';
 
@@ -26,10 +26,13 @@ export async function signInWithWallet(wallet: WalletPort, api: GuestApi): Promi
 export async function signInWithInvite(
   wallet: WalletPort,
   api: GuestApi,
-  invite: { code: string; termsVersion: string },
+  /** 261229-cadastro-usuario U1 (F3): the registration, only when the invitation asks for it. */
+  invite: { code: string; termsVersion: string; registration?: RegistrationInput },
 ): Promise<GuestSession> {
   const { address } = await wallet.connect();
-  const challenge = await api.requestChallenge(address);
+  const challenge = invite.registration
+    ? await api.requestChallenge(address, { retry: false })
+    : await api.requestChallenge(address);
   const signature = await wallet.signMessage(new TextEncoder().encode(challenge.message));
   return api.verifyLogin({
     walletAddress: address,
@@ -38,6 +41,7 @@ export async function signInWithInvite(
     provider: wallet.provider,
     inviteCode: invite.code,
     acceptedTermsVersion: invite.termsVersion,
+    ...(invite.registration ? { registration: invite.registration } : {}),
   });
 }
 

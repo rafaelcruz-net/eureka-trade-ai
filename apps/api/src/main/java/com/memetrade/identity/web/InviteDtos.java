@@ -18,7 +18,7 @@ public final class InviteDtos {
     public record InviteLookupResponse(
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
-                    allowableValues = {"PENDING", "USED", "EXPIRED", "REVOKED"})
+                    allowableValues = {"PENDING", "USED", "EXPIRED", "REVOKED", "EMAIL_MISSING"})
             String status,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, format = "date-time")
@@ -31,15 +31,19 @@ public final class InviteDtos {
             String termsText,
 
             @Schema(requiredMode = RequiredMode.REQUIRED, description = "Texto simples; nunca HTML")
-            String riskNoticeText) {
+            String riskNoticeText,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Verdadeiro com o cadastro ligado")
+            boolean registrationRequired) {
 
         static InviteLookupResponse of(InviteLookup lookup) {
             return new InviteLookupResponse(
-                    lookup.status().name(),
+                    lookup.status(),
                     lookup.expiresAt(),
                     lookup.terms().version(),
                     lookup.terms().termsText(),
-                    lookup.terms().riskNoticeText());
+                    lookup.terms().riskNoticeText(),
+                    lookup.registrationRequired());
         }
     }
 }

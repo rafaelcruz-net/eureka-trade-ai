@@ -82,7 +82,9 @@ import org.springframework.transaction.support.TransactionTemplate;
             // 261221-site-comercial U1 (C1): the request for an invite of the commercial site.
             com.memetrade.waitlist.web.WaitlistController.class,
             // 261221-site-comercial U6 (C2): the count of visits of the commercial site.
-            com.memetrade.sitevisits.web.SiteVisitController.class
+            com.memetrade.sitevisits.web.SiteVisitController.class,
+            // 261229-cadastro-usuario U1 (C1): the check of a registration before the signature.
+            com.memetrade.identity.web.RegistrationCheckController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -347,6 +349,19 @@ public abstract class GuestOpenApiSlice {
 
     @MockitoBean
     com.memetrade.botwallet.web.BotWalletRateLimits botWalletRateLimits;
+
+    /** 261229-cadastro-usuario U1 (C1): the check of a registration, its counters and the collaborators of its gate. */
+    @MockitoBean
+    com.memetrade.identity.domain.registration.RegistrationChecks registrationChecks;
+
+    @MockitoBean
+    com.memetrade.identity.domain.registration.RegistrationEvents registrationEvents;
+
+    @MockitoBean
+    com.memetrade.identity.infra.RegistrationProperties registrationProperties;
+
+    @MockitoBean
+    com.memetrade.identity.web.RegistrationCheckIpLimiter registrationCheckIpLimiter;
 
     protected String generatedYaml() throws Exception {
         return mvc.perform(get("/v3/api-docs.yaml/guest"))

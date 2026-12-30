@@ -92,7 +92,7 @@ public class WaitlistAdministration {
             if (requests.find(requestId).isEmpty() || !requests.delete(requestId)) {
                 throw notFound();
             }
-            IssuedInvite issued = identity.issue(tenantId, expiresAt, admin);
+            IssuedInvite issued = identity.issue(tenantId, expiresAt, Optional.empty(), admin);
             record(
                     AuditActions.WAITLIST_REQUEST_INVITED,
                     requestId,

@@ -150,6 +150,7 @@ class MetricsLabelsIT extends AbstractPostgresIT {
                 .getContentAsString();
         String code = json.readTree(issued).get("code").asText();
         String inviteId = json.readTree(issued).get("inviteId").asText();
+        com.memetrade.testsupport.TestInvites.tieToTestEmail(jdbc, code);
         TestWallet wallet = TestWallet.generate();
         AuthFlow auth = new AuthFlow(mvc, json);
         mvc.perform(get("/api/v1/invites/" + code));

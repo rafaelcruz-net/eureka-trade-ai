@@ -150,8 +150,20 @@ public abstract class AbstractPostgresIT {
     private org.springframework.beans.factory.ObjectProvider<com.memetrade.sitevisits.web.VisitIpLimiter>
             visitIpLimiters;
 
+    /** 261229-cadastro-usuario U1: only the API process has the two limiters of the registration. */
+    @Autowired
+    private org.springframework.beans.factory.ObjectProvider<com.memetrade.identity.web.RegistrationCheckIpLimiter>
+            registrationCheckIpLimiters;
+
+    @Autowired
+    private org.springframework.beans.factory.ObjectProvider<
+                    com.memetrade.identity.domain.ratelimit.InviteAttemptWindows>
+            inviteAttemptWindows;
+
     @org.junit.jupiter.api.BeforeEach
     void resetSharedState() {
+        registrationCheckIpLimiters.ifAvailable(com.memetrade.identity.web.RegistrationCheckIpLimiter::clear);
+        inviteAttemptWindows.ifAvailable(com.memetrade.identity.domain.ratelimit.InviteAttemptWindows::clear);
         clock.set(MutableClock.DEFAULT_START);
         loginRateLimiter.clear();
         scannerRateLimiter.clear();
@@ -248,6 +260,20 @@ public abstract class AbstractPostgresIT {
         @Primary
         public MutableClock mutableClock() {
             return new MutableClock();
+        }
+
+        /**
+         * 261229-cadastro-usuario U1: the integration tests turn the registration on without the {@code test} profile
+         * (it brings the seeders) and with the texts of the repository, where v6 does not exist yet. The check of the
+         * policy itself is proved by {@code RegistrationStartupTest}.
+         */
+        @Bean
+        static org.springframework.beans.factory.support.BeanDefinitionRegistryPostProcessor noRegistrationPolicy() {
+            return registry -> {
+                if (registry.containsBeanDefinition("registrationPolicyCheck")) {
+                    registry.removeBeanDefinition("registrationPolicyCheck");
+                }
+            };
         }
 
         /** Test-only administrator sessions; replaces the production SessionService in integration tests. */
