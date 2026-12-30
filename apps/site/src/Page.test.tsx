@@ -171,15 +171,22 @@ describe('the generated page', () => {
     expect(icons.filter((icon) => icon.closest('[aria-hidden="true"]') === null)).toEqual([]);
   });
 
-  it('hides the made-up numbers from the screen reader and says they are an example (T7, T8)', () => {
+  it('hides the example numbers from the screen reader and says they are an example (T7, T8)', () => {
     const page = parsed();
     const region = page.querySelector('[data-testid="preview-region"]');
-    expect(region?.parentElement?.firstElementChild?.textContent).toBe('Exemplo ilustrativo');
     expect(region?.getAttribute('tabindex')).toBe('0');
-    expect(region?.textContent).toContain('ONDAdesconhecido—desconhecido');
+    expect(region?.textContent).toContain('WIFUS$ 0,110107▲ +2,1%Completa');
+    // The prices are frozen in the page, so the source line carries their date, never "há 2 min".
+    expect(region?.textContent).toMatch(
+      /Fonte: CoinGecko · \d{2}\/\d{2}\/\d{4} às \d{2}:\d{2} \(Brasília\)/,
+    );
+    // The visible tag left by founder decision (2026-12-29); the name for the screen reader still says it.
+    expect(page.body.textContent).not.toContain('Exemplo ilustrativo');
+    expect(region?.querySelector('[role="img"]')?.getAttribute('aria-label')).toContain(
+      'exemplo ilustrativo',
+    );
     page.querySelectorAll('[aria-hidden="true"]').forEach((element) => element.remove());
-    expect(page.body.textContent).toContain('Exemplo ilustrativo');
-    expect(page.body.textContent).not.toMatch(/10\.482,16|2,450000|0,004812|12,4%/);
+    expect(page.body.textContent).not.toMatch(/10\.482,16|2,450000|0,110107|2,1%/);
   });
 
   it('shows PAPER in US$ and REAL in SOL, each in its block, without a total', () => {

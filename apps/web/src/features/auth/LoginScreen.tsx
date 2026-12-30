@@ -75,6 +75,7 @@ export function LoginScreen({
   // os Termos de uso e a Política de privacidade." with the two links, only informative (the sign-in records no
   // acceptance). The whole screen has a line height of 1.55. The Tab order stays: skip link, "Tema escuro", "Conectar
   // Phantom", "Termos de uso", "Política de privacidade".
+  // Founder decision (2026-12-29): the two pills of the board left the panel; the sentence stays centered in it.
   return (
     <div className="flex min-h-screen flex-wrap leading-[1.55]" data-testid="login-page">
       <section
@@ -101,7 +102,7 @@ export function LoginScreen({
             />
           </span>
         </div>
-        <div className="flex max-w-[32.5rem] flex-col gap-3 md:gap-5">
+        <div className="my-auto flex max-w-[32.5rem] flex-col gap-3 md:gap-5">
           <p
             className="m-0 text-[1.75rem] leading-[1.12] font-bold tracking-[-0.03em] md:text-[2.75rem]"
             data-testid="login-headline"
@@ -110,13 +111,6 @@ export function LoginScreen({
           </p>
           <p className="m-0 text-base text-text-secondary md:text-[1.0625rem]">{text.hero.body}</p>
         </div>
-        <ul className="m-0 flex list-none flex-wrap gap-3 p-0 text-[0.8125rem] text-text-secondary">
-          {text.hero.pills.map((pill) => (
-            <li key={pill} className="rounded-full border border-hero-border px-3.5 py-1.5">
-              {pill}
-            </li>
-          ))}
-        </ul>
       </section>
       <main
         id="conteudo"

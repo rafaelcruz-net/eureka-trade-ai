@@ -20,4 +20,5 @@ Os arquivos `.dc.html` são o formato de prancheta do Claude Design: o layout es
 
 - **É referência de visual, não código do app.** O estilo inline e as cores soltas existem só no canvas; nos apps a regra continua: sem `style`, tema num arquivo só e classes do Tailwind (team.md, Code Style).
 - **Dados de exemplo.** Tokens, valores, bots e carteiras são fictícios; onde faltava conteúdo real, há marcadores entre colchetes.
+- **Mudança depois do canvas.** Por decisão do fundador em 2026-12-29, a tela Entrar do app não mostra as duas etiquetas da prancheta `Entrar` ("Beta por convite" e "Simulado em US$, real em SOL, nunca somados").
 - **O canvas é a fonte; esta pasta é uma cópia.** Depois de mudar o canvas, copie os arquivos de novo para cá.

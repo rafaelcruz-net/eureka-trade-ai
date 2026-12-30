@@ -4,28 +4,23 @@ import { messages } from '@/lib/i18n/messages';
 
 const text = messages.preview;
 
-/** The made-up tokens. ONDA has no data: "desconhecido", never zero (T8). */
+/** Real memecoins of Solana with the real prices of the date in the source line (founder decision, 2026-12-29). */
 const ROWS: ReadonlyArray<{
   token: { symbol: string; price: string; change: string; coverage: string };
   dot: string;
   change: string;
   coverage: BadgeVariant;
 }> = [
-  { token: text.tokens.gato, dot: 'bg-site-dot-1', change: 'text-gain', coverage: 'success' },
-  { token: text.tokens.lua, dot: 'bg-site-dot-2', change: 'text-loss', coverage: 'success' },
-  { token: text.tokens.fogo, dot: 'bg-site-dot-3', change: 'text-gain', coverage: 'warning' },
-  {
-    token: text.tokens.onda,
-    dot: 'bg-site-dot-4',
-    change: 'text-muted-foreground',
-    coverage: 'neutral',
-  },
+  { token: text.tokens.wif, dot: 'bg-site-dot-1', change: 'text-gain', coverage: 'success' },
+  { token: text.tokens.bonk, dot: 'bg-site-dot-2', change: 'text-gain', coverage: 'success' },
+  { token: text.tokens.useless, dot: 'bg-site-dot-3', change: 'text-loss', coverage: 'success' },
+  { token: text.tokens.pengu, dot: 'bg-site-dot-4', change: 'text-gain', coverage: 'success' },
 ];
 
 /** The scrolling region takes the focus as it leaves the build; the script drops it while the table fits (F4). */
 const FOCUSABLE = 0;
 
-const COLUMNS = 'grid grid-cols-[1.3fr_1fr_0.8fr_1fr] gap-2';
+const COLUMNS = 'grid grid-cols-[1.2fr_1.25fr_0.8fr_0.9fr] gap-2';
 const NUMBER = 'font-mono text-[13px]';
 
 function ScannerTable() {
@@ -78,19 +73,17 @@ function Balance({
 }
 
 /**
- * 261221-site-comercial U4 (T7, T8, F4; D1, D7, D12): the preview of the app beside the form, with made-up data. The
- * tag "Exemplo ilustrativo" is a text; the table and the two balances are two images for the screen reader, because a
- * region that scrolls cannot live inside an image. PAPER and REAL are two blocks, without a total.
+ * 261221-site-comercial U4 (T7, T8, F4; D1, D7, D12): the preview of the app beside the form, with real tokens and
+ * made-up balances. The founder took the visible tag "Exemplo ilustrativo" out on 2026-12-29; the names for the screen
+ * reader still say it. The table and the two balances are two images for the screen reader, because a region that
+ * scrolls cannot live inside an image. PAPER and REAL are two blocks, without a total.
  *
  * It is plain HTML: the script of the site only turns the focus of the region on and off (scroll-region.ts).
  */
 export function AppPreview() {
   return (
     <div className="flex min-w-0 flex-col gap-4 min-[1120px]:flex-[1_1_460px]">
-      <div className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-5.5 shadow-(--site-preview-shadow)">
-        <div>
-          <Badge variant="neutral">{text.tag}</Badge>
-        </div>
+      <div className="rounded-xl border border-border bg-card p-5.5 shadow-(--site-preview-shadow)">
         <div
           role="region"
           aria-label={text.region}

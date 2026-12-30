@@ -62,7 +62,8 @@ async function checkEntryPanel(page: Page): Promise<void> {
   const hero = page.getByRole('region', { name: 'Sobre o MemeTrade' });
   await expect(hero).toBeVisible();
   await expect(hero).toContainText('Memecoins analisadas com fonte, horário e cobertura.');
-  await expect(hero).toContainText('Beta por convite');
+  // The two pills of the board left by founder decision (2026-12-29).
+  await expect(hero).not.toContainText('Beta por convite');
   await expect(hero.getByTestId('login-brand')).toHaveText(/MemeTrade Analytics$/);
   await expect(page.getByRole('heading', { level: 1, name: 'Entrar' })).toBeVisible();
   await expect(page.getByTestId('login-connect-phantom')).toBeVisible();

@@ -145,7 +145,6 @@ export const messages = {
       label: 'Sobre o MemeTrade',
       headline: 'Memecoins analisadas com fonte, horário e cobertura.',
       body: 'Teste estratégias no modo simulado antes de qualquer decisão. Quando um dado falta, a tela mostra “desconhecido”, nunca zero.',
-      pills: ['Beta por convite', 'Simulado em US$, real em SOL, nunca somados'],
     },
     walletsLabel: 'Carteiras disponíveis',
     phantom: 'Phantom',

@@ -70,12 +70,18 @@ describe('the catalog of the site', () => {
       ...[modes, security, ease, faq, finalCall, footer],
     ]);
     const own = texts.filter(({ text }) => !CANVAS.includes(text)).map(({ text }) => text);
-    // Only the names for the screen reader, the tag of the preview (D1, D7, D12) and the text of the P&L (D9).
+    // Only the names for the screen reader, the real tokens of the preview (founder decision,
+    // 2026-12-29) and the text of the P&L (D9).
     expect(own).toEqual([
-      messages.preview.tag,
       messages.preview.region,
       messages.preview.image,
       messages.preview.balances,
+      messages.preview.source,
+      ...Object.values(messages.preview.tokens).flatMap(({ symbol, price, change }) => [
+        symbol,
+        price,
+        change,
+      ]),
       messages.features.pnl.text,
       messages.modes.results.image,
     ]);

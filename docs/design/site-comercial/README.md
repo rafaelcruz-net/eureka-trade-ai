@@ -15,6 +15,6 @@ Os arquivos `.dc.html` são o formato de prancheta do Claude Design: o layout es
 ## Regras de uso
 
 - **É referência de visual, não código do app.** O estilo inline, as cores soltas e o link do Google Fonts existem só no canvas; no código valem as regras do `team.md` (Code Style): sem `style`, tema num arquivo só, classes do Tailwind, fontes servidas pelo próprio app e textos no catálogo.
-- **Dados de exemplo.** Os tokens (GATO, LUA, FOGO, ONDA) e os saldos da prévia são fictícios.
+- **Dados de exemplo.** Os tokens (GATO, LUA, FOGO, ONDA) e os saldos da prévia são fictícios. No site, por decisão do fundador em 2026-12-29, o quadro mostra memecoins reais (WIF, BONK, USELESS, PENGU) com o preço da CoinGecko e a data em que ele foi lido; os saldos continuam fictícios e a etiqueta "Exemplo ilustrativo" saiu.
 - **Em aberto:** o destino do formulário de convite e dos links legais e "Entrar".
 - **O canvas é a fonte; esta pasta é uma cópia.** Depois de mudar o canvas, copie os arquivos de novo para cá.

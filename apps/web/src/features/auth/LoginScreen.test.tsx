@@ -207,15 +207,15 @@ describe('the entry of the canvas', () => {
 
   // 261216-web-canvas-fidelity U1 (adjusted, BR1.8; artboard Entrar): the panel carries "MemeTrade Analytics", as on
   // the board, beside a mark of 36 px.
-  it('shows the panel "Sobre o MemeTrade" with its sentences, pills and the brand "MemeTrade Analytics"', () => {
+  it('shows the panel "Sobre o MemeTrade" with its sentences, without pills, and the brand "MemeTrade Analytics"', () => {
     renderLogin();
 
     const hero = screen.getByRole('region', { name: messages.login.hero.label });
     expect(hero).toHaveTextContent(messages.login.hero.headline);
     expect(hero).toHaveTextContent(messages.login.hero.body);
-    for (const pill of messages.login.hero.pills) {
-      expect(within(hero).getByText(pill)).toBeInTheDocument();
-    }
+    // The two pills of the board left by founder decision (2026-12-29).
+    expect(within(hero).queryByRole('list')).toBeNull();
+    expect(hero).not.toHaveTextContent(/Beta por convite|real em SOL/);
     expect(messages.login.brand).toBe('MemeTrade Analytics');
     const brand = within(hero).getByTestId('login-brand');
     expect(brand).toHaveTextContent(`M${messages.login.brand}`);
