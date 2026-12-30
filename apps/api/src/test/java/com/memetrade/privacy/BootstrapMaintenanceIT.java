@@ -220,13 +220,21 @@ class BootstrapMaintenanceIT extends AbstractAnonymizationIT {
         anonymize(after);
         Deletion open = deletionInProgress();
         UUID nobody = person();
+        for (UUID older : List.of(before.userId(), after.userId(), open.userId(), nobody)) {
+            jdbc.sql("update app_user set created_at = created_at - interval '20 years' where user_id = :id")
+                    .param("id", older)
+                    .update();
+        }
+        Deletion bornAfter = deletionInProgress();
+        anonymize(bornAfter);
         String runbook = Files.readString(Path.of("../../docs/runbooks/cadastro-publicacao.md"));
         String query = runbook.substring(runbook.indexOf("```sql") + 6);
         query = query.substring(0, query.indexOf("```")).strip().replace("<instante da cópia, em UTC>", "2020-01-01Z");
 
         assertThat(jdbc.sql(query.replaceAll(";$", "")).query(UUID.class).list())
                 .contains(after.userId(), open.userId())
-                .doesNotContain(before.userId(), nobody);
+                .as("an account born after the copy is not in the restored database, and one unknown id stops the step")
+                .doesNotContain(before.userId(), nobody, bornAfter.userId());
     }
 
     // ----- helpers -----

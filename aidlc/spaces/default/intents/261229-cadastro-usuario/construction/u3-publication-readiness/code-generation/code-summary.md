@@ -127,6 +127,8 @@ Nenhum no comportamento. Parte das edições foi feita por scripts curtos no ter
 
 O detector de segredos barrou três chaves de teste em Base64 no `TermsV6ActivationTest`. O teste passou a montá-las a partir de um texto legível; os 7 casos continuam verdes e o detector não mudou.
 
+A CI do commit `a8393ee` ficou vermelha em 1 dos 2.321 testes de integração, em `BootstrapMaintenanceIT`. A correção R-04 mudou a consulta do roteiro, e esse teste, que a lê, não foi rodado de novo antes do push. A consulta estava certa. O cenário passou a ter contas anteriores à cópia e ganhou uma criada depois dela, que não pode aparecer na lista. Rodaram de novo os 113 testes que leem documentos, textos e infraestrutura, todos verdes.
+
 ## Pontos da revisão
 
 A revisão deu o código como pronto. Ela trouxe dois pontos importantes e cinco menores, todos nos documentos e todos corrigidos; nenhum arquivo de código mudou.
