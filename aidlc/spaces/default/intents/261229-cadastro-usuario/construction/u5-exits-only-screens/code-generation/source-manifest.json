@@ -269,6 +269,12 @@
     },
     {
       "path": "scripts/verify.sh"
+    },
+    {
+      "path": "apps/web/e2e/support/session.ts"
+    },
+    {
+      "path": "apps/web/e2e/u4-admin-width/admin-width.spec.ts"
     }
   ]
 }

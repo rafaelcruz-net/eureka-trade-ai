@@ -175,3 +175,11 @@ No run 52985781796, o spec novo passou inteiro (5 casos), e 9 casos antigos falh
 - O caso do admin em `site-waitlist` parou na entrada do admin. A causa provável é o limite de logins por IP, gasto mais depressa porque os specs do REAL acabaram cedo.
 
 **Correção**: o spec novo ganhou uma opção de worker própria (`runsLast`) e roda por último. Uma simulação com as mesmas pastas deu a ordem do run verde de `ae1756e`, com `registration-pending` no fim. Só a CI prova o resultado.
+
+## CI vermelha do commit 1f6aaa2
+
+No run 53018377609, 141 dos 142 casos do `smoke` passaram, com `registration-pending` por último e os 9 casos do run anterior verdes. Falhou só o caso do menu do admin em `e2e/u4-admin-width`, que esta Unit não tinha mudado.
+
+**Causa**: uma corrida antiga do teste. As páginas legais do admin aparecem antes de a sessão terminar de renovar. O teste saiu de `/privacidade` 46 ms depois de o pedido de renovação começar, o pedido de renovação foi interrompido, o navegador ficou com o cookie já trocado, e a renovação seguinte respondeu 401.
+
+**Correção**: o spec abre cada tela com `openRenewingSession`, que espera a renovação e já era usado nos specs do app; o ajudante passou a aceitar a rota do admin. Nenhum código dos apps mudou.

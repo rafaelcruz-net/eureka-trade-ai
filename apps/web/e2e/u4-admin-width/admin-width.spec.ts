@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { ADMIN_RENEWAL, openRenewingSession } from '../support/session';
 import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
@@ -11,9 +12,9 @@ import { installTestWallet, loadSmokeWallet } from '../support/test-wallet';
  * gives the focus back to its button when it closes. The admin CSP accepts inline style (R-07) and ESLint already
  * refuses `style` in the code, so the spec does not look for `style=` attributes.
  *
- * Navigation: each screen is opened with page.goto and the session comes back through the refresh cookie, one renewal
+ * Navigation: each screen is opened by its address (openRenewingSession) and the session comes back through the refresh cookie, one renewal
  * per screen (about 18 in the spec). The admin renewal (/api/v1/admin/auth/refresh) has no rate limit: the admin limiter
- * of the API counts only the challenge and the verification, so goto is safe here.
+ * of the API counts only the challenge and the verification, so that is safe here.
  *
  * Order dependency: Playwright runs the files in alphabetical order (workers: 1, fullyParallel: false), whatever their
  * position in the line of scripts/verify.sh. This folder runs after e2e/data-requests and the e2e/real-* specs, which
@@ -110,7 +111,9 @@ test.describe.serial('the administrator app at 360 px (U4)', () => {
   }
 
   async function open(path: string, ...testIds: string[]): Promise<void> {
-    await page.goto(path);
+    // The legal pages are ready before the renewal of the session ends: leaving them earlier loses the new cookie, and
+    // the next screen is the entry (red ci 53018377609).
+    await openRenewingSession(page, path, ADMIN_RENEWAL);
     await measure(path, ready(...testIds));
   }
 
