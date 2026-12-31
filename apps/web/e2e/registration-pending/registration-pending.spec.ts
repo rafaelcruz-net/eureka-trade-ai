@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 import { Client } from 'pg';
 import { airdrop, balance, LAMPORTS_PER_SOL, transfer } from '../real-bot-wallet/local-validator';
 import { expectNothingKept, recordCsp, sideScroll, tabTo } from '../support/browser-checks';
@@ -25,9 +25,19 @@ import {
  * which is how an account from before the registration looks. Another wallet and another account on every run; the
  * account of the smoke is only read, in the last case.
  *
- * Playwright runs the files in the alphabetical order of their paths: this one comes after every REAL spec of the smoke
- * account (real-v2-exits), whose state it neither needs nor changes. It needs SMOKE_PENDING_CPF (scripts/verify.sh).
+ * It runs after every other spec. It creates a second bot wallet, and the REAL specs of the smoke account need to be
+ * alone: the swap answers are recorded for the FIRST key of the kms-sim, and the reconciliation has calls per second
+ * for one wallet at a time (red ci 52985781796). It needs SMOKE_PENDING_CPF (scripts/verify.sh).
  */
+
+/**
+ * What puts this file last. Playwright runs together the files with the same worker fixtures, group after group, in the
+ * order in which each group first appears: with only the `trace: 'off'` below, this file went to the group of
+ * anonymization, the first of all. A worker fixture of its own makes a group of its own, after the common one.
+ */
+const test = base.extend<object, { runsLast: boolean }>({
+  runsLast: [true, { option: true, scope: 'worker' }],
+});
 
 // The screens carry personal data, even if invented: no trace, screenshot or video.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -219,10 +229,7 @@ test.describe.serial('an account without a registration: only the way out', () =
   });
 
   test.afterAll(async () => {
-    test.setTimeout(LOGIN_WINDOW_MS + 30_000);
     await page?.close();
-    // The specs that run after this file (site-waitlist, u1, ...) sign in from the same IP: a whole window for them.
-    await new Promise((resolve) => setTimeout(resolve, LOGIN_WINDOW_MS));
   });
 
   test('registration-pending: the entry opens the list of what is available, and the dashboard comes back to it', async () => {

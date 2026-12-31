@@ -165,3 +165,13 @@ A revisão deu o código como pronto, com quatro pontos menores, todos corrigido
 | Depois do novo aceite, uma leitura que falhava não mostrava o aviso | a situação passa a "sem resposta", com "Sacar" e "Tentar de novo" |
 | O teste das rotas liberadas não tocava nos botões | dez ações das telas de saída são feitas no teste, e cada chamada é conferida com a lista da API |
 | "Encerrar" com as posições ainda carregando falava em falha | o diálogo diz "Lendo as posições…" |
+
+## CI vermelha do commit 1909222
+
+No run 52985781796, o spec novo passou inteiro (5 casos), e 9 casos antigos falharam no job `smoke`. O spec novo tem `trace: 'off'`, e o Playwright junta os arquivos com as mesmas opções de worker: ele rodou no primeiro grupo, antes dos specs do REAL.
+
+- Ele criou a primeira carteira do bot do ambiente e ficou com a chave para a qual as respostas de compra estão gravadas. Por isso `real-swap` e os specs que dependem dele falharam.
+- Com duas carteiras REAL, a reconciliação ficou sem resposta da rede quase sempre, e `real-ops` não viu a divergência a tempo. Isso é um defeito antigo do servidor: a cota de `RECONCILIATION` do `RpcBudget` (2 chamadas por segundo em cada provedor) só dá para as 4 chamadas de uma carteira. Ele não foi corrigido aqui.
+- O caso do admin em `site-waitlist` parou na entrada do admin. A causa provável é o limite de logins por IP, gasto mais depressa porque os specs do REAL acabaram cedo.
+
+**Correção**: o spec novo ganhou uma opção de worker própria (`runsLast`) e roda por último. Uma simulação com as mesmas pastas deu a ordem do run verde de `ae1756e`, com `registration-pending` no fim. Só a CI prova o resultado.
