@@ -1,0 +1,16 @@
+## Review
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Iteration:** 1
+**Verdict:** READY
+**Verdict Dictated:** no
+
+O código segue o desenho. Não encontrei caminho que bloqueie o saque, faça a pessoa ir e voltar entre telas ou mostre dados de outra conta. As ações das telas de saída usam rotas que estão na lista liberada da API. Há quatro pontos menores; o primeiro é o único que pode fazer a procura de vendas parar. Não rodei testes nem o spec de navegador; os resultados citados no resumo (2.364 testes Jest, tipos, lint, formatação e build da imagem) não foram refeitos.
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Minor | apps/web/src/features/real/components/SigningBanner.tsx > useSignature (linhas 72, 89, 165); apps/web/src/features/real/exits/SaleToSignProvider.tsx linhas 101-102 | O estado `dialog` só é limpo por `finish` ou `closeDialog`. Se a venda some com o diálogo aberto (sessão vencida ou mudança de situação: `useSaleSearch.ts` linha 66 faz `show(null)`), o diálogo deixa de aparecer, mas `dialog` continua preenchido. Assim `busy` fica verdadeiro, a procura fica em pausa e, como o provider vive no layout raiz, nenhuma venda é procurada até recarregar a página, mesmo depois de entrar de novo. Exemplo: com o diálogo aberto, a tela do saque recebe 401 ao reler a carteira, a pessoa entra de novo e a venda seguinte nunca aparece. | Limpar `dialog` e `outcome` quando a proposta fica nula ou muda de ordem, ou quando o escopo muda. Acrescentar um teste: abrir o diálogo, sair, entrar de novo e conferir que a procura volta. | New |
+| R-02 | Minor | apps/web/src/features/standing/standing-tracker.ts > finish (linhas 62 e 78) | Depois de um novo aceite, se a releitura falha ou passa de 3 s, a situação conhecida `acceptance` é mantida, e não vira `unread`. O fluxo F2 passo 3 diz que sem resposta vale o F8: aviso com "Sacar" e "Tentar de novo". Esse aviso não aparece, e a pessoa pendente vê as telas completas até alguma rota recusar. | Tratar `acceptance` como situação não conhecida na releitura feita depois do aceite (cair em `unread`). Testar esse caso. | New |
+| R-03 | Minor | apps/web/src/features/standing/pages.test.tsx > "calls only the routes the API keeps open" (linhas 256-266) | O teste só monta as telas e avança 10 s, sem nenhum clique, e a lista de vendas vem vazia. As chamadas de encerrar, vender, sacar, assinar, recusar, cancelar saída e criar pedido não são conferidas contra `AccountStandingRoutes.java`; os testes dessas ações usam uma API simulada que não passa pela lista. Uma ação nova que chame rota fechada passaria. Conferi à mão que as de hoje estão liberadas. | Acionar essas ações sobre o `recordingFetch` e conferir cada chamada com `openRoutes()`, inclusive com uma venda à espera de assinatura. | New |
+| R-04 | Minor | apps/web/src/features/bots/ExitBotDetail.tsx > StopConfirmDialog `positions={open}` (linhas 213 e 290) | `open` é nulo também enquanto as posições ainda estão sendo lidas. Quem toca em "Encerrar" nesse momento lê "Não foi possível ler as posições agora", sem ter havido falha. | Distinguir "carregando" de "falhou" no diálogo, ou só abrir o diálogo depois que a leitura terminar. | New |

@@ -8,6 +8,7 @@ import { NonceProvider } from '@/lib/csp/NonceProvider';
 import { ThemeScript } from '@/lib/theme/ThemeScript';
 import { SessionProvider } from '@/features/auth/SessionProvider';
 import { LiveChannelProvider } from '@/features/live/LiveChannelProvider';
+import { SaleToSignProvider } from '@/features/real/exits/SaleToSignProvider';
 import { messages } from '@/lib/i18n/messages';
 import { cn } from '@/lib/utils';
 import './globals.css';
@@ -78,11 +79,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <NonceProvider nonce={nonce}>
           <ApiProvider apiOrigin={apiOrigin} redirectOnTermsReacceptance>
-            <SessionProvider>
+            <SessionProvider readStanding>
               {/* 261113-trading-real-bot U6: ONE live channel per person, kept across the navigations. */}
               <LiveChannelProvider>
-                <DesktopOnlyNotice />
-                {children}
+                {/* 261229-cadastro-usuario U5: the wallet and the sale to sign of who can only leave. */}
+                <SaleToSignProvider>
+                  <DesktopOnlyNotice />
+                  {children}
+                </SaleToSignProvider>
               </LiveChannelProvider>
             </SessionProvider>
           </ApiProvider>

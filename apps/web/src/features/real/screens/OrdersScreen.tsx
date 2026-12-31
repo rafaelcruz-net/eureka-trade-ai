@@ -102,15 +102,24 @@ export function OrdersScreen({ timeZone, newKey }: { timeZone?: string; newKey?:
   );
 }
 
-type Tab = 'orders' | 'conditionals';
+export type OrdersTab = 'orders' | 'conditionals';
 
 /**
  * 261113-trading-real-bot U7 (BR8.3): the tabs "Ordens" and "Condicionais"; the arrows move between them, the selected
  * one is said in text (aria-selected) and the other panel is not rendered.
  */
-function OrdersTabs({ orders, conditionals }: { orders: ReactNode; conditionals: ReactNode }) {
-  const [tab, setTab] = useState<Tab>('orders');
-  const tabs: Array<[Tab, string]> = [
+export function OrdersTabs({
+  orders,
+  conditionals,
+  initialTab = 'orders',
+}: {
+  orders: ReactNode;
+  conditionals: ReactNode;
+  /** 261229-cadastro-usuario U5: the tab open first. */
+  initialTab?: OrdersTab;
+}) {
+  const [tab, setTab] = useState<OrdersTab>(initialTab);
+  const tabs: Array<[OrdersTab, string]> = [
     ['orders', text.exits.ordersTab],
     ['conditionals', text.exits.tab],
   ];
@@ -176,12 +185,12 @@ type ListState =
       moreError: RealError | null;
     };
 
-function OrdersList({
+export function OrdersList({
   reads,
   network,
   timeZone,
 }: {
-  reads: RealReads;
+  reads: Pick<RealReads, 'orders'>;
   network: string;
   timeZone?: string;
 }) {

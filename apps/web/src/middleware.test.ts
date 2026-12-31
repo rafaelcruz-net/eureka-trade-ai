@@ -114,15 +114,17 @@ describe('middleware CSP', () => {
   });
 
   // U3 (NFR6.5): the invitation page (code in the path) and the Account screen are never cached.
-  it.each(['/convite/AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8', '/convite', '/conta'])(
-    'answers %s with Cache-Control no-store and Referrer-Policy no-referrer',
-    (path) => {
-      const response = middleware(new NextRequest(`http://localhost:3000${path}`));
+  it.each([
+    '/convite/AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8',
+    '/convite',
+    '/conta',
+    '/cadastro',
+  ])('answers %s with Cache-Control no-store and Referrer-Policy no-referrer', (path) => {
+    const response = middleware(new NextRequest(`http://localhost:3000${path}`));
 
-      expect(response.headers.get('Cache-Control')).toBe('no-store');
-      expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
-    },
-  );
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Referrer-Policy')).toBe('no-referrer');
+  });
 
   it('leaves the caching of the other pages to Next.js', () => {
     expect(
@@ -130,6 +132,7 @@ describe('middleware CSP', () => {
     ).toBeNull();
     expect(isPrivatePage('/convites-antigos')).toBe(false);
     expect(isPrivatePage('/contato')).toBe(false);
+    expect(isPrivatePage('/cadastros')).toBe(false);
     expect(isPrivatePage('/conta/termos')).toBe(true);
     // u3-reacceptance: the screen of the new acceptance carries the screen of origin in ?voltar=.
     expect(isPrivatePage('/novo-aceite')).toBe(true);

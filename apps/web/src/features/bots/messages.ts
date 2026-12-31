@@ -323,6 +323,9 @@ export const botMessages = {
     intro:
       'As posições abertas serão fechadas ao preço de referência. Sem preço confiável, ficam em encerramento pendente até haver preço.',
     noPositions: 'O bot não tem posições abertas.',
+    // 261229-cadastro-usuario U5 (F6 item 3): the positions could not be read; never "no positions".
+    positionsLoading: 'Lendo as posições…',
+    positionsUnread: 'Não foi possível ler as posições agora. Encerrar o bot continua possível.',
     confirm: 'Encerrar bot',
     cancel: 'Cancelar',
   },

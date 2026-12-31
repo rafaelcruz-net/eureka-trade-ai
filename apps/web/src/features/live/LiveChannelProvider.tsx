@@ -25,6 +25,7 @@ import {
   type StreamClient,
 } from '@/features/dashboard/stream-client';
 import { REACCEPTANCE_PATH } from '@/features/reacceptance/return-path';
+import { isExitsOnly } from '@/features/standing/standing';
 
 /**
  * 261113-trading-real-bot U6 (logical-components.md "Canal ao vivo no layout raiz"; BR3.5, U6-NFR4.1): ONE live channel
@@ -103,7 +104,7 @@ export function LiveChannelProvider({
 }) {
   const api = useApi();
   const apiOrigin = useApiOrigin();
-  const { status: session, expire } = useSession();
+  const { status: session, standing, expire } = useSession();
   const pathname = usePathname() ?? '/';
   const [status, setStatus] = useState<ChannelStatus>(CLOSED);
   const [termsPending, setTermsPending] = useState(false);
@@ -117,7 +118,13 @@ export function LiveChannelProvider({
   const everOpen = useRef(false);
 
   const blockedPath = isNoChannelPath(pathname);
-  const shouldOpen = session === 'authenticated' && !blockedPath && !termsPending && demand > 0;
+  // 261229-cadastro-usuario U5 (SD-2, NFR5.5): the channel is closed to who can only leave.
+  const shouldOpen =
+    session === 'authenticated' &&
+    !isExitsOnly(standing) &&
+    !blockedPath &&
+    !termsPending &&
+    demand > 0;
 
   // Leaving the new acceptance is the end of the pending state: the next opening tells again.
   const wasOnReacceptance = useRef(false);
@@ -180,6 +187,7 @@ export function LiveChannelProvider({
           api.notifyTermsReacceptance();
         }
       },
+      onStandingRefusal: () => api.notifyStandingRefusal(),
       fetchImpl,
     });
     client.current = stream;

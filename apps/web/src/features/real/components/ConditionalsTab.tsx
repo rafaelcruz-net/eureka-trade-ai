@@ -14,13 +14,17 @@ import { realTableCardClasses, realTableClasses } from '@/features/real/componen
 import { useLiveChannel } from '@/features/live/LiveChannelProvider';
 import { realCall } from '@/features/real/api';
 import { showUsd, toConditional, type Conditional } from '@/features/real/conditionals';
+import { exitMessages } from '@/features/real/exits/messages';
 import { useLoad } from '@/features/real/hooks/useLoad';
 import { useMoneyAction } from '@/features/real/hooks/useMoneyAction';
+import { useTracking } from '@/features/real/hooks/useTracking';
 import { realMessages as text } from '@/features/real/messages';
 import { MoneyConfirmDialog } from '@/features/real/components/MoneyConfirmDialog';
 import { RealErrorNotice } from '@/features/real/components/RealErrorNotice';
 
 const copy = text.exits;
+
+const isCancelling = (item: Conditional) => item.state === 'CANCELLING';
 
 /** The seven states of a conditional exit of the catalog (`realMessages.exits.states`). */
 export type ConditionalState =
@@ -70,19 +74,48 @@ export function ConditionalsTab({
   api,
   timeZone,
   newKey,
+  followCancelling = false,
 }: {
   api: GuestApi;
   timeZone?: string;
   newKey?: () => string;
+  /**
+   * 261229-cadastro-usuario U5 (F7 item 2; PD-4): where there is no live channel, an exit being cancelled is followed by
+   * reading the list again every 3 s, for 2 minutes at most.
+   */
+  followCancelling?: boolean;
 }) {
-  const list = useLoad(() =>
+  const read = () =>
     realCall(() => api.listRealConditionals({ limit: 20 })).then((page) =>
       page.items.map(toConditional),
-    ),
-  );
+    );
+  const list = useLoad(read);
   const { subscribe } = useLiveChannel();
   const reload = list.reload;
   useEffect(() => subscribe('real.conditional.state', () => reload()), [subscribe, reload]);
+
+  const { tracking, start, stop } = useTracking(read, (items) => !items.some(isCancelling));
+  const followed = useRef<Conditional[] | null>(null);
+  const known = list.load.kind === 'ready' ? list.load.data : null;
+  useEffect(() => {
+    // A list the following itself brought does not start it again; the 2 minutes count from the cancellation.
+    if (!followCancelling || known === null || known === followed.current) {
+      return;
+    }
+    if (known.some(isCancelling)) {
+      start();
+    } else {
+      stop();
+    }
+  }, [followCancelling, known, start, stop]);
+  const latest = tracking.kind === 'idle' ? null : tracking.latest;
+  const show = list.set;
+  useEffect(() => {
+    if (latest !== null) {
+      followed.current = latest;
+      show(latest);
+    }
+  }, [latest, show]);
 
   if (list.load.kind === 'loading') {
     return (
@@ -120,6 +153,23 @@ export function ConditionalsTab({
         <p role="alert" className={noticeClasses('warning')} data-testid="real-exits-stalled">
           {copy.stalled}
         </p>
+      )}
+      {tracking.kind === 'timeout' && items.some(isCancelling) && (
+        <div
+          role="status"
+          className={noticeClasses('warning')}
+          data-testid="real-exits-still-cancelling"
+        >
+          <p>{exitMessages.orders.cancelling}</p>
+          <button
+            type="button"
+            className={canvasButtonVariants({ variant: 'secondary', size: 'sm' })}
+            onClick={list.reload}
+            data-testid="real-exits-refresh"
+          >
+            {exitMessages.orders.refresh}
+          </button>
+        </div>
       )}
       {items.length === 0 ? (
         <p className="my-0 py-2" data-testid="real-exits-empty">

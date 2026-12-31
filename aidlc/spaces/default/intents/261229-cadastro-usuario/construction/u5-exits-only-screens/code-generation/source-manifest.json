@@ -1,0 +1,271 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-exits-only-screens",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/web/e2e-captures/README.md"
+    },
+    {
+      "path": "apps/web/e2e-captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/exits-answers.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.test.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.ts"
+    },
+    {
+      "path": "apps/web/e2e/real-v2-exits/real-exits.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/registration-pending/registration-pending.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/support/browser-checks.ts"
+    },
+    {
+      "path": "apps/web/src/app/bots/[botId]/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/bots/new/[botId]/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/bots/new/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/bots/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/cadastro/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/conta/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/layout.tsx"
+    },
+    {
+      "path": "apps/web/src/app/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/pnl/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/real/ativacao/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/real/deposito-saque/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/real/modo/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/real/ordens/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/real/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/scanner/page.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/AppShell.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/ExitNav.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/ExitShell.test.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/ExitShell.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/PrimaryNav.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/TopBar.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/WalletBadge.tsx"
+    },
+    {
+      "path": "apps/web/src/content/prohibited-terms.test.ts"
+    },
+    {
+      "path": "apps/web/src/features/account/ExitAccount.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/account/ExitAccount.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/InviteScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/SessionProvider.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/test-support.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/BotDetail.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/ExitBotDetail.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/ExitBotList.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/RealCloseDialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/StopConfirmDialog.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/close-messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/exit-bots.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/bots/exit-messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/bots/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/dashboard/PnlChartCard.tsx"
+    },
+    {
+      "path": "apps/web/src/features/dashboard/stream-client.ts"
+    },
+    {
+      "path": "apps/web/src/features/legal/RequestButton.tsx"
+    },
+    {
+      "path": "apps/web/src/features/live/LiveChannelProvider.tsx"
+    },
+    {
+      "path": "apps/web/src/features/pnl/PaperLedger.tsx"
+    },
+    {
+      "path": "apps/web/src/features/reacceptance/ReacceptanceScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/components/ConditionalsTab.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/components/SigningBanner.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/components/WithdrawCard.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitActions.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitOrders.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitWithdraw.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/SaleToSignProvider.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/exit-money-screens.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/exits.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/useExitWallet.ts"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/useSaleSearch.ts"
+    },
+    {
+      "path": "apps/web/src/features/real/screens/DepositWithdrawScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/screens/OrdersScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/GoToDashboard.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationForm.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationNotice.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationPage.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationPage.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/SupportContact.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/standing/ExitOnlyNotice.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/StandingSwitch.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/StandingUnreadNotice.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/captures.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/standing/pages.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/refusal.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/session-standing.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/standing-tracker.ts"
+    },
+    {
+      "path": "apps/web/src/features/standing/standing.ts"
+    },
+    {
+      "path": "apps/web/src/features/standing/test-support.tsx"
+    },
+    {
+      "path": "apps/web/src/lib/api/client.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/guest-api.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/standing-routes.test.ts"
+    },
+    {
+      "path": "apps/web/src/middleware.test.ts"
+    },
+    {
+      "path": "apps/web/src/middleware.ts"
+    }
+  ]
+}

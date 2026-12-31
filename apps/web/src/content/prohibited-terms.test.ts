@@ -9,6 +9,7 @@ import {
 } from '@/content/prohibited-terms';
 import * as botClose from '@/features/bots/close-messages';
 import * as botDeletion from '@/features/bots/deletion-messages';
+import * as botExits from '@/features/bots/exit-messages';
 import * as bots from '@/features/bots/messages';
 import * as botMode from '@/features/bots/mode-messages';
 import * as dashboard from '@/features/dashboard/messages';
@@ -17,7 +18,9 @@ import * as legal from '@/features/legal/messages';
 import * as pnlMode from '@/features/pnl/mode-messages';
 import * as reacceptance from '@/features/reacceptance/messages';
 import * as real from '@/features/real/messages';
+import * as realExits from '@/features/real/exits/messages';
 import * as registration from '@/features/registration/messages';
+import * as standing from '@/features/standing/messages';
 import * as main from '@/lib/i18n/messages';
 import { messages } from '@/lib/i18n/messages';
 
@@ -30,6 +33,7 @@ const CATALOGS: Readonly<Record<string, Record<string, unknown>>> = {
   'lib/i18n/messages.ts': main,
   'features/bots/close-messages.ts': botClose,
   'features/bots/deletion-messages.ts': botDeletion,
+  'features/bots/exit-messages.ts': botExits,
   'features/bots/messages.ts': bots,
   'features/bots/mode-messages.ts': botMode,
   'features/dashboard/messages.ts': dashboard,
@@ -37,8 +41,10 @@ const CATALOGS: Readonly<Record<string, Record<string, unknown>>> = {
   'features/legal/messages.ts': legal,
   'features/pnl/mode-messages.ts': pnlMode,
   'features/reacceptance/messages.ts': reacceptance,
+  'features/real/exits/messages.ts': realExits,
   'features/real/messages.ts': real,
   'features/registration/messages.ts': registration,
+  'features/standing/messages.ts': standing,
 };
 
 const SRC = join(__dirname, '..');

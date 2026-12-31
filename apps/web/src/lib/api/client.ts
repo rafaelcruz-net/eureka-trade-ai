@@ -94,6 +94,11 @@ export interface RequestOptions {
    * newer version on the server answers 409 BOT_CONFLICT and nothing is written.
    */
   ifMatch?: string;
+  /**
+   * 261229-cadastro-usuario U5 (PD-1; NFR7.2): the time limit of this call, in milliseconds. Without it the call keeps
+   * the limit of the client (10 s).
+   */
+  timeoutMs?: number;
 }
 
 /**
@@ -135,12 +140,13 @@ export function createApiClient(settings: ClientSettings) {
     path: string,
     init: RequestInit,
     external?: AbortSignal,
+    limitMs = timeoutMs,
   ): Promise<Response> {
     if (external?.aborted) {
       throw new RequestCancelled();
     }
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const timer = setTimeout(() => controller.abort(), limitMs);
     const cancel = () => controller.abort();
     external?.addEventListener('abort', cancel, { once: true });
     try {
@@ -192,7 +198,7 @@ export function createApiClient(settings: ClientSettings) {
     for (let tries = 0; ; tries++) {
       let response: Response;
       try {
-        response = await attempt(path, init, options.signal);
+        response = await attempt(path, init, options.signal, options.timeoutMs);
       } catch (failure) {
         if (failure instanceof RequestCancelled) {
           throw failure;

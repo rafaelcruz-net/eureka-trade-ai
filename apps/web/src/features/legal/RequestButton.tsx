@@ -12,8 +12,8 @@ import { buttonVariants } from '@/components/ui/button';
  * protection officer, whose e-mail is shown below (or "a definir").
  */
 export function RequestButton({ dpoEmail }: { dpoEmail: string | null }) {
-  const { status } = useSession();
-  const signedIn = status === 'authenticated';
+  // 261229-cadastro-usuario U5 (F1 item 6): a public document does not wait for the standing of the account.
+  const { signedIn } = useSession();
   return (
     // 261206-frontend-redesign U2 (W14): the link with the look of the primary Button of the theme.
     <div className="grid justify-items-start gap-2" data-testid="legal-request">

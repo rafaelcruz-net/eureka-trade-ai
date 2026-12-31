@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useApi } from '@/lib/api/ApiProvider';
+import { useSession } from '@/features/auth/SessionProvider';
 import type { LedgerEntry, ReconciliationResult } from '@/lib/api/guest-api';
 import { formatClock, formatDayTime } from '@/lib/format/format';
 import { CanvasButton } from '@/components/ui/canvas/button';
@@ -67,6 +68,8 @@ export function PaperLedger({
   botNames: ReadonlyMap<string, string>;
 }) {
   const api = useApi();
+  // 261229-cadastro-usuario U5 (F1 item 2): nothing is read while the session is still being checked.
+  const checking = useSession().status === 'checking';
   const [entries, setEntries] = useState<Entries>({ kind: 'loading' });
   const [reconciliation, setReconciliation] = useState<Reconciliation>({ kind: 'loading' });
   const controller = useRef<AbortController | null>(null);
@@ -91,6 +94,9 @@ export function PaperLedger({
   );
 
   useEffect(() => {
+    if (checking) {
+      return undefined;
+    }
     controller.current = new AbortController();
     void fetchPage(null, []);
     api.getReconciliation().then(
@@ -98,7 +104,7 @@ export function PaperLedger({
       () => setReconciliation({ kind: 'unknown' }),
     );
     return () => controller.current?.abort();
-  }, [api, fetchPage]);
+  }, [api, checking, fetchPage]);
 
   return (
     <CanvasCard

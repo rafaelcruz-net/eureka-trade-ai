@@ -9,6 +9,7 @@ import { TopBar, type TopActions, type TopBadge } from '@/components/shell/TopBa
 import { LiveChannelAnnouncer } from '@/features/live/LiveChannelProvider';
 import { useSessionReal } from '@/features/real/session-real';
 import { SigningBanner } from '@/features/real/components/SigningBanner';
+import { StandingUnreadNotice } from '@/features/standing/StandingUnreadNotice';
 import { cn } from '@/lib/utils';
 
 /**
@@ -99,6 +100,8 @@ export function AppShell({
           />
           {/* 261113-trading-real-bot U6 (BR3.5): the signing banner right below the header, on every screen. */}
           {real?.mode === 'SIGNED' && <SigningBanner mode={real.mode} />}
+          {/* 261229-cadastro-usuario U5 (F8): only when the standing of the account could not be read. */}
+          <StandingUnreadNotice />
           <NoticesRegion />
           {/* 261113-trading-real-bot U6: the loss and return of the live channel, on every screen with a session. */}
           <LiveChannelAnnouncer />

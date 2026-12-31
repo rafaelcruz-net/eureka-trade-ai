@@ -27,6 +27,7 @@ import {
   type Consent,
 } from '@/features/reacceptance/TermsConsentBoxes';
 import { REACCEPTANCE_PATH, safeReturnPath } from '@/features/reacceptance/return-path';
+import { isExitsOnly, REGISTRATION_PATH } from '@/features/standing/standing';
 
 const text = reacceptanceMessages;
 
@@ -60,11 +61,10 @@ export function ReacceptanceScreen({
   initialDocuments?: CurrentLegalDocuments | null;
   newKey?: () => string;
 }) {
-  const status = useRequireSession(
-    `${REACCEPTANCE_PATH}?${new URLSearchParams({ voltar: returnTo })}`,
-  );
+  useRequireSession(`${REACCEPTANCE_PATH}?${new URLSearchParams({ voltar: returnTo })}`);
   const api = useApi();
-  const { expire } = useSession();
+  // 261229-cadastro-usuario U5 (F1 item 6): this screen does not wait for the standing of the account.
+  const { expire, signedIn, refreshStanding } = useSession();
   const router = useRouter();
   const heading = useRef<HTMLHeadingElement>(null);
   const [view, setView] = useState<View>(
@@ -101,7 +101,10 @@ export function ReacceptanceScreen({
     setView({ kind: 'submitting', documents: view.documents });
     try {
       await api.acceptTerms(view.documents.version, newKey());
-      router.replace(safeReturnPath(returnTo));
+      // 261229-cadastro-usuario U5 (F2, SD-1): the standing is read again before leaving, so a person without a
+      // registration goes straight to it instead of passing by another screen.
+      const standing = await refreshStanding({ fresh: true });
+      router.replace(isExitsOnly(standing) ? REGISTRATION_PATH : safeReturnPath(returnTo));
     } catch (failure) {
       await refused(failure, view.documents);
     }
@@ -124,7 +127,7 @@ export function ReacceptanceScreen({
 
   const documents = view.kind === 'ready' || view.kind === 'submitting' ? view.documents : null;
   const boxesDisabled = view.kind !== 'ready';
-  const canAccept = view.kind === 'ready' && hasFullConsent(consent) && status === 'authenticated';
+  const canAccept = view.kind === 'ready' && hasFullConsent(consent) && signedIn;
   const reason =
     view.kind === 'ready' || view.kind === 'submitting' ? text.bothRequired : text.waitDocuments;
 

@@ -86,8 +86,10 @@ export function TopBar({
   titleFocusable,
   meta,
   metaTestId,
+  navigation,
+  actionArea,
 }: {
-  current: ShellSection;
+  current?: ShellSection;
   titleId: string;
   title: ReactNode;
   titleTag?: ReactNode | null;
@@ -98,6 +100,10 @@ export function TopBar({
   titleFocusable?: boolean;
   meta?: ReactNode;
   metaTestId?: string;
+  /** 261229-cadastro-usuario U5: the menu of the panel of another frame, in place of the main navigation. */
+  navigation?: (onNavigate: () => void) => ReactNode;
+  /** 261229-cadastro-usuario U5: what follows "Tema escuro" in another frame, in place of the actions of `actions`. */
+  actionArea?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   // BR2.7, BR1.11: an element is the badge of the screen; null is "no badge"; undefined is the badge of the board.
@@ -139,7 +145,11 @@ export function TopBar({
           >
             <SheetTitle className="sr-only">{navMessages.label}</SheetTitle>
             <Logo name={navMessages.brand} />
-            <PrimaryNav current={current} inPanel onNavigate={() => setOpen(false)} />
+            {navigation ? (
+              navigation(() => setOpen(false))
+            ) : (
+              <PrimaryNav current={current} inPanel onNavigate={() => setOpen(false)} />
+            )}
           </SheetContent>
         </Sheet>
         <PageHeading
@@ -164,8 +174,12 @@ export function TopBar({
       </div>
       <span className="flex flex-wrap items-center gap-3 xl:ml-auto" data-testid="app-top-actions">
         <ThemeToggle className={canvasButtonVariants({ variant: 'secondary', size: 'toggle' })} />{' '}
-        {actions === 'full' && <FeedbackButton />} <WalletBadge />{' '}
-        {actions === 'full' && <SignOutButton />}
+        {actionArea ?? (
+          <>
+            {actions === 'full' && <FeedbackButton />} <WalletBadge />{' '}
+            {actions === 'full' && <SignOutButton />}
+          </>
+        )}
       </span>
     </header>
   );

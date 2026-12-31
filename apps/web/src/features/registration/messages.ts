@@ -66,6 +66,7 @@ export const registrationMessages = {
     used: 'Este convite já foi usado. Se foi você, a sua conta pode já ter sido criada.',
     goToEntry: 'Ir para a entrada',
   },
+  retry: 'Tentar de novo',
   back: 'Voltar ao cadastro',
   acceptancesKept:
     'Suas marcações ficam guardadas nesta aba até a conta ser criada. O cadastro não: se você recarregar a página, preencha de novo.',
@@ -84,5 +85,25 @@ export const registrationMessages = {
     body: 'Não foi possível concluir o cadastro com estes dados. Fale com o suporte.',
     contact: 'Contato do suporte',
     policy: 'Ver o contato na política de privacidade',
+  },
+  /** 261229-cadastro-usuario U5: who already has an account (boards 8 CadastroPendente and 9 CadastroRecusado). */
+  existing: {
+    loading: 'Carregando…',
+    title: 'Complete o seu cadastro',
+    intro:
+      'Agora cada conta precisa de um cadastro. Preencha para continuar usando os seus bots e o seu histórico.',
+    emailHelp: 'Para falarmos com você sobre a conta.',
+    reload: 'Se você recarregar ou fechar a página, o que digitou se perde.',
+    submit: 'Salvar e continuar',
+    refusedTitle: 'Não foi possível concluir o cadastro',
+    refused: 'Não foi possível concluir o cadastro com estes dados. Fale com o suporte.',
+    underage: 'O MemeTrade é só para maiores de 18 anos.',
+    noPurchases: 'Seus bots não compram mais.',
+    exitsGoOn: 'As saídas automáticas continuam, e você pode vender e sacar.',
+    support: 'Suporte',
+    refill: 'Preencher de novo',
+    cancelRefill: 'Voltar',
+    /** A standing without a screen of its own yet (R6): only what the person can still do. */
+    onlyExitsTitle: 'Só saídas disponíveis',
   },
 } as const;

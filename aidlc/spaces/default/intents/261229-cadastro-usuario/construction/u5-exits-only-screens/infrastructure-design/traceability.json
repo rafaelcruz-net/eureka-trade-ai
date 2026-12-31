@@ -1,0 +1,218 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u5-exits-only-screens",
+  "upstream_ids": [
+    "NFR11.6",
+    "NFR11.3",
+    "NFR2.1",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR3.3",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR5.4",
+    "NFR5.5",
+    "NFR5.6",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR8.1",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR9.3",
+    "NFR9.4",
+    "NFR9.5",
+    "NFR9.6",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.4",
+    "NFR11.5"
+  ],
+  "coverage": [
+    {
+      "id": "NFR11.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "OK",
+      "target": "etapas smoke e e2e"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "busca dos logs no verify.sh"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "etapa smoke, spec novo"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "etapa frontend"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "etapa frontend"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR9.5",
+      "status": "OK",
+      "target": "etapa smoke, spec novo"
+    },
+    {
+      "id": "NFR9.6",
+      "status": "OK",
+      "target": "etapa smoke, spec novo"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "OK",
+      "target": "etapa frontend"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "OK",
+      "target": "SMOKE_PENDING_CPF, inventado"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "OK",
+      "target": "conta própria do spec novo"
+    }
+  ]
+}

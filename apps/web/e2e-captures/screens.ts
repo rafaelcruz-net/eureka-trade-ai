@@ -66,6 +66,16 @@ export const CAPTURE_GROUPS = {
     'A17-privacidade',
     'A18-lista-de-espera',
   ],
+  /** The screens of an account that can only leave (261229-cadastro-usuario "U5"; boards 8, 9, 11 and 19 to 22). */
+  U5: [
+    'W21-cadastro-pendente',
+    'W22-cadastro-recusado',
+    'W23-bots-so-saidas',
+    'W24-bot-so-saidas',
+    'W25-saque-so-saidas',
+    'W26-ordens-so-saidas',
+    'W27-conta-so-pedidos',
+  ],
 } as const;
 
 export type CaptureGroup = keyof typeof CAPTURE_GROUPS;

@@ -1,7 +1,8 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { buttonVariants } from '@/components/ui/button';
+import type { GuestApi } from '@/lib/api/guest-api';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
 import {
   clockSkewMs,
@@ -54,26 +55,28 @@ function summary(proposal: Proposal): string | null {
 }
 
 /**
- * 261113-trading-real-bot U6 (BR3.2 to BR3.6; R4; interaction-spec.md SigningBanner; U6-NFR3.1, U6-NFR3.2, U6-NFR6.3): the
- * banner "Ordem para assinar" on every screen, only in the SIGNED mode while a proposal waits. It counts down on the
- * clock of the server (the difference of clocks by `serverTime` is discounted) every 250 ms, and its live region speaks
- * only at 10 s and 5 s. At zero it says "A proposta expirou. Nada foi enviado." for 5 s and leaves. "Ver" opens the
- * signing dialog, unless the wallet does not sign transactions (BR3.6).
+ * 261229-cadastro-usuario U5: the countdown, the announcements, the dialog and the outcomes of ONE proposal, taken out of
+ * SigningBanner unchanged, so the sale of who can only leave (SaleToSignProvider) uses the same ones.
  */
-export function SigningBanner({
-  mode,
-  pickWallet = firstWallet,
+export function useSignature({
+  proposal,
+  onFinished,
+  pickWallet,
 }: {
-  mode: Mode | null;
-  pickWallet?: () => Promise<WalletPort | null>;
+  proposal: Proposal | null;
+  onFinished: (result: SigningOutcome) => void;
+  pickWallet: () => Promise<WalletPort | null>;
 }) {
-  const { proposal, clear, api } = useSigningSession(mode);
   const [now, setNow] = useState(() => Date.now());
   const [outcome, setOutcome] = useState<SigningOutcome | null>(null);
-  const [dialog, setDialog] = useState<{ wallet: WalletPort } | null>(null);
+  const [dialog, setDialog] = useState<{ wallet: WalletPort; opener: HTMLElement | null } | null>(
+    null,
+  );
+  const [opening, setOpening] = useState(false);
   const [announced, setAnnounced] = useState('');
-  const viewButton = useRef<HTMLButtonElement>(null);
   const lastSeconds = useRef<number | null>(null);
+  const waiting = useRef(proposal);
+  waiting.current = proposal;
   const outcomeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const skew = proposal?.session
@@ -84,7 +87,7 @@ export function SigningBanner({
   const finish = useCallback(
     (result: SigningOutcome) => {
       setDialog(null);
-      clear();
+      onFinished(result);
       setOutcome(result);
       if (outcomeTimer.current !== null) {
         clearTimeout(outcomeTimer.current);
@@ -94,7 +97,7 @@ export function SigningBanner({
         setOutcome(null);
       }, OUTCOME_MS);
     },
-    [clear],
+    [onFinished],
   );
 
   useEffect(
@@ -111,6 +114,9 @@ export function SigningBanner({
     if (!proposal) {
       lastSeconds.current = null;
       setAnnounced('');
+      // The proposal left with its dialog open (session over, another standing): it is not busy any more, and the
+      // dialog must not open by itself over the next one.
+      setDialog(null);
       return undefined;
     }
     setNow(Date.now());
@@ -132,8 +138,15 @@ export function SigningBanner({
     }
   }, [seconds, finish]);
 
-  async function openDialog() {
+  async function openDialog(opener: HTMLElement | null) {
+    const asked = proposal?.realOrderId;
+    setOpening(true);
     const wallet = await pickWallet();
+    setOpening(false);
+    if (waiting.current?.realOrderId !== asked) {
+      // It ended while the wallet was being found: its dialog must not open over the next proposal.
+      return;
+    }
     if (!wallet) {
       setOutcome('noWallet');
       return;
@@ -143,9 +156,85 @@ export function SigningBanner({
       return;
     }
     setOutcome(null);
-    setDialog({ wallet });
+    setDialog({ wallet, opener });
   }
 
+  return {
+    seconds,
+    outcome,
+    announced,
+    dialog,
+    /** The person is on the way to the dialog, or in it: the proposal must not be swapped. */
+    busy: opening || dialog !== null,
+    openDialog,
+    closeDialog: () => setDialog(null),
+    finish,
+  };
+}
+
+export type Signature = ReturnType<typeof useSignature>;
+
+/** The dialog of the proposal, while it is open. */
+export function SignatureDialog({
+  api,
+  proposal,
+  signature,
+}: {
+  api: GuestApi;
+  proposal: Proposal | null;
+  signature: Signature;
+}) {
+  const { dialog, seconds } = signature;
+  if (!dialog || !proposal || seconds === null) {
+    return null;
+  }
+  return (
+    <SigningDialog
+      api={api}
+      proposal={proposal}
+      seconds={seconds}
+      wallet={dialog.wallet}
+      returnFocusTo={dialog.opener}
+      onClose={signature.closeDialog}
+      onOutcome={signature.finish}
+    />
+  );
+}
+
+/**
+ * 261113-trading-real-bot U6 (BR3.2 to BR3.6; R4; interaction-spec.md SigningBanner; U6-NFR3.1, U6-NFR3.2, U6-NFR6.3): the
+ * banner "Ordem para assinar" on every screen, only in the SIGNED mode while a proposal waits. It counts down on the
+ * clock of the server (the difference of clocks by `serverTime` is discounted) every 250 ms, and its live region speaks
+ * only at 10 s and 5 s. At zero it says "A proposta expirou. Nada foi enviado." for 5 s and leaves. "Ver" opens the
+ * signing dialog, unless the wallet does not sign transactions (BR3.6).
+ */
+export function SigningBanner({
+  mode,
+  pickWallet = firstWallet,
+}: {
+  mode: Mode | null;
+  pickWallet?: () => Promise<WalletPort | null>;
+}) {
+  const { proposal, clear, api } = useSigningSession(mode);
+  const signature = useSignature({ proposal, onFinished: clear, pickWallet });
+  return (
+    <SigningBannerView proposal={proposal} signature={signature}>
+      <SignatureDialog api={api} proposal={proposal} signature={signature} />
+    </SigningBannerView>
+  );
+}
+
+/** The band of the proposal and the text of how it ended; nothing without both. */
+export function SigningBannerView({
+  proposal,
+  signature,
+  children,
+}: {
+  proposal: Proposal | null;
+  signature: Signature;
+  children?: ReactNode;
+}) {
+  const { seconds, outcome, announced, openDialog } = signature;
   if (!proposal && !outcome) {
     return null;
   }
@@ -173,10 +262,9 @@ export function SigningBanner({
             {formatCountdown(seconds)}
           </span>{' '}
           <button
-            ref={viewButton}
             type="button"
             className={buttonVariants({ size: 'sm' })}
-            onClick={() => void openDialog()}
+            onClick={(event) => void openDialog(event.currentTarget)}
             data-testid="real-signing-view"
           >
             {text.signing.view}
@@ -191,17 +279,7 @@ export function SigningBanner({
           {OUTCOME_TEXT[outcome]}
         </p>
       )}
-      {dialog && proposal && seconds !== null && (
-        <SigningDialog
-          api={api}
-          proposal={proposal}
-          seconds={seconds}
-          wallet={dialog.wallet}
-          returnFocusTo={viewButton.current}
-          onClose={() => setDialog(null)}
-          onOutcome={finish}
-        />
-      )}
+      {children}
     </div>
   );
 }

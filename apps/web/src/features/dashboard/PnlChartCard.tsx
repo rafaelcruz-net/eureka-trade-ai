@@ -57,7 +57,7 @@ export function PnlChartCard({
   clearTimer?: (handle: TimerHandle) => void;
 } = {}) {
   const api = useApi();
-  const { expire } = useSession();
+  const { status, expire } = useSession();
   const { timeZone, period, setPeriod } = useDashboard();
   const titleId = useId();
   // 261213-canvas-fidelity U2 (BR5.6; Q5): the chart opens on 7D, as the board "Main"; 1D and 30D a click away.
@@ -117,9 +117,13 @@ export function PnlChartCard({
     [api, cancelTimer, expire, timeZone],
   );
 
+  // 261229-cadastro-usuario U5 (F1 item 2): nothing is read while the session is still being checked.
+  const checking = status === 'checking';
   useEffect(() => {
-    void load(period);
-  }, [load, period]);
+    if (!checking) {
+      void load(period);
+    }
+  }, [checking, load, period]);
 
   useEffect(
     () => () => {

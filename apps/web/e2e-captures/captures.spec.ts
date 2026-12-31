@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Locator, type Page, type Route } from 
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
 import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
+import { EXITS_BOT_PATH, exitsRoute, type ExitsCase } from './exits-answers';
 import { openPage } from './open-page';
 import { parseScreenFilter, wants, wantsAny } from './screens';
 
@@ -242,7 +243,12 @@ async function withRealRoute(
   }
 }
 
-type UnitName = 'u1-web-foundation' | 'u2-web-paper-screens' | 'u3-web-real-screens' | 'u4-admin';
+type UnitName =
+  | 'u1-web-foundation'
+  | 'u2-web-paper-screens'
+  | 'u3-web-real-screens'
+  | 'u4-admin'
+  | 'u5-exits-only-screens';
 
 interface Captured {
   file: string;
@@ -599,13 +605,13 @@ async function newGuestPage(browser: Browser, browserName: string): Promise<Page
 // The tests of each describe run in order in one worker (fullyParallel is off), but NOT in serial mode: a failed
 // screen in one test must not skip the captures of the next ones. After a failure Playwright starts a new worker,
 // the beforeAll signs in again and the albums continue from captures.json (same RUN_ID).
-test.describe('captures of the web app (U1, U2 and U3)', () => {
+test.describe('captures of the web app (U1, U2, U3 and U5)', () => {
   let page: Page;
 
   test.beforeAll(async ({ browser, browserName }) => {
     test.setTimeout(300_000);
     // 261216-web-canvas-fidelity U1 (BR1.9): no sign-in on the web app when the filter names none of its screens.
-    if (!(['U1', 'U2', 'U3'] as const).some((group) => wantsAny(SCREENS, group))) {
+    if (!(['U1', 'U2', 'U3', 'U5'] as const).some((group) => wantsAny(SCREENS, group))) {
       return;
     }
     page = await newGuestPage(browser, browserName);
@@ -794,6 +800,56 @@ test.describe('captures of the web app (U1, U2 and U3)', () => {
     await capture(page, album, 'W03-scanner', '/scanner', (p) => p.getByTestId('scanner-filters'));
     await capture(page, album, 'W04-bots', '/bots', (p) => p.getByTestId('bots-counter'));
     await capture(page, album, 'W09-conta', '/conta', (p) => p.getByTestId('account-details'));
+  });
+
+  // 261229-cadastro-usuario U5 (NFR11.6; boards 8, 9, 11 and 19 to 22): what an account that can only leave sees, by the
+  // answers of exits-answers.ts inside this browser. The account of the smoke keeps its registration.
+  test('U5: W21 to W27, the screens of an account that can only leave', async () => {
+    test.skip(!wantsAny(SCREENS, 'U5'), NOT_REQUESTED);
+    const album = albumOf('u5-exits-only-screens');
+    const answering = async (now: ExitsCase, captures: () => Promise<void>) => {
+      const handler = exitsRoute(now, REAL_CAPTURE_WALLET);
+      await page.route('**/api/v1/**', handler);
+      try {
+        await captures();
+      } finally {
+        await page.unroute('**/api/v1/**', handler);
+      }
+    };
+    const pending = { state: 'REGISTRATION_PENDING', refusalReason: null } as const;
+    const refused = { state: 'REGISTRATION_REFUSED', refusalReason: 'NOT_ACCEPTED' } as const;
+
+    await answering({ standing: pending, wallet: false, sale: false }, async () => {
+      await capture(page, album, 'W21-cadastro-pendente', '/cadastro', (p) =>
+        p.getByTestId('exit-no-wallet'),
+      );
+    });
+    await answering({ standing: refused, wallet: true, sale: true }, async () => {
+      await capture(page, album, 'W22-cadastro-recusado', '/cadastro', (p) =>
+        p.getByTestId('exit-sale'),
+      );
+    });
+    await answering({ standing: pending, wallet: true, sale: false }, async () => {
+      await capture(page, album, 'W23-bots-so-saidas', '/bots', (p) =>
+        p.getByTestId('exit-bots-list'),
+      );
+      await capture(page, album, 'W24-bot-so-saidas', EXITS_BOT_PATH, (p) =>
+        p.getByTestId('exit-bot-positions'),
+      );
+      await capture(page, album, 'W25-saque-so-saidas', '/real/deposito-saque', (p) =>
+        p.getByTestId('real-withdraw'),
+      );
+    });
+    await answering({ standing: pending, wallet: true, sale: true }, async () => {
+      await capture(page, album, 'W26-ordens-so-saidas', '/real/ordens?aba=condicionais', (p) =>
+        p.getByTestId('real-exits-list'),
+      );
+    });
+    await answering({ standing: pending, wallet: true, sale: false }, async () => {
+      await capture(page, album, 'W27-conta-so-pedidos', '/conta', (p) =>
+        p.getByTestId('data-requests-list'),
+      );
+    });
   });
 });
 

@@ -5,6 +5,13 @@ import { tokenStore } from '@/lib/auth/token-store';
 export type ChallengeResponse = components['schemas']['ChallengeResponse'];
 export type VerifyRequest = components['schemas']['VerifyRequest'];
 export type RegistrationInput = components['schemas']['RegistrationInput'];
+// 261229-cadastro-usuario U5 (C2, C4): the standing of the account and the open positions of the way out.
+export type AccountStanding = components['schemas']['AccountStanding'];
+export type RefusalReason = NonNullable<AccountStanding['refusalReason']>;
+export type BotPositions = components['schemas']['BotPositions'];
+export type BotPosition = components['schemas']['BotPosition'];
+export type RealPositions = components['schemas']['RealPositions'];
+export type RealOpenPosition = components['schemas']['RealOpenPosition'];
 export type GuestSession = components['schemas']['GuestSession'];
 export type ScannerPage = components['schemas']['ScannerPage'];
 export type ScannerRow = components['schemas']['ScannerRow'];
@@ -39,6 +46,23 @@ export function isTermsReacceptance(failure: unknown): failure is ApiError {
     failure.status === 403 &&
     failure.code === TERMS_REACCEPTANCE_REQUIRED
   );
+}
+
+/** Called when a call is refused because of the standing of the account; the call itself still fails. */
+export type StandingRefusalHandler = () => void;
+
+/** 261229-cadastro-usuario U5 (F9, SD-2): the codes of a 403 that means "this account can only leave". */
+export function isStandingRefusalCode(code: unknown): boolean {
+  return code === 'REGISTRATION_REQUIRED' || code === 'REGISTRATION_REFUSED';
+}
+
+/** 261229-cadastro-usuario U5 (PD-1; NFR7.2): how long the app waits for the standing before it goes on without it. */
+export const STANDING_TIMEOUT_MS = 3_000;
+
+/** 261229-cadastro-usuario U5 (PD-1, PD-3): the time limit and the repetition of one reading, chosen by its caller. */
+export interface ReadingOptions {
+  timeoutMs?: number;
+  retry?: boolean;
 }
 
 /** Called when a call meets the reacceptance lock; the handler reads the screen of origin itself. */
@@ -160,6 +184,7 @@ export function guestApi(
 ) {
   let renewal: Promise<GuestSession> | null = null;
   let termsHandler: TermsReacceptanceHandler | null = null;
+  let standingHandler: StandingRefusalHandler | null = null;
 
   /** u3-reacceptance (BR3.7, NFR2.4): the single handler of the 403 of the lock, registered by the ApiProvider. */
   function notifyTermsReacceptance() {
@@ -192,6 +217,13 @@ export function guestApi(
       // person to /novo-aceite and the screen still receives the error.
       if (isTermsReacceptance(failure)) {
         notifyTermsReacceptance();
+      } else if (
+        failure instanceof ApiError &&
+        failure.status === 403 &&
+        isStandingRefusalCode(failure.code)
+      ) {
+        // 261229-cadastro-usuario U5 (F9, SD-2): the session reads the standing again, once for several calls.
+        standingHandler?.();
       }
       throw failure;
     }
@@ -229,6 +261,22 @@ export function guestApi(
           termsHandler = null;
         }
       };
+    },
+    /**
+     * 261229-cadastro-usuario U5 (F9, SD-2): registers THE handler of a call refused because of the standing. The
+     * session registers it on both instances of the API, so the signing banner and the withdrawal ask for it too.
+     */
+    setStandingRefusalHandler(handler: StandingRefusalHandler | null) {
+      standingHandler = handler;
+      return () => {
+        if (standingHandler === handler) {
+          standingHandler = null;
+        }
+      };
+    },
+    /** 261229-cadastro-usuario U5: for the live channel, whose opening may meet the same refusal. */
+    notifyStandingRefusal() {
+      standingHandler?.();
     },
     /** u3-reacceptance: for callers outside the REST layer (the live channel) that met the lock. */
     notifyTermsReacceptance() {
@@ -313,6 +361,56 @@ export function guestApi(
       return client.request<void>(
         `/api/v1/invites/${encodeURIComponent(code)}/registration-check`,
         { method: 'POST', body: registration, idempotent: true, noStore: true, retry: false },
+      );
+    },
+    /**
+     * 261229-cadastro-usuario U5 (C2, SD-1): the standing of the account of the token. One attempt of 3 s, never
+     * repeated by itself. An API without the route (404) has no registration at all, so the account is active.
+     */
+    async getAccountStanding(): Promise<AccountStanding> {
+      try {
+        return await withRenewal(() =>
+          client.request<AccountStanding>('/api/v1/account-standing', {
+            authenticated: true,
+            timeoutMs: STANDING_TIMEOUT_MS,
+            retry: false,
+          }),
+        );
+      } catch (failure) {
+        if (failure instanceof ApiError && failure.status === 404) {
+          return { state: 'ACTIVE', refusalReason: null };
+        }
+        throw failure;
+      }
+    },
+    /**
+     * 261229-cadastro-usuario U5 (C2, F3, SD-4): the registration of a person who already has an account. A new key per
+     * sending, never repeated by itself and never in the cache of the browser.
+     */
+    completeRegistration(registration: RegistrationInput) {
+      return withRenewal(() =>
+        client.request<void>('/api/v1/registration', {
+          method: 'POST',
+          body: registration,
+          idempotent: true,
+          authenticated: true,
+          noStore: true,
+          retry: false,
+        }),
+      );
+    },
+    /** 261229-cadastro-usuario U5 (C4, US3.2): the open positions of one bot, without price nor result. */
+    listBotPositions(botId: string) {
+      return withRenewal(() =>
+        client.request<BotPositions>(`/api/v1/bots/${encodeURIComponent(botId)}/positions`, {
+          authenticated: true,
+        }),
+      );
+    },
+    /** 261229-cadastro-usuario U5 (C4, US3.2): the open REAL positions of the person, added by token. */
+    listRealPositions() {
+      return withRenewal(() =>
+        client.request<RealPositions>('/api/v1/real/positions', { authenticated: true }),
       );
     },
     /** The shared single-flight renewal: concurrent callers get the same answer of ONE refresh request. */
@@ -872,20 +970,21 @@ export function guestApi(
     /** U6 (R5): the REAL orders of the person, newest first, by cursor. */
     listRealOrders(
       request: { state?: RealOrder['state']; cursor?: string | null; limit?: number } = {},
+      options: ReadingOptions = {},
     ) {
       return withRenewal(() =>
         client.request<RealOrderPage>(
           `/api/v1/real/orders${query({ state: request.state, cursor: request.cursor, limit: request.limit })}`,
-          { authenticated: true },
+          { authenticated: true, ...options },
         ),
       );
     },
     /** U6 (R4): the signing session of an order of the SIGNED mode; 404 or 409 when it no longer waits. */
-    getRealSigningSession(realOrderId: string) {
+    getRealSigningSession(realOrderId: string, options: ReadingOptions = {}) {
       return withRenewal(() =>
         client.request<RealSigningSession>(
           `/api/v1/real/orders/${encodeURIComponent(realOrderId)}/signing-session`,
-          { authenticated: true },
+          { authenticated: true, ...options },
         ),
       );
     },

@@ -30,7 +30,8 @@ type Order = { side: string; state: string; input: { mint: string } };
  * outside LOCALNET). The simulated adapter never signs with the bot key nor calls the TxSigner, and nothing goes to
  * the network: the consent is signed by the test main wallet with signMessage.
  *
- * THIS SPEC IS ALWAYS THE LAST REAL SPEC: Playwright (workers: 1) runs the spec files in the alphabetical order of
+ * THIS SPEC IS ALWAYS THE LAST REAL SPEC OF THE SMOKE ACCOUNT (e2e/registration-pending comes right after it and uses
+ * the REAL with an account and a wallet of its own): Playwright (workers: 1) runs the spec files in the alphabetical order of
  * their paths, not in the order of the list in scripts/verify.sh, so the folder is named real-v2-exits to come after
  * real-ui and real-v1-exports (regression of the CI run 44113862674, where real-exits ran before real-swap). Only
  * e2e/zz-paper-real-unico (261121-paper-real-unico U1), the last spec of all, reads its exit state: the bot wallet in

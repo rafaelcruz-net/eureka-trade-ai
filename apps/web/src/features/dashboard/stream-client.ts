@@ -1,7 +1,7 @@
 import { parseEnvelope, type DashboardEvent } from '@/features/dashboard/envelopes';
 import { OversizedEventError, SseParser } from '@/features/dashboard/sse-reader';
 import { dashboardWarn, isEventKind } from '@/features/dashboard/warn';
-import { TERMS_REACCEPTANCE_REQUIRED } from '@/lib/api/guest-api';
+import { isStandingRefusalCode, TERMS_REACCEPTANCE_REQUIRED } from '@/lib/api/guest-api';
 
 /**
  * Client of the live channel C7 of the dashboard (BR4.2, BR5.1 to BR5.6; NFR1.3, NFR2.1, NFR2.2, NFR6.1, NFR6.3,
@@ -43,6 +43,11 @@ export interface StreamClientOptions {
    * and the same handler of the REST calls sends the person to the new acceptance.
    */
   onTermsReacceptance?: () => void;
+  /**
+   * 261229-cadastro-usuario U5 (SD-2; NFR5.5): the opening was refused because of the standing of the account. The
+   * channel closes for good; the session reads the standing again.
+   */
+  onStandingRefusal?: () => void;
   fetchImpl?: typeof fetch;
   newId?: () => string;
 }
@@ -175,12 +180,21 @@ export function createStreamClient(options: StreamClientOptions): StreamClient {
       renewOrExpire();
       return;
     }
-    if (response.status === 403 && (await isTermsLock(response))) {
-      if (mine === generation) {
+    if (response.status === 403) {
+      const code = await problemCode(response);
+      if (mine !== generation) {
+        return;
+      }
+      if (code === TERMS_REACCEPTANCE_REQUIRED) {
         close();
         options.onTermsReacceptance?.();
+        return;
       }
-      return;
+      if (isStandingRefusalCode(code)) {
+        close();
+        options.onStandingRefusal?.();
+        return;
+      }
     }
     if (response.status === 429) {
       drop(retryAfterMs(response));
@@ -354,15 +368,15 @@ export function createStreamClient(options: StreamClientOptions): StreamClient {
   };
 }
 
-/** u3-reacceptance: a `403` whose problem is the reacceptance lock (any other 403 is a drop like before). */
-async function isTermsLock(response: Response): Promise<boolean> {
+/** u3-reacceptance: the code of the problem of a `403` (one the channel does not know is a drop like before). */
+async function problemCode(response: Response): Promise<unknown> {
   try {
     const problem = (await response.json()) as { code?: unknown } | null;
-    return problem?.code === TERMS_REACCEPTANCE_REQUIRED;
+    return problem?.code;
   } catch {
     // A 403 without a readable problem is not the lock: the caller treats it as a drop and warns once.
     dashboardWarn('stream', 'NETWORK');
-    return false;
+    return undefined;
   }
 }
 

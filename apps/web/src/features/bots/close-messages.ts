@@ -30,6 +30,8 @@ export const closeMessages = {
     COMPLETED: 'Todas as posições foram vendidas. Agora você pode excluir o bot.',
     PARTIALLY_FAILED: 'Algumas posições não foram vendidas. Você pode tentar de novo.',
   } as Record<string, string>,
+  /** 261229-cadastro-usuario U5 (F6 item 5): the end where deleting the bot is not possible. */
+  completedKeepingBot: 'Todas as posições foram vendidas. O SOL está na carteira do bot.',
   /** The reasons the server sends untranslated (the code of the sale or the reason of the item). */
   reasons: {
     OTHER_SALE_IN_PROGRESS: 'Outra venda deste token está em andamento.',

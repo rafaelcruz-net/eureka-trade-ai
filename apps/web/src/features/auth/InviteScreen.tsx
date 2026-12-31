@@ -19,7 +19,6 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { watchWallets, type WalletPort } from '@/features/auth/wallets';
 import { reacceptanceMessages } from '@/features/reacceptance/messages';
 import { TermsConsentBoxes } from '@/features/reacceptance/TermsConsentBoxes';
-import { DpoEmail } from '@/features/legal/DeploymentFields';
 import {
   NO_VALUES,
   refusedFields,
@@ -30,6 +29,8 @@ import {
 } from '@/features/registration/checks';
 import { registrationMessages } from '@/features/registration/messages';
 import { RegistrationForm } from '@/features/registration/RegistrationForm';
+import { RegistrationNotice, type FormNotice } from '@/features/registration/RegistrationNotice';
+import { SupportContact } from '@/features/registration/SupportContact';
 import { Logo } from '@/components/shell/Logo';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import {
@@ -93,9 +94,6 @@ type Flow =
  * the registration. Without it the screen is always at the consent, as before.
  */
 type Step = 'data' | 'checking' | 'underage' | 'consent' | 'notConcluded';
-
-/** The notice above the button of the form: too many attempts, or a check the server did not answer. */
-type FormNotice = { kind: 'limited'; seconds?: number } | { kind: 'failed' };
 
 /**
  * Entry with an invitation (US1.1; BR3.1, BR6.1, BR6.2; F4, F5). Shows the terms and the risk notice, keeps the two
@@ -528,7 +526,9 @@ export function InviteScreen({
                 data-testid="registration-not-concluded"
               >
                 <p>{registrationText.notConcluded.body}</p>
-                <SupportContact legal={legal} />
+                <SupportContact
+                  email={legal.kind === 'ready' ? legal.documents.deployment.dpoEmail : null}
+                />
               </div>
               <BackToRegistration onBack={() => goTo('data')} />
             </>
@@ -668,61 +668,6 @@ function InstallLinks() {
         {text.installSolflare} <span className="sr-only">{text.newTab}</span>
       </a>
     </p>
-  );
-}
-
-function RegistrationNotice({ notice }: { notice: FormNotice }) {
-  if (notice.kind === 'limited') {
-    return (
-      <div role="alert" className={ALERT_NOTICE} data-testid="registration-limited">
-        <p>
-          {notice.seconds
-            ? registrationText.limited(notice.seconds)
-            : registrationText.limitedNoWait}
-        </p>
-        <p>{registrationText.kept}</p>
-      </div>
-    );
-  }
-  return (
-    <div role="alert" className={ALERT_NOTICE} data-testid="registration-check-failed">
-      <p className="font-semibold">{registrationText.checkFailedTitle}</p>
-      <p>
-        {registrationText.checkFailedBody} {registrationText.kept}
-      </p>
-      <button
-        type="submit"
-        className={buttonVariants({ variant: 'outline' })}
-        data-testid="registration-check-retry"
-      >
-        {text.retry}
-      </button>
-    </div>
-  );
-}
-
-/** The contact of the privacy policy; when the environment does not set it, the page of the policy has it. */
-function SupportContact({ legal }: { legal: Legal }) {
-  const email = legal.kind === 'ready' ? legal.documents.deployment.dpoEmail : null;
-  if (email) {
-    return (
-      <p>
-        {registrationText.notConcluded.contact}
-        {': '}
-        <DpoEmail email={email} testId="registration-support" />
-      </p>
-    );
-  }
-  return (
-    <a
-      href="/privacidade"
-      target="_blank"
-      rel="noopener noreferrer"
-      className={textLinkClasses}
-      data-testid="registration-support"
-    >
-      {registrationText.notConcluded.policy} <span className="sr-only">{text.newTab}</span>
-    </a>
   );
 }
 

@@ -25,12 +25,17 @@ export function resetWalletCache(): void {
  */
 export function WalletBadge() {
   const account = useSessionAccount();
+  return <WalletChip masked={account ? account.walletMasked : null} />;
+}
+
+/** 261229-cadastro-usuario U5: the chip alone, for the frame that must not read the data of the account. */
+export function WalletChip({ masked }: { masked: string | null }) {
   return (
     <span
       className="app-wallet inline-flex items-center rounded-full bg-secondary px-3.5 py-2 font-mono text-support text-text-secondary"
       data-testid="app-wallet-badge"
     >
-      {account ? navMessages.walletLabel(account.walletMasked) : navMessages.wallet}
+      {masked !== null ? navMessages.walletLabel(masked) : navMessages.wallet}
     </span>
   );
 }

@@ -75,6 +75,15 @@ describe('the filter of screens of the capture suite (CAPTURE_SCREENS)', () => {
     ).toEqual(['U4']);
   });
 
+  it('takes the screens of an account that can only leave alone (261229-cadastro-usuario U5)', () => {
+    const exits = parseScreenFilter(CAPTURE_GROUPS.U5.join(','));
+
+    expect(ALL_CAPTURE_NAMES.filter((name) => wants(exits, name))).toEqual([...CAPTURE_GROUPS.U5]);
+    expect(
+      (['U1', 'U2', 'U3', 'U4', 'U5'] as const).filter((group) => wantsAny(exits, group)),
+    ).toEqual(['U5']);
+  });
+
   it('lists every capture name of captures.spec.ts once, and no other', () => {
     const spec = readFileSync(join(__dirname, 'captures.spec.ts'), 'utf8');
     const inSpec = [

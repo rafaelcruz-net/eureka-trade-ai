@@ -46,7 +46,8 @@ type Preview =
  * - after: one line per token with its situation in text ("Vendendo", "Vendida", "Sem rota de venda", "Falhou") and the
  *   reason translated; the request is read again every `pollMs` while it is OPEN, and the reading stops when it ends;
  * - PARTIALLY_FAILED offers "Tentar de novo" (a new request, with a new key, only with what is left); COMPLETED offers
- *   "Excluir bot"; REAL_DISABLED points to the withdrawal;
+ *   "Excluir bot" (261229-cadastro-usuario U5: without `onDeleteBot` nothing speaks of deleting the bot); REAL_DISABLED
+ *   points to the withdrawal;
  * - at 360 px the table scrolls inside its own region, never the page.
  */
 export function RealCloseDialog({
@@ -201,7 +202,11 @@ export function RealCloseDialog({
         </p>
       )}
       {phase.kind === 'tracking' && (
-        <Tracking request={phase.request} readError={phase.readError} />
+        <Tracking
+          request={phase.request}
+          readError={phase.readError}
+          deletable={onDeleteBot !== undefined}
+        />
       )}
       <div className={dialogActionsClasses}>
         <button
@@ -301,12 +306,22 @@ function PreviewList({ preview }: { preview: Preview | null }) {
   );
 }
 
-function Tracking({ request, readError }: { request: CloseRequest; readError?: boolean }) {
+function Tracking({
+  request,
+  readError,
+  deletable,
+}: {
+  request: CloseRequest;
+  readError?: boolean;
+  deletable: boolean;
+}) {
   const disabled = request.positions.some((position) => position.failureReason === 'REAL_DISABLED');
   return (
     <>
       <p role="status" data-testid="real-close-status">
-        {text.requestStatuses[request.status] ?? request.status}
+        {request.status === 'COMPLETED' && !deletable
+          ? text.completedKeepingBot
+          : (text.requestStatuses[request.status] ?? request.status)}
       </p>
       {disabled && (
         <p className={noticeClasses('warning')} data-testid="real-close-real-disabled">

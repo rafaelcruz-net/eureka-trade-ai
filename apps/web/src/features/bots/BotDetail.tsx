@@ -20,7 +20,6 @@ import type {
   PnlTokenLine,
   RealBotPnlLine,
 } from '@/lib/api/guest-api';
-import { abbreviateMint } from '@/lib/format/format';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
 import { RealBadge } from '@/features/real/components/RealBadge';
 import { useSession } from '@/features/auth/SessionProvider';
@@ -41,6 +40,7 @@ import { EditSelectionButton, EditSelectionDialog } from '@/features/bots/EditSe
 import { LastCycleTokens } from '@/features/bots/LastCycleTokens';
 import { kindOf } from '@/features/bots/SelectionStep';
 import { useDefaultFilter } from '@/features/bots/useDefaultFilter';
+import { StopConfirmDialog } from '@/features/bots/StopConfirmDialog';
 import { BotNotFound } from '@/features/bots/BotNotFound';
 import { DeleteBotDialog } from '@/features/bots/DeleteBotDialog';
 import { RealCloseDialog } from '@/features/bots/RealCloseDialog';
@@ -560,63 +560,6 @@ function commandLabel(command: BotCommand): string {
 /** A token line of the P&L that still has a position: an unknown or a non-zero unrealized result. */
 function isOpen(line: PnlTokenLine): boolean {
   return line.unrealized.status === 'UNKNOWN' || compareDecimal(line.unrealized.value, '0') !== 0;
-}
-
-/** The confirmation of "Encerrar" with the open positions (AC4.3.4); Esc or "Cancelar" changes nothing. */
-function StopConfirmDialog({
-  positions,
-  returnFocusTo,
-  onCancel,
-  onConfirm,
-}: {
-  positions: PnlTokenLine[];
-  returnFocusTo: HTMLElement | null;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const dialogText = botMessages.stopDialog;
-  return (
-    <Dialog
-      title={dialogText.title}
-      testId="bot-stop-dialog"
-      onClose={onCancel}
-      returnFocusTo={returnFocusTo}
-    >
-      <p className="my-0 text-text-secondary">{dialogText.intro}</p>
-      {positions.length === 0 ? (
-        <p className="my-0" data-testid="bot-stop-no-positions">
-          {dialogText.noPositions}
-        </p>
-      ) : (
-        <ul
-          data-testid="bot-stop-positions"
-          className="my-0 grid list-disc gap-1 pl-5 font-mono text-sm"
-        >
-          {positions.map((line) => (
-            <li key={line.mint}>{abbreviateMint(line.mint)}</li>
-          ))}
-        </ul>
-      )}
-      <CanvasDialogFooter>
-        <CanvasButton
-          type="button"
-          variant="secondary"
-          data-testid="bot-stop-cancel"
-          onClick={onCancel}
-        >
-          {dialogText.cancel}
-        </CanvasButton>
-        <CanvasButton
-          type="button"
-          variant="money"
-          data-testid="bot-stop-confirm"
-          onClick={onConfirm}
-        >
-          {dialogText.confirm}
-        </CanvasButton>
-      </CanvasDialogFooter>
-    </Dialog>
-  );
 }
 
 /** A new version of the limits (BR5.1): validated here, repeated by the server; the errors stay next to the fields. */

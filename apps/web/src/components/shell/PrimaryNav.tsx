@@ -50,7 +50,7 @@ export function PrimaryNav({
   inPanel = false,
   onNavigate,
 }: {
-  current: ShellSection;
+  current?: ShellSection;
   inPanel?: boolean;
   onNavigate?: () => void;
 }) {

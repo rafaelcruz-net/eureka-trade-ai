@@ -40,6 +40,7 @@ const ID: Record<RegistrationField, string> = {
  * when the country changes. An error keeps everything typed and takes the focus to the first refused field.
  */
 export function RegistrationForm({
+  mode = 'invite',
   values,
   refused,
   busy,
@@ -47,6 +48,11 @@ export function RegistrationForm({
   onChange,
   onSubmit,
 }: {
+  /**
+   * 261229-cadastro-usuario U5: `existing` is who already has an account. Only three texts change (the help of the
+   * e-mail, the sentence about reloading and the button); the fields and their rules are the same.
+   */
+  mode?: 'invite' | 'existing';
   values: RegistrationValues;
   /** The fields the server refused; a new object shows them and moves the focus. */
   refused?: RegistrationErrors | null;
@@ -56,6 +62,7 @@ export function RegistrationForm({
   onChange: (values: RegistrationValues) => void;
   onSubmit: (registration: RegistrationInput) => void;
 }) {
+  const existing = mode === 'existing';
   const form = useRef<HTMLFormElement>(null);
   const [errors, setErrors] = useState<RegistrationErrors>({});
   /** The summary appears after a refusal of the whole form, not after leaving one field. */
@@ -133,7 +140,7 @@ export function RegistrationForm({
     return {
       id: ID[field],
       label: text.fields[field].label,
-      help: text.fields[field].help,
+      help: existing && field === 'email' ? text.existing.emailHelp : text.fields[field].help,
       error: errorOf(field),
       errorTestId: `${ID[field]}-error`,
       'data-testid': ID[field],
@@ -228,6 +235,7 @@ export function RegistrationForm({
         )}
       </div>
       <p className={mutedText}>
+        {existing && <>{text.existing.reload} </>}
         <a
           href="/privacidade"
           target="_blank"
@@ -251,7 +259,7 @@ export function RegistrationForm({
         data-testid="registration-submit"
         className={cn(canvasButtonVariants(), 'w-full')}
       >
-        {text.submit}
+        {existing ? text.existing.submit : text.submit}
       </button>
     </form>
   );

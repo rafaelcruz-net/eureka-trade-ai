@@ -87,6 +87,13 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     })),
     verifyLogin: jest.fn(async () => SESSION),
     checkRegistration: jest.fn(async () => undefined),
+    // 261229-cadastro-usuario U5 (C2, C4): an active account without open positions unless a test says otherwise.
+    setStandingRefusalHandler: jest.fn(() => () => undefined),
+    notifyStandingRefusal: jest.fn(() => undefined),
+    getAccountStanding: jest.fn(async () => ({ state: 'ACTIVE' as const, refusalReason: null })),
+    completeRegistration: jest.fn(async () => undefined),
+    listBotPositions: jest.fn(async () => ({ mode: 'PAPER' as const, items: [] })),
+    listRealPositions: jest.fn(async () => ({ items: [] })),
     refreshSession: jest.fn(async () => {
       throw new Error('no session');
     }),
@@ -319,6 +326,7 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
       throw new ApiError(403, 'REAL_DISABLED');
     }),
     listRealOrders: jest.fn(async () => ({ items: [], total: 0 })),
+    listRealConditionals: jest.fn(async () => ({ items: [], total: 0 })),
     getRealSigningSession: jest.fn(async () => {
       throw new ApiError(404, 'NOT_FOUND');
     }),
@@ -361,10 +369,19 @@ export function fakeWallet(overrides: Partial<WalletPort> = {}): WalletPort {
   };
 }
 
-export function Providers({ api, children }: { api: GuestApi; children: ReactNode }) {
+export function Providers({
+  api,
+  readStanding = false,
+  children,
+}: {
+  api: GuestApi;
+  /** 261229-cadastro-usuario U5: reads the standing of the account, as the root layout does. */
+  readStanding?: boolean;
+  children: ReactNode;
+}) {
   return (
     <ApiProvider apiOrigin="http://api" api={api}>
-      <SessionProvider>{children}</SessionProvider>
+      <SessionProvider readStanding={readStanding}>{children}</SessionProvider>
     </ApiProvider>
   );
 }
