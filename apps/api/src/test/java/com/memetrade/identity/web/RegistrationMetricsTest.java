@@ -38,6 +38,7 @@ class RegistrationMetricsTest {
 
         assertThat(registry.scrape())
                 .contains("memetrade_registrations_completed_total{path=\"invite\"} 0.0")
+                .contains("memetrade_registrations_completed_total{path=\"existing\"} 0.0")
                 .contains("memetrade_registrations_refused_total{reason=\"validation\"} 0.0")
                 .contains("memetrade_registrations_refused_total{reason=\"underage\"} 0.0")
                 .contains("memetrade_registrations_refused_total{reason=\"email_mismatch\"} 0.0")

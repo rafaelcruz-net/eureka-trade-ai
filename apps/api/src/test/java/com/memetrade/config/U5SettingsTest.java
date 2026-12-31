@@ -30,14 +30,15 @@ class U5SettingsTest {
         // u4-data-requests: three more, the request timers, the request purge and the count refresher.
         // 261221-site-comercial U1: two more, the purge of the requests for an invite and their total of the day.
         // 261229-cadastro-usuario U2: one more, the purge of the e-mails of the ended invitations.
-        assertThat(RuntimeSettingsGuard.MIN_SCHEDULER_POOL).isEqualTo(26);
-        assertThatCode(() -> new RuntimeSettingsGuard(environment("api", "20", "26")))
+        // 261229-cadastro-usuario U4: one more, the refresher of the counts of accounts.
+        assertThat(RuntimeSettingsGuard.MIN_SCHEDULER_POOL).isEqualTo(27);
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("api", "20", "27")))
                 .doesNotThrowAnyException();
         assertThatCode(() -> new RuntimeSettingsGuard(environment("api", "20", "32")))
                 .doesNotThrowAnyException();
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("api", "20", "25")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("api", "20", "26")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 26 and 32");
+                .hasMessageContaining("between 27 and 32");
         assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("api", "20", "4")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE");
     }

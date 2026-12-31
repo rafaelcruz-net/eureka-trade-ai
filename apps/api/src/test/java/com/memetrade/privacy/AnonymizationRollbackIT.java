@@ -190,6 +190,11 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
                     }
 
                     @Override
+                    public void lockAccount(UUID tenantId, UUID userId) {
+                        accounts.lockAccount(tenantId, userId);
+                    }
+
+                    @Override
                     public AccountAnonymization anonymizeAccount(UUID tenantId, UUID userId, Instant now) {
                         accounts.anonymizeAccount(tenantId, userId, now);
                         throw new InjectedFailure(Point.J1);

@@ -275,6 +275,24 @@ run "own_quantity_flag_api_only" {
   }
 }
 
+# 261229-cadastro-usuario U4 (SD-5): the api bars the routes and the worker the purchases, so both containers receive the
+# same value of the flag of the registration. The mocked provider applies nothing.
+run "the_registration_reaches_both_containers_with_one_value" {
+  command = apply
+
+  variables {
+    registration_enabled = true
+  }
+
+  assert {
+    condition = (
+      module.services.api_worker_container_environment["api"]["MEMETRADE_REGISTRATION_ENABLED"] == "true"
+      && module.services.api_worker_container_environment["worker"]["MEMETRADE_REGISTRATION_ENABLED"] == "true"
+    )
+    error_message = "the containers of the api and of the worker must receive the same value of the flag of the registration"
+  }
+}
+
 run "own_quantity_flag_worker_without_api" {
   command = plan
 

@@ -264,3 +264,65 @@ tests:
       - eval_time: 110m
         alertname: RegistrationCpfUnreadable
         exp_alerts: []
+
+  # 261229-cadastro-usuario U4, Step 17 (NFR10.7): the standing of an account that could not be read.
+  # 18. Zero from the start, and two failures: silent.
+  - interval: 1m
+    input_series:
+      - series: 'memetrade_account_standing_failures_total{job="api"}'
+        values: '0x9 2x50'
+      - series: 'memetrade_account_standing_failures_total{job="worker"}'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: AccountStandingUnreadable
+        exp_alerts: []
+      - eval_time: 15m
+        alertname: AccountStandingUnreadable
+        exp_alerts: []
+
+  # 19. Three failures in one process fire; the count that stops growing is silent again when it leaves the 15 minutes.
+  - interval: 1m
+    input_series:
+      - series: 'memetrade_account_standing_failures_total{job="api"}'
+        values: '0x9 3x50'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AccountStandingUnreadable
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "The standing of an account could not be read 3 or more times in 15 minutes; guest routes and purchases are being refused, follow docs/runbooks/cadastro-publicacao.md."
+      - eval_time: 30m
+        alertname: AccountStandingUnreadable
+        exp_alerts: []
+
+  # 20. The api and the worker are added: two failures and one give one alert, without the name of the process.
+  - interval: 1m
+    input_series:
+      - series: 'memetrade_account_standing_failures_total{job="api"}'
+        values: '0x9 2x20'
+      - series: 'memetrade_account_standing_failures_total{job="worker"}'
+        values: '0x9 1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: AccountStandingUnreadable
+        exp_alerts:
+          - exp_labels:
+              severity: high
+            exp_annotations:
+              summary: "The standing of an account could not be read 3 or more times in 15 minutes; guest routes and purchases are being refused, follow docs/runbooks/cadastro-publicacao.md."
+
+  # 21. No data, with the api up or down: silent.
+  - interval: 1m
+    input_series:
+      - series: 'up{job="api"}'
+        values: '1x60 0x60'
+    alert_rule_test:
+      - eval_time: 50m
+        alertname: AccountStandingUnreadable
+        exp_alerts: []
+      - eval_time: 110m
+        alertname: AccountStandingUnreadable
+        exp_alerts: []

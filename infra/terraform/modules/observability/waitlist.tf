@@ -99,3 +99,20 @@ resource "aws_cloudwatch_metric_alarm" "registration_cpf_unreadable" {
   treat_missing_data  = "notBreaching"
   alarm_actions       = [var.alarm_topic_arn]
 }
+
+# 261229-cadastro-usuario U4 (NFR10.7, RD-3): 3 failures to read the standing of an account, added over the api and the
+# worker, which publish the same metric without a label. Missing data does not alarm: a process that is down has its own
+# metrics-absent alarm.
+resource "aws_cloudwatch_metric_alarm" "account_standing_unreadable" {
+  alarm_name          = "${var.name}-account-standing-unreadable"
+  alarm_description   = "The standing of an account could not be read 3 or more times in 15 minutes (high): guest routes and purchases are refused. Runbook: docs/runbooks/cadastro-publicacao.md."
+  namespace           = local.app_metrics_namespace
+  metric_name         = "memetrade_account_standing_failures_total"
+  statistic           = "Sum"
+  period              = 900
+  evaluation_periods  = 1
+  threshold           = 3
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [var.alarm_topic_arn]
+}

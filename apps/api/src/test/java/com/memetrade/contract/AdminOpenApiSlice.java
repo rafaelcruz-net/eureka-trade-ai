@@ -187,6 +187,10 @@ public abstract class AdminOpenApiSlice {
     @MockitoBean
     com.memetrade.identity.web.RegistrationCheckIpLimiter registrationCheckIpLimiter;
 
+    /** 261229-cadastro-usuario U4: read by the gate of the standing, a filter of the web slice. */
+    @MockitoBean
+    com.memetrade.identity.api.AccountStandings accountStandings;
+
     /** 261221-site-comercial U6: the collaborators of the gate of the visits, a filter of the web slice. */
     @MockitoBean
     com.memetrade.sitevisits.web.VisitIpLimiter visitIpLimiter;

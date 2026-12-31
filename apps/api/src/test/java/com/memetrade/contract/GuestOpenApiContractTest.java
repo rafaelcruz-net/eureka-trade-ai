@@ -118,8 +118,69 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 .contains("EMAIL_MISSING");
         // SD-10: no answer of the guest api carries a registration.
         assertThat(generated.split("#/components/schemas/RegistrationInput", -1))
-                .as("only the two request bodies point to it")
-                .hasSize(3);
+                .as("only the three request bodies point to it (the third is the one of an account that exists, U4)")
+                .hasSize(4);
+        assertThat(String.valueOf(paths().get("/api/v1/registration")))
+                .contains("requestBody")
+                .contains("RegistrationInput");
+    }
+
+    /** 261229-cadastro-usuario U4 (C2, C4): the standing and the registration, both of the person of the token. */
+    @Test
+    void theStandingAndTheRegistrationTakeNoAccountAndAnswerNoValueOfARegistration() {
+        Map<String, Object> standing = operation("/api/v1/account-standing", "get");
+        assertThat(standing.get("operationId")).isEqualTo("getAccountStanding");
+        assertThat(standing.get("parameters")).isNull();
+        assertThat(String.valueOf(standing.get("security"))).contains("accessToken");
+        Map<String, Object> shape = schema("AccountStanding");
+        assertThat(shape.get("additionalProperties")).isEqualTo(false);
+        assertThat(strings(shape.get("required"))).containsExactlyInAnyOrder("state", "refusalReason");
+        assertThat(keys(shape.get("properties"))).containsExactlyInAnyOrder("state", "refusalReason");
+
+        Map<String, Object> complete = operation("/api/v1/registration", "post");
+        assertThat(complete.get("operationId")).isEqualTo("completeRegistration");
+        assertThat(String.valueOf(complete.get("security"))).contains("accessToken");
+        assertThat(String.valueOf(complete.get("parameters")))
+                .contains("Idempotency-Key", "required=true", "uuid")
+                .doesNotContain("userId", "tenantId");
+        Map<String, Object> responses = map(complete.get("responses"));
+        assertThat(responses.keySet()).contains("204", "400", "403", "404", "409", "422", "429", "503");
+        assertThat(map(responses.get("204"))).doesNotContainKey("content");
+    }
+
+    /** 261229-cadastro-usuario U4 (C9; BR6.1 to BR6.3): the two reads of positions, without price nor result. */
+    @Test
+    void thePositionsAreExactTextWithASymbolThatMayBeNull() {
+        Map<String, Object> ofABot = operation("/api/v1/bots/{botId}/positions", "get");
+        assertThat(ofABot.get("operationId")).isEqualTo("listBotPositions");
+        assertThat(keys(ofABot.get("responses"))).contains("200", "404", "503");
+        Map<String, Object> real = operation("/api/v1/real/positions", "get");
+        assertThat(real.get("operationId")).isEqualTo("listRealPositions");
+        assertThat(real.get("parameters")).isNull();
+        assertThat(keys(real.get("responses"))).contains("200", "503");
+        assertThat(strings(schema("BotPositions").get("required"))).containsExactlyInAnyOrder("mode", "items");
+        assertThat(strings(map(map(schema("BotPositions").get("properties")).get("mode"))
+                        .get("enum")))
+                .containsExactlyInAnyOrder("PAPER", "REAL");
+        assertThat(keys(schema("RealPositions").get("properties"))).containsExactly("items");
+        for (String item : List.of("BotPosition", "RealOpenPosition")) {
+            Map<String, Object> shape = schema(item);
+            assertThat(shape.get("additionalProperties")).as(item).isEqualTo(false);
+            assertThat(strings(shape.get("required"))).containsExactlyInAnyOrder("mint", "symbol", "quantity");
+            assertThat(keys(shape.get("properties"))).containsExactlyInAnyOrder("mint", "symbol", "quantity");
+            assertThat(strings(map(map(shape.get("properties")).get("symbol")).get("type")))
+                    .containsExactlyInAnyOrder("string", "null");
+            assertThat(map(map(shape.get("properties")).get("quantity")).get("type"))
+                    .isEqualTo("string");
+        }
+    }
+
+    /** 261229-cadastro-usuario U4 (BR5.2): the refusal of a buy of a restricted account is a reason of the list. */
+    @Test
+    void theRefusalOfARestrictedAccountIsAReasonOfTheRejections() {
+        assertThat(String.valueOf(
+                        map(schema("OrderRejection").get("properties")).get("reasons")))
+                .contains("ACCOUNT_RESTRICTED");
     }
 
     @Test
@@ -758,7 +819,9 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 // 261201-bot-delete-discovery U4 (C4): the close request of a REAL bot and its read (REAL_DISABLED).
                 "/api/v1/bots/{botId}/position-close-requests",
                 "/api/v1/bots/{botId}/position-close-requests/{requestId}",
-                "/api/v1/bots/{botId}/position-close-requests/preview");
+                "/api/v1/bots/{botId}/position-close-requests/preview",
+                // 261229-cadastro-usuario U4 (C9): the positions of a bot name the mode of the bot.
+                "/api/v1/bots/{botId}/positions");
         paths().forEach((path, item) -> {
             if (!path.startsWith("/api/v1/real/") && !unified.contains(path)) {
                 assertThat(String.valueOf(item)).as(path).doesNotContain("REAL");

@@ -1,0 +1,333 @@
+{
+  "stage": "nfr-design",
+  "unit": "u4-account-standing",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR3.1",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR7.7",
+    "NFR7.8",
+    "NFR7.9",
+    "NFR7.10",
+    "NFR7.11",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR8.7",
+    "NFR8.8",
+    "NFR8.9",
+    "NFR8.10",
+    "NFR8.11",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6",
+    "NFR10.7",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "SD-3 CpfVault da U1"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "SD-3 respostas neutras"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "SD-3 marca com chave, RD-1 resposta vazia"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "SD-8, OD-2"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "OK",
+      "target": "SD-8 colunas da recusa"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "OK",
+      "target": "SD-8 RegistrationErasure"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "SD-2 e cabeçalho de hoje"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "SD-2 teste do registro de rotas"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "SD-2 caminho normalizado"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "SD-4, SD-5"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "SD-5 seis passos"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "SD-3, SD-6 tenant da sessão"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "SD-1 AccountStandingUnavailable"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "SD-2 grupo sem leitura"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "SD-2 grupo de saídas"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "SD-4, SD-5 só compra pergunta"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "SD-3 janela por conta"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "SD-3 contador comum"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "SD-3 filtro de entrada"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "OK",
+      "target": "SD-3 só a rota do cadastro"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "PD-2"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "PD-1"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "PD-2, PD-8"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "PD-6"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "PD-7"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "OK",
+      "target": "PD-3, PD-4"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "OK",
+      "target": "ED-1"
+    },
+    {
+      "id": "NFR7.8",
+      "status": "OK",
+      "target": "ED-2"
+    },
+    {
+      "id": "NFR7.9",
+      "status": "OK",
+      "target": "ED-3"
+    },
+    {
+      "id": "NFR7.10",
+      "status": "OK",
+      "target": "ED-4"
+    },
+    {
+      "id": "NFR7.11",
+      "status": "OK",
+      "target": "PD-5"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "RD-1"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "RD-1"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "RD-1 índice único"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "RD-2, SD-5"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "RD-2 ordem da exclusão"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "OK",
+      "target": "RD-2 lock_timeout"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "RD-4"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "OK",
+      "target": "RD-5"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "OK",
+      "target": "SD-7"
+    },
+    {
+      "id": "NFR8.10",
+      "status": "OK",
+      "target": "RD-2 FOR NO KEY UPDATE"
+    },
+    {
+      "id": "NFR8.11",
+      "status": "OK",
+      "target": "RD-1, SD-2 antes da chave de repetição"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "OK",
+      "target": "OD-1"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "OK",
+      "target": "OD-1"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "OD-1 AccountCountsRefresher"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "OD-1"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "OK",
+      "target": "OD-2"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "OK",
+      "target": "OD-3"
+    },
+    {
+      "id": "NFR10.7",
+      "status": "OK",
+      "target": "OD-4"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "OK",
+      "target": "ordem do plano de código"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "OK",
+      "target": "JaCoCo e Jest de hoje"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "OK",
+      "target": "specs de hoje sem mudança"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "OK",
+      "target": "TestCpf e example.test"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "OK",
+      "target": "lista de testes do plano de código"
+    }
+  ],
+  "reverse": []
+}

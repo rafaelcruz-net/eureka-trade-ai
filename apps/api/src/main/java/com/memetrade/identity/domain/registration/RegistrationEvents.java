@@ -17,6 +17,9 @@ public interface RegistrationEvents {
     /** An account was created by invitation with its registration; called only after the commit. */
     void completedByInvitation();
 
+    /** A person who already had an account completed the registration; called only after the commit (U4). */
+    void completedByExistingAccount();
+
     void refused(Refusal reason);
 
     /** A stored CPF failed its authentication (BR3.1). */

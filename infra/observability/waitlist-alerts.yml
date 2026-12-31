@@ -2,7 +2,7 @@
 # BR2.8, OD-4), in the Prometheus format, for the meters the api exposes on /actuator/prometheus. Checked by
 # `promtool check rules infra/observability/waitlist-alerts.yml` and tested by
 # `promtool test rules infra/observability/tests/waitlist-alerts.test.yml`. Severity: medium (e-mail); high for the
-# stored CPF that cannot be read (261229-cadastro-usuario U3).
+# stored CPF that cannot be read (261229-cadastro-usuario U3) and for the standing of an account that cannot be read (U4).
 # With more than one api process the counts are added and the instants and the total of the day, which every process
 # reads from the same table, use the largest one. The names and the limits become CloudWatch alarms in the U5.
 groups:
@@ -47,6 +47,14 @@ groups:
         labels: { severity: high }
         annotations:
           summary: A stored CPF could not be read in the last 15 minutes; do NOT change the key, follow docs/runbooks/cadastro-publicacao.md.
+      # 261229-cadastro-usuario U4 (NFR10.7, RD-3): the api and the worker read the standing before a route, a purchase
+      # and a signature, and refuse when they cannot. Only an error of the database or a long wait counts. Without data
+      # nothing fires.
+      - alert: AccountStandingUnreadable
+        expr: sum(increase(memetrade_account_standing_failures_total[15m])) >= 3
+        labels: { severity: high }
+        annotations:
+          summary: The standing of an account could not be read 3 or more times in 15 minutes; guest routes and purchases are being refused, follow docs/runbooks/cadastro-publicacao.md.
       - alert: WaitlistRouteFailing
         expr: sum(increase(waitlist_requests_total{outcome="failure"}[1h])) >= 5
         labels: { severity: medium }

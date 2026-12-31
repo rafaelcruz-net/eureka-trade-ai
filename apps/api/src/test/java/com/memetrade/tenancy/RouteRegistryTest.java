@@ -48,6 +48,9 @@ class RouteRegistryTest {
                 .extracting(RouteRegistry.Entry::key)
                 .containsExactlyInAnyOrder(
                         "GET /api/v1/account",
+                        // 261229-cadastro-usuario U4 (C2): the registration and the standing of the caller.
+                        "POST /api/v1/registration",
+                        "GET /api/v1/account-standing",
                         "GET /api/v1/bots/{botId}/trades",
                         "GET /api/v1/bots/{botId}/day-usage",
                         "GET /api/v1/ledger",
@@ -123,7 +126,10 @@ class RouteRegistryTest {
                         "POST /api/v1/bots/{botId}/position-close-requests",
                         "GET /api/v1/bots/{botId}/position-close-requests/{requestId}",
                         // Review iteration 1, finding 2: the positions of the bot before the request.
-                        "GET /api/v1/bots/{botId}/position-close-requests/preview");
+                        "GET /api/v1/bots/{botId}/position-close-requests/preview",
+                        // 261229-cadastro-usuario U4 (C9): the open positions of a bot and of the bot wallet.
+                        "GET /api/v1/bots/{botId}/positions",
+                        "GET /api/v1/real/positions");
         assertThat(registry.routes())
                 .extracting(RouteRegistry.Entry::scope)
                 .allMatch(s -> Set.of("GLOBAL", "SESSION", "ADMIN", "CLIENT").contains(s));
@@ -171,6 +177,8 @@ class RouteRegistryTest {
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/invites/{code}", "GLOBAL"),
                         org.assertj.core.groups.Tuple.tuple("POST /api/v1/invites/{code}/registration-check", "GLOBAL"),
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/account", "CLIENT"),
+                        // 261229-cadastro-usuario U4 (C2): matched by "/account" too.
+                        org.assertj.core.groups.Tuple.tuple("GET /api/v1/account-standing", "CLIENT"),
                         // 261121-paper-real-unico U1 (C3): matched by "/account" too; a CLIENT route of its own.
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/real/account-limits", "CLIENT"),
                         org.assertj.core.groups.Tuple.tuple("GET /api/v1/admin/invites", "ADMIN"),

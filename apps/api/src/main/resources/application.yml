@@ -35,10 +35,11 @@ spring:
       # timers of the data subject requests, their purge and the refresher of their counts (3); 261113-trading-real-bot
       # U5 the purge of the REAL operations (1, U5-NFR3.7) and U7 the purge of the REAL exits (1); 261221-site-comercial
       # U1 the purge of the requests for an invite and their total of the day (2); 261229-cadastro-usuario U2 the purge of
-      # the e-mails of the invitations that ended (1). RuntimeSettingsGuard refuses less than 26 in the api
-      # (SCHEDULER_POOL_SIZE); the worker (application-worker.yml) has its own.
+      # the e-mails of the invitations that ended (1) and U4 the refresher of the counts of accounts (1).
+      # RuntimeSettingsGuard refuses less than 27 in the api (SCHEDULER_POOL_SIZE); the worker
+      # (application-worker.yml) has its own.
       pool:
-        size: ${SCHEDULER_POOL_SIZE:26}
+        size: ${SCHEDULER_POOL_SIZE:27}
   jackson:
     time-zone: UTC
     default-property-inclusion: non_null

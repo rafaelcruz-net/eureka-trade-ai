@@ -133,7 +133,12 @@ public enum IdempotentOperation {
      */
     ADMIN_WAITLIST_INVITE("admin.waitlist.invite", Retention.DEFAULT),
     /** 261221-site-comercial U3 (BR3.2): a request for an invite deleted by hand; a 404 is never stored. */
-    ADMIN_WAITLIST_DELETE("admin.waitlist.delete", Retention.DEFAULT);
+    ADMIN_WAITLIST_DELETE("admin.waitlist.delete", Retention.DEFAULT),
+    /**
+     * 261229-cadastro-usuario U4 (BR1.4): the registration of a person who already has an account. The stored answer is
+     * empty and the digest of the body has a key; a refusal is never stored.
+     */
+    REGISTRATION_COMPLETE("registration.complete", Retention.DEFAULT);
 
     public enum Retention {
         DEFAULT,

@@ -72,7 +72,8 @@ public abstract class AbstractU6IT extends AbstractPostgresIT {
                 context.getBean(com.memetrade.identity.api.AuthContext.class),
                 context.getBean(java.time.Clock.class),
                 context.getBean(com.memetrade.riskcontrol.domain.LimitChecks.class),
-                context.getBean(com.memetrade.riskcontrol.domain.EvaluationErrors.class));
+                context.getBean(com.memetrade.riskcontrol.domain.EvaluationErrors.class),
+                context.getBean(com.memetrade.identity.api.AccountStandings.class));
     }
 
     /** The cycle transaction of U5: a new transaction in READ COMMITTED (the PostgreSQL default, made explicit). */
@@ -96,6 +97,7 @@ public abstract class AbstractU6IT extends AbstractPostgresIT {
                         insert into app_user (user_id, tenant_id, role, status, created_at)
                         values (:id, :tenant, 'BETA_USER', 'ACTIVE', now())
                         """).param("id", userId).param("tenant", other.tenantId()).update();
+        TestRegistrations.insert(jdbc, other.tenantId(), userId);
         return new Principal(other.tenantId(), userId, Role.BETA_USER);
     }
 

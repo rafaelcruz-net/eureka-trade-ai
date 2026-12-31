@@ -1,9 +1,15 @@
 package com.memetrade.identity.infra;
 
+import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.IdempotencyGuard;
+import com.memetrade.identity.domain.completion.RegistrationCompletion;
+import com.memetrade.identity.domain.ratelimit.AccountAttemptWindows;
+import com.memetrade.identity.domain.registration.RefusalStore;
 import com.memetrade.identity.domain.registration.RegistrationChecks;
 import com.memetrade.identity.domain.registration.RegistrationEvents;
 import com.memetrade.identity.domain.registration.RegistrationService;
 import com.memetrade.identity.domain.registration.RegistrationStore;
+import com.memetrade.identity.domain.standing.AccountHold;
 import com.memetrade.identity.infra.cpf.CpfVault;
 import com.memetrade.shared.config.ProcessRole;
 import java.security.SecureRandom;
@@ -17,6 +23,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 import org.springframework.core.type.AnnotatedTypeMetadata;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Wires the registration of a person, only in the api process, and refuses to start with an incomplete configuration
@@ -90,6 +98,31 @@ public class RegistrationConfig {
     public RegistrationService registrationService(
             RegistrationChecks checks, RegistrationStore store, CpfVault vault, Clock clock) {
         return new RegistrationService(checks, store, vault, clock);
+    }
+
+    /** The registration of a person who already has an account (U4); it exists only with the registration on. */
+    @Bean
+    @Conditional(WhenEnabled.class)
+    public RegistrationCompletion registrationCompletion(
+            PlatformTransactionManager transactions,
+            AccountHold accounts,
+            RegistrationService registrations,
+            RefusalStore refusals,
+            AccountAttemptWindows attempts,
+            IdempotencyGuard idempotency,
+            AuditEventPublisher audit,
+            RegistrationEvents events,
+            Clock clock) {
+        return new RegistrationCompletion(
+                new TransactionTemplate(transactions),
+                accounts,
+                registrations,
+                refusals,
+                attempts,
+                idempotency,
+                audit,
+                events,
+                clock);
     }
 
     /** The switch, read with the same conversion of {@link RegistrationProperties}. */

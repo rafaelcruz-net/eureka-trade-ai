@@ -3,16 +3,24 @@ package com.memetrade.realexecution;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.fields;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.methods;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.memetrade.botwallet.api.RealExecutionWallet;
+import com.memetrade.realexecution.api.RealOrderState;
 import com.memetrade.realexecution.domain.ImpureDomainFixture;
 import com.memetrade.realexecution.infra.NetworkLeakFixture;
+import com.memetrade.realexecution.infra.OrderDriver;
 import com.memetrade.realexecution.infra.PaperLeakFixture;
+import com.tngtech.archunit.core.domain.AccessTarget;
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
+import java.util.Set;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -204,6 +212,48 @@ class RealExecutionArchitectureTest {
                         .allowEmptyShould(true)
                         .check(new ClassFileImporter().importPackages("com.memetrade.realexecution.infra.jupiter")))
                 .doesNotThrowAnyException();
+    }
+
+    /**
+     * 261229-cadastro-usuario U4 (SD-5, NFR4.3): every place that asks for the signature of a swap. A new one must ask
+     * first whether the account may buy, and only then enter this list.
+     */
+    @Test
+    void onlyTheKnownPlacesAskForASignature() {
+        assertThat(callersOf(target -> (target.getOwner().isEquivalentTo(RealExecutionWallet.class)
+                                && target.getName().equals("signSwap"))
+                        || (target.getOwner().isEquivalentTo(OrderDriver.class)
+                                && target.getName().startsWith("askSignature"))))
+                .containsExactlyInAnyOrder(
+                        "OrderDriver.sign",
+                        "OrderDriver.askSignature",
+                        "OrderDriver.askSignatureOrThrow",
+                        "SigningDeadlineJob.stuck",
+                        "SigningSessionService.submit");
+    }
+
+    /** The same for the state SENT of a REAL order: only the send writes it; the others read it. */
+    @Test
+    void onlyTheSendMarksAnOrderAsSent() {
+        assertThat(callersOf(target -> target.getOwner().isEquivalentTo(RealOrderState.class)
+                        && target.getName().equals("SENT")))
+                .containsExactlyInAnyOrder(
+                        "OrderDriver.send",
+                        "ConfirmationJob.runOnce",
+                        "ConfirmationJob.confirm",
+                        "RealOrderStateMachine.<clinit>",
+                        "RealOrderStateMachine.mayResend",
+                        "RealOrderStateMachine.onNetwork");
+    }
+
+    private static Set<String> callersOf(Predicate<AccessTarget> target) {
+        return PRODUCTION.stream()
+                .flatMap(type -> type.getAccessesFromSelf().stream())
+                .filter(access -> target.test(access.getTarget()))
+                .filter(access -> !access.getOriginOwner().isEquivalentTo(RealOrderState.class))
+                .map(access -> access.getOriginOwner().getSimpleName() + "."
+                        + access.getOrigin().getName())
+                .collect(Collectors.toSet());
     }
 
     /** project.md: lamports, base units, prices and P&L never use floating point. */

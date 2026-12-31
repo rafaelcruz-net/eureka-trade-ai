@@ -162,7 +162,8 @@ public class DecisionConsumer {
             HandOverResult handOver =
                     gate.handOver(decision.tenantId(), decision.approvalId().orElseThrow());
             if (!handOver.mayCreateOrder()) {
-                store.closeDecision(decision.decisionRequestId(), "DISCARDED", "RESERVATION_EXPIRED", now);
+                String reason = handOver == HandOverResult.ACCOUNT_RESTRICTED ? handOver.name() : "RESERVATION_EXPIRED";
+                store.closeDecision(decision.decisionRequestId(), "DISCARDED", reason, now);
                 return true;
             }
         }

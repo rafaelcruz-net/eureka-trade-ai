@@ -77,8 +77,9 @@ public class JdbcAccountAnonymizationRepository implements AccountAnonymizationR
 
     @Override
     public Optional<LockedAccount> lockAccount(UUID tenantId, UUID userId) {
+        // 261229-cadastro-usuario U4 (RD-2): stops buyers and new sessions, not a row that only points to the account.
         Optional<String> status = jdbc.sql("""
-                        select status from app_user where user_id = :user and tenant_id = :tenant for update
+                        select status from app_user where user_id = :user and tenant_id = :tenant for no key update
                         """)
                 .param("user", userId)
                 .param("tenant", tenantId)

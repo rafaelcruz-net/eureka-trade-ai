@@ -51,6 +51,9 @@ class AnonymizationServiceTest {
     /** 261229-cadastro-usuario: the erasures of the registration and of the texts, apart from the calls above. */
     private final List<String> erasures = new ArrayList<>();
 
+    /** 261229-cadastro-usuario U4 (RD-2): the first locks, apart from the calls above. */
+    private final List<String> locks = new ArrayList<>();
+
     private final Store store = new Store();
     private final Accounts accounts = new Accounts();
     private final Bots bots = new Bots();
@@ -69,7 +72,10 @@ class AnonymizationServiceTest {
             outcomes,
             () -> calls.add("TIMEOUT"),
             clock,
-            (tenantId, userId) -> new com.memetrade.botwallet.api.RealAnonymization.CloseOutcome.Closed(false),
+            (tenantId, userId) -> {
+                locks.add("WALLET");
+                return new com.memetrade.botwallet.api.RealAnonymization.CloseOutcome.Closed(false);
+            },
             List.of(),
             (tenantId, userId) -> erasures.add("REGISTRATION " + tenantId + "/" + userId));
     private final Principal admin = new Principal(UUID.randomUUID(), UUID.randomUUID(), Role.ADMIN);
@@ -86,6 +92,17 @@ class AnonymizationServiceTest {
             assertRefused(() -> service.anonymize(command(request, typed)), ErrorCode.CONFIRMATION_REQUIRED, 422);
         }
         assertNothingChanged(request);
+    }
+
+    /** 261229-cadastro-usuario U4, Step 6 (RD-2): the account before the bot wallet and before the bots. */
+    @Test
+    void theAccountIsHeldBeforeTheBotWallet() {
+        DataSubjectRequest request = deletionInProgress();
+        accounts.add(person, tenant, Role.BETA_USER);
+
+        service.anonymize(command(request));
+
+        assertThat(locks).containsExactly("ACCOUNT", "WALLET");
     }
 
     @Test
@@ -550,6 +567,11 @@ class AnonymizationServiceTest {
         @Override
         public Optional<AnonymizationTarget> target(UUID userId) {
             return Optional.ofNullable(targets.get(userId));
+        }
+
+        @Override
+        public void lockAccount(UUID tenantId, UUID userId) {
+            locks.add("ACCOUNT");
         }
 
         @Override

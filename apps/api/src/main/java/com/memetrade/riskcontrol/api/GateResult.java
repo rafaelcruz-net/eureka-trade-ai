@@ -42,6 +42,9 @@ public sealed interface GateResult permits GateResult.Approved, GateResult.Rejec
             if (reasons.contains(RejectionReason.DUPLICATE) && reasons.size() > 1) {
                 throw new IllegalArgumentException("DUPLICATE is always the only reason (BR2.8)");
             }
+            if (reasons.contains(RejectionReason.ACCOUNT_RESTRICTED) && reasons.size() > 1) {
+                throw new IllegalArgumentException("ACCOUNT_RESTRICTED is always the only reason");
+            }
             if (limitsVersion < 1) {
                 throw new IllegalArgumentException("limitsVersion must be at least 1");
             }

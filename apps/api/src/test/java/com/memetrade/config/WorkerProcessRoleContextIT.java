@@ -44,6 +44,9 @@ class WorkerProcessRoleContextIT extends AbstractU5WorkerIT {
                 .isEqualTo(ProcessRole.Kind.WORKER);
         assertThat(context.getBeanNamesForType(com.memetrade.identity.domain.session.AccessTokens.class))
                 .isEmpty();
+        // 261229-cadastro-usuario U4: the worker asks the standing of an account, without any key of the registration.
+        assertThat(context.getBeanNamesForType(com.memetrade.identity.api.AccountStandings.class))
+                .hasSize(1);
     }
 
     @Test

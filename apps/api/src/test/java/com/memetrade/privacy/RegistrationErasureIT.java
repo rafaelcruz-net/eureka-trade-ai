@@ -204,6 +204,26 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
         assertThat(events("DATA_REQUEST_TRANSITIONED", deletion.requestId())).isEqualTo(transitions);
     }
 
+    /** 261229-cadastro-usuario U4, Step 6, written before the code (BR7.1, NFR2.4): the refusal leaves too. */
+    @Test
+    void theRefusalOfTheRegistrationLeavesWithTheAccountAlsoInARepetition() throws Exception {
+        Deletion deletion = deletionInProgress();
+        Principal person = deletion.guest().principal();
+        Principal other = newWalletGuest().principal();
+        refuse(person);
+        refuse(other);
+
+        anonymize(deletion);
+        assertThat(refusals(person)).isZero();
+
+        // What a deletion made by the earlier version of the API would leave.
+        refuse(person);
+        assertThat(anonymize(deletion).alreadyAnonymized()).isTrue();
+
+        assertThat(refusals(person)).isZero();
+        assertThat(refusals(other)).isEqualTo(1);
+    }
+
     @Test
     void anotherAccountIsNotTouched() throws Exception {
         Deletion deletion = deletionInProgress();
@@ -327,6 +347,21 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
 
     private long registrations(Principal person) {
         return jdbc.sql("select count(*) from user_registration where user_id = :u")
+                .param("u", person.userId())
+                .query(Long.class)
+                .single();
+    }
+
+    private void refuse(Principal person) {
+        jdbc.sql("insert into registration_refusal (user_id, tenant_id, reason, refused_at)"
+                        + " values (:u, :t, 'CPF_IN_USE', now())")
+                .param("u", person.userId())
+                .param("t", person.tenantId())
+                .update();
+    }
+
+    private long refusals(Principal person) {
+        return jdbc.sql("select count(*) from registration_refusal where user_id = :u")
                 .param("u", person.userId())
                 .query(Long.class)
                 .single();

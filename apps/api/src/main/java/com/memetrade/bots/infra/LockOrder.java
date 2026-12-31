@@ -2,6 +2,7 @@ package com.memetrade.bots.infra;
 
 import com.memetrade.bots.domain.Bot;
 import com.memetrade.bots.domain.TenantScope;
+import com.memetrade.identity.api.AccountStandings;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
@@ -17,6 +18,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * {@code LockClauseSourceTest}). The global order of BR2.11 is:
  *
  * <ol>
+ *   <li>the row of the account, shared, only in the cycle; the clause is of the identity module (RD-2 of the
+ *       261229-cadastro-usuario U4);
  *   <li>{@code system_pause_state}: exclusive only in the system pause and its lifting, shared in start and resume;
  *   <li>the {@code bot_owner} row of the person: only start, resume and midnight, which count active bots;
  *   <li>the {@code bot} row.
@@ -32,6 +35,8 @@ public class LockOrder {
 
     /** The steps of BR2.11, in order. */
     enum Step {
+        /** 261229-cadastro-usuario U4 (RD-2): the row of the account, shared; only the cycle takes it. */
+        ACCOUNT,
         SYSTEM_PAUSE,
         OWNER,
         /** The {@code bot} row: {@link #lockBot}, {@link #lockOwnerBots} and {@link #lockBotNoWait}. */
@@ -42,10 +47,22 @@ public class LockOrder {
 
     private final JdbcClient jdbc;
     private final BotProperties properties;
+    private final AccountStandings accounts;
 
-    public LockOrder(JdbcClient jdbc, BotProperties properties) {
+    public LockOrder(JdbcClient jdbc, BotProperties properties, AccountStandings accounts) {
         this.jdbc = jdbc;
         this.properties = properties;
+        this.accounts = accounts;
+    }
+
+    /**
+     * 261229-cadastro-usuario U4 (BR5.8, RD-2): the first step of a cycle, before the bot. A registration that is being
+     * refused waits for the cycle, and the cycle waits for it. It locks and does not read, so a sale does not depend on
+     * the standing; with the registration off it does nothing.
+     */
+    public void lockAccountShared(TenantScope scope) {
+        advance(Step.ACCOUNT);
+        accounts.lockForBuyer(scope.tenantId(), scope.ownerUserId());
     }
 
     /** Step 1, shared (start and resume): returns whether the kill switch is on. */

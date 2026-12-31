@@ -13,6 +13,7 @@
 // the sections below).
 // The pauses of the GC and the heap in use are recorded without a gate (project.md). Everything that touches the
 // network or the database comes through io, so scripts/load/load-test-charts.test.mjs checks the gates without a server.
+import { BIRTH_DATE, FULL_NAME } from './registration.mjs';
 
 export const CHARTS_LIMITS = {
   seriesP95Seconds: 1.0,
@@ -47,7 +48,9 @@ export function nearestRank(values, q) {
 
 /**
  * The 1 000 synthetic accounts, each with one STOPPED PAPER bot (it enters the pass and runs no cycle). The identifiers
- * are derived from the number of the account, so a second run writes nothing more. No wallet, no personal data.
+ * are derived from the number of the account, so a second run writes nothing more. No wallet; every account has the
+ * invented registration of the load (Portugal, no CPF), because one without it is pending (261229-cadastro-usuario U4,
+ * BR8.1, NFR7.3).
  */
 export function chartsAccountsSql(count = CHARTS_ACCOUNTS) {
   if (!Number.isInteger(count) || count < 1 || count > 10_000) throw new Error('count must be 1 to 10000 accounts');
@@ -55,6 +58,7 @@ export function chartsAccountsSql(count = CHARTS_ACCOUNTS) {
   return [
     `insert into tenant (tenant_id, name, status, created_at) select ${ids('tenant')}, 'Carga graficos ' || g, 'ACTIVE', now() from generate_series(1, ${count}) g on conflict do nothing;`,
     `insert into app_user (user_id, tenant_id, role, status, created_at) select ${ids('user')}, ${ids('tenant')}, 'BETA_USER', 'ACTIVE', now() from generate_series(1, ${count}) g on conflict do nothing;`,
+    `insert into user_registration (user_id, tenant_id, full_name, email, country, birth_date, created_at, updated_at) select ${ids('user')}, ${ids('tenant')}, '${FULL_NAME}', 'carga@example.test', 'PT', date '${BIRTH_DATE}', now(), now() from generate_series(1, ${count}) g on conflict do nothing;`,
     `insert into bot_owner (tenant_id, owner_user_id, created_at) select ${ids('tenant')}, ${ids('user')}, now() from generate_series(1, ${count}) g on conflict do nothing;`,
     `insert into bot (bot_id, tenant_id, owner_user_id, name, template_id, template_version, state, created_at, updated_at, stopped_at, market) select ${ids('bot')}, ${ids('tenant')}, ${ids('user')}, 'Bot carga ' || g, 'MOMENTUM_VOLUME', 'v1', 'STOPPED', now(), now(), now(), 'PAPER' from generate_series(1, ${count}) g on conflict do nothing;`,
   ].join('\n');

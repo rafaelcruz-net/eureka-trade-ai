@@ -266,7 +266,7 @@ class TermsV6ActivationTest {
 
     /** The api outside the test profile, with the registration on and its keys (test values of RegistrationStartupTest). */
     private static ApplicationContextRunner registrationOn(TermsCatalog catalog) {
-        return new ApplicationContextRunner()
+        return RegistrationStartupTest.withWhatTheCompletionNeeds(new ApplicationContextRunner())
                 .withUserConfiguration(Settings.class, RegistrationConfig.class)
                 .withBean(TermsCatalog.class, () -> catalog)
                 .withBean(Clock.class, Clock::systemUTC)

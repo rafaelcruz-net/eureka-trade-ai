@@ -7,6 +7,7 @@ import com.memetrade.pnl.api.AccountRef;
 import com.memetrade.pnl.api.BotDirectory;
 import com.memetrade.testsupport.AbstractU7IT;
 import com.memetrade.testsupport.TestAccounts;
+import com.memetrade.testsupport.TestRegistrations;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -148,6 +149,9 @@ class BotDirectoryAccountsWithPaperBotsIT extends AbstractU7IT {
                 .param("tenant", tenantId)
                 .param("status", status)
                 .update();
+        if ("ACTIVE".equals(status)) {
+            TestRegistrations.insert(jdbc, tenantId, userId);
+        }
     }
 
     private UUID bot(Principal person, String state, String market) {

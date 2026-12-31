@@ -148,6 +148,7 @@ class PaperEquityQueryIT extends AbstractPostgresIT {
                 .param("tenant", guest.tenantId())
                 .param("at", Timestamp.from(now.minus(Duration.ofDays(3))))
                 .update();
+        com.memetrade.testsupport.TestRegistrations.insert(jdbc, guest.tenantId(), userId);
         return new Principal(guest.tenantId(), userId, Role.BETA_USER);
     }
 

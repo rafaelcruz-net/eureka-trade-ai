@@ -1,5 +1,6 @@
 package com.memetrade.riskcontrol.domain;
 
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.identity.api.AuthContext;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.marketdata.api.MarketDataQuery;
@@ -11,6 +12,7 @@ import com.memetrade.riskcontrol.api.BotLimitsVersionRef;
 import com.memetrade.riskcontrol.api.CandidateOrder;
 import com.memetrade.riskcontrol.api.GateResult;
 import com.memetrade.riskcontrol.api.OrderGate;
+import com.memetrade.riskcontrol.api.OrderSide;
 import com.memetrade.riskcontrol.domain.EvaluationErrors.Cause;
 import com.memetrade.riskcontrol.domain.EvaluationRecord.Outcome;
 import java.time.Clock;
@@ -42,7 +44,9 @@ public final class OrderGateService implements OrderGate {
     private final Clock clock;
     private final LimitChecks checks;
     private final EvaluationErrors errors;
+    private final AccountStandings accounts;
 
+    @SuppressWarnings("checkstyle:ParameterNumber")
     public OrderGateService(
             MarketDataQuery market,
             PortfolioRiskView portfolio,
@@ -52,7 +56,8 @@ public final class OrderGateService implements OrderGate {
             AuthContext auth,
             Clock clock,
             LimitChecks checks,
-            EvaluationErrors errors) {
+            EvaluationErrors errors,
+            AccountStandings accounts) {
         this.market = market;
         this.portfolio = portfolio;
         this.evaluations = evaluations;
@@ -62,6 +67,7 @@ public final class OrderGateService implements OrderGate {
         this.clock = clock;
         this.checks = checks;
         this.errors = errors;
+        this.accounts = accounts;
     }
 
     @Override
@@ -105,8 +111,12 @@ public final class OrderGateService implements OrderGate {
             return duplicate(person, inputs, earlier.get().evaluationId());
         }
 
+        // 261229-cadastro-usuario U4 (BR5.1, BR5.6): only a buy asks; the cycle holds the account since its start, so
+        // the answer stays true until the order is written.
+        boolean restricted = order.side() == OrderSide.BUY && !accounts.botsMayBuy(person.tenantId(), person.userId());
+
         step.cause = Cause.OTHER;
-        CheckOutcome outcome = checks.evaluate(inputs);
+        CheckOutcome outcome = restricted ? checks.accountRestricted(inputs) : checks.evaluate(inputs);
 
         // BR3.4, BR2.8: the evaluation is recorded first, with an insert that never aborts the transaction.
         step.cause = Cause.DATABASE;

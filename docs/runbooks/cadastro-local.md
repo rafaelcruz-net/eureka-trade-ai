@@ -1,6 +1,6 @@
 # Nota — o cadastro do usuário no ambiente local
 
-Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`) e U2 (`u2-invite-email`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam em `cadastro-publicacao.md`.
+Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`), U2 (`u2-invite-email`) e U4 (`u4-account-standing`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam em `cadastro-publicacao.md`.
 
 ## 1. A chave que passou a ser obrigatória
 
@@ -24,7 +24,7 @@ MEMETRADE_REQUEST_DIGEST_HMAC_KEY=<valor>
 
 Trocar esta chave só faz uma repetição de escrita feita com a chave antiga, nas últimas 24 horas, ser recusada, como se fosse outro pedido com a mesma `Idempotency-Key`. Nenhum dado se perde.
 
-**Se o seu `.env` tem `SCHEDULER_POOL_SIZE=25`**, troque para `26` ou deixe a linha sem valor. A API ganhou mais uma tarefa agendada, a limpeza dos e-mails de convite, e não sobe com menos de 26. Sem essa linha, não há nada a fazer.
+**Se o seu `.env` tem `SCHEDULER_POOL_SIZE` com 26 ou menos**, troque para `27` ou deixe a linha sem valor. A API ganhou duas tarefas agendadas, a limpeza dos e-mails de convite e a contagem de contas pendentes e recusadas, e não sobe com menos de 27. Sem essa linha, não há nada a fazer.
 
 ## 2. Ligar o cadastro
 
@@ -43,6 +43,8 @@ A chave do cadastro é `MEMETRADE_REGISTRATION_ENABLED`, vazia ou `false` por pa
 
 Com o cadastro ligado, um convite só vale se tiver e-mail, e a tela de convites do admin o exige. Um convite emitido antes, sem e-mail, aparece como "NÃO VALE MAIS": emita outro. Os convites do ambiente de teste usam `convite@example.test`, ou o valor de `SMOKE_INVITE_EMAIL`. O e-mail sai do banco quando o convite é usado ou revogado, e até uma hora depois do vencimento.
 
+**Contas criadas antes do cadastro ficam pendentes.** Com o cadastro ligado, uma conta do ambiente local sem cadastro entra e sai, vê a carteira do bot, saca, vê posições, para e vende; o resto é recusado com `REGISTRATION_REQUIRED` até ela completar o cadastro. Os bots dela continuam. As telas para completar ainda não existem: use `POST /api/v1/registration`, crie outra conta por convite ou deixe o cadastro desligado.
+
 ## 3. A API não subiu
 
 A mensagem diz o nome da variável e nunca o valor.
@@ -52,7 +54,7 @@ A mensagem diz o nome da variável e nunca o valor.
 | `required variable MEMETRADE_REQUEST_DIGEST_HMAC_KEY is missing a value` (do Docker) | seção 1 |
 | `… is required`, `… is not valid Base64` ou `… has the wrong size` | gere a variável de novo |
 | duas chaves iguais | gere uma das duas de novo |
-| `SCHEDULER_POOL_SIZE is out of range: expected an integer between 26 and 32` | troque o 25 do `.env` por 26 (seção 1) |
+| `SCHEDULER_POOL_SIZE is out of range: expected an integer between 27 and 32` | troque o valor do `.env` por 27 (seção 1) |
 | `MEMETRADE_REGISTRATION_ENABLED needs the privacy policy …` | deixe a chave em `false`; veja a seção 2 |
 
 ## 4. Cuidados

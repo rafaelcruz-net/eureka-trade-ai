@@ -76,14 +76,14 @@ class U4SettingsTest {
     @Test
     void thePoolSizesAreCheckedAtStartUpNamingTheVariable() {
         // U8: the api scheduler minimum was 16; u2-retention: 18; u4-data-requests: 21; 261113-trading-real-bot U7: 23
-        // 261221-site-comercial U1: 25; 261229-cadastro-usuario U2: 26 (RuntimeSettingsGuard.MIN_SCHEDULER_POOL).
-        assertThatCode(() -> new RuntimeSettingsGuard(environment("20", "26"))).doesNotThrowAnyException();
+        // 261221-site-comercial U1: 25; 261229-cadastro-usuario U4: 27 (RuntimeSettingsGuard.MIN_SCHEDULER_POOL).
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("20", "27"))).doesNotThrowAnyException();
         assertThatCode(() -> new RuntimeSettingsGuard(new MockEnvironment())).doesNotThrowAnyException();
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("9", "26")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("9", "27")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("51", "26")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("51", "27")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE");
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("twenty", "26")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("twenty", "27")))
                 .hasMessageContaining("DB_POOL_MAX_SIZE");
         assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("20", "6")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE");

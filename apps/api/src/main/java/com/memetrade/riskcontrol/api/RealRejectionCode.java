@@ -10,5 +10,7 @@ public enum RealRejectionCode {
     TOKEN_NOT_ELIGIBLE,
     STALE_DATA,
     REAL_LIMIT_EXCEEDED,
-    REAL_CAP_EXCEEDED
+    REAL_CAP_EXCEEDED,
+    /** 261229-cadastro-usuario U4 (BR5.3): a buy of an account that may not buy; asked before every other rule. */
+    ACCOUNT_RESTRICTED
 }

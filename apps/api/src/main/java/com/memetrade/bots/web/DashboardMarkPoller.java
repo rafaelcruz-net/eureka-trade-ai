@@ -6,6 +6,9 @@ import com.memetrade.bots.domain.Bot;
 import com.memetrade.bots.domain.TenantScope;
 import com.memetrade.bots.infra.BotProperties;
 import com.memetrade.bots.infra.JdbcBotRepository;
+import com.memetrade.identity.api.AccountStanding;
+import com.memetrade.identity.api.AccountStandingUnavailable;
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.ledger.api.LedgerChangeMarks;
 import com.memetrade.ledger.api.LedgerReadModel;
@@ -44,6 +47,11 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
  * channels (NFR2.6). Only the api process has channels. U9 adds the cap of open channels per person (NFR2.1,
  * {@link ChannelSlots}) and sends the {@code data} of each event as the documented envelopes of {@link DashboardEvents}
  * (same JSON as before).
+ *
+ * <p>261229-cadastro-usuario U4 (BR4.7, SD-7): the gate of the routes runs only when the channel opens, so each round
+ * that has something to send, the heartbeat included, reads the standing of the account once before the first event. An
+ * account that is not ACTIVE, or no answer about it, ends the channel and gives its slot back; the app opens it again
+ * and the gate answers.
  */
 @Component
 @ProcessRole(ProcessRole.Kind.API)
@@ -66,6 +74,8 @@ public class DashboardMarkPoller {
     private final Map<UUID, Channel> channels = new ConcurrentHashMap<>();
     /** U9 (NFR2.1): at most {@code max-channels-per-person} open channels per person. */
     private final ChannelSlots slots;
+
+    private final AccountStandings accounts;
 
     /** 261113-trading-real-bot U4 (R6): the REAL orders of the person (M6). */
     private com.memetrade.realexecution.api.RealExecutionPort realExecution;
@@ -96,7 +106,9 @@ public class DashboardMarkPoller {
             MarketDataQuery market,
             ObjectMapper json,
             Clock clock,
-            BotProperties properties) {
+            BotProperties properties,
+            AccountStandings accounts) {
+        this.accounts = accounts;
         this.bots = bots;
         this.ledgerMarks = ledgerMarks;
         this.ledger = ledger;
@@ -234,6 +246,8 @@ public class DashboardMarkPoller {
                     channel.emitter.complete();
                     return;
                 }
+                // At the opening the gate of the routes has just answered.
+                channel.standingToAsk = polling;
                 long ledgerMark = ledgerMark(channel.person);
                 boolean full =
                         polling && Duration.between(channel.lastFull, now).compareTo(FULL_REFRESH) >= 0;
@@ -270,6 +284,9 @@ public class DashboardMarkPoller {
                     send(channel, "heartbeat", new DashboardEvents.Heartbeat(now.toString()));
                     channel.lastHeartbeat = now;
                 }
+            } catch (NotActive restricted) {
+                close(channel);
+                channel.emitter.complete();
             } catch (IOException | IllegalStateException gone) {
                 // U9 (NFR2.1): a failed write (the browser went away) gives the slot back at once.
                 close(channel);
@@ -402,8 +419,30 @@ public class DashboardMarkPoller {
     }
 
     private void send(Channel channel, String event, Object data) throws IOException {
+        if (channel.standingToAsk) {
+            channel.standingToAsk = false;
+            requireActive(channel.person);
+        }
         String id = "b" + channel.botMark + ".l" + channel.ledgerMark + ".s" + channel.sourceMark;
         channel.emitter.send(SseEmitter.event().id(id).name(event).data(json.writeValueAsString(data)));
+    }
+
+    private void requireActive(Principal person) throws NotActive {
+        AccountStanding.State state;
+        try {
+            state = accounts.standing(person.tenantId(), person.userId()).state();
+        } catch (AccountStandingUnavailable noAnswer) {
+            // The reader already counted and logged the failure.
+            throw new NotActive();
+        }
+        if (state != AccountStanding.State.ACTIVE) {
+            throw new NotActive();
+        }
+    }
+
+    /** The account of the channel may no longer receive events. */
+    private static final class NotActive extends IOException {
+        private static final long serialVersionUID = 1L;
     }
 
     private static final class Channel {
@@ -420,6 +459,9 @@ public class DashboardMarkPoller {
         private Instant realSince;
         /** 261113-trading-real-bot U7: the last change of a conditional this channel announced. */
         private Instant exitsSince;
+
+        /** 261229-cadastro-usuario U4 (BR4.7): this round has not read the standing of the account yet. */
+        private boolean standingToAsk;
 
         private final AtomicBoolean closed = new AtomicBoolean();
 

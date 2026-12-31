@@ -26,6 +26,41 @@ paths:
         \ aceitos (US1.5)"
       tags:
       - account-controller
+  /api/v1/account-standing:
+    get:
+      operationId: getAccountStanding
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AccountStanding"
+          description: "Situação e, se recusada, o motivo neutro; Cache-Control no-store"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token\
+            \ de administrador"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE; a carteira do bot e o saque continuam
+      security:
+      - accessToken: []
+      summary: Situação da própria conta; liberada em qualquer situação e com o cadastro
+        desligado (ACTIVE)
+      tags:
+      - account-standing-controller
   /api/v1/auth/challenge:
     post:
       operationId: issueChallenge
@@ -836,6 +871,40 @@ paths:
         \ U4, F3)"
       tags:
       - bot-controller
+  /api/v1/bots/{botId}/positions:
+    get:
+      operationId: listBotPositions
+      parameters:
+      - in: path
+        name: botId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BotPositions"
+          description: "As posições do bot, todas do modo dele"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: bot de outra conta, excluído ou inexistente"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: POSITIONS_UNAVAILABLE; nunca uma lista vazia no lugar da falha
+      security:
+      - accessToken: []
+      summary: "Posições abertas do bot, PAPER ou REAL, sem preço nem resultado"
+      tags:
+      - bot-positions-controller
   /api/v1/bots/{botId}/rejections:
     get:
       operationId: listBotRejections
@@ -2314,6 +2383,28 @@ paths:
       summary: "P&L REAL com taxas, nunca misturado com PAPER"
       tags:
       - REAL — ordens e modo
+  /api/v1/real/positions:
+    get:
+      operationId: listRealPositions
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RealPositions"
+          description: As posições; vazia sem carteira do bot
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: POSITIONS_UNAVAILABLE; nunca uma lista vazia no lugar da falha
+      security:
+      - accessToken: []
+      summary: "Posições REAL abertas da pessoa, somadas por token, sem preço nem\
+        \ resultado"
+      tags:
+      - REAL — ordens e modo
   /api/v1/real/release:
     get:
       operationId: getRealRelease
@@ -2396,6 +2487,90 @@ paths:
       summary: "Verificar agora: confere as contas PAPER da pessoa na hora (BR8.3)"
       tags:
       - pnl-controller
+  /api/v1/registration:
+    post:
+      operationId: completeRegistration
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationInput"
+        required: true
+      responses:
+        "204":
+          description: Gravado; a marca de recusa some e a conta fica ativa
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: corpo fora do formato ou acima de 4 KiB;\
+            \ Idempotency-Key ausente ou fora do formato"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token\
+            \ de administrador"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: cadastro desligado, sem ler o corpo"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "REGISTRATION_ALREADY_COMPLETE; REGISTRATION_NOT_ACCEPTED,\
+            \ sem dizer o motivo (a conta fica recusada); ou IDEMPOTENCY_CONFLICT"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED com os campos (nada muda), ou UNDERAGE (a\
+            \ conta fica recusada)"
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: 5 por hora por conta (reason ACCOUNT_LIMIT)\
+            \ e 10 por minuto por IP (reason IP_LIMIT), somados com a conferência\
+            \ do convite; a situação não muda"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE; a pessoa pode tentar de novo
+      security:
+      - accessToken: []
+      summary: "Completa o cadastro de quem já tem conta; pessoa e tenant vêm do token,\
+        \ e o e-mail não é comparado com nada"
+      tags:
+      - registration-controller
   /api/v1/scanner/tokens:
     get:
       operationId: listScannerTokens
@@ -3071,6 +3246,29 @@ components:
       - realMode
       - sessionExpiresAt
       - walletAddressMasked
+    AccountStanding:
+      type: object
+      additionalProperties: false
+      properties:
+        refusalReason:
+          type:
+          - string
+          - "null"
+          description: NOT_ACCEPTED é o texto neutro; o motivo de um bloqueio nunca
+            vem
+          enum:
+          - UNDERAGE
+          - NOT_ACCEPTED
+        state:
+          type: string
+          enum:
+          - ACTIVE
+          - REGISTRATION_PENDING
+          - REGISTRATION_REFUSED
+          - BLOCKED
+      required:
+      - refusalReason
+      - state
     Assessment:
       type: object
       additionalProperties: false
@@ -3473,6 +3671,40 @@ components:
       - matchingCount
       - nextCursor
       - totalCount
+    BotPosition:
+      type: object
+      additionalProperties: false
+      properties:
+        mint:
+          type: string
+        quantity:
+          type: string
+          description: Decimal exato em texto
+        symbol:
+          type:
+          - string
+          - "null"
+          description: "null: a tela mostra o mint"
+      required:
+      - mint
+      - quantity
+      - symbol
+    BotPositions:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/BotPosition"
+        mode:
+          type: string
+          enum:
+          - PAPER
+          - REAL
+      required:
+      - items
+      - mode
     BotSummary:
       type: object
       additionalProperties: false
@@ -5146,6 +5378,7 @@ components:
             - INSUFFICIENT_PAPER_BALANCE
             - DAILY_LOSS
             - DRAWDOWN
+            - ACCOUNT_RESTRICTED
         rejectionId:
           type: string
           format: uuid
@@ -6494,6 +6727,24 @@ components:
           - AUTO_FULL
       required:
       - mode
+    RealOpenPosition:
+      type: object
+      additionalProperties: false
+      properties:
+        mint:
+          type: string
+        quantity:
+          type: string
+          description: Decimal exato em texto
+        symbol:
+          type:
+          - string
+          - "null"
+          description: "null: a tela mostra o mint"
+      required:
+      - mint
+      - quantity
+      - symbol
     RealOrder:
       type: object
       additionalProperties: false
@@ -6692,6 +6943,16 @@ components:
       - costLamports
       - mint
       - priceStatus
+    RealPositions:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RealOpenPosition"
+      required:
+      - items
     RealPreferencesRequest:
       type: object
       additionalProperties: false

@@ -1,5 +1,6 @@
 package com.memetrade.identity.infra;
 
+import com.memetrade.identity.domain.ratelimit.AccountAttemptWindows;
 import com.memetrade.identity.domain.ratelimit.InviteAttemptWindows;
 import com.memetrade.identity.domain.ratelimit.InviteLookupRateLimiter;
 import com.memetrade.identity.domain.ratelimit.LoginRateLimiter;
@@ -58,6 +59,17 @@ public class RateLimitConfig {
         /** The domain knows nothing of the web package, so the common one-minute task reaches the windows through this. */
         @Bean
         public ExpiringWindows inviteAttemptWindowsEviction(InviteAttemptWindows windows) {
+            return windows::evictExpired;
+        }
+
+        /** U4 (BR1.5): the registrations tried by one account. */
+        @Bean
+        public AccountAttemptWindows accountAttemptWindows(Clock clock) {
+            return new AccountAttemptWindows(clock);
+        }
+
+        @Bean
+        public ExpiringWindows accountAttemptWindowsEviction(AccountAttemptWindows windows) {
             return windows::evictExpired;
         }
     }

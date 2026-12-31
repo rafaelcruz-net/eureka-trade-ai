@@ -63,6 +63,7 @@ public abstract class AbstractU7IT extends AbstractPostgresIT {
                         insert into app_user (user_id, tenant_id, role, status, created_at)
                         values (:id, :tenant, 'BETA_USER', 'ACTIVE', now())
                         """).param("id", userId).param("tenant", other.tenantId()).update();
+        TestRegistrations.insert(jdbc, other.tenantId(), userId);
         return new Principal(other.tenantId(), userId, Role.BETA_USER);
     }
 

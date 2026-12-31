@@ -47,15 +47,19 @@ public class AccountAnonymizationService implements AccountAnonymizationPort {
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
+    public void lockAccount(UUID tenantId, UUID userId) {
+        Objects.requireNonNull(tenantId, "tenantId");
+        Objects.requireNonNull(userId, "userId");
+        hold(tenantId, userId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
     public AccountAnonymization anonymizeAccount(UUID tenantId, UUID userId, Instant now) {
         Objects.requireNonNull(tenantId, "tenantId");
         Objects.requireNonNull(userId, "userId");
         Objects.requireNonNull(now, "now");
-        accounts.lockSessions(tenantId, userId);
-        Optional<String> address = accounts.walletOf(tenantId, userId);
-        address.ifPresent(accounts::deleteLoginChallenges);
-        LockedAccount account = accounts.lockAccount(tenantId, userId)
-                .orElseThrow(() -> new IllegalArgumentException("No account " + userId + " in the tenant " + tenantId));
+        LockedAccount account = hold(tenantId, userId);
         if (ANONYMIZED.equals(account.status())) {
             Instant at = account.anonymizedAt()
                     .orElseThrow(() -> new IllegalStateException("An anonymized account without anonymized_at"));
@@ -65,6 +69,14 @@ public class AccountAnonymizationService implements AccountAnonymizationPort {
         accounts.removeWallet(userId, now);
         accounts.markAnonymized(tenantId, userId);
         return new AccountAnonymization(userId, now, revoked, false);
+    }
+
+    /** A login in flight holds its challenge and then asks for the account, so the challenge comes before it here too. */
+    private LockedAccount hold(UUID tenantId, UUID userId) {
+        accounts.lockSessions(tenantId, userId);
+        accounts.walletOf(tenantId, userId).ifPresent(accounts::deleteLoginChallenges);
+        return accounts.lockAccount(tenantId, userId)
+                .orElseThrow(() -> new IllegalArgumentException("No account " + userId + " in the tenant " + tenantId));
     }
 
     @Override

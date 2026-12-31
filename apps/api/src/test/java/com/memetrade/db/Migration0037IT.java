@@ -25,9 +25,9 @@ class Migration0037IT extends AbstractPostgresIT {
     void theOneChangesetIsTheLastBeforeThe0038() throws Exception {
         // 261221-site-comercial U1: the 0038 (three: the two tables of the waitlist and their privileges) comes after
         // it, and U6 the 0039 (two: the table of the visits and its privileges);
-        // 261229-cadastro-usuario U1: the 0040 (three).
+        // 261229-cadastro-usuario U1: the 0040 (three) and U4 the 0041 (three).
         assertThat(AnonymizationMigrationIT.changesetsFrom("0037-u2-last-order-index.sql"))
-                .isEqualTo(1 + 3 + 2 + 3);
+                .isEqualTo(1 + 3 + 2 + 3 + 3);
     }
 
     @Test

@@ -29,6 +29,14 @@ public interface AccountAnonymizationPort {
     Optional<AnonymizationTarget> target(UUID userId);
 
     /**
+     * 261229-cadastro-usuario U4 (RD-2): the first lock of the deletion, before the bot wallet and the bots, because a
+     * cycle holds the account and then the bot. It takes the sessions, the login challenges of the address and the
+     * account, in the order of {@link #anonymizeAccount}, which finds them already held. Runs only inside an existing
+     * transaction (Propagation.MANDATORY), and a refusal after it undoes everything.
+     */
+    void lockAccount(UUID tenantId, UUID userId);
+
+    /**
      * Anonymizes the account of {@code userId} in {@code tenantId} at {@code now}. Runs only inside an existing
      * transaction (Propagation.MANDATORY); a lock not obtained within the {@code lock_timeout} of the caller fails and
      * the caller's transaction rolls back everything.

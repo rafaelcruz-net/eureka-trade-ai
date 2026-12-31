@@ -25,7 +25,8 @@ import org.springframework.transaction.support.TransactionTemplate;
  * SIGNING_DEADLINE_EXPIRED with the reservation released, in one compare-and-set that never touches a claimed one. A
  * claim still QUOTED 15 s after it (the api died, or the TxSigner did not answer) is repeated with the SAME
  * signingRequestId and the transaction signed by the main wallet recorded at the claim; when the quote is older than
- * 10 s by then, the order fails QUOTE_EXPIRED and nothing is sent.
+ * 10 s by then, the order fails QUOTE_EXPIRED and nothing is sent. A buy of an account that may no longer buy is
+ * cancelled ACCOUNT_RESTRICTED instead of repeated (261229-cadastro-usuario U4, BR5.4).
  */
 @Component
 public class SigningDeadlineJob {
@@ -117,6 +118,10 @@ public class SigningDeadlineJob {
                 properties.quoteMaxAge());
         switch (verdict) {
             case RETRY_SIGNING -> {
+                if (driver.accountRestricted(order)) {
+                    driver.cancelRestricted(order, Optional.of(owner));
+                    return;
+                }
                 try {
                     driver.askSignatureOrThrow(
                             order, order.signedTransaction(), SwapSigningRequest.Mode.SIGNED, Optional.of(owner));

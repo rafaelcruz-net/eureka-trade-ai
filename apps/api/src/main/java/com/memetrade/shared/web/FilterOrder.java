@@ -44,8 +44,15 @@ public final class FilterOrder {
      */
     public static final int TERMS_REACCEPTANCE = Ordered.HIGHEST_PRECEDENCE + 16;
 
+    /**
+     * 261229-cadastro-usuario U4 (SD-2): a guest whose registration is pending or refused only reaches the way to
+     * finish it and the way out; right after the new acceptance, which answers first, and before everything a request
+     * can spend.
+     */
+    public static final int ACCOUNT_STANDING = Ordered.HIGHEST_PRECEDENCE + 17;
+
     /** U4: per person and route limit of the scanner routes, after authentication and the role rule (NFR6.3). */
-    public static final int RATE_LIMIT = Ordered.HIGHEST_PRECEDENCE + 17;
+    public static final int RATE_LIMIT = Ordered.HIGHEST_PRECEDENCE + 18;
 
     /**
      * 261201-bot-delete-discovery U1 (security-design.md SD-3): the byte limit of the selection and draft bodies, after
@@ -53,6 +60,12 @@ public final class FilterOrder {
      * body, so no body above the limit is ever read whole.
      */
     public static final int SELECTION_BODY_LIMIT = Ordered.HIGHEST_PRECEDENCE + 19;
+
+    /**
+     * 261229-cadastro-usuario U4 (SD-3): the switch, the limit per origin and the byte limit of the registration of a
+     * person who already has an account. The same place of {@link #SELECTION_BODY_LIMIT}: each one has its own routes.
+     */
+    public static final int REGISTRATION_ENTRY = SELECTION_BODY_LIMIT;
 
     public static final int MODE_GUARD = Ordered.HIGHEST_PRECEDENCE + 20;
     public static final int IDEMPOTENCY_KEY = Ordered.HIGHEST_PRECEDENCE + 30;

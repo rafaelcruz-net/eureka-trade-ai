@@ -33,7 +33,9 @@ public interface RealRiskGate {
     /**
      * BR6.2: the U4 takes over the reservation of an approved buy, in the transaction where it records the
      * {@code RESERVE} of the ledger. Takes the same wallet lock inside. An OPEN reservation past its expiry becomes
-     * EXPIRED here and answers {@link HandOverResult#RESERVATION_EXPIRED}.
+     * EXPIRED here and answers {@link HandOverResult#RESERVATION_EXPIRED}. Under the shared lock of the account, the one of
+     * an account that may no longer buy is closed too, with {@link HandOverResult#ACCOUNT_RESTRICTED}
+     * (261229-cadastro-usuario U4, BR5.3).
      *
      * @param tenantId the tenant of the bot (every read filters by it)
      */

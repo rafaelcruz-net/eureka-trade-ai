@@ -83,14 +83,29 @@ public final class LimitChecks {
      * recorded); the only reason is DUPLICATE, with the decision and the original evaluation (BR2.8).
      */
     public CheckOutcome duplicate(GateInputs inputs, UUID originalEvaluationId) {
+        return only(
+                inputs,
+                new ReasonDetail(
+                        RejectionReason.DUPLICATE,
+                        inputs.order().decisionId().toString(),
+                        originalEvaluationId.toString(),
+                        DetailUnit.REFERENCE));
+    }
+
+    /**
+     * 261229-cadastro-usuario U4 (BR5.1): the bots of the account may not buy. No limit runs, so no limit pauses the bot;
+     * the detail does not say why the account is restricted.
+     */
+    public CheckOutcome accountRestricted(GateInputs inputs) {
+        return only(
+                inputs,
+                new ReasonDetail(RejectionReason.ACCOUNT_RESTRICTED, "RESTRICTED", "ACTIVE", DetailUnit.REFERENCE));
+    }
+
+    private CheckOutcome only(GateInputs inputs, ReasonDetail detail) {
         Reading reading = read(inputs);
         Optional<BigDecimal> value = orderValue(inputs, reading);
         Optional<Estimate> estimate = estimate(inputs, reading);
-        ReasonDetail detail = new ReasonDetail(
-                RejectionReason.DUPLICATE,
-                inputs.order().decisionId().toString(),
-                originalEvaluationId.toString(),
-                DetailUnit.REFERENCE);
         return new CheckOutcome(
                 List.of(detail),
                 Set.of(),

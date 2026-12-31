@@ -294,5 +294,12 @@ public final class AuditActions {
      */
     public static final String REGISTRATION_COMPLETED = "REGISTRATION_COMPLETED";
 
+    /**
+     * 261229-cadastro-usuario U4 (BR2.5): the registration of a person who already had an account was refused. Actor the
+     * person, target {@code user:<id>}, details {@code reason} only, {@code UNDERAGE} or {@code CPF_IN_USE}: never the
+     * birth date, the CPF or any other value.
+     */
+    public static final String REGISTRATION_REFUSED = "REGISTRATION_REFUSED";
+
     private AuditActions() {}
 }

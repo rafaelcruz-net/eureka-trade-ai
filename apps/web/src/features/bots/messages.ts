@@ -305,6 +305,7 @@ export const botMessages = {
       INSUFFICIENT_PAPER_BALANCE: 'saldo PAPER insuficiente',
       DAILY_LOSS: 'perda diária máxima',
       DRAWDOWN: 'drawdown máximo',
+      ACCOUNT_RESTRICTED: 'conta com restrição',
     } as Record<string, string>,
     decisions: 'Decisões',
     noDecisions: 'Nenhuma decisão registrada ainda.',

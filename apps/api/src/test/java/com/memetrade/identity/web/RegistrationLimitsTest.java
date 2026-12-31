@@ -2,6 +2,7 @@ package com.memetrade.identity.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.memetrade.identity.domain.ratelimit.AccountAttemptWindows;
 import com.memetrade.identity.domain.ratelimit.InviteAttemptWindows;
 import com.memetrade.identity.infra.RateLimitConfig;
 import com.memetrade.identity.infra.RegistrationProperties;
@@ -51,6 +52,21 @@ class RegistrationLimitsTest {
         });
     }
 
+    /** U4, Step 5 (BR1.5, NFR6.1): the accounts have a counter of their own, with five attempts per hour. */
+    @Test
+    void anAccountHasFiveAttemptsPerHourApartFromTheInvitations() {
+        api.run(context -> {
+            AccountAttemptWindows accounts = context.getBean(AccountAttemptWindows.class);
+            InviteAttemptWindows invites = context.getBean(InviteAttemptWindows.class);
+            UUID same = UUID.randomUUID();
+            for (int i = 0; i < 5; i++) {
+                assertThat(accounts.acquire(same)).isEmpty();
+            }
+            assertThat(accounts.acquire(same)).contains(Duration.ofHours(1));
+            assertThat(invites.acquire(same)).isEmpty();
+        });
+    }
+
     @Test
     void theLimitPerIpIsConfigurable() {
         api.withPropertyValues("memetrade.registration.check-rate-limit-per-minute=2")
@@ -62,20 +78,23 @@ class RegistrationLimitsTest {
                 });
     }
 
-    /** NFR6.6: the task receives every {@link ExpiringWindows}, so both windows are cleaned without a new thread. */
+    /** NFR6.6: the task receives every {@link ExpiringWindows}, so every window is cleaned without a new thread. */
     @Test
-    void bothWindowsAreCleanedByTheCommonTask() {
+    void everyWindowIsCleanedByTheCommonTask() {
         api.run(context -> {
             RegistrationCheckIpLimiter checks = context.getBean(RegistrationCheckIpLimiter.class);
             InviteAttemptWindows attempts = context.getBean(InviteAttemptWindows.class);
             checks.acquire("192.0.2.1");
             attempts.acquire(UUID.randomUUID());
+            AccountAttemptWindows accounts = context.getBean(AccountAttemptWindows.class);
+            accounts.acquire(UUID.randomUUID());
             CLOCK.advance(Duration.ofHours(1));
 
             context.getBeansOfType(ExpiringWindows.class).values().forEach(ExpiringWindows::evictExpired);
 
             assertThat(checks.trackedOrigins()).isZero();
             assertThat(attempts.trackedInvites()).isZero();
+            assertThat(accounts.tracked()).isZero();
         });
     }
 }

@@ -52,7 +52,8 @@ class AuditPropertiesTest {
         // 261113-trading-real-bot: 22 with the REAL purges of U4 and U5, 23 with the purge of the conditional exits
         // (U7). 261221-site-comercial U1: 25, the purge of the requests for an invite and their total of the day.
         // 261229-cadastro-usuario U2: 26, the purge of the e-mails of the ended invitations.
-        assertThat(value(yml, "spring.task.scheduling.pool.size")).isEqualTo("${SCHEDULER_POOL_SIZE:26}");
+        // U4: 27, the refresher of the counts of accounts.
+        assertThat(value(yml, "spring.task.scheduling.pool.size")).isEqualTo("${SCHEDULER_POOL_SIZE:27}");
     }
 
     @Test

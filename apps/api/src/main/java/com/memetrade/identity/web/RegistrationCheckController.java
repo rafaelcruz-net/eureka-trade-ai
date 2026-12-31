@@ -10,8 +10,6 @@ import com.memetrade.shared.config.ProcessRole;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.ProblemResponse;
-import com.memetrade.shared.web.CorrelationId;
-import com.memetrade.shared.web.ProblemWriter;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.enums.ParameterIn;
@@ -21,7 +19,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
@@ -146,23 +143,12 @@ public class RegistrationCheckController {
     }
 
     private static void refused(HttpServletRequest request, String outcome) {
-        request.setAttribute(RegistrationCheckGateFilter.REFUSAL, outcome);
+        RegistrationGateFilter.refused(request, outcome);
     }
 
-    /**
-     * BR1.1: a body that is missing, is not a JSON object, has another field or a value of another type. The common
-     * handler names the unknown field in the answer; here that name could be a value of the person.
-     */
     @ExceptionHandler({HttpMessageNotReadableException.class, HttpMediaTypeNotSupportedException.class})
     ResponseEntity<ProblemResponse> refuseBody(HttpServletRequest request) {
         refused(request, "invalid_body");
-        ApiException refused = invalidBody();
-        return ResponseEntity.status(refused.code().status())
-                .contentType(MediaType.parseMediaType(ProblemWriter.PROBLEM_JSON))
-                .body(ProblemResponse.of(refused, CorrelationId.current()));
-    }
-
-    static ApiException invalidBody() {
-        return ApiException.validation("body", "Request body must be a JSON object with only the registration fields.");
+        return RegistrationProblems.invalidBodyAnswer();
     }
 }

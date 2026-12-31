@@ -154,6 +154,9 @@ class RealRiskArchitectureTest {
                 "com.memetrade.pnl.api.RealWalletCost",
                 "com.memetrade.pnl.api.WalletCost",
                 "com.memetrade.pnl.api.CostPath",
+                // 261229-cadastro-usuario U4 (BR5.1, BR5.3; approved plan, Step 10): the barrier asks whether the
+                // account may buy only through this public port.
+                "com.memetrade.identity.api.AccountStandings",
                 // The one shared resource of the module (logical-components.md): the retention pool of the purges.
                 "com.memetrade.riskcontrol.infra.RiskRetentionDataSource");
         return new DescribedPredicate<>("a class outside the boundary of the REAL barrier") {

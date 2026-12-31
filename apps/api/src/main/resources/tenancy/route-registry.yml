@@ -101,6 +101,10 @@ routes:
   - { method: POST, path: /api/v1/site/visits, scope: GLOBAL }
   # U3: personal data of the caller's own account (wallet, acceptance); person and tenant from the token only.
   - { method: GET, path: /api/v1/account, scope: CLIENT, negativeTest: com.memetrade.identity.AccountRouteIT#anotherTenantsSessionNeverSeesThisAccount }
+  # 261229-cadastro-usuario U4 (C2, BR1.1, BR3.3): the registration and the standing of the caller's own account; person
+  # and tenant from the token only, another account cannot be named.
+  - { method: POST, path: /api/v1/registration, scope: CLIENT, negativeTest: com.memetrade.identity.RegistrationEntryRouteIT#anotherAccountCannotBeNamed }
+  - { method: GET, path: /api/v1/account-standing, scope: CLIENT, negativeTest: com.memetrade.identity.RegistrationEntryRouteIT#anotherAccountCannotBeNamed }
   # u3-reacceptance (L2, BR3.4): acceptance of the current terms by the caller; person and tenant from the token only,
   # a tenant or person in the body is an unknown field. The table stays without UPDATE or DELETE for the application.
   - { method: POST, path: /api/v1/terms/acceptances, scope: CLIENT, negativeTest: com.memetrade.identity.TermsAcceptanceIT#theAcceptanceOfOneTenantNeverReachesAnotherTenant }
@@ -140,6 +144,10 @@ routes:
   - { method: GET, path: '/api/v1/bots/{botId}/position-close-requests/{requestId}', scope: CLIENT, negativeTest: com.memetrade.bots.web.PositionCloseRequestIT#theBotOfAnotherAccountIs404AuditedAndItsRequestIsNeverRead }
   # Review iteration 1, finding 2 (F6 item 1): the positions of the bot before the request; a bot of another account 404.
   - { method: GET, path: '/api/v1/bots/{botId}/position-close-requests/preview', scope: CLIENT, negativeTest: com.memetrade.bots.web.PositionClosePreviewIT#theBotOfAnotherAccountIs404AndItsPositionsAreNeverRead }
+  # 261229-cadastro-usuario U4 (C9, SD-6): the open positions of a bot and of the bot wallet of the caller; a bot of
+  # another account is 404, and the read of the wallet takes no id.
+  - { method: GET, path: '/api/v1/bots/{botId}/positions', scope: CLIENT, negativeTest: com.memetrade.bots.web.BotPositionsIT#theBotOfAnotherAccountIs404 }
+  - { method: GET, path: /api/v1/real/positions, scope: CLIENT, negativeTest: com.memetrade.realexecution.web.RealPositionsIT#thePositionsOfAnotherAccountNeverAppear }
   - { method: GET, path: /api/v1/discovery/default-filter, scope: GLOBAL }
   # U5 (C7, BR8.2): the live channel of the caller; every event is read with the scope of the channel's own person.
   - { method: GET, path: /api/v1/stream/dashboard, scope: CLIENT, negativeTest: com.memetrade.bots.web.DashboardStreamIT#aChannelNeverReceivesAnEventOfAnotherPerson }
@@ -249,6 +257,9 @@ jobs:
   # u4-data-requests (NFR8.1): one aggregate count by type of the open requests for the gauges and the health; returns
   # no row of a person.
   - { name: DataRequestCountsRefresher, scope: GLOBAL }
+  # 261229-cadastro-usuario U4 (BR7.3, NFR10.3): one aggregate count of the accounts without a registration and of the
+  # refused ones, for the gauge memetrade_accounts; returns no row of a person.
+  - { name: AccountCountsRefresher, scope: GLOBAL }
   # The worker jobs of the bot wallet (deposit scan, withdrawal follow-up, stuck challenges) read every ACTIVE wallet
   # and write with the tenant recorded on each wallet row, never a tenant from input (BR6.4, WorkerStoresIT).
   - { name: BotWalletJobs, scope: GLOBAL }

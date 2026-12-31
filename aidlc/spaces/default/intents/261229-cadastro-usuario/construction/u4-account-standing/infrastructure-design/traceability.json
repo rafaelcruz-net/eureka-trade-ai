@@ -1,0 +1,333 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-account-standing",
+  "upstream_ids": [
+    "NFR1.1",
+    "NFR1.2",
+    "NFR2.1",
+    "NFR2.2",
+    "NFR2.3",
+    "NFR2.4",
+    "NFR3.1",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR4.5",
+    "NFR4.6",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR5.3",
+    "NFR6.1",
+    "NFR6.2",
+    "NFR6.3",
+    "NFR6.4",
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR7.7",
+    "NFR7.8",
+    "NFR7.9",
+    "NFR7.10",
+    "NFR7.11",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR8.6",
+    "NFR8.7",
+    "NFR8.8",
+    "NFR8.9",
+    "NFR8.10",
+    "NFR8.11",
+    "NFR10.1",
+    "NFR10.2",
+    "NFR10.3",
+    "NFR10.4",
+    "NFR10.5",
+    "NFR10.6",
+    "NFR10.7",
+    "NFR11.1",
+    "NFR11.2",
+    "NFR11.3",
+    "NFR11.4",
+    "NFR11.5"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "verify.sh de hoje procura o cadastro de teste nos logs"
+    },
+    {
+      "id": "NFR2.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR2.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR6.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "runs de charts e real no SHA final"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.8",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.9",
+      "status": "OK",
+      "target": "SCHEDULER_POOL_SIZE em 27"
+    },
+    {
+      "id": "NFR7.10",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR7.11",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "migração 0041 antes da imagem"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "OK",
+      "target": "chave igual na API e no worker"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.10",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR8.11",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.2",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.3",
+      "status": "OK",
+      "target": "memetrade_accounts na lista do agente"
+    },
+    {
+      "id": "NFR10.4",
+      "status": "OK",
+      "target": "memetrade_account_standing_failures_total na lista do agente"
+    },
+    {
+      "id": "NFR10.5",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.6",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR10.7",
+      "status": "OK",
+      "target": "AccountStandingUnreadable e account-standing-unreadable"
+    },
+    {
+      "id": "NFR11.1",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR11.2",
+      "status": "OK",
+      "target": "etapas backend e frontend"
+    },
+    {
+      "id": "NFR11.3",
+      "status": "OK",
+      "target": "etapas smoke e e2e"
+    },
+    {
+      "id": "NFR11.4",
+      "status": "N/A",
+      "target": "resolvido no código; nenhuma peça de infraestrutura muda"
+    },
+    {
+      "id": "NFR11.5",
+      "status": "OK",
+      "target": "etapas backend e contract"
+    }
+  ],
+  "reverse": []
+}

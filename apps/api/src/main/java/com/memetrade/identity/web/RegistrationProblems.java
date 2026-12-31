@@ -4,9 +4,14 @@ import com.memetrade.identity.domain.registration.FieldProblem;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.FieldViolation;
+import com.memetrade.shared.error.ProblemResponse;
+import com.memetrade.shared.web.CorrelationId;
+import com.memetrade.shared.web.ProblemWriter;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 /**
  * The refusals of a registration, the same in the check and in the creation (261229-cadastro-usuario C1). Every text is
@@ -43,7 +48,30 @@ final class RegistrationProblems {
         return new ApiException(ErrorCode.REGISTRATION_NOT_ACCEPTED, "The registration could not be completed.");
     }
 
-    /** {@code reason} says which limit it was: {@code INVITE_LIMIT} or {@code IP_LIMIT}. */
+    static ApiException invalidBody() {
+        return ApiException.validation("body", "Request body must be a JSON object with only the registration fields.");
+    }
+
+    /**
+     * BR1.1: a body that is missing, is not a JSON object, has another field or a value of another type. The common
+     * handler names the unknown field in the answer; here that name could be a value of the person.
+     */
+    static ResponseEntity<ProblemResponse> invalidBodyAnswer() {
+        ApiException refused = invalidBody();
+        return ResponseEntity.status(refused.code().status())
+                .contentType(MediaType.parseMediaType(ProblemWriter.PROBLEM_JSON))
+                .body(ProblemResponse.of(refused, CorrelationId.current()));
+    }
+
+    static ApiException alreadyComplete() {
+        return new ApiException(ErrorCode.REGISTRATION_ALREADY_COMPLETE, "The registration is already complete.");
+    }
+
+    static ApiException notSaved() {
+        return new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "The registration could not be saved; try again.");
+    }
+
+    /** {@code reason} says which limit it was: {@code INVITE_LIMIT}, {@code ACCOUNT_LIMIT} or {@code IP_LIMIT}. */
     static ApiException tooManyAttempts(Duration retryAfter, String reason) {
         return new ApiException(
                 ErrorCode.RATE_LIMITED,

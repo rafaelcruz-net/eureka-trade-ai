@@ -1,5 +1,6 @@
 package com.memetrade.riskcontrol.infra;
 
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.identity.api.AuthContext;
 import com.memetrade.marketdata.api.MarketDataQuery;
 import com.memetrade.pnl.api.PortfolioRiskView;
@@ -45,8 +46,9 @@ public class RiskControlConfig {
             AuthContext auth,
             Clock clock,
             LimitChecks checks,
-            EvaluationErrors errors) {
-        return new TransactionalOrderGate(
-                new OrderGateService(market, portfolio, evaluations, rejections, events, auth, clock, checks, errors));
+            EvaluationErrors errors,
+            AccountStandings accounts) {
+        return new TransactionalOrderGate(new OrderGateService(
+                market, portfolio, evaluations, rejections, events, auth, clock, checks, errors, accounts));
     }
 }

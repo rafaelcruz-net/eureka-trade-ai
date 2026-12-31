@@ -6,6 +6,7 @@ import com.memetrade.botwallet.api.RealOperationMode;
 import com.memetrade.botwallet.api.RealUpstreamUnavailable;
 import com.memetrade.botwallet.api.RealWalletInfo;
 import com.memetrade.botwallet.api.SwapSigningRequest;
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.realexecution.api.RealFailureCode;
 import com.memetrade.realexecution.api.RealOrderState;
 import com.memetrade.realexecution.api.RealSide;
@@ -55,6 +56,10 @@ import org.springframework.transaction.support.TransactionTemplate;
  *
  * Every write is a compare-and-set with the lease: a cancel from outside wins and the driver stops (a signature it
  * already has is discarded unsent). A crash at any point resumes from the database alone once the lease expires.
+ *
+ * <p>261229-cadastro-usuario U4 (BR5.4, BR5.8, SD-5): a buy of an account that may no longer buy is cancelled
+ * ACCOUNT_RESTRICTED before the signature is asked, and once more in the transaction that records SENT, under the shared
+ * lock of the account. Without an answer the order stays as it is until the next round. A sell never asks.
  */
 @Component
 public class OrderDriver {
@@ -74,6 +79,7 @@ public class OrderDriver {
     private final RealExecutionProperties properties;
     private final Clock clock;
     private final TransactionTemplate transactions;
+    private final AccountStandings accounts;
     private final String owner = "driver-" + UUID.randomUUID();
 
     public OrderDriver(
@@ -87,7 +93,9 @@ public class OrderDriver {
             CrashPoints crashes,
             RealExecutionConfig.CheckedSettings settings,
             Clock clock,
-            PlatformTransactionManager manager) {
+            PlatformTransactionManager manager,
+            AccountStandings accounts) {
+        this.accounts = accounts;
         this.store = store;
         this.transitions = transitions;
         this.wallets = wallets;
@@ -281,6 +289,9 @@ public class OrderDriver {
                     Optional.empty(),
                     properties.lease());
         }
+        if (accountRestricted(order)) {
+            return cancelRestricted(order, lease());
+        }
         if (order.signingRequestedAt() == null
                 && !transitions.record(
                         order, lease(), Map.of("signing_requested_at", OrderTransitions.at(now)), properties.lease())) {
@@ -404,6 +415,10 @@ public class OrderDriver {
         }
         Instant now = clock.instant();
         UUID attempt = transactions.execute(status -> {
+            if (order.side() == RealSide.BUY && !accounts.botsMayBuyLocked(order.tenantId(), order.userId())) {
+                cancelRestricted(order, lease());
+                return null;
+            }
             if (!transitions.move(
                     order,
                     RealOrderState.SENT,
@@ -442,6 +457,23 @@ public class OrderDriver {
     }
 
     // ----- helpers -----
+
+    /** Whether this is a buy of an account that may no longer buy; the last word is the one of the send. */
+    boolean accountRestricted(OrderRow order) {
+        return order.side() == RealSide.BUY && !accounts.botsMayBuy(order.tenantId(), order.userId());
+    }
+
+    /** @param holder the lease owner of the caller, as in {@link #askSignatureOrThrow} */
+    boolean cancelRestricted(OrderRow order, Optional<String> holder) {
+        return transitions.move(
+                order,
+                RealOrderState.CANCELLED,
+                RealFailureCode.ACCOUNT_RESTRICTED.name(),
+                holder,
+                Map.of(),
+                Optional.empty(),
+                properties.lease());
+    }
 
     /** BR3.3: the code of the cancellation when the wallet no longer allows the order. */
     Optional<RealFailureCode> recheck(OrderRow order) {

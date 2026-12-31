@@ -2,7 +2,8 @@ package com.memetrade.riskcontrol.api;
 
 /**
  * 261113-trading-real-bot U3 (entities.md GateDecision): the detail of a refused REAL order. {@code NONE} is used only
- * with {@link RealRejectionCode#SIMULATED_SOURCE_ACTIVE}, which has no detail.
+ * with {@link RealRejectionCode#SIMULATED_SOURCE_ACTIVE} and {@link RealRejectionCode#ACCOUNT_RESTRICTED}, which have
+ * no detail.
  */
 public enum RealRejectionDetail {
     NONE,

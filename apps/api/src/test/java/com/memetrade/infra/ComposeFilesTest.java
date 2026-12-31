@@ -157,7 +157,7 @@ class ComposeFilesTest {
             assertThat(String.valueOf(environment(services, "api").get("ADMIN_APP_ORIGIN")))
                     .isEqualTo("${ADMIN_APP_ORIGIN:-http://localhost:3001}");
             assertThat(String.valueOf(environment(services, "api").get("SCHEDULER_POOL_SIZE")))
-                    .isEqualTo("${SCHEDULER_POOL_SIZE:-26}");
+                    .isEqualTo("${SCHEDULER_POOL_SIZE:-27}");
         }
         assertThat(String.valueOf(environment(services(true), "api").get("ADMIN_WALLET_ADDRESSES")))
                 .isEqualTo("${ADMIN_WALLET_ADDRESSES:-}");
@@ -472,7 +472,7 @@ class ComposeFilesTest {
         // U7: 23,
         // the purge of the REAL exits; 261221-site-comercial U1: 25, the purge and the daily total of the requests for
         // an invite; 261229-cadastro-usuario U2: 26, the purge of the e-mails of the ended invitations.
-        defaults.put("SCHEDULER_POOL_SIZE", "26");
+        defaults.put("SCHEDULER_POOL_SIZE", "27");
         defaults.put("MARKET_SOURCES", "sim-a,sim-b");
         defaults.put("MARKET_COLLECTION_INTERVAL", "30s");
         defaults.put("MARKET_SIMULATED_TOKENS_PER_SOURCE", "200");
@@ -611,7 +611,7 @@ class ComposeFilesTest {
             }
         }
         String example = read(".env.example");
-        assertThat(example).contains("\nMEMETRADE_AUDIT_WALLET_HMAC_KEY=\n").contains("26 to 32 [26]");
+        assertThat(example).contains("\nMEMETRADE_AUDIT_WALLET_HMAC_KEY=\n").contains("27 to 32 [27]");
         assertThat(read("apps/api/src/main/resources/application.yml"))
                 .contains("wallet-hmac-key: ${MEMETRADE_AUDIT_WALLET_HMAC_KEY:}");
     }

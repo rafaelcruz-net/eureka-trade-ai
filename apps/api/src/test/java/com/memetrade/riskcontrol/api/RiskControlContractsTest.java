@@ -38,7 +38,8 @@ class RiskControlContractsTest {
                         "DUPLICATE",
                         "INSUFFICIENT_PAPER_BALANCE",
                         "DAILY_LOSS",
-                        "DRAWDOWN");
+                        "DRAWDOWN",
+                        "ACCOUNT_RESTRICTED");
         assertThat(PauseTrigger.values()).containsExactly(PauseTrigger.DAILY_LOSS, PauseTrigger.DRAWDOWN);
     }
 

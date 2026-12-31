@@ -71,7 +71,7 @@ A ordem dos passos, a troca de CSP, a volta e o desligamento estão em `docs/run
 
 ## Condições para publicar a API nova
 
-Aplique antes o valor 26 de `SCHEDULER_POOL_SIZE`, em `infra/terraform/main.tf`. A API confere esse mínimo ao iniciar e não sobe com um valor menor.
+Aplique antes o valor 27 de `SCHEDULER_POOL_SIZE`, em `infra/terraform/main.tf`. A API confere esse mínimo ao iniciar e não sobe com um valor menor.
 
 Esse `apply` também cria os alarmes da limpeza dos pedidos e da limpeza dos e-mails de convite, que nascem disparados. Por isso o primeiro `deploy.yml` pode terminar vermelho sem defeito; veja "Alarme e implantação do app" em `docs/runbooks/site-publication.md`.
 

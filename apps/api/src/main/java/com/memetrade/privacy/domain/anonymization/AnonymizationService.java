@@ -255,7 +255,9 @@ public class AnonymizationService {
         UUID tenantId = account.tenantId();
         UUID userId = account.userId();
         Instant now = clock.instant();
-        // 261113-trading-real-bot U5 (BR6.1, BR6.2): the bot wallet first; a refusal writes nothing and is never
+        // 261229-cadastro-usuario U4 (RD-2): the account before everything a cycle asks for after it.
+        accounts.lockAccount(tenantId, userId);
+        // 261113-trading-real-bot U5 (BR6.1, BR6.2): then the bot wallet; a refusal writes nothing and is never
         // stored.
         if (realWallets.closeForAnonymization(tenantId, userId)
                 instanceof RealAnonymization.CloseOutcome.Refused refused) {

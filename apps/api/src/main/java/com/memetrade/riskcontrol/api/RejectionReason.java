@@ -15,5 +15,7 @@ public enum RejectionReason {
     DUPLICATE,
     INSUFFICIENT_PAPER_BALANCE,
     DAILY_LOSS,
-    DRAWDOWN
+    DRAWDOWN,
+    /** 261229-cadastro-usuario U4 (BR5.1): the bots of the account may not buy. Always alone, like DUPLICATE. */
+    ACCOUNT_RESTRICTED
 }

@@ -244,6 +244,12 @@ public enum ErrorCode {
      * reason, because it must not say that a CPF has an account.
      */
     REGISTRATION_NOT_ACCEPTED(409, "registration", "Registration not accepted"),
+    /** 261229-cadastro-usuario U4 (BR1.1, C2): the account already has its registration; nothing was written. */
+    REGISTRATION_ALREADY_COMPLETE(409, "registration", "Registration already complete"),
+    /** 261229-cadastro-usuario U4 (BR4.3, C2): a route that is closed while the registration is missing. */
+    REGISTRATION_REQUIRED(403, "registration", "Registration required"),
+    /** 261229-cadastro-usuario U4 (BR4.3, C2): a route that is closed after a refusal; the answer never says why. */
+    REGISTRATION_REFUSED(403, "registration", "Registration refused"),
     UPSTREAM_UNAVAILABLE(503, "unavailable", "Upstream unavailable");
 
     private static final String TYPE_BASE = "https://memetrade.app/problems/";

@@ -34,17 +34,18 @@ class U8SettingsTest {
         // with the request timers, the request purge and the count refresher; 261221-site-comercial U1: 25 with the
         // purge and the daily total of the requests for an invite; 261229-cadastro-usuario U2: 26 with the purge of the
         // e-mails of the ended invitations.
-        assertThat(RuntimeSettingsGuard.MIN_SCHEDULER_POOL).isEqualTo(26);
-        assertThatCode(() -> new RuntimeSettingsGuard(environment("26", "http://localhost:3001")))
+        // U4: 27 with the refresher of the counts of accounts.
+        assertThat(RuntimeSettingsGuard.MIN_SCHEDULER_POOL).isEqualTo(27);
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("27", "http://localhost:3001")))
                 .doesNotThrowAnyException();
-        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("25", "http://localhost:3001")))
+        assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("26", "http://localhost:3001")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 26 and 32");
+                .hasMessageContaining("between 27 and 32");
     }
 
     @Test
     void theAdminOriginIsOneHttpOriginAndNeverAWildcard() {
-        assertThatCode(() -> new RuntimeSettingsGuard(environment("26", "https://admin.example.org")))
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("27", "https://admin.example.org")))
                 .doesNotThrowAnyException();
         for (String invalid : new String[] {
             "*",
@@ -55,7 +56,7 @@ class U8SettingsTest {
             "localhost:3001",
             "http://user@localhost:3001"
         }) {
-            assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("26", invalid)))
+            assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("27", invalid)))
                     .as(invalid)
                     .hasMessageContaining("ADMIN_APP_ORIGIN");
         }
@@ -84,7 +85,7 @@ class U8SettingsTest {
                 .getFirst();
 
         assertThat(String.valueOf(yml.getProperty("spring.task.scheduling.pool.size")))
-                .isEqualTo("${SCHEDULER_POOL_SIZE:26}");
+                .isEqualTo("${SCHEDULER_POOL_SIZE:27}");
         assertThat(String.valueOf(yml.getProperty("memetrade.admin.app-origin")))
                 .isEqualTo("${ADMIN_APP_ORIGIN:http://localhost:3001}");
         assertThat(String.valueOf(yml.getProperty("memetrade.admin.kill-switch.reconcile-interval")))
@@ -114,11 +115,11 @@ class U8SettingsTest {
         String example = Files.readString(Path.of("..", "..", ".env.example"), StandardCharsets.UTF_8);
 
         assertThat(compose)
-                .contains("SCHEDULER_POOL_SIZE: ${SCHEDULER_POOL_SIZE:-26}")
+                .contains("SCHEDULER_POOL_SIZE: ${SCHEDULER_POOL_SIZE:-27}")
                 .contains("ADMIN_APP_ORIGIN: ${ADMIN_APP_ORIGIN:-http://localhost:3001}");
         // u2-retention raised the default from 16 to 18 (the login challenge and session purges); u4-data-requests to
         // 21.
-        assertThat(example).contains("\nADMIN_APP_ORIGIN=\n").contains("Scheduler threads of the api, 26 to 32 [26]");
+        assertThat(example).contains("\nADMIN_APP_ORIGIN=\n").contains("Scheduler threads of the api, 27 to 32 [27]");
     }
 
     @Test

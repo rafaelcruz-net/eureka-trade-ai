@@ -65,7 +65,8 @@ public final class RejectionDtos {
                                         "DUPLICATE",
                                         "INSUFFICIENT_PAPER_BALANCE",
                                         "DAILY_LOSS",
-                                        "DRAWDOWN"
+                                        "DRAWDOWN",
+                                        "ACCOUNT_RESTRICTED"
                                     }),
                     arraySchema =
                             @Schema(

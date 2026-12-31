@@ -21,6 +21,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/account-standing': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Situação da própria conta; liberada em qualquer situação e com o cadastro desligado (ACTIVE) */
+    get: operations['getAccountStanding'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/auth/challenge': {
     parameters: {
       query?: never;
@@ -304,6 +321,23 @@ export interface paths {
     };
     /** Situação do pedido de encerramento, calculada das ordens (261201-bot-delete-discovery U4, F3) */
     get: operations['getPositionCloseRequest'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/bots/{botId}/positions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Posições abertas do bot, PAPER ou REAL, sem preço nem resultado */
+    get: operations['listBotPositions'];
     put?: never;
     post?: never;
     delete?: never;
@@ -980,6 +1014,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/real/positions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Posições REAL abertas da pessoa, somadas por token, sem preço nem resultado */
+    get: operations['listRealPositions'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/real/release': {
     parameters: {
       query?: never;
@@ -1025,6 +1076,23 @@ export interface paths {
     put?: never;
     /** Verificar agora: confere as contas PAPER da pessoa na hora (BR8.3) */
     post: operations['runReconciliation'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/registration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Completa o cadastro de quem já tem conta; pessoa e tenant vêm do token, e o e-mail não é comparado com nada */
+    post: operations['completeRegistration'];
     delete?: never;
     options?: never;
     head?: never;
@@ -1258,6 +1326,15 @@ export interface components {
       /** @description 4 primeiros e 4 últimos caracteres */
       walletAddressMasked: string;
     };
+    AccountStanding: {
+      /**
+       * @description NOT_ACCEPTED é o texto neutro; o motivo de um bloqueio nunca vem
+       * @enum {string|null}
+       */
+      refusalReason: 'UNDERAGE' | 'NOT_ACCEPTED' | null;
+      /** @enum {string} */
+      state: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED' | 'BLOCKED';
+    };
     Assessment: {
       /** @description true quando a faixa Baixo passou a Médio por fator sem dado (BR3.4) */
       bandRaisedByUnknown: boolean;
@@ -1460,6 +1537,18 @@ export interface components {
        * @description 261121-paper-real-unico U3 (BR1.3): todos os bots da pessoa, sem filtro
        */
       totalCount: number;
+    };
+    BotPosition: {
+      mint: string;
+      /** @description Decimal exato em texto */
+      quantity: string;
+      /** @description null: a tela mostra o mint */
+      symbol: string | null;
+    };
+    BotPositions: {
+      items: components['schemas']['BotPosition'][];
+      /** @enum {string} */
+      mode: 'PAPER' | 'REAL';
     };
     BotSummary: {
       /** Format: uuid */
@@ -2234,6 +2323,7 @@ export interface components {
         | 'INSUFFICIENT_PAPER_BALANCE'
         | 'DAILY_LOSS'
         | 'DRAWDOWN'
+        | 'ACCOUNT_RESTRICTED'
       )[];
       /** Format: uuid */
       rejectionId: string;
@@ -2846,6 +2936,13 @@ export interface components {
       /** @enum {string} */
       mode: 'SIGNED' | 'AUTO_EXITS' | 'AUTO_FULL';
     };
+    RealOpenPosition: {
+      mint: string;
+      /** @description Decimal exato em texto */
+      quantity: string;
+      /** @description null: a tela mostra o mint */
+      symbol: string | null;
+    };
     /** @description Ordem REAL (contrato R3) */
     RealOrder: {
       /** Format: uuid */
@@ -2940,6 +3037,9 @@ export interface components {
       unrealizedLamports?: string;
       /** @description ausente quando o preço é desconhecido */
       valueLamports?: string;
+    };
+    RealPositions: {
+      items: components['schemas']['RealOpenPosition'][];
     };
     RealPreferencesRequest: {
       capLamports?: string;
@@ -3331,6 +3431,53 @@ export interface operations {
       };
       /** @description UNAUTHENTICATED; o app tenta renovar e depois leva à entrada com a tela de origem */
       401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getAccountStanding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Situação e, se recusada, o motivo neutro; Cache-Control no-store */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AccountStanding'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token de administrador */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE; a carteira do bot e o saque continuam */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -4114,6 +4261,46 @@ export interface operations {
       };
       /** @description NOT_FOUND: pedido de outra conta, de outro bot ou inexistente */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  listBotPositions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        botId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description As posições do bot, todas do modo dele */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['BotPositions'];
+        };
+      };
+      /** @description NOT_FOUND: bot de outra conta, excluído ou inexistente */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description POSITIONS_UNAVAILABLE; nunca uma lista vazia no lugar da falha */
+      503: {
         headers: {
           [name: string]: unknown;
         };
@@ -5628,6 +5815,35 @@ export interface operations {
       };
     };
   };
+  listRealPositions: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description As posições; vazia sem carteira do bot */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RealPositions'];
+        };
+      };
+      /** @description POSITIONS_UNAVAILABLE; nunca uma lista vazia no lugar da falha */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   getRealRelease: {
     parameters: {
       query?: never;
@@ -5712,6 +5928,103 @@ export interface operations {
       429: {
         headers: {
           'Retry-After'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  completeRegistration: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegistrationInput'];
+      };
+    };
+    responses: {
+      /** @description Gravado; a marca de recusa some e a conta fica ativa */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED: corpo fora do formato ou acima de 4 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token de administrador */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description NOT_FOUND: cadastro desligado, sem ler o corpo */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description REGISTRATION_ALREADY_COMPLETE; REGISTRATION_NOT_ACCEPTED, sem dizer o motivo (a conta fica recusada); ou IDEMPOTENCY_CONFLICT */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description VALIDATION_FAILED com os campos (nada muda), ou UNDERAGE (a conta fica recusada) */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description RATE_LIMITED: 5 por hora por conta (reason ACCOUNT_LIMIT) e 10 por minuto por IP (reason IP_LIMIT), somados com a conferência do convite; a situação não muda */
+      429: {
+        headers: {
+          'Retry-After'?: number;
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE; a pessoa pode tentar de novo */
+      503: {
+        headers: {
           [name: string]: unknown;
         };
         content: {

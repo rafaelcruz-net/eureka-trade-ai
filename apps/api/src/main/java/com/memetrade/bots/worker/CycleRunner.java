@@ -330,6 +330,9 @@ public class CycleRunner {
             Optional<SelectionSnapshot> selection) {
         stage.at(CycleCause.DATABASE);
         locks.applyCycleTimeouts();
+        // 261229-cadastro-usuario U4 (BR5.8, F4): before the bot, so a refusal of the registration never passes in the
+        // middle of a cycle that may buy.
+        locks.lockAccountShared(ref.scope());
         Instant now = clock.instant();
         if (!cycles.tryStart(cycleId, ref, slotStart, now)) {
             return CycleResult.alreadyProcessed();

@@ -79,3 +79,5 @@ databaseChangeLog:
       file: db/changelog/changes/0039-site-visits.sql
   - include:
       file: db/changelog/changes/0040-user-registration.sql
+  - include:
+      file: db/changelog/changes/0041-account-standing.sql

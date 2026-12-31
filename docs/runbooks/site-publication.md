@@ -227,10 +227,10 @@ Só siga sem voltar a versão se todos os alarmes citados forem dos casos "não"
 
 **Primeira implantação da API com o e-mail no convite.** A ordem é obrigatória:
 
-1. `terraform apply`. Ele cria o alarme e registra o agendador da API com 26 linhas de execução (`SCHEDULER_POOL_SIZE`). A imagem que está no ar aceita 26.
+1. `terraform apply`. Ele cria o alarme e registra o agendador da API com 27 linhas de execução (`SCHEDULER_POOL_SIZE`). A imagem que está no ar aceita 27.
 2. `deploy.yml` com a imagem nova.
 
-Na ordem inversa, a API nova não sobe, porque recusa menos de 26.
+Na ordem inversa, a API nova não sobe, porque recusa menos de 27.
 
 A meta da página é 99,9% das respostas sem erro 5xx em 30 dias corridos.
 

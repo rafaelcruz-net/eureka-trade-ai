@@ -28,7 +28,8 @@ import org.yaml.snakeyaml.Yaml;
  * {@code infra/terraform/modules/observability/waitlist.tf} have the same names, limits, windows and rule for missing
  * data. The limits and the windows are read from the expressions of the rules. 261229-cadastro-usuario U2 (NFR10.5): the
  * two files also hold the rule and the alarm of the purge of the e-mails of the invitations. 261229-cadastro-usuario U3
- * (NFR10.1, NFR10.2): and those of a stored CPF that could not be read, with a runbook of its own.
+ * (NFR10.1, NFR10.2): and those of a stored CPF that could not be read, with a runbook of its own; U4 (NFR10.7): and
+ * those of the standing of an account that could not be read.
  */
 class WaitlistAlarmParityTest {
 
@@ -47,12 +48,13 @@ class WaitlistAlarmParityTest {
     private static final Pattern RESOURCE = Pattern.compile("(?m)^resource \"aws_cloudwatch_metric_alarm\" ");
     /** The comparison of a rule: {@code metric{label="value"} ... > 100}, with an optional range in hours or minutes. */
     private static final Pattern COUNT = Pattern.compile(
-            "((?:waitlist|memetrade_registration)_\\w+)(?:\\{(\\w+)=\"(\\w+)\"})?(?:\\[(\\d+[hm])])?\\)+\\s*(>=|>)\\s*(\\d+)",
+            "((?:waitlist|memetrade_registration|memetrade_account_standing)_\\w+)(?:\\{(\\w+)=\"(\\w+)\"})?(?:\\[(\\d+[hm])])?\\)+\\s*(>=|>)\\s*(\\d+)",
             Pattern.DOTALL);
 
     /** The runbook of each rule that is not of the site. */
-    private static final Map<String, String> RUNBOOKS =
-            Map.of("registration-cpf-unreadable", "docs/runbooks/cadastro-publicacao.md");
+    private static final Map<String, String> RUNBOOKS = Map.of(
+            "registration-cpf-unreadable", "docs/runbooks/cadastro-publicacao.md",
+            "account-standing-unreadable", "docs/runbooks/cadastro-publicacao.md");
 
     @SuppressWarnings("unchecked")
     private static Map<String, String> rules() throws IOException {
@@ -101,7 +103,7 @@ class WaitlistAlarmParityTest {
         Map<String, String> rules = rules();
         Map<String, String> alarms = alarms();
 
-        assertThat(rules).hasSize(6);
+        assertThat(rules).hasSize(7);
         assertThat(alarms.keySet()).containsExactlyInAnyOrderElementsOf(rules.keySet());
         rules.forEach((name, expression) -> {
             String block = alarms.get(name);
@@ -128,7 +130,7 @@ class WaitlistAlarmParityTest {
 
         Map<String, String> counts = rules();
         counts.keySet().removeAll(PURGES.keySet());
-        assertThat(counts).hasSize(4);
+        assertThat(counts).hasSize(5);
         counts.forEach((name, expression) -> {
             Matcher count = count(name, expression);
             String block = alarms.get(name);

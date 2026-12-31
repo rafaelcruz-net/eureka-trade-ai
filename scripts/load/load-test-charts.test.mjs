@@ -169,7 +169,7 @@ test('the seeds are synthetic and idempotent and the report records the GC and t
   const accounts = chartsAccountsSql(1_000);
   const snapshots = chartsSnapshotsSql(30);
 
-  assert.equal((accounts.match(/on conflict do nothing/g) ?? []).length, 4);
+  assert.equal((accounts.match(/on conflict do nothing/g) ?? []).length, 5);
   assert.match(accounts, /generate_series\(1, 1000\)/);
   assert.match(accounts, /'STOPPED'/);
   assert.doesNotMatch(accounts, /wallet/);
@@ -177,6 +177,15 @@ test('the seeds are synthetic and idempotent and the report records the GC and t
   assert.match(snapshots, /interval '30 days'/);
   assert.throws(() => chartsSnapshotsSql(32));
   assert.throws(() => chartsAccountsSql(0));
+
+  // 261229-cadastro-usuario U4 (BR8.1): the registration comes right after the account, for the same identifiers.
+  const statements = accounts.split('\n');
+  assert.match(statements[1], /^insert into app_user /);
+  assert.match(statements[2], /^insert into user_registration /);
+  assert.match(statements[2], /md5\('charts-user-' \|\| g\)::uuid, md5\('charts-tenant-' \|\| g\)::uuid/);
+  assert.match(statements[2], /'Pessoa de Teste', 'carga@example\.test', 'PT'/);
+  assert.match(statements[2], /generate_series\(1, 1000\)/);
+  assert.doesNotMatch(accounts, /cpf/);
 
   const markdown = chartsMarkdown({ ...report({ pass: { runs: 1, pointsWritten: 9, accountFailures: 0, maxDurationSeconds: 250 } }), failures: [], passed: true });
   assert.match(markdown, /GC da api: 12 pausas/);

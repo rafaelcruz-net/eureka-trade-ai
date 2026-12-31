@@ -2,7 +2,7 @@
 
 > **Nenhum commit com o cadastro vai para a mainnet antes de os três segredos da seção 1 terem valor. Isso vale até para uma implantação feita só para publicar o site.** A API exige uma das chaves mesmo com o cadastro desligado, e uma tarefa que pede um segredo vazio não sobe.
 
-Intent `261229-cadastro-usuario`, Unit U3 (`u3-publication-readiness`). Fontes: `nfr-design/security-design.md` (SD-3 a SD-7) e `infrastructure-design/cicd-pipeline.md` dela. Para a máquina local, veja `cadastro-local.md`.
+Intent `261229-cadastro-usuario`, Units U3 (`u3-publication-readiness`) e U4 (`u4-account-standing`). Fontes: `nfr-design/security-design.md` (SD-3 a SD-7) e `infrastructure-design/cicd-pipeline.md` da U3, e `nfr-design/reliability-design.md` da U4. Para a máquina local, veja `cadastro-local.md`.
 
 Quem executa: o fundador, com MFA, que também é o único contato em caso de problema. Nenhum passo foi ensaiado na AWS, porque a conta ainda não existe. Faça o primeiro ensaio antes dos convites.
 
@@ -15,6 +15,7 @@ Quem executa: o fundador, com MFA, que também é o único contato em caso de pr
 | Restaurar uma cópia do banco | 5 |
 | Trocar uma chave, ou perdi uma | 6 |
 | Entender o alarme `registration-cpf-unreadable` | 7 |
+| Entender o alarme `account-standing-unreadable` | 8 |
 
 O saque continua disponível com o cadastro ligado ou desligado e durante uma volta. Numa restauração ele para junto com a API e volta assim que ela sobe (seção 5).
 
@@ -120,15 +121,36 @@ Com o cadastro ligado, um convite sem e-mail deixa de valer. Emita outro.
 
 Desligar não apaga cadastro nem chave, e os prazos continuam correndo.
 
+Com o cadastro ligado, quem tem conta e ainda não o completou não abre as telas do app nem assina compra, e quem foi recusado também não compra: os bots pulam a compra e continuam vendendo. Sacar e ler a carteira do bot continuam sempre. Com o cadastro desligado, ninguém é barrado, na API e no worker.
+
 ## 4. Volta
 
-1. **Desligue** (seção 3). Na maioria dos casos basta.
-2. **Só se não bastar, volte a imagem**, com `mode=rollback`. O banco e as chaves ficam. Não tire os segredos da tarefa. Se a v6 já valia, uma imagem sem ela volta a pedir o aceite da versão anterior.
+A volta tem dois passos, nesta ordem:
+
+1. **Desligue** (seção 3) e espere o deploy terminar. Na maioria dos casos basta.
+2. **Só se não bastar, volte a imagem**, com `mode=rollback`. Nunca volte a imagem com o cadastro ainda ligado: a imagem antiga não barra ninguém e não entende a recusa "conta com restrição". Uma ordem recusada por esse motivo faz falhar, na imagem antiga, a lista de recusas, a lista de ordens do REAL, o painel ao vivo e a visão do admin daquela conta. Nada se perde, e as telas voltam com a imagem nova. Antes de decidir, conte as contas atingidas (abaixo). O banco e as chaves ficam. Não tire os segredos da tarefa. Se a v6 já valia, uma imagem sem ela volta a pedir o aceite da versão anterior.
 3. **Enquanto a imagem antiga estiver no ar, não conclua pedidos de exclusão.** Ela não conhece o cadastro e deixaria os dados da pessoa para trás. Deixe o pedido em andamento, dentro do prazo dele, e conclua com a versão nova.
 4. **Se a volta passar de 24 horas**, apague os e-mails dos convites encerrados (abaixo).
 5. **Quando a versão nova voltar**, conclua os pedidos que esperaram.
 
 Se um pedido foi concluído pela imagem antiga, a exclusão precisa ser repetida com a versão nova: é a mesma chamada do botão, no mesmo pedido, e ela apaga só o que sobrou (`docs/api/u5-anonymization.md`, "Repetição"). A tela não mostra o botão para uma conta já anonimizada, então hoje isso só se faz por chamada direta à API. Por isso o passo 3 importa.
+
+### Contar as contas que a imagem antiga não consegue mostrar
+
+Desligar o cadastro não apaga as recusas já gravadas. Esta consulta só lê, e devolve um número:
+
+```sql
+select count(distinct tenant_id)
+from (select tenant_id from order_rejection where reasons like '%ACCOUNT_RESTRICTED%'
+      union all
+      select tenant_id from real_risk_evaluation where code = 'ACCOUNT_RESTRICTED'
+      union all
+      select tenant_id from real_order where failure_code = 'ACCOUNT_RESTRICTED'
+      union all
+      select tenant_id from real_decision_request where discard_reason = 'ACCOUNT_RESTRICTED') affected;
+```
+
+Rode como a consulta de "A lista de exclusões" (seção 5), com o endereço do banco em serviço. Zero: a volta não afeta ninguém. Se não for zero, essas contas ficam com as telas em falha até a imagem nova voltar. O saque continua.
 
 ### Apagar os e-mails de convites encerrados
 
@@ -262,3 +284,26 @@ Severidade alta. Um CPF guardado não pôde ser lido nos últimos 15 minutos: a 
 4. Chave certa e uma falha só: o valor daquela pessoa foi alterado no banco. Trate como incidente e veja no log da API a falha, pelo identificador de correlação.
 
 Sem dado, o alarme não dispara: a API parada é avisada por `metrics-absent-api`. O ambiente local confere a mesma regra, mas não envia avisos.
+
+## 8. Alarme `account-standing-unreadable`
+
+Severidade alta. Em 15 minutos, a API e o worker juntos não conseguiram ler 3 vezes ou mais a situação de uma conta, por erro do banco ou espera longa. Enquanto isso, as telas de uso do app respondem erro 503 e nenhuma compra sai. Sacar, ler a carteira do bot, ver os bots e as posições, parar, vender e recusar uma assinatura não dependem dessa leitura. Há uma exceção: uma compra REAL já assinada e ainda não enviada espera a leitura voltar e, até lá, segura as outras ordens do mesmo bot, inclusive uma venda, e a liquidação.
+
+1. **Veja o banco**: se está no ar, quantas conexões estão em uso e se há outro alarme ao mesmo tempo. Com o banco fora, resolva o banco; o resto volta sozinho.
+2. **Veja o erro no log**. Cada falha deixa uma linha, sem dizer a conta:
+
+   ```bash
+   aws logs filter-log-events --log-group-name "/ecs/$NAME/api-worker" --filter-pattern '"Account standing could not be read"' \
+     --start-time "$(date -u -d '30 minutes ago' +%s)000" --query 'events[].message' --output text
+   ```
+
+   | `sqlState` | O que quer dizer |
+   |---|---|
+   | `55P03` | a conta ficou travada tempo demais: há uma transação parada |
+   | começa com `08` ou `57` | o banco está fora do ar ou reiniciando |
+   | `none` | faltou conexão livre na API ou no worker |
+
+3. **Conta travada por muito tempo**: procure no banco a transação parada. Uma exclusão de conta trava a conta por instantes; minutos não são normais.
+4. **Não passou?** Desligue o cadastro (seção 3). Desligado, ninguém lê a situação da conta e as telas e as compras voltam.
+
+Uma conta excluída ou que não existe é recusada e não conta como falha. Sem dado, o alarme não dispara: um processo parado é avisado por `metrics-absent-api` ou `metrics-absent-worker`.

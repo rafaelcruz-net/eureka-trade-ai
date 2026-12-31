@@ -106,7 +106,7 @@ class Migration0040IT extends AbstractPostgresIT {
 
     @Test
     @SuppressWarnings("deprecation")
-    void theThreeChangesetsRollBackAloneAndApplyAgain() throws Exception {
+    void theThreeChangesetsRollBackAndApplyAgain() throws Exception {
         String dbName = "u1reg_" + UUID.randomUUID().toString().replace("-", "");
         connect(SUPERUSER).sql("create database " + dbName).update();
         String url = POSTGRES.getJdbcUrl().replace("/memetrade", "/" + dbName);
@@ -124,7 +124,8 @@ class Migration0040IT extends AbstractPostgresIT {
             Liquibase liquibase =
                     new Liquibase("db/changelog/db.changelog-master.yaml", new ClassLoaderResourceAccessor(), database);
             int changesets = AnonymizationMigrationIT.changesetsFrom("0040-user-registration.sql");
-            assertThat(changesets).isEqualTo(3);
+            // The 3 of 0040, then the 3 of 0041 (U4), with rollback.
+            assertThat(changesets).isEqualTo(3 + 3);
             liquibase.rollback(changesets, "");
         }
         JdbcClient owner = connect(OWNER, url);

@@ -4,6 +4,10 @@ import com.memetrade.botwallet.api.RealExecutionWallet;
 import com.memetrade.botwallet.api.RealUpstreamUnavailable;
 import com.memetrade.botwallet.api.RealWalletInfo;
 import com.memetrade.botwallet.api.SwapSigningRequest;
+import com.memetrade.identity.api.AccountStanding;
+import com.memetrade.identity.api.AccountStandingProblems;
+import com.memetrade.identity.api.AccountStandingUnavailable;
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.identity.api.Principal;
 import com.memetrade.ledger.api.RealLedger;
 import com.memetrade.realexecution.api.PositionExitGuard;
@@ -24,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -49,6 +54,7 @@ public class SigningSessionService {
     private final PositionExitGuard exits;
     private final RealRiskGate gate;
     private final RealLedger ledger;
+    private final AccountStandings accounts;
 
     public SigningSessionService(
             JdbcRealExecutionStore store,
@@ -61,7 +67,9 @@ public class SigningSessionService {
             PlatformTransactionManager manager,
             PositionExitGuard exits,
             RealRiskGate gate,
-            RealLedger ledger) {
+            RealLedger ledger,
+            AccountStandings accounts) {
+        this.accounts = accounts;
         this.exits = exits;
         this.gate = gate;
         this.ledger = ledger;
@@ -101,7 +109,10 @@ public class SigningSessionService {
         if (!clock.instant().isBefore(order.signingDeadline())) {
             throw new ApiException(ErrorCode.SIGNING_DEADLINE_EXPIRED, "The signing window is over.");
         }
-        boolean buy = order.side() == com.memetrade.realexecution.api.RealSide.BUY;
+        boolean buy = isBuy(order);
+        if (buy) {
+            requireActive(() -> accounts.standing(person.tenantId(), person.userId()));
+        }
         return new Session(
                 order.unsignedMessage(),
                 order.messageDigest(),
@@ -115,6 +126,23 @@ public class SigningSessionService {
                         order.minOut(),
                         order.feeLamports(),
                         order.reason()));
+    }
+
+    private static boolean isBuy(OrderRow order) {
+        return order.side() == com.memetrade.realexecution.api.RealSide.BUY;
+    }
+
+    /** 261229-cadastro-usuario U4 (BR5.5): a person signs a buy only with an active account; the order stays as it is. */
+    private static void requireActive(Supplier<AccountStanding> read) {
+        AccountStanding standing;
+        try {
+            standing = read.get();
+        } catch (AccountStandingUnavailable noAnswer) {
+            throw AccountStandingProblems.unreadable();
+        }
+        if (!standing.personMaySignBuy()) {
+            throw AccountStandingProblems.closed(standing);
+        }
     }
 
     /**
@@ -134,8 +162,14 @@ public class SigningSessionService {
             releaseForSale(order);
         }
         checkSignedByMainWallet(order, signedTransactionBase64);
-        boolean claimed = Boolean.TRUE.equals(
-                transactions.execute(status -> store.claimSession(realOrderId, now, signedTransactionBase64)));
+        boolean claimed = Boolean.TRUE.equals(transactions.execute(status -> {
+            if (isBuy(order)) {
+                // In the transaction that takes the order: a refusal in progress is waited for and seen (BR5.8).
+                requireActive(() -> accounts.standingLocked(person.tenantId(), person.userId()));
+            }
+            // The clock again: the wait above never takes an order past its deadline.
+            return store.claimSession(realOrderId, clock.instant(), signedTransactionBase64);
+        }));
         if (!claimed) {
             OrderRow current = store.find(realOrderId).orElseThrow();
             if (current.signingClaimedAt() != null && current.state() != RealOrderState.CANCELLED) {

@@ -4,13 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.IdempotencyGuard;
 import com.memetrade.identity.domain.legal.ActiveLegalDocuments;
 import com.memetrade.identity.domain.legal.DeploymentFields;
 import com.memetrade.identity.domain.legal.LegalText;
 import com.memetrade.identity.domain.legal.LegalVersion;
+import com.memetrade.identity.domain.ratelimit.AccountAttemptWindows;
 import com.memetrade.identity.domain.registration.CpfProtector;
+import com.memetrade.identity.domain.registration.RefusalStore;
 import com.memetrade.identity.domain.registration.RegistrationEvents;
 import com.memetrade.identity.domain.registration.RegistrationStore;
+import com.memetrade.identity.domain.standing.AccountHold;
 import com.memetrade.testsupport.AbstractPostgresIT;
 import java.security.SecureRandom;
 import java.time.Clock;
@@ -22,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * 261229-cadastro-usuario U1, Step 7, written before the code (BR5.1, BR5.2; NFR1.6 to NFR1.8; SD-4, F6): the start of
@@ -125,7 +131,7 @@ class RegistrationStartupTest {
         when(catalog.active())
                 .thenReturn(new ActiveLegalDocuments(
                         history.getFirst(), true, mock(DeploymentFields.class), history, List.of()));
-        return new ApplicationContextRunner()
+        return withWhatTheCompletionNeeds(new ApplicationContextRunner())
                 .withUserConfiguration(Settings.class, RegistrationConfig.class)
                 .withBean(TermsCatalog.class, () -> catalog)
                 .withBean(Clock.class, Clock::systemUTC)
@@ -135,6 +141,16 @@ class RegistrationStartupTest {
                 .withPropertyValues(
                         "memetrade.auth.access-token-signing-key=" + AbstractPostgresIT.TEST_SIGNING_KEY,
                         "memetrade.audit.wallet-hmac-key=test-only-wallet-hmac-key-not-a-secret-0000");
+    }
+
+    /** U4: the completion of who already has an account needs these with the registration on; none is under test here. */
+    static ApplicationContextRunner withWhatTheCompletionNeeds(ApplicationContextRunner runner) {
+        return runner.withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
+                .withBean(AccountHold.class, () -> mock(AccountHold.class))
+                .withBean(RefusalStore.class, () -> mock(RefusalStore.class))
+                .withBean(AccountAttemptWindows.class, () -> mock(AccountAttemptWindows.class))
+                .withBean(IdempotencyGuard.class, () -> mock(IdempotencyGuard.class))
+                .withBean(AuditEventPublisher.class, () -> mock(AuditEventPublisher.class));
     }
 
     private static LegalVersion version(String name, Instant effectiveAt) {

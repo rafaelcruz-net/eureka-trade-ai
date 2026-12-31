@@ -228,7 +228,7 @@ class BootstrapMaintenanceIT extends AbstractAnonymizationIT {
         Deletion bornAfter = deletionInProgress();
         anonymize(bornAfter);
         String runbook = Files.readString(Path.of("../../docs/runbooks/cadastro-publicacao.md"));
-        String query = runbook.substring(runbook.indexOf("```sql") + 6);
+        String query = runbook.substring(runbook.indexOf("```sql\nselect r.user_id") + 6);
         query = query.substring(0, query.indexOf("```")).strip().replace("<instante da cópia, em UTC>", "2020-01-01Z");
 
         assertThat(jdbc.sql(query.replaceAll(";$", "")).query(UUID.class).list())

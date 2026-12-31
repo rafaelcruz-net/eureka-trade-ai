@@ -32,6 +32,11 @@ public record RealVerdict(
         }
     }
 
+    /** 261229-cadastro-usuario U4 (BR5.3): the account may not buy; nothing else of the buy was read. */
+    public static RealVerdict accountRestricted() {
+        return reject(RealRejectionCode.ACCOUNT_RESTRICTED, RealRejectionDetail.NONE, Map.of());
+    }
+
     static RealVerdict approve(Optional<DaySnapshot> snapshotToRecord) {
         return new RealVerdict(true, null, null, Map.of(), Optional.empty(), false, snapshotToRecord);
     }

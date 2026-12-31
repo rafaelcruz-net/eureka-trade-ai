@@ -3,6 +3,7 @@ package com.memetrade.riskcontrol.real.infra;
 import com.memetrade.botwallet.api.RealPauseReason;
 import com.memetrade.botwallet.api.RealPauses;
 import com.memetrade.botwallet.api.RealStateView;
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.marketdata.api.SourceKind;
 import com.memetrade.riskcontrol.api.BlockedToken;
 import com.memetrade.riskcontrol.api.GateDecision;
@@ -47,6 +48,10 @@ import org.springframework.transaction.interceptor.TransactionAspectSupport;
  * in a read ({@link RealGateUnavailable#transactionUsable()} false) PostgreSQL already aborted the transaction: it is
  * marked rollback-only and the caller has to roll back (review R-02). Any other failure marks it too.
  *
+ * <p>261229-cadastro-usuario U4 (BR5.3, SD-5): a buy also asks {@link AccountStandings}: in {@code evaluate} a plain
+ * read, since the cycle already holds the account; in {@code handOver} under its shared lock, taken after the one of the
+ * person. Without an answer the transaction of the caller is rolled back.
+ *
  * <p>The block list opens its own transaction ({@code REQUIRED}): the route of the administrator has no cycle.
  */
 @Transactional(propagation = Propagation.MANDATORY, noRollbackFor = RealGateUnavailable.class)
@@ -64,6 +69,7 @@ public class TransactionalRealRiskGate implements RealRiskGate {
     private final RealRiskAudit audit;
     private final RealRiskMetrics metrics;
     private final Clock clock;
+    private final AccountStandings accounts;
 
     public TransactionalRealRiskGate(
             WalletLock lock,
@@ -74,7 +80,9 @@ public class TransactionalRealRiskGate implements RealRiskGate {
             RealPauses pauses,
             RealRiskAudit audit,
             RealRiskMetrics metrics,
-            Clock clock) {
+            Clock clock,
+            AccountStandings accounts) {
+        this.accounts = accounts;
         this.lock = lock;
         this.reader = reader;
         this.store = store;
@@ -101,6 +109,10 @@ public class TransactionalRealRiskGate implements RealRiskGate {
             }
             Instant now = clock.instant();
             Optional<RealStateView> wallet = reader.wallet(intent.tenantId(), intent.userId());
+            // Without a bot wallet the policy below refuses the buy by itself: there is no account to ask about.
+            if (intent.isBuy() && wallet.isPresent() && !accounts.botsMayBuy(intent.tenantId(), intent.userId())) {
+                return record(intent, wallet, RealVerdict.accountRestricted(), now, started);
+            }
             SourceKind source = reader.source(intent);
             Optional<RealVerdict> refused = policy.stateAndSource(intent, wallet, source);
             RealVerdict verdict;
@@ -206,6 +218,11 @@ public class TransactionalRealRiskGate implements RealRiskGate {
                 metrics.reservationsExpired(1);
             }
             return HandOverResult.RESERVATION_EXPIRED;
+        }
+        if (!accounts.botsMayBuyLocked(tenantId, reservation.userId())) {
+            // Closed with the state the table already has; it did not run out of time, so it is not counted as expired.
+            store.closeReservation(approvalId, "EXPIRED", now);
+            return HandOverResult.ACCOUNT_RESTRICTED;
         }
         if (store.closeReservation(approvalId, "HANDED_OVER", now)) {
             return HandOverResult.HANDED_OVER;

@@ -1,11 +1,17 @@
 package com.memetrade.privacy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.memetrade.audit.api.AuditEventPublisher;
 import com.memetrade.bots.domain.Bot;
 import com.memetrade.bots.domain.TenantScope;
 import com.memetrade.bots.infra.LockOrder;
+import com.memetrade.identity.api.AccountStandingUnavailable;
+import com.memetrade.identity.api.AccountStandings;
+import com.memetrade.identity.api.IdempotencyKey;
+import com.memetrade.identity.api.UnauthenticatedException;
+import com.memetrade.identity.domain.completion.RegistrationCompletion;
 import com.memetrade.identity.domain.login.LoginChallengeRepository;
 import com.memetrade.identity.domain.login.LoginSettings;
 import com.memetrade.identity.domain.login.LoginVerificationService;
@@ -23,8 +29,14 @@ import com.memetrade.identity.domain.session.SessionSettings;
 import com.memetrade.identity.domain.session.SessionState;
 import com.memetrade.identity.domain.signature.Ed25519SignatureVerifier;
 import com.memetrade.privacy.domain.anonymization.AnonymizationResult;
+import com.memetrade.riskcontrol.real.infra.WalletLock;
+import com.memetrade.shared.error.ApiException;
+import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.testsupport.AuthFlow;
 import com.memetrade.testsupport.Concurrently;
+import com.memetrade.testsupport.HeldAccount;
+import com.memetrade.testsupport.SyntheticIds;
+import com.memetrade.testsupport.TestRegistrations;
 import com.memetrade.testsupport.TestWallet;
 import java.time.Instant;
 import java.util.List;
@@ -77,6 +89,15 @@ class AnonymizationConcurrencyIT extends AbstractAnonymizationIT {
 
     @Autowired
     private LockOrder lockOrder;
+
+    @Autowired
+    private WalletLock walletLock;
+
+    @Autowired
+    private AccountStandings standings;
+
+    @Autowired
+    private RegistrationCompletion completion;
 
     @Test
     void twoAnonymizationsOfTheSameRequestMakeOneChangeAndOneEvent() throws Exception {
@@ -242,6 +263,135 @@ class AnonymizationConcurrencyIT extends AbstractAnonymizationIT {
                         .query(Long.class)
                         .single())
                 .isZero();
+    }
+
+    /**
+     * 261229-cadastro-usuario U4, Step 6, written before the code (NFR8.5, RD-2): the cycle holds the account and then
+     * asks for the bot. A deletion that held the bots before the account would wait in the opposite order.
+     */
+    @Test
+    void aCycleHoldingTheAccountNeverWaitsInACircleWithTheDeletion() throws Exception {
+        Deletion deletion = deletionInProgress();
+        UUID botId = seedBot(deletion.guest().principal(), "ACTIVE");
+        TenantScope scope = new TenantScope(deletion.tenantId(), deletion.userId());
+        CompletableFuture<AnonymizationResult> anonymizationRun;
+        try (HeldAccount cycle = HeldAccount.shared(transactionManager, jdbc, deletion.userId())) {
+            anonymizationRun = CompletableFuture.supplyAsync(() -> anonymize(deletion));
+            cycle.awaitAWaiter();
+            cycle.run(() -> assertThat(lockOrder.lockBot(botId, scope)).isPresent());
+        }
+
+        assertThat(anonymizationRun.get(WAIT_SECONDS, TimeUnit.SECONDS).botsStopped())
+                .isEqualTo(1);
+    }
+
+    /** U4, Step 6 (NFR8.5): the queue of the REAL orders takes the lock of the person and then the account. */
+    @Test
+    void theQueueOfTheRealOrdersAndTheDeletionBothFinish() throws Exception {
+        Deletion deletion = deletionInProgress();
+        CompletableFuture<AnonymizationResult> anonymizationRun;
+        try (HeldAccount queue = HeldAccount.nothingYet(transactionManager, jdbc)) {
+            queue.run(() -> {
+                walletLock.acquire(deletion.userId());
+                assertThat(standings.botsMayBuyLocked(deletion.tenantId(), deletion.userId()))
+                        .isTrue();
+            });
+            anonymizationRun = CompletableFuture.supplyAsync(() -> anonymize(deletion));
+            queue.awaitAWaiter();
+        }
+
+        assertThat(anonymizationRun.get(WAIT_SECONDS, TimeUnit.SECONDS).alreadyAnonymized())
+                .isFalse();
+        assertThatThrownBy(() -> transaction()
+                        .execute(status -> standings.botsMayBuyLocked(deletion.tenantId(), deletion.userId())))
+                .isInstanceOf(AccountStandingUnavailable.class);
+    }
+
+    /**
+     * U4, Step 6 (NFR8.5, RD-2): the withdrawal holds the bot wallet and then writes a row that points to the account,
+     * which the deletion already holds. Both finish, and the deletion refuses as it always did.
+     */
+    @Test
+    void aWithdrawalWrittenDuringTheDeletionIsNotHeldByIt() throws Exception {
+        Deletion deletion = deletionInProgress();
+        UUID botWallet = seedBotWallet(deletion);
+        CompletableFuture<AnonymizationResult> anonymizationRun;
+        try (HeldAccount withdrawal = HeldAccount.nothingYet(transactionManager, jdbc)) {
+            withdrawal.run(() -> insertWithdrawal(deletion, botWallet));
+            anonymizationRun = CompletableFuture.supplyAsync(() -> anonymize(deletion));
+            withdrawal.awaitAWaiter();
+            withdrawal.run(() -> seedFeedback(deletion.guest().principal(), 1));
+        }
+
+        assertThatThrownBy(() -> anonymizationRun.get(WAIT_SECONDS, TimeUnit.SECONDS))
+                .hasCauseInstanceOf(ApiException.class)
+                .cause()
+                .extracting(refused -> ((ApiException) refused).code())
+                .isEqualTo(ErrorCode.ORDER_IN_PROGRESS);
+        assertThat(accountStatus(deletion.userId())).isEqualTo("ACTIVE");
+        assertThat(jdbc.sql("select count(*) from withdrawal where bot_wallet_id = :w")
+                        .param("w", botWallet)
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
+    /** U4, Step 6 (BR7.1): a registration sent during the deletion waits for it and then writes nothing. */
+    @Test
+    void aRegistrationSentDuringTheDeletionWritesNothing() throws Exception {
+        Deletion deletion = deletionInProgress();
+        jdbc.sql("delete from user_registration where user_id = :u")
+                .param("u", deletion.userId())
+                .update();
+        CompletableFuture<Object> submission;
+        try (HeldAccount deleting = HeldAccount.exclusively(transactionManager, jdbc, deletion.userId())) {
+            submission = CompletableFuture.supplyAsync(() -> completion.complete(new RegistrationCompletion.Submission(
+                    deletion.guest().principal(),
+                    TestRegistrations.brazil(5001),
+                    new IdempotencyKey(UUID.randomUUID()),
+                    "0".repeat(64),
+                    "corr-u4-deletion")));
+            deleting.awaitAWaiter();
+            deleting.run(() -> jdbc.sql("update app_user set status = 'ANONYMIZED' where user_id = :u")
+                    .param("u", deletion.userId())
+                    .update());
+        }
+
+        assertThatThrownBy(() -> submission.get(WAIT_SECONDS, TimeUnit.SECONDS))
+                .hasCauseInstanceOf(UnauthenticatedException.class);
+        for (String table : List.of("user_registration", "registration_refusal")) {
+            assertThat(jdbc.sql("select count(*) from " + table + " where user_id = :u")
+                            .param("u", deletion.userId())
+                            .query(Long.class)
+                            .single())
+                    .as(table)
+                    .isZero();
+        }
+    }
+
+    private UUID seedBotWallet(Deletion deletion) {
+        UUID botWallet = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into bot_wallet_account (bot_wallet_id, tenant_id, user_id, public_address,
+                          main_wallet_address, network, created_at)
+                        values (:id, :tenant, :user, :address, :main, 'LOCALNET', now())""")
+                .param("id", botWallet)
+                .param("tenant", deletion.tenantId())
+                .param("user", deletion.userId())
+                .param("address", SyntheticIds.mint())
+                .param("main", deletion.wallet())
+                .update();
+        return botWallet;
+    }
+
+    private void insertWithdrawal(Deletion deletion, UUID botWallet) {
+        jdbc.sql("insert into withdrawal (withdrawal_id, tenant_id, bot_wallet_id, kind, lamports, fee_lamports, state,"
+                        + " idempotency_key, signing_request_id, next_attempt_at, requested_at, updated_at) values"
+                        + " (gen_random_uuid(), :t, :w, 'TOTAL', 1000, 5000, 'REQUESTED', gen_random_uuid(),"
+                        + " gen_random_uuid(), now(), now(), now())")
+                .param("t", deletion.tenantId())
+                .param("w", botWallet)
+                .update();
     }
 
     // ------------------------------------------------------------------ pause points

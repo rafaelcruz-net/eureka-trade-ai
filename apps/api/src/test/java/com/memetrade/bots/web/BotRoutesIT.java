@@ -519,6 +519,8 @@ class BotRoutesIT extends AbstractU5IT {
                 .param("id", userId)
                 .param("tenant", other.principal().tenantId())
                 .update();
+        com.memetrade.testsupport.TestRegistrations.insert(
+                jdbc, other.principal().tenantId(), userId);
         jdbc.sql("insert into wallet (wallet_id, user_id, address, provider, verified_at)"
                         + " values (:id, :user, :address, 'PHANTOM', now())")
                 .param("id", UUID.randomUUID())

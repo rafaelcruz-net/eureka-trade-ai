@@ -23,14 +23,13 @@ public class RegistrationMetrics implements RegistrationEvents {
     static final String DECRYPT_FAILURES = "memetrade.registration.cpf.decrypt.failures";
 
     private final Counter completedByInvitation;
+    private final Counter completedByExistingAccount;
     private final Map<Refusal, Counter> refusals = new EnumMap<>(Refusal.class);
     private final Counter decryptFailures;
 
     public RegistrationMetrics(MeterRegistry registry) {
-        this.completedByInvitation = Counter.builder(COMPLETED)
-                .description("Registrations stored, by path")
-                .tag("path", "invite")
-                .register(registry);
+        this.completedByInvitation = completed(registry, "invite");
+        this.completedByExistingAccount = completed(registry, "existing");
         for (Refusal reason : Refusal.values()) {
             refusals.put(
                     reason,
@@ -44,9 +43,21 @@ public class RegistrationMetrics implements RegistrationEvents {
                 .register(registry);
     }
 
+    private static Counter completed(MeterRegistry registry, String path) {
+        return Counter.builder(COMPLETED)
+                .description("Registrations stored, by path")
+                .tag("path", path)
+                .register(registry);
+    }
+
     @Override
     public void completedByInvitation() {
         completedByInvitation.increment();
+    }
+
+    @Override
+    public void completedByExistingAccount() {
+        completedByExistingAccount.increment();
     }
 
     @Override

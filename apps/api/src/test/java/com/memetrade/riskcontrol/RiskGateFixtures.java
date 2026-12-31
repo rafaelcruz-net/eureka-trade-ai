@@ -1,6 +1,7 @@
 package com.memetrade.riskcontrol;
 
 import com.memetrade.audit.api.AuditActions;
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.identity.api.AuthContext;
 import com.memetrade.marketdata.api.MarketDataQuery;
 import com.memetrade.marketdata.api.TokenId;
@@ -40,6 +41,7 @@ public final class RiskGateFixtures {
     private final Clock clock;
     private final LimitChecks checks;
     private final EvaluationErrors errors;
+    private final AccountStandings accounts;
 
     public RiskGateFixtures(
             MarketDataQuery market,
@@ -50,7 +52,9 @@ public final class RiskGateFixtures {
             AuthContext auth,
             Clock clock,
             LimitChecks checks,
-            EvaluationErrors errors) {
+            EvaluationErrors errors,
+            AccountStandings accounts) {
+        this.accounts = accounts;
         this.market = market;
         this.portfolio = portfolio;
         this.evaluations = evaluations;
@@ -163,7 +167,8 @@ public final class RiskGateFixtures {
                     auth,
                     clock,
                     checks,
-                    errors);
+                    errors,
+                    accounts);
         }
     }
 

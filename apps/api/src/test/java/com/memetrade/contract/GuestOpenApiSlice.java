@@ -84,7 +84,13 @@ import org.springframework.transaction.support.TransactionTemplate;
             // 261221-site-comercial U6 (C2): the count of visits of the commercial site.
             com.memetrade.sitevisits.web.SiteVisitController.class,
             // 261229-cadastro-usuario U1 (C1): the check of a registration before the signature.
-            com.memetrade.identity.web.RegistrationCheckController.class
+            com.memetrade.identity.web.RegistrationCheckController.class,
+            // 261229-cadastro-usuario U4 (C2, C4, C9): the standing of the account, the registration of who already has
+            // one and the open positions.
+            com.memetrade.identity.web.AccountStandingController.class,
+            com.memetrade.identity.web.RegistrationController.class,
+            com.memetrade.bots.web.BotPositionsController.class,
+            com.memetrade.realexecution.web.RealPositionsController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -362,6 +368,19 @@ public abstract class GuestOpenApiSlice {
 
     @MockitoBean
     com.memetrade.identity.web.RegistrationCheckIpLimiter registrationCheckIpLimiter;
+
+    /** 261229-cadastro-usuario U4: the standing (also a filter of the slice), the keyed digest and the positions. */
+    @MockitoBean
+    com.memetrade.identity.api.AccountStandings accountStandings;
+
+    @MockitoBean
+    com.memetrade.identity.infra.RequestDigest requestDigest;
+
+    @MockitoBean
+    com.memetrade.bots.application.BotPositionsReader botPositionsReader;
+
+    @MockitoBean
+    com.memetrade.ledger.api.RealLedger realLedger;
 
     protected String generatedYaml() throws Exception {
         return mvc.perform(get("/v3/api-docs.yaml/guest"))

@@ -210,6 +210,64 @@ class MigrationsBackwardCompatIT extends AbstractPostgresIT {
                 .isZero();
     }
 
+    /**
+     * 261229-cadastro-usuario U4 (NFR8.7): on the schema of 0041 the previous image creates an account without a
+     * registration, opens a session for it and records a withdrawal to the main wallet, with its own SQL and without
+     * knowing the refusals; the refused buys it writes keep the reasons it knows.
+     */
+    @Test
+    void thePreviousImageStillCreatesAnAccountLogsInAndWithdrawsOnTheSchemaOfTheStanding() {
+        JdbcClient app = connect(APP, url);
+        String address = SyntheticIds.mint();
+        TestAccounts.Seeded guest = TestAccounts.accountOfThePreviousImage(app, address);
+        assertThatCode(() -> insertSession(app, guest, "BETA_USER")).doesNotThrowAnyException();
+        Timestamp now = Timestamp.from(Instant.parse("2026-11-01T00:00:00Z"));
+        UUID botWallet = UUID.randomUUID();
+        UUID withdrawal = UUID.randomUUID();
+
+        // JdbcBotWalletRepository.insert and insertWithdrawal of the previous image, verbatim.
+        app.sql("insert into bot_wallet_account (bot_wallet_id, tenant_id, user_id, public_address, "
+                        + "main_wallet_address, network, status, deposit_cursor, policy_reset_required, created_at)"
+                        + " values (:id, :tenant, :user, :address, :main, :network, 'ACTIVE', null, false, :at)")
+                .param("id", botWallet)
+                .param("tenant", guest.tenantId())
+                .param("user", guest.userId())
+                .param("address", SyntheticIds.mint())
+                .param("main", address)
+                .param("network", "LOCALNET")
+                .param("at", now)
+                .update();
+        app.sql("insert into withdrawal (withdrawal_id, tenant_id, bot_wallet_id, kind, lamports, fee_lamports, "
+                        + "state, idempotency_key, signing_request_id, blockhash, last_valid_height, signed_transaction, "
+                        + "message_digest, tx_signature, failure_code, attempts, next_attempt_at, requested_at, "
+                        + "updated_at) values (:id, :tenant, :wallet, :kind, :lamports, :fee, :state, :key, :signing, "
+                        + "null, null, null, null, null, null, 0, :next, :requested, :updated)")
+                .param("id", withdrawal)
+                .param("tenant", guest.tenantId())
+                .param("wallet", botWallet)
+                .param("kind", "PARTIAL")
+                .param("lamports", 1_000_000L)
+                .param("fee", 5_000L)
+                .param("state", "REQUESTED")
+                .param("key", UUID.randomUUID())
+                .param("signing", UUID.randomUUID())
+                .param("next", now)
+                .param("requested", now)
+                .param("updated", now)
+                .update();
+
+        assertThat(app.sql("select state from withdrawal where withdrawal_id = :id")
+                        .param("id", withdrawal)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("REQUESTED");
+        assertThat(app.sql("select count(*) from registration_refusal where user_id = :id")
+                        .param("id", guest.userId())
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
     @Test
     void theWidenedRoleCheckAcceptsAdminAndStillRefusesAnythingElse() {
         JdbcClient app = connect(APP, url);

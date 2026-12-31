@@ -33,11 +33,12 @@ class U6SettingsTest {
         // u4-data-requests: 21 with the request timers, the request purge and the count refresher.
         // 261221-site-comercial U1: 25 with the purge and the daily total of the requests for an invite.
         // 261229-cadastro-usuario U2: 26 with the purge of the e-mails of the ended invitations.
-        assertThat(RuntimeSettingsGuard.MIN_SCHEDULER_POOL).isEqualTo(26);
+        // 261229-cadastro-usuario U4: 27 with the refresher of the counts of accounts.
+        assertThat(RuntimeSettingsGuard.MIN_SCHEDULER_POOL).isEqualTo(27);
         assertThatThrownBy(() -> new RuntimeSettingsGuard(environment("13")))
                 .hasMessageContaining("SCHEDULER_POOL_SIZE")
-                .hasMessageContaining("between 26 and 32");
-        assertThatCode(() -> new RuntimeSettingsGuard(environment("26"))).doesNotThrowAnyException();
+                .hasMessageContaining("between 27 and 32");
+        assertThatCode(() -> new RuntimeSettingsGuard(environment("27"))).doesNotThrowAnyException();
         assertThatCode(() -> new RuntimeSettingsGuard(environment("32"))).doesNotThrowAnyException();
     }
 
@@ -48,7 +49,7 @@ class U6SettingsTest {
                 .getFirst();
 
         assertThat(String.valueOf(yml.getProperty("spring.task.scheduling.pool.size")))
-                .isEqualTo("${SCHEDULER_POOL_SIZE:26}");
+                .isEqualTo("${SCHEDULER_POOL_SIZE:27}");
         assertThat(String.valueOf(yml.getProperty("memetrade.riskcontrol.freshness-max-age")))
                 .isEqualTo("60s");
         assertThat(String.valueOf(yml.getProperty("memetrade.riskcontrol.purge.cron")))
@@ -79,8 +80,8 @@ class U6SettingsTest {
         String example = Files.readString(Path.of("..", "..", ".env.example"), StandardCharsets.UTF_8);
 
         // U5: 14 in the api since the live channel poller; U8: 16; u2-retention: 18; u4-data-requests: 21.
-        assertThat(compose).contains("SCHEDULER_POOL_SIZE: ${SCHEDULER_POOL_SIZE:-26}");
-        assertThat(example).contains("Scheduler threads of the api, 26 to 32 [26]");
+        assertThat(compose).contains("SCHEDULER_POOL_SIZE: ${SCHEDULER_POOL_SIZE:-27}");
+        assertThat(example).contains("Scheduler threads of the api, 27 to 32 [27]");
         assertThat(compose).doesNotContain("RISKCONTROL").doesNotContain("RISK_PURGE");
     }
 

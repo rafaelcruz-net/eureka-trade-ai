@@ -1,6 +1,7 @@
 package com.memetrade.riskcontrol.real.infra;
 
 import com.memetrade.botwallet.api.RealPauses;
+import com.memetrade.identity.api.AccountStandings;
 import com.memetrade.riskcontrol.api.RealRiskGate;
 import com.memetrade.riskcontrol.real.domain.RealRiskLimits;
 import com.memetrade.riskcontrol.real.domain.RealRiskPolicy;
@@ -39,7 +40,9 @@ public class RealRiskConfig {
             RealPauses pauses,
             RealRiskAudit audit,
             RealRiskMetrics metrics,
-            Clock clock) {
-        return new TransactionalRealRiskGate(lock, reader, store, policy, limits, pauses, audit, metrics, clock);
+            Clock clock,
+            AccountStandings accounts) {
+        return new TransactionalRealRiskGate(
+                lock, reader, store, policy, limits, pauses, audit, metrics, clock, accounts);
     }
 }

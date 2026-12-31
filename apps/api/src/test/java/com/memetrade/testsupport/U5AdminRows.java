@@ -45,6 +45,9 @@ public final class U5AdminRows {
                 .param("status", status)
                 .param("at", at)
                 .update();
+        if ("BETA_USER".equals(role) && "ACTIVE".equals(status)) {
+            TestRegistrations.insert(jdbc, tenantId, userId);
+        }
         if ("ANONYMIZED".equals(status)) {
             jdbc.sql("""
                             insert into wallet (wallet_id, user_id, address, provider, verified_at, anonymized_at)
