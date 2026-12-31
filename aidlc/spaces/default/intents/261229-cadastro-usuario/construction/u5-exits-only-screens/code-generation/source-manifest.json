@@ -266,6 +266,9 @@
     },
     {
       "path": "apps/web/src/middleware.ts"
+    },
+    {
+      "path": "scripts/verify.sh"
     }
   ]
 }
