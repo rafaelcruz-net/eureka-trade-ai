@@ -19,7 +19,7 @@ Commit de partida: `0fc0e09`. Nada foi commitado, publicado nem aplicado.
 
 ## Arquivos
 
-São 150 arquivos; a lista completa está em `source-manifest.json`.
+São 152 arquivos; a lista completa está em `source-manifest.json`.
 
 | Parte | O que mudou |
 |---|---|
@@ -103,6 +103,9 @@ Tempos medidos nos testes, dentro dos limites: ler a situação até 10 ms com 1
    - `KillSwitchPerformanceIT` e `KillSwitchRaceIT` rodam quase por último nessa ordem e encontram 1.599 bots. O limite de 5 s foi passado por pouco (p95 de 5,8 s). Os testes de bloqueio e de situação da conta, desta parte e da U4, respondem por no máximo 102 desses bots; o resto vem dos testes que já existiam. O limite não foi mudado. Não rodei a ordem inversa no commit de partida, então não está provado que já falhavam antes.
    - `RealPnlReadOnlyIT`: uma de 40 avaliações levou 2,04 s, com limite de 1 s. Não achei a causa. Essa avaliação não espera a trava da conta, e nenhuma falha de leitura apareceu no log.
    - A CI não usa essa ordem. Se um deles falhar lá, comece por aqui.
+5. **Teste antigo com falha intermitente na CI** (run 53148317408, commit `be146da`). `ReadRefusalAuditTest` esperava a contagem da falha e lia o log em seguida, mas o código conta antes de escrever o log, em outra linha de execução. Agora o teste espera também o log. Com o intervalo aumentado de propósito, o teste antigo falhou com o mesmo erro e o novo passou. O código de produção não mudou.
+6. **Spec novo com a expectativa errada** (mesmo run). Com a conta bloqueada, clicar em "Bots" abre a lista de saída, com a faixa do bloqueio, e isso está certo. O spec esperava a página do bloqueio. Agora ele clica em "Scanner", que não tem tela de saída. Os outros 3 casos ainda não rodaram.
+7. **Spec antigo com falha intermitente** (mesmo run). `e2e/u1-walking-skeleton` lia os títulos da tabela enquanto ela recarregava, e a lista veio vazia. Agora ele lê de novo até a tabela voltar.
 
 ## Diferenças para os documentos
 
@@ -126,7 +129,7 @@ Os riscos que você aceitou no plano continuam iguais.
 
 ## Não provado
 
-- **O spec `e2e/registration-block`** (4 casos) foi escrito e listado, mas só roda na CI. Dependem dele o caminho inteiro no navegador, a largura de 360 px, a política de segurança do app e a busca do motivo nos logs.
+- **O spec `e2e/registration-block`** (4 casos) foi escrito e listado, mas só roda na CI, e ainda não passou inteiro (achado 6). Dependem dele o caminho inteiro no navegador, a largura de 360 px, a política de segurança do app e a busca do motivo nos logs.
 - **As capturas** ficam para o run único do fim do intent.
 - **Os cenários de carga `u3`, `charts` e `real`** ficam para o SHA final.
 - **O `next build` completo** só na CI, em Linux.

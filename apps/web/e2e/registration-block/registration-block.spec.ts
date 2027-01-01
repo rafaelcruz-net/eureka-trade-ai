@@ -131,8 +131,9 @@ test.describe.serial('the block of an account', () => {
     await expect(admin.getByTestId(`users-row-${userId}`)).toContainText('Bloqueada');
     expect(await tablesWith(reason()), 'where the reason is').toEqual(['account_block']);
 
-    // The page that was open learns it at its next request, here the list of the bots.
-    await page.getByTestId('app-primary-nav').getByRole('link', { name: 'Bots' }).click();
+    // The page that was open learns it at its next request. The scanner has no screen for who can only leave, so it goes
+    // to the page of the block; the list of the bots would stay, as the list of the ways out (red ci 53148317408).
+    await page.getByTestId('app-primary-nav').getByRole('link', { name: 'Scanner' }).click();
     await page.waitForURL((url) => url.pathname === '/conta-bloqueada', { timeout: 30_000 });
     await expect(
       page.getByRole('heading', { level: 1, name: 'Sua conta está bloqueada' }),

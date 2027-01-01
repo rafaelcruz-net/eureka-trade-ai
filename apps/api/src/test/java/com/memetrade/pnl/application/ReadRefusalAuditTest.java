@@ -155,6 +155,8 @@ class ReadRefusalAuditTest {
 
         audit.tenantMismatch(person(), "LINES", "NONE", List.of(UUID.randomUUID()));
         waitFor(() -> failures("TENANT_MISMATCH") == 1);
+        // The task counts first and logs afterwards, on its own thread: the count alone does not mean the log is there.
+        waitFor(() -> !errors().isEmpty());
 
         assertThat(published).hasValue(0);
         assertThat(errors().getFirst().getFormattedMessage()).contains("category=DEADLINE");
@@ -201,9 +203,12 @@ class ReadRefusalAuditTest {
     }
 
     private List<ILoggingEvent> errors() {
-        return logs.list.stream()
-                .filter(event -> event.getLevel() == Level.ERROR)
-                .toList();
+        // The appender adds under its own monitor, from the thread of the audit.
+        synchronized (logs) {
+            return logs.list.stream()
+                    .filter(event -> event.getLevel() == Level.ERROR)
+                    .toList();
+        }
     }
 
     private static void await(CountDownLatch latch) {

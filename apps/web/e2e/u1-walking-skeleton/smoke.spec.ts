@@ -79,13 +79,18 @@ test('F7: login, scanner list with source, time and unknown, and nonce replay re
 
   // 261211-canvas-charts U2 (BR5.1; NFR12.4): the columns "24h" (right after "Price") and "Tendência". The database of
   // the smoke is born empty, so no sample of 24 h ago exists: the change is unknown in the neutral badge, never 0,00%.
-  const headers = await page
-    .getByTestId('scanner-table')
-    .getByRole('columnheader')
-    .allTextContents();
-  // 261213-canvas-fidelity U2 (BR3.1; table BR6.1): "Price" became "Preço".
-  expect(headers.indexOf('24h')).toBe(headers.indexOf('Preço') + 1);
-  expect(headers).toContain('Tendência');
+  // The search just applied may still take the table away for its loading, and reading the headers does not wait
+  // (red ci 53148317408): they are read again until the table is there.
+  await expect(async () => {
+    const headers = await page
+      .getByTestId('scanner-table')
+      .getByRole('columnheader')
+      .allTextContents();
+    // 261213-canvas-fidelity U2 (BR3.1; table BR6.1): "Price" became "Preço".
+    expect(headers).toContain('Preço');
+    expect(headers.indexOf('24h')).toBe(headers.indexOf('Preço') + 1);
+    expect(headers).toContain('Tendência');
+  }).toPass({ timeout: 10_000 });
   const change = page.locator('[data-testid^="scanner-change24h-"]').first();
   await expect(change).toHaveAttribute('data-status', 'UNKNOWN');
   await expect(change).toContainText('desconhecido');

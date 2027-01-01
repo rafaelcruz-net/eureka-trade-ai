@@ -304,6 +304,9 @@
       "path": "apps/api/src/test/java/com/memetrade/identity/web/AccountStandingFilterTest.java"
     },
     {
+      "path": "apps/api/src/test/java/com/memetrade/pnl/application/ReadRefusalAuditTest.java"
+    },
+    {
       "path": "apps/api/src/test/java/com/memetrade/privacy/AccessSummaryRegistrationIT.java"
     },
     {
@@ -353,6 +356,9 @@
     },
     {
       "path": "apps/web/e2e/support/guest-account.ts"
+    },
+    {
+      "path": "apps/web/e2e/u1-walking-skeleton/smoke.spec.ts"
     },
     {
       "path": "apps/web/src/app/cadastro/page.tsx"
