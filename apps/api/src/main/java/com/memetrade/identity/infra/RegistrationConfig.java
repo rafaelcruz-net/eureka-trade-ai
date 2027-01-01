@@ -1,6 +1,7 @@
 package com.memetrade.identity.infra;
 
 import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.AccountBlocks;
 import com.memetrade.identity.api.AdminAccess;
 import com.memetrade.identity.api.CpfDigits;
 import com.memetrade.identity.api.IdempotencyGuard;
@@ -18,6 +19,8 @@ import com.memetrade.identity.domain.registration.RegistrationReading;
 import com.memetrade.identity.domain.registration.RegistrationRewrite;
 import com.memetrade.identity.domain.registration.RegistrationService;
 import com.memetrade.identity.domain.registration.RegistrationStore;
+import com.memetrade.identity.domain.standing.AccountBlockService;
+import com.memetrade.identity.domain.standing.AccountBlockStore;
 import com.memetrade.identity.domain.standing.AccountHold;
 import com.memetrade.identity.domain.standing.GuestDirectory;
 import com.memetrade.identity.infra.cpf.CpfVault;
@@ -208,6 +211,18 @@ public class RegistrationConfig {
                         .map(on -> new RegistrationCorrectionService.WhenOn(on, digest.getObject()::ofJson)),
                 audit,
                 clock);
+    }
+
+    /** U7: the block of an account; it works with the registration on and off. */
+    @Bean
+    public AccountBlocks accountBlocks(
+            AdminAccess admins,
+            AccountHold accounts,
+            AccountBlockStore blocks,
+            RequestDigest digest,
+            AuditEventPublisher audit,
+            Clock clock) {
+        return new AccountBlockService(admins, accounts, blocks, digest::ofJson, audit, clock);
     }
 
     /** U6: the digits of a CPF, asked by a module that keeps free text. */

@@ -3,6 +3,7 @@ package com.memetrade.privacy;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.memetrade.identity.api.Principal;
+import com.memetrade.testsupport.TestStandings;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.TestPropertySource;
 
@@ -41,7 +42,16 @@ class RegistrationErasureOffIT extends AbstractAnonymizationIT {
                 .param("u", person.userId())
                 .update();
 
+        // 261229-cadastro-usuario U7, Step 8, written before the code (BR5.1): the block too.
+        TestStandings.block(jdbc, person.tenantId(), person.userId());
+
         anonymize(deletion);
+
+        assertThat(jdbc.sql("select count(*) from account_block where user_id = :u")
+                        .param("u", person.userId())
+                        .query(Long.class)
+                        .single())
+                .isZero();
 
         assertThat(jdbc.sql("select (select count(*) from admin_action_reason where user_id = :u)"
                                 + " + (select count(*) from data_subject_request where user_id = :u"

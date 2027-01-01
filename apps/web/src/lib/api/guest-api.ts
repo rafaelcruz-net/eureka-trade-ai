@@ -56,7 +56,11 @@ export type StandingRefusalHandler = () => void;
 
 /** 261229-cadastro-usuario U5 (F9, SD-2): the codes of a 403 that means "this account can only leave". */
 export function isStandingRefusalCode(code: unknown): boolean {
-  return code === 'REGISTRATION_REQUIRED' || code === 'REGISTRATION_REFUSED';
+  return (
+    code === 'REGISTRATION_REQUIRED' ||
+    code === 'REGISTRATION_REFUSED' ||
+    code === 'ACCOUNT_BLOCKED'
+  );
 }
 
 /** 261229-cadastro-usuario U5 (PD-1; NFR7.2): how long the app waits for the standing before it goes on without it. */

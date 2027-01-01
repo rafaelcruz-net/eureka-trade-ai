@@ -34,15 +34,25 @@ class UserDirectoryOffIT extends AbstractPostgresIT {
     private UserDirectory users;
 
     @Test
-    void everyAccountIsActiveAndNoDataOfARegistrationIsRead() {
+    void anAccountNotBlockedIsActiveAndNoDataOfARegistrationIsRead() {
         jdbc.sql("update app_user set status = 'DISABLED' where role = 'BETA_USER'")
                 .update();
         Seeded registered = TestAccounts.betaUser(jdbc, SyntheticIds.mint());
         Seeded pending = TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint());
         Seeded refused = TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint());
         TestStandings.makeRefused(jdbc, refused.tenantId(), refused.userId());
+        Seeded blocked = TestAccounts.betaUser(jdbc, SyntheticIds.mint());
+        TestStandings.block(jdbc, blocked.tenantId(), blocked.userId());
         CountingDataSourceConfig.LOG.clear();
 
+        assertThat(page(Optional.empty(), null)).hasSize(4);
+        assertThat(page(Optional.of(State.BLOCKED), null)).singleElement().satisfies(row -> {
+            assertThat(row.userId()).isEqualTo(blocked.userId());
+            assertThat(row.state()).isEqualTo(State.BLOCKED);
+            assertThat(row.registration()).isEmpty();
+        });
+        TestStandings.unblock(jdbc, blocked.userId());
+        TestAccounts.setUserStatus(jdbc, blocked.userId(), "DISABLED");
         for (Optional<State> state : List.of(Optional.<State>empty(), Optional.of(State.ACTIVE))) {
             List<UserRow> rows = page(state, null);
             assertThat(rows)

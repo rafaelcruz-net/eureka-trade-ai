@@ -14,6 +14,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * 261229-cadastro-usuario U4, Step 3, written before the code (BR3.1, BR3.2, BR3.3; SD-1): the one rule of the standing
@@ -21,29 +22,43 @@ import org.junit.jupiter.params.provider.CsvSource;
  */
 class AccountStandingRuleTest {
 
-    @ParameterizedTest(name = "{0}, registered {1}, refusal {2} -> {3}, {4}")
+    @ParameterizedTest(name = "{0}, blocked {1}, registered {2}, refusal {3} -> {4}, {5}")
     @CsvSource({
-        "BETA_USER, true,  ,           ACTIVE,               ",
-        "BETA_USER, false, ,           REGISTRATION_PENDING, ",
-        "BETA_USER, false, UNDERAGE,   REGISTRATION_REFUSED, UNDERAGE",
-        "BETA_USER, false, CPF_IN_USE, REGISTRATION_REFUSED, NOT_ACCEPTED",
+        "BETA_USER, false, true,  ,           ACTIVE,               ",
+        "BETA_USER, false, false, ,           REGISTRATION_PENDING, ",
+        "BETA_USER, false, false, UNDERAGE,   REGISTRATION_REFUSED, UNDERAGE",
+        "BETA_USER, false, false, CPF_IN_USE, REGISTRATION_REFUSED, NOT_ACCEPTED",
         // A registration always wins over a mark an earlier version may have left.
-        "BETA_USER, true,  CPF_IN_USE, ACTIVE,               ",
-        "ADMIN,     false, ,           ACTIVE,               ",
-        "ADMIN,     false, UNDERAGE,   ACTIVE,               ",
+        "BETA_USER, false, true,  CPF_IN_USE, ACTIVE,               ",
+        // U7 (BR3.1): the block wins over everything a guest has or lacks, and never carries a reason.
+        "BETA_USER, true,  true,  ,           BLOCKED,              ",
+        "BETA_USER, true,  false, ,           BLOCKED,              ",
+        "BETA_USER, true,  false, UNDERAGE,   BLOCKED,              ",
+        "BETA_USER, true,  false, CPF_IN_USE, BLOCKED,              ",
+        "BETA_USER, true,  true,  CPF_IN_USE, BLOCKED,              ",
+        "ADMIN,     false, false, ,           ACTIVE,               ",
+        "ADMIN,     false, false, UNDERAGE,   ACTIVE,               ",
+        "ADMIN,     true,  false, ,           ACTIVE,               ",
     })
-    void theStandingComesFromTheAccountTheRegistrationAndTheRefusal(
-            Role role, boolean registered, RegistrationRefusal refusal, State state, RefusalReason reason) {
+    void theStandingComesFromTheAccountTheBlockTheRegistrationAndTheRefusal(
+            Role role,
+            boolean blocked,
+            boolean registered,
+            RegistrationRefusal refusal,
+            State state,
+            RefusalReason reason) {
         AccountStanding standing =
-                StandingRule.of(new AccountFacts(role, true, registered, Optional.ofNullable(refusal)));
+                StandingRule.of(new AccountFacts(role, true, blocked, registered, Optional.ofNullable(refusal)));
 
         assertThat(standing.state()).isEqualTo(state);
         assertThat(standing.refusalReason()).isEqualTo(Optional.ofNullable(reason));
     }
 
-    @Test
-    void anAccountOutOfUseHasNoStandingAtAll() {
-        assertThatThrownBy(() -> StandingRule.of(new AccountFacts(Role.BETA_USER, false, true, Optional.empty())))
+    @ParameterizedTest(name = "blocked {0}")
+    @ValueSource(booleans = {false, true})
+    void anAccountOutOfUseHasNoStandingAtAll(boolean blocked) {
+        assertThatThrownBy(
+                        () -> StandingRule.of(new AccountFacts(Role.BETA_USER, false, blocked, true, Optional.empty())))
                 .isInstanceOf(AccountStandingUnavailable.class);
     }
 

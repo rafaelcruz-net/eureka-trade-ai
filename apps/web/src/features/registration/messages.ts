@@ -103,8 +103,6 @@ export const registrationMessages = {
     support: 'Suporte',
     refill: 'Preencher de novo',
     cancelRefill: 'Voltar',
-    /** A standing without a screen of its own yet (R6): only what the person can still do. */
-    onlyExitsTitle: 'Só saídas disponíveis',
   },
   /** 261229-cadastro-usuario U6: "Seu cadastro" in the account (boards 12 ContaCadastro and 13 ContaCadastroEditar). */
   section: {

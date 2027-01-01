@@ -1,7 +1,9 @@
 package com.memetrade.privacy;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import com.memetrade.administration.application.ChangeAccountBlock;
 import com.memetrade.administration.application.CorrectRegistration;
 import com.memetrade.audit.infra.AuditOutboxRelay;
 import com.memetrade.identity.api.IdempotencyKey;
@@ -14,9 +16,13 @@ import com.memetrade.privacy.domain.anonymization.AnonymizationResult;
 import com.memetrade.privacy.domain.anonymization.AnonymizationService;
 import com.memetrade.privacy.domain.request.ErasedText;
 import com.memetrade.shared.email.EmailAddress;
+import com.memetrade.testsupport.AuthFlow;
 import com.memetrade.testsupport.HeldAccount;
 import com.memetrade.testsupport.TestCpfs;
 import com.memetrade.testsupport.TestInvites;
+import com.memetrade.testsupport.TestRegistrations;
+import com.memetrade.testsupport.TestStandings;
+import com.memetrade.testsupport.TestWallet;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -28,6 +34,7 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -54,6 +61,9 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
 
     @Autowired
     private CorrectRegistration corrections;
+
+    @Autowired
+    private ChangeAccountBlock accountBlock;
 
     /** What an invented person typed; each value exists only for one test. */
     private record Typed(String name, String email, String birthDate, String cpf) {
@@ -296,6 +306,67 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
                 .isEqualTo(expected);
     }
 
+    // ----- 261229-cadastro-usuario U7, Step 8, written before the code (BR5.1, BR5.2; NFR2.4, NFR8.4, NFR8.10) -----
+
+    @Test
+    void theBlockAndItsReasonsLeaveWithTheAccountAlsoInARepetition() throws Exception {
+        Deletion deletion = deletionInProgress();
+        Principal person = deletion.guest().principal();
+        Principal other = newWalletGuest().principal();
+        Map<String, String> reasons = Map.of("block", "Bloqueio de teste N1", "unblock", "Desbloqueio de teste N2");
+        block(person, deletion.admin(), reasons.get("block"));
+        seedReason(person, deletion.admin(), "ACCOUNT_UNBLOCKED", reasons.get("unblock"));
+        block(other, deletion.admin(), "Bloqueio de outra conta");
+        assertThat(placesHolding(reasons))
+                .containsExactlyInAnyOrder("account_block.reason: block", "admin_action_reason.reason: unblock");
+
+        anonymize(deletion);
+        while (relay.relayBatch() > 0) {
+            // deliver every pending event to the trail
+        }
+
+        assertThat(placesHolding(reasons)).isEmpty();
+        assertThat(blocks(person)).isZero();
+
+        // What a deletion made by the earlier version of the API would leave.
+        block(person, deletion.admin(), reasons.get("block"));
+        assertThat(anonymize(deletion).alreadyAnonymized()).isTrue();
+
+        assertThat(blocks(person)).isZero();
+        assertThat(blocks(other)).as("another account is not touched").isEqualTo(1);
+    }
+
+    /** BR5.2: the same person, wallet and CPF, by the real entry with a new invitation; the new account is ACTIVE. */
+    @Test
+    void whoWasDeletedBlockedComesBackWithANewInvitation() throws Exception {
+        Deletion deletion = deletionInProgress();
+        Principal person = deletion.guest().principal();
+        Typed typed = register(person);
+        block(person, deletion.admin(), "Bloqueio de teste");
+        anonymize(deletion);
+        TestInvites.Created invite =
+                TestInvites.pending(jdbc).email(typed.email()).insert();
+        AuthFlow entry = new AuthFlow(mvc, json);
+        TestWallet wallet = deletion.guest().wallet();
+        String message = entry.challenge(wallet).get("message").asText();
+
+        String token = entry.accessToken(entry.verifyWithRegistration(
+                wallet,
+                message,
+                wallet.sign(message),
+                invite.code(),
+                "v1",
+                TestRegistrations.json(json, typed.input())));
+
+        assertThat(json.readTree(mvc.perform(get("/api/v1/account-standing").header("Authorization", "Bearer " + token))
+                                .andReturn()
+                                .getResponse()
+                                .getContentAsString())
+                        .get("state")
+                        .asText())
+                .isEqualTo("ACTIVE");
+    }
+
     /** What a deletion made by the previous image leaves: found by the query of the runbook, cleaned by repeating it. */
     @Test
     void theQueryOfTheRunbookFindsADeletionOfThePreviousImageAndRepeatingItCleans() throws Exception {
@@ -305,30 +376,32 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
         String toRepeat = query.substring(0, query.indexOf("```")).strip().replaceAll(";$", "");
         Deletion withReason = deletionInProgress();
         Deletion withCopy = deletionInProgress();
+        Deletion withBlock = deletionInProgress();
         Deletion clean = deletionInProgress();
-        for (Deletion deletion : List.of(withReason, withCopy, clean)) {
+        for (Deletion deletion : List.of(withReason, withCopy, withBlock, clean)) {
             anonymize(deletion);
         }
         seedReason(withReason.guest().principal(), withReason.admin(), "Motivo de teste");
         seedCopy(withCopy.guest().principal(), Typed.next());
+        block(withBlock.guest().principal(), withBlock.admin(), "Bloqueio de teste");
         Principal active = newWalletGuest().principal();
         seedReason(active, withReason.admin(), "Motivo de teste");
 
         assertThat(jdbc.sql(toRepeat).query(String.class).list())
-                .contains(withReason.requestId(), withCopy.requestId())
+                .contains(withReason.requestId(), withCopy.requestId(), withBlock.requestId())
                 .doesNotContain(clean.requestId());
 
-        for (Deletion deletion : List.of(withReason, withCopy)) {
+        for (Deletion deletion : List.of(withReason, withCopy, withBlock)) {
             assertThat(anonymize(deletion).alreadyAnonymized()).isTrue();
         }
         assertThat(jdbc.sql(toRepeat).query(String.class).list())
-                .doesNotContain(withReason.requestId(), withCopy.requestId());
+                .doesNotContain(withReason.requestId(), withCopy.requestId(), withBlock.requestId());
         assertThat(reasons(active)).as("another account is not touched").isEqualTo(1);
     }
 
     /** NFR8.4: whoever writes first, nothing of the person is left after both. */
     @Test
-    void aChangeACorrectionAndACopyAtTheSameTimeLeaveNothingInEitherOrder() throws Exception {
+    void aChangeACorrectionACopyAndABlockAtTheSameTimeLeaveNothingInEitherOrder() throws Exception {
         for (Writer writer : Writer.values()) {
             for (boolean deletionFirst : new boolean[] {true, false}) {
                 Deletion deletion = deletionInProgress();
@@ -337,6 +410,9 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
                 UUID access =
                         seedRequest(person, "ACCESS", "ACCOUNT", "IN_PROGRESS", "Pedido", null, null, null, false);
                 String admin = sessionOf(deletion.admin()).bearer();
+                if (writer == Writer.UNBLOCK) {
+                    block(person, deletion.admin(), typed.text());
+                }
                 Runnable erase = () -> anonymize(deletion);
                 Runnable write = () -> write(writer, person, deletion.admin(), admin, access, typed);
 
@@ -351,6 +427,7 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
                 String what = writer + ", deletion first: " + deletionFirst;
                 assertThat(registrations(person)).as(what).isZero();
                 assertThat(reasons(person)).as(what).isZero();
+                assertThat(blocks(person)).as(what).isZero();
                 assertThat(jdbc.sql("select count(*) from data_subject_request where user_id = :u"
                                         + " and access_summary -> 'registration' is not null")
                                 .param("u", person.userId())
@@ -368,7 +445,9 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
     private enum Writer {
         CHANGE,
         CORRECTION,
-        COPY
+        COPY,
+        BLOCK,
+        UNBLOCK
     }
 
     private void write(
@@ -399,10 +478,44 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
                     throw new IllegalStateException(failure);
                 }
             }
+            case BLOCK -> accountBlock.block(blockCommand(administrator, person));
+            case UNBLOCK -> accountBlock.unblock(blockCommand(administrator, person));
         }
     }
 
+    private static ChangeAccountBlock.Command blockCommand(Principal administrator, Principal person) {
+        return new ChangeAccountBlock.Command(
+                administrator,
+                person.userId(),
+                "Motivo de teste",
+                new IdempotencyKey(UUID.randomUUID()),
+                "d".repeat(64),
+                "corr");
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    @AfterEach
+    void noBlocks() {
+        TestStandings.noBlocks(jdbc);
+    }
+
+    private void block(Principal person, Principal admin, String reason) {
+        jdbc.sql("insert into account_block (user_id, tenant_id, reason, admin_id, blocked_at)"
+                        + " values (:u, :t, :reason, :admin, now())")
+                .param("u", person.userId())
+                .param("t", person.tenantId())
+                .param("reason", reason)
+                .param("admin", admin.userId())
+                .update();
+    }
+
+    private long blocks(Principal person) {
+        return jdbc.sql("select count(*) from account_block where user_id = :u")
+                .param("u", person.userId())
+                .query(Long.class)
+                .single();
+    }
 
     /** An ACCESS request with a whole stored copy: the row stays in the shared database, and the lists read it. */
     private UUID seedCopy(Principal person, Typed typed) {
@@ -429,11 +542,16 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
     }
 
     private void seedReason(Principal person, Principal admin, String reason) {
+        seedReason(person, admin, "REGISTRATION_CORRECTED", reason);
+    }
+
+    private void seedReason(Principal person, Principal admin, String action, String reason) {
         jdbc.sql("insert into admin_action_reason (reason_id, tenant_id, user_id, action, reason, admin_id, created_at)"
-                        + " values (:id, :t, :u, 'REGISTRATION_CORRECTED', :reason, :admin, now())")
+                        + " values (:id, :t, :u, :action, :reason, :admin, now())")
                 .param("id", UUID.randomUUID())
                 .param("t", person.tenantId())
                 .param("u", person.userId())
+                .param("action", action)
                 .param("reason", reason)
                 .param("admin", admin.userId())
                 .update();

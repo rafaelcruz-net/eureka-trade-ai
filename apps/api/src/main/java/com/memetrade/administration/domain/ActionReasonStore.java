@@ -9,7 +9,9 @@ public interface ActionReasonStore {
 
     /** What was done; the names are the ones of the database. */
     enum Action {
-        REGISTRATION_CORRECTED
+        REGISTRATION_CORRECTED,
+        /** U7: the reason of a block is not here, because it leaves with the block. */
+        ACCOUNT_UNBLOCKED
     }
 
     /** One reason of one action over one account. */

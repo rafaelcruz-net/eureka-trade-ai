@@ -74,8 +74,12 @@ export const CAPTURE_GROUPS = {
     'A24-usuarios-corrigir-mudou',
     'A25-usuarios-corrigir-falhou',
     'A26-usuarios-corrigido',
+    // 261229-cadastro-usuario U7 (board 16); A19 shows the blocked row and the buttons (board 14).
+    'A27-usuarios-bloquear',
+    'A28-usuarios-bloqueado',
+    'A29-usuarios-desbloquear',
   ],
-  /** The screens of an account that can only leave (261229-cadastro-usuario "U5"; boards 8, 9, 11 and 19 to 22). */
+  /** The screens of an account that can only leave (261229-cadastro-usuario "U5"; boards 8 to 11 and 19 to 22). */
   U5: [
     'W21-cadastro-pendente',
     'W22-cadastro-recusado',
@@ -84,6 +88,8 @@ export const CAPTURE_GROUPS = {
     'W25-saque-so-saidas',
     'W26-ordens-so-saidas',
     'W27-conta-so-pedidos',
+    // 261229-cadastro-usuario U7 (board 10).
+    'W33-conta-bloqueada',
   ],
   /** The registration inside the account (261229-cadastro-usuario "U6"; boards 12, 13 and 18). */
   U6: [

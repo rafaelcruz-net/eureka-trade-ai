@@ -121,18 +121,23 @@ describe('ExitShell', () => {
   });
 
   it.each([
-    [PENDING, 'Cadastro pendente: só saídas'],
-    [REFUSED, 'Cadastro recusado: só saídas'],
-    [{ state: 'BLOCKED', refusalReason: null } as AccountStanding, 'Só saídas disponíveis'],
+    [PENDING, 'Cadastro pendente: só saídas', '/cadastro'],
+    [REFUSED, 'Cadastro recusado: só saídas', '/cadastro'],
+    [
+      { state: 'BLOCKED', refusalReason: null } as AccountStanding,
+      'Conta bloqueada: só saídas',
+      '/conta-bloqueada',
+    ],
   ])(
     'the band says why, what the screen does and where the rest is (%#)',
-    async (standing, why) => {
+    async (standing, why, home) => {
       await mount(async () => standing);
 
       const band = screen.getByTestId('exit-only-notice');
       expect(band).toHaveTextContent(why);
       expect(band).toHaveTextContent(SENTENCE);
-      expect(screen.getByTestId('exit-only-link')).toHaveAttribute('href', '/cadastro');
+      expect(screen.getByTestId('exit-only-link')).toHaveAttribute('href', home);
+      expect(menu()[0]).toEqual(['Início', home]);
     },
   );
 

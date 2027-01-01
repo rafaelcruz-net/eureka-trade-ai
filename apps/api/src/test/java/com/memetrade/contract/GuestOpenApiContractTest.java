@@ -146,6 +146,14 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         Map<String, Object> responses = map(complete.get("responses"));
         assertThat(responses.keySet()).contains("204", "400", "403", "404", "409", "422", "429", "503");
         assertThat(map(responses.get("204"))).doesNotContainKey("content");
+        // U7 (C2): a blocked account neither sends, reads nor changes the registration.
+        for (String method : List.of("get", "post", "put")) {
+            assertThat(String.valueOf(
+                            map(operation("/api/v1/registration", method).get("responses"))
+                                    .get("403")))
+                    .as(method)
+                    .contains("ACCOUNT_BLOCKED");
+        }
     }
 
     /** 261229-cadastro-usuario U6 (C3, C8): the own registration, read and changed, and the one inside the copy. */

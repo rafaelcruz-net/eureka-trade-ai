@@ -56,6 +56,40 @@ class AdminUsersOffIT extends AbstractPostgresIT {
         assertThat(page.toString()).doesNotContain(TestRegistrations.FULL_NAME, TestRegistrations.EMAIL);
     }
 
+    /** U7, Step 9 (BR1.1, BR6.1): the block needs no registration. */
+    @Test
+    void theBlockAndTheUnblockWorkTheSame() throws Exception {
+        TestAccounts.Seeded person =
+                TestAccounts.betaUser(jdbc, TestWallet.generate().address());
+        // The row of the block points to the account of who blocked.
+        TestAccounts.Seeded administrator =
+                TestAccounts.betaUser(jdbc, TestWallet.generate().address());
+        jdbc.sql("update app_user set role = 'ADMIN' where user_id = :u")
+                .param("u", administrator.userId())
+                .update();
+        String admin = sessions.openAdminSessionFor(administrator.tenantId(), administrator.userId())
+                .bearer();
+        String account = "/api/v1/admin/users/" + person.userId();
+        String search = "{\"state\":\"BLOCKED\",\"term\":\"" + person.walletAddress() + "\"}";
+
+        assertThat(as(admin, post(account + "/block"), "{\"reason\":\"Motivo de teste\"}")
+                        .getStatus())
+                .isEqualTo(204);
+        JsonNode blocked = json.readTree(
+                as(admin, post("/api/v1/admin/users/search"), search).getContentAsString());
+        assertThat(blocked.get("items")).singleElement().satisfies(row -> {
+            assertThat(row.get("state").asText()).isEqualTo("BLOCKED");
+            assertThat(row.get("registration").isNull()).isTrue();
+        });
+        assertThat(as(admin, post(account + "/unblock"), "{\"reason\":\"Motivo de teste\"}")
+                        .getStatus())
+                .isEqualTo(204);
+        assertThat(json.readTree(as(admin, post("/api/v1/admin/users/search"), search)
+                                .getContentAsString())
+                        .get("items"))
+                .isEmpty();
+    }
+
     @Test
     void readingChangingAndCorrectingAre404BeforeTheBody() throws Exception {
         TestWallet wallet = TestWallet.generate();

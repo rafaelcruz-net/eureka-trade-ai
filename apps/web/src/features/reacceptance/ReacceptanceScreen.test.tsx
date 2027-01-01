@@ -103,6 +103,26 @@ describe('new acceptance of the terms /novo-aceite', () => {
     expect(newKey).toHaveBeenCalledTimes(1);
   });
 
+  it.each([
+    ['REGISTRATION_PENDING', '/cadastro'],
+    ['BLOCKED', '/conta-bloqueada'],
+  ] as const)('with the account %s, goes on to %s after the acceptance', async (state, home) => {
+    tokenStore.set('access-token-value');
+    const api = fakeApi({
+      getAccountStanding: jest.fn(async () => ({ state, refusalReason: null })),
+    });
+    render(
+      <Providers api={api} readStanding>
+        <ReacceptanceScreen returnTo="/bots" initialDocuments={LEGAL_CURRENT} />
+      </Providers>,
+    );
+    await markBoth();
+
+    await userEvent.click(screen.getByTestId('reacceptance-accept'));
+
+    await waitFor(() => expect(replace.mock.calls).toEqual([[home]]));
+  });
+
   it('shows "registrando" and disables the boxes while the acceptance is sent', async () => {
     let finish!: () => void;
     const api = fakeApi({

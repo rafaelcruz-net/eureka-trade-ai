@@ -124,8 +124,8 @@ class Migration0040IT extends AbstractPostgresIT {
             Liquibase liquibase =
                     new Liquibase("db/changelog/db.changelog-master.yaml", new ClassLoaderResourceAccessor(), database);
             int changesets = AnonymizationMigrationIT.changesetsFrom("0040-user-registration.sql");
-            // The 3 of 0040, then the 3 of 0041 (U4) and the 2 of 0042 (U6), with rollback.
-            assertThat(changesets).isEqualTo(3 + 3 + 2);
+            // The 3 of 0040, then the 3 of 0041 (U4), the 2 of 0042 (U6) and the 2 of 0043 (U7), with rollback.
+            assertThat(changesets).isEqualTo(3 + 3 + 2 + 2);
             liquibase.rollback(changesets, "");
         }
         JdbcClient owner = connect(OWNER, url);

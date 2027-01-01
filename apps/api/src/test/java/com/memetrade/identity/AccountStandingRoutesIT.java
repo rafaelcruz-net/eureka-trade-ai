@@ -82,9 +82,11 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
             "POST /api/v1/real/liquidations",
             "DELETE /api/v1/real/conditional-orders/{conditionalOrderId}");
 
-    /** The standing is what these two are about: they read it themselves, once. */
-    private static final Set<String> READ_IT_THEMSELVES =
-            Set.of("GET /api/v1/account-standing", "POST /api/v1/registration");
+    /** It reads the standing itself. */
+    private static final String OWN_STANDING = "GET /api/v1/account-standing";
+
+    /** U7 (SD-4): the gate asks whether the account is blocked, and the route looks again with the account held. */
+    private static final String SEND_THE_REGISTRATION = "POST /api/v1/registration";
 
     /** Closed on purpose. This list exists only here: the gate closes everything it does not know. */
     static final Set<String> CLOSED = Set.of(
@@ -163,7 +165,7 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
 
     @ParameterizedTest
     @ValueSource(strings = {"REGISTRATION_REQUIRED", "REGISTRATION_REFUSED"})
-    void everyRouteAnswersAsItsListSaysAndReadsTheStandingAtMostOnce(String refusal) throws Exception {
+    void everyRouteAnswersAsItsListSaysAndReadsTheStandingAsManyTimesAsItNeeds(String refusal) throws Exception {
         Guest guest = guest();
         if (refusal.equals("REGISTRATION_REFUSED")) {
             TestStandings.makeRefused(jdbc, guest.tenantId(), guest.userId());
@@ -181,7 +183,7 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
             if (closed != refusal.equals(code)
                     || code.startsWith("REGISTRATION_") && !closed
                     || response.getStatus() >= 500
-                    || reads != (closed || READ_IT_THEMSELVES.contains(route) ? 1 : 0)) {
+                    || reads != readsOf(route)) {
                 wrong.add(route + " -> " + response.getStatus() + " " + code + " reads=" + reads);
             }
         }
@@ -279,7 +281,8 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
         for (String route : guestRoutes()) {
             MockHttpServletResponse response = call(route, guest.token());
             boolean stopped = response.getStatus() == 503 && "SERVICE_UNAVAILABLE".equals(codeOf(response));
-            if (stopped != (CLOSED.contains(route) || route.equals("GET /api/v1/account-standing"))) {
+            if (stopped
+                    != (CLOSED.contains(route) || route.equals(OWN_STANDING) || route.equals(SEND_THE_REGISTRATION))) {
                 wrong.add(route + " -> " + response.getStatus() + " " + codeOf(response));
             }
         }
@@ -288,6 +291,13 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
     }
 
     // ----- helpers -----
+
+    private static long readsOf(String route) {
+        if (route.equals(SEND_THE_REGISTRATION)) {
+            return 2;
+        }
+        return CLOSED.contains(route) || route.equals(OWN_STANDING) ? 1 : 0;
+    }
 
     private Guest guest() throws Exception {
         TestWallet wallet = TestWallet.generate();
@@ -299,7 +309,7 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
     /**
      * The guest routes with a session, one line per command of a bot, and logout last, so the walk keeps its session.
      */
-    private static List<String> guestRoutes() throws Exception {
+    static List<String> guestRoutes() throws Exception {
         return RouteRegistry.load().routes().stream()
                 .filter(route -> !"ADMIN".equals(route.scope()))
                 .map(RouteRegistry.Entry::key)
@@ -334,7 +344,7 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
                 .getResponse();
     }
 
-    private static String concrete(String template) {
+    static String concrete(String template) {
         Matcher matcher = VARIABLE.matcher(template);
         StringBuilder path = new StringBuilder();
         while (matcher.find()) {

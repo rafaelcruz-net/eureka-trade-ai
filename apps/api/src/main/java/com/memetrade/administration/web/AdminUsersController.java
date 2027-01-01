@@ -2,12 +2,16 @@ package com.memetrade.administration.web;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.memetrade.administration.application.ChangeAccountBlock;
 import com.memetrade.administration.application.CorrectRegistration;
 import com.memetrade.administration.domain.ActionReasonStorageException;
+import com.memetrade.administration.web.AdminUserDtos.AccountBlockReasonBody;
 import com.memetrade.administration.web.AdminUserDtos.RegistrationCorrectionBody;
 import com.memetrade.administration.web.AdminUserDtos.UserPageResponse;
 import com.memetrade.administration.web.AdminUserDtos.UserRegistrationResponse;
 import com.memetrade.administration.web.AdminUserDtos.UserSearchBody;
+import com.memetrade.identity.api.AccountBlocks;
+import com.memetrade.identity.api.AccountBlocksUnavailable;
 import com.memetrade.identity.api.AccountStanding.State;
 import com.memetrade.identity.api.AdminAccess;
 import com.memetrade.identity.api.IdempotencyKey;
@@ -38,6 +42,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -58,7 +63,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * The people with an account, for the administrator (261229-cadastro-usuario U6, C6; BR3.1 to BR3.5, BR4.1 to BR4.6): the
- * list with its filter and search, and one registration opened and corrected. The administrative route rule refuses any
+ * list with its filter and search, one registration opened and corrected, and the block of an account (U7, BR1.1 to
+ * BR2.4), which works with the registration on and off. The administrative route rule refuses any
  * other role, each operation checks it again, and so does the identity module (SD-2). No answer is cached; what each
  * call logs is in {@link AdminUsersEntryFilter}.
  */
@@ -84,6 +90,8 @@ public class AdminUsersController {
     private final UserDirectory users;
     private final RegistrationCorrections registrations;
     private final CorrectRegistration corrections;
+    private final AccountBlocks blocks;
+    private final ChangeAccountBlock accountBlock;
     private final ObjectMapper json;
 
     public AdminUsersController(
@@ -91,11 +99,15 @@ public class AdminUsersController {
             UserDirectory users,
             RegistrationCorrections registrations,
             CorrectRegistration corrections,
+            AccountBlocks blocks,
+            ChangeAccountBlock accountBlock,
             ObjectMapper json) {
         this.admins = admins;
         this.users = users;
         this.registrations = registrations;
         this.corrections = corrections;
+        this.blocks = blocks;
+        this.accountBlock = accountBlock;
         this.json = json;
     }
 
@@ -318,8 +330,8 @@ public class AdminUsersController {
                 CorrelationId.current());
         Outcome outcome = withoutTheMessage("correctUserRegistration", () -> corrections.correct(command));
         return switch (outcome) {
-            case Outcome.Corrected corrected -> accepted(request);
-            case Outcome.NothingChanged nothing -> accepted(request);
+            case Outcome.Corrected corrected -> accepted(request, "accepted");
+            case Outcome.NothingChanged nothing -> accepted(request, "accepted");
             case Outcome.NotFound missing -> throw refused(request, "not_found", AdminUserErrors.notFound());
             case Outcome.Stale stale -> throw refused(request, "stale", AdminUserErrors.changed());
             case Outcome.Invalid invalid ->
@@ -332,8 +344,170 @@ public class AdminUsersController {
         };
     }
 
-    private static ResponseEntity<Void> accepted(HttpServletRequest request) {
-        AdminUsersEntryFilter.outcome(request, "accepted");
+    @Operation(
+            operationId = "blockUser",
+            summary = "Bloqueia uma conta de convidado, com motivo; o saque e as saídas continuam",
+            security = @SecurityRequirement(name = "accessToken"))
+    @Parameter(
+            name = IdempotencyKey.HEADER,
+            in = ParameterIn.HEADER,
+            required = true,
+            schema = @Schema(type = "string", format = "uuid"))
+    @ApiResponse(responseCode = "204", description = "Bloqueada, ou já estava")
+    @ApiResponse(
+            responseCode = "400",
+            description =
+                    "VALIDATION_FAILED: corpo fora do formato ou acima de 8 KiB; Idempotency-Key ausente ou fora do formato",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "UNAUTHENTICATED",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "NOT_FOUND: sem conta em uso",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "ADMIN_ACCOUNT_NOT_BLOCKABLE: conta de administrador; ou IDEMPOTENCY_CONFLICT. Nada muda",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "VALIDATION_FAILED em reason; nada muda",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "LOCK_TIMEOUT ou SERVICE_UNAVAILABLE; nada mudou, e o administrador pode tentar de novo",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @PostMapping(AdminUsersEntryFilter.BLOCK)
+    public ResponseEntity<Void> block(
+            @PathVariable("userId") UUID userId,
+            @RequestBody AccountBlockReasonBody body,
+            @Parameter(hidden = true) HttpServletRequest request) {
+        return change(request, userId, body, "blockUser", accountBlock::block);
+    }
+
+    @Operation(
+            operationId = "unblockUser",
+            summary = "Desbloqueia uma conta, com motivo; os bots ficam pausados até a pessoa retomar",
+            security = @SecurityRequirement(name = "accessToken"))
+    @Parameter(
+            name = IdempotencyKey.HEADER,
+            in = ParameterIn.HEADER,
+            required = true,
+            schema = @Schema(type = "string", format = "uuid"))
+    @ApiResponse(responseCode = "204", description = "Desbloqueada, com os bots pausados, ou já estava livre")
+    @ApiResponse(
+            responseCode = "400",
+            description =
+                    "VALIDATION_FAILED: corpo fora do formato ou acima de 8 KiB; Idempotency-Key ausente ou fora do formato",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "UNAUTHENTICATED",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "403",
+            description = "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "404",
+            description = "NOT_FOUND: sem conta de convidado em uso",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "409",
+            description = "IDEMPOTENCY_CONFLICT; nada muda",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "422",
+            description = "VALIDATION_FAILED em reason; nada muda",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @ApiResponse(
+            responseCode = "503",
+            description = "LOCK_TIMEOUT ou SERVICE_UNAVAILABLE; nada mudou, e o administrador pode tentar de novo",
+            content =
+                    @Content(
+                            mediaType = "application/problem+json",
+                            schema = @Schema(implementation = ProblemResponse.class)))
+    @PostMapping(AdminUsersEntryFilter.UNBLOCK)
+    public ResponseEntity<Void> unblock(
+            @PathVariable("userId") UUID userId,
+            @RequestBody AccountBlockReasonBody body,
+            @Parameter(hidden = true) HttpServletRequest request) {
+        return change(request, userId, body, "unblockUser", accountBlock::unblock);
+    }
+
+    private ResponseEntity<Void> change(
+            HttpServletRequest request,
+            UUID userId,
+            AccountBlockReasonBody body,
+            String operation,
+            Function<ChangeAccountBlock.Command, ChangeAccountBlock.Outcome> action) {
+        Principal administrator = admins.requireAdministrator(request);
+        ChangeAccountBlock.Command command = new ChangeAccountBlock.Command(
+                administrator,
+                userId,
+                body.reason(),
+                IdempotencyKey.parse(request.getHeader(IdempotencyKey.HEADER)),
+                blocks.digestOf(bytes(userId, body)),
+                CorrelationId.current());
+        return switch (withoutTheMessage(operation, () -> action.apply(command))) {
+            case ChangeAccountBlock.Outcome.Changed changed -> accepted(request, "changed");
+            case ChangeAccountBlock.Outcome.NothingChanged nothing -> accepted(request, "unchanged");
+            case ChangeAccountBlock.Outcome.WrongReason wrong ->
+                throw refused(request, "validation", AdminUserErrors.invalidReason(wrong.message()));
+            case ChangeAccountBlock.Outcome.NotFound missing ->
+                throw refused(request, "not_found", AdminUserErrors.notFound());
+            case ChangeAccountBlock.Outcome.AdministratorAccount administratorAccount ->
+                throw refused(request, "administrator", AdminUserErrors.administratorAccount());
+        };
+    }
+
+    private static ResponseEntity<Void> accepted(HttpServletRequest request, String outcome) {
+        AdminUsersEntryFilter.outcome(request, outcome);
         return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
     }
 
@@ -343,12 +517,12 @@ public class AdminUsersController {
     }
 
     /** The body of the route plus the account of its path: the same key for another account is another content. */
-    private byte[] bytes(UUID userId, RegistrationCorrectionBody body) {
+    private byte[] bytes(UUID userId, Record body) {
         try {
             return json.writeValueAsBytes(new Object[] {userId, body});
         } catch (JsonProcessingException impossible) {
             // Without the cause: its message could have a value.
-            throw new IllegalStateException("The correction cannot be written as JSON");
+            throw new IllegalStateException("The body cannot be written as JSON");
         }
     }
 
@@ -358,6 +532,7 @@ public class AdminUsersController {
             return action.get();
         } catch (UserDirectoryUnavailable
                 | RegistrationUnavailable
+                | AccountBlocksUnavailable
                 | ActionReasonStorageException
                 | DataAccessException
                 | TransactionException failure) {

@@ -203,6 +203,12 @@ public abstract class AdminOpenApiSlice {
     @MockitoBean
     com.memetrade.administration.application.CorrectRegistration correctRegistration;
 
+    @MockitoBean
+    com.memetrade.identity.api.AccountBlocks accountBlocks;
+
+    @MockitoBean
+    com.memetrade.administration.application.ChangeAccountBlock changeAccountBlock;
+
     /** 261221-site-comercial U6: the collaborators of the gate of the visits, a filter of the web slice. */
     @MockitoBean
     com.memetrade.sitevisits.web.VisitIpLimiter visitIpLimiter;

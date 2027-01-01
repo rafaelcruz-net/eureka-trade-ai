@@ -27,7 +27,7 @@ import {
   type Consent,
 } from '@/features/reacceptance/TermsConsentBoxes';
 import { REACCEPTANCE_PATH, safeReturnPath } from '@/features/reacceptance/return-path';
-import { isExitsOnly, REGISTRATION_PATH } from '@/features/standing/standing';
+import { isExitsOnly, exitHome } from '@/features/standing/standing';
 
 const text = reacceptanceMessages;
 
@@ -104,7 +104,7 @@ export function ReacceptanceScreen({
       // 261229-cadastro-usuario U5 (F2, SD-1): the standing is read again before leaving, so a person without a
       // registration goes straight to it instead of passing by another screen.
       const standing = await refreshStanding({ fresh: true });
-      router.replace(isExitsOnly(standing) ? REGISTRATION_PATH : safeReturnPath(returnTo));
+      router.replace(isExitsOnly(standing) ? exitHome(standing) : safeReturnPath(returnTo));
     } catch (failure) {
       await refused(failure, view.documents);
     }

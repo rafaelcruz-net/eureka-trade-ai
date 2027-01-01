@@ -24,6 +24,9 @@ routes:
   - { method: POST, path: /api/v1/admin/users/search, scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
   - { method: GET, path: '/api/v1/admin/users/{userId}/registration', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
   - { method: PUT, path: '/api/v1/admin/users/{userId}/registration', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
+  # U7 (C6): one account blocked and unblocked; the identity module refuses any other role again.
+  - { method: POST, path: '/api/v1/admin/users/{userId}/block', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
+  - { method: POST, path: '/api/v1/admin/users/{userId}/unblock', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
   # U8 (C8): the administrator entry. challenge, verify and refresh read no access token (public by the normalised path);
   # their negative tests prove that a wallet outside the list, a guest wallet and a guest cookie never get an
   # administrator session. Every other administrative route of U8 refuses a guest token (one REQUEST_FORBIDDEN).

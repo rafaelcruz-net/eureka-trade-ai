@@ -48,6 +48,20 @@ final class AdminUserErrors {
                 Map.of());
     }
 
+    static ApiException administratorAccount() {
+        return new ApiException(
+                ErrorCode.ADMIN_ACCOUNT_NOT_BLOCKABLE, "The account of an administrator cannot be blocked.");
+    }
+
+    static ApiException invalidReason(String message) {
+        return new ApiException(
+                ErrorCode.UNPROCESSABLE_FIELDS,
+                "The reason is not valid.",
+                List.of(new FieldViolation("reason", message)),
+                null,
+                Map.of());
+    }
+
     static ApiException unavailable() {
         return new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "The operation could not be completed; try again.");
     }

@@ -42,16 +42,19 @@ class DashboardAccountStandingIT extends AbstractU9IT {
     @AfterEach
     void readable() {
         reset(standings);
+        TestStandings.noBlocks(jdbc);
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"PENDING", "REFUSED"})
+    @ValueSource(strings = {"PENDING", "REFUSED", "BLOCKED"})
     void theChannelOfAnAccountNoLongerActiveEndsBeforeTheNextEvent(String standing) throws Exception {
         Session guest = newSession();
         MvcResult stream = open(guest);
         String sent = stream.getResponse().getContentAsString();
         if (standing.equals("PENDING")) {
             TestStandings.makePending(jdbc, guest.person().userId());
+        } else if (standing.equals("BLOCKED")) {
+            TestStandings.block(jdbc, guest.person().tenantId(), guest.person().userId());
         } else {
             TestStandings.makeRefused(
                     jdbc, guest.person().tenantId(), guest.person().userId());

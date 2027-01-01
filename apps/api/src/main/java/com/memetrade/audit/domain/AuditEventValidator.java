@@ -118,6 +118,13 @@ public final class AuditEventValidator {
                 }
             }
         }
+        if (AuditActions.ACCOUNT_BLOCKED.equals(event.action())
+                || AuditActions.ACCOUNT_UNBLOCKED.equals(event.action())) {
+            // 261229-cadastro-usuario U7 (NFR10.1): nothing to tell, so the written reason has no place here.
+            for (String key : event.details().keySet()) {
+                throw new AuditPublishRejectedException("details." + key, Reason.FORBIDDEN_KEY);
+            }
+        }
     }
 
     /**

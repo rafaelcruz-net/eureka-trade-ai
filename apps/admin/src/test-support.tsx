@@ -101,6 +101,8 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
       throw new Error('no registration configured');
     }),
     correctUserRegistration: jest.fn(async () => undefined),
+    blockUser: jest.fn(async () => undefined),
+    unblockUser: jest.fn(async () => undefined),
     listTenants: jest.fn(async () => [{ tenantId: 't-1', name: 'Beta' }]),
     listFeedback: jest.fn(async () => ({ items: [], nextCursor: null })),
     // u4-data-requests (P2): no request unless a test says otherwise.

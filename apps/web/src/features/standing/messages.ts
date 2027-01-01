@@ -13,8 +13,7 @@ export const standingMessages = {
   band: {
     pending: 'Cadastro pendente: só saídas',
     refused: 'Cadastro recusado: só saídas',
-    /** A standing without a text of its own yet (R6). */
-    other: 'Só saídas disponíveis',
+    blocked: 'Conta bloqueada: só saídas',
     link: 'Ver o que está disponível',
   },
   unread: {

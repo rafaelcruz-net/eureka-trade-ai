@@ -556,6 +556,23 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/users/{userId}/block': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Bloqueia uma conta de convidado, com motivo; o saque e as saídas continuam */
+    post: operations['blockUser'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/users/{userId}/registration': {
     parameters: {
       query?: never;
@@ -568,6 +585,23 @@ export interface paths {
     /** Corrige o cadastro de uma pessoa, com motivo; a situação da conta não muda */
     put: operations['correctUserRegistration'];
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/users/{userId}/unblock': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Desbloqueia uma conta, com motivo; os bots ficam pausados até a pessoa retomar */
+    post: operations['unblockUser'];
     delete?: never;
     options?: never;
     head?: never;
@@ -731,6 +765,10 @@ export interface components {
       status: 'RECEIVED' | 'AWAITING_VERIFICATION' | 'IN_PROGRESS' | 'DONE' | 'REFUSED';
       /** @enum {string} */
       type: 'ACCESS' | 'CORRECTION' | 'DELETION' | 'OTHER';
+    };
+    AccountBlockReason: {
+      /** @description Nunca é mostrado a ninguém; não pode ter um CPF */
+      reason: string;
     };
     AdminChallengeRequest: {
       /** @description Endereço público Solana */
@@ -1523,7 +1561,7 @@ export interface components {
       /** @description null sem cadastro ou com o cadastro desligado */
       registration: components['schemas']['RegisteredPerson'] | null;
       /** @enum {string} */
-      state: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED';
+      state: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED' | 'BLOCKED';
       /** Format: uuid */
       userId: string;
       walletAddress: string;
@@ -1540,7 +1578,7 @@ export interface components {
        * @description Só as contas nesta situação; ausente traz todas
        * @enum {string}
        */
-      state?: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED';
+      state?: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED' | 'BLOCKED';
       /** @description Parte do nome ou do e-mail, ou o endereço completo da carteira; nunca fica guardado */
       term?: string;
     };
@@ -3270,6 +3308,95 @@ export interface operations {
       };
     };
   };
+  blockUser: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountBlockReason'];
+      };
+    };
+    responses: {
+      /** @description Bloqueada, ou já estava */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED: corpo fora do formato ou acima de 8 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description NOT_FOUND: sem conta em uso */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description ADMIN_ACCOUNT_NOT_BLOCKABLE: conta de administrador; ou IDEMPOTENCY_CONFLICT. Nada muda */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description VALIDATION_FAILED em reason; nada muda */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description LOCK_TIMEOUT ou SERVICE_UNAVAILABLE; nada mudou, e o administrador pode tentar de novo */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
   getUserRegistration: {
     parameters: {
       query?: never;
@@ -3407,6 +3534,95 @@ export interface operations {
         };
       };
       /** @description SERVICE_UNAVAILABLE; nada muda */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  unblockUser: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AccountBlockReason'];
+      };
+    };
+    responses: {
+      /** @description Desbloqueada, com os bots pausados, ou já estava livre */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED: corpo fora do formato ou acima de 8 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description NOT_FOUND: sem conta de convidado em uso */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description IDEMPOTENCY_CONFLICT; nada muda */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description VALIDATION_FAILED em reason; nada muda */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description LOCK_TIMEOUT ou SERVICE_UNAVAILABLE; nada mudou, e o administrador pode tentar de novo */
       503: {
         headers: {
           [name: string]: unknown;

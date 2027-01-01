@@ -11,7 +11,7 @@ import { WithdrawCard, WithdrawPauseNotice } from '@/features/real/components/Wi
 import { exitMessages } from '@/features/real/exits/messages';
 import { useLoad } from '@/features/real/hooks/useLoad';
 import { realMessages } from '@/features/real/messages';
-import { REGISTRATION_PATH } from '@/features/standing/standing';
+import { exitHome } from '@/features/standing/standing';
 import { useQuietApi } from '@/lib/api/ApiProvider';
 import { formatDecimal } from '@/lib/format/format';
 
@@ -25,7 +25,7 @@ const text = exitMessages.withdraw;
  */
 export function ExitWithdraw({ newKey }: { newKey?: () => string }) {
   const api = useQuietApi();
-  const { expire } = useSession();
+  const { expire, standing } = useSession();
   const router = useRouter();
   const reads = useMemo(() => realReads(api), [api]);
   const { load, reload } = useLoad(reads.wallet);
@@ -39,9 +39,9 @@ export function ExitWithdraw({ newKey }: { newKey?: () => string }) {
     if (status === 401) {
       expire();
     } else if (status === 404) {
-      router.replace(REGISTRATION_PATH);
+      router.replace(exitHome(standing));
     }
-  }, [status, expire, router]);
+  }, [status, expire, router, standing]);
 
   const readRemaining = useCallback(
     async () =>

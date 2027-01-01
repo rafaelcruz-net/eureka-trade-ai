@@ -1,6 +1,6 @@
 # Nota — o cadastro do usuário no ambiente local
 
-Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`), U2 (`u2-invite-email`) e U4 (`u4-account-standing`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam em `cadastro-publicacao.md`.
+Intent `261229-cadastro-usuario`, Units U1 (`u1-registration-skeleton`), U2 (`u2-invite-email`), U4 (`u4-account-standing`) e U7 (`u7-account-block`). Esta nota cobre só a máquina local. A publicação, a volta e a guarda das chaves na nuvem ficam em `cadastro-publicacao.md`.
 
 ## 1. A chave que passou a ser obrigatória
 
@@ -43,7 +43,9 @@ A chave do cadastro é `MEMETRADE_REGISTRATION_ENABLED`, vazia ou `false` por pa
 
 Com o cadastro ligado, um convite só vale se tiver e-mail, e a tela de convites do admin o exige. Um convite emitido antes, sem e-mail, aparece como "NÃO VALE MAIS": emita outro. Os convites do ambiente de teste usam `convite@example.test`, ou o valor de `SMOKE_INVITE_EMAIL`. O e-mail sai do banco quando o convite é usado ou revogado, e até uma hora depois do vencimento.
 
-**Contas criadas antes do cadastro ficam pendentes.** Com o cadastro ligado, uma conta do ambiente local sem cadastro entra e sai, vê a carteira do bot, saca, vê posições, para e vende; o resto é recusado com `REGISTRATION_REQUIRED` até ela completar o cadastro. Os bots dela continuam. As telas para completar ainda não existem: use `POST /api/v1/registration`, crie outra conta por convite ou deixe o cadastro desligado.
+**Contas criadas antes do cadastro ficam pendentes.** Com o cadastro ligado, uma conta do ambiente local sem cadastro entra e sai, vê a carteira do bot, saca, vê posições, para e vende; o resto é recusado com `REGISTRATION_REQUIRED` até ela completar o cadastro. Os bots dela continuam. O app leva a pessoa à tela `/cadastro` para completar.
+
+**O bloqueio de uma conta, feito em "Usuários" no admin, vale no ambiente local mesmo com o cadastro desligado.**
 
 ## 3. A API não subiu
 

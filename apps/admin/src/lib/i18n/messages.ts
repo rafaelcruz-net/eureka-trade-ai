@@ -204,6 +204,7 @@ export const messages = {
       ACTIVE: 'Ativa',
       REGISTRATION_PENDING: 'Cadastro pendente',
       REGISTRATION_REFUSED: 'Cadastro recusado',
+      BLOCKED: 'Bloqueada',
     } as Record<string, string>,
     loading: 'Carregando usuários…',
     error: 'Não foi possível carregar os usuários.',
@@ -233,6 +234,7 @@ export const messages = {
       ACTIVE: 'sem cadastro',
       REGISTRATION_PENDING: 'cadastro pendente',
       REGISTRATION_REFUSED: 'cadastro recusado',
+      BLOCKED: 'sem cadastro',
     } as Record<string, string>,
     age: (years: string) => `${years} anos`,
     entered: (day: string) => `entrou em ${day}`,
@@ -240,6 +242,31 @@ export const messages = {
     correctOf: (person: string) => `Corrigir o cadastro de ${person}`,
     corrected: 'Cadastro atualizado.',
     gone: 'Esta conta não está mais na lista.',
+    // 261229-cadastro-usuario U7 (boards 14 and 16): the block of an account and its end.
+    block: {
+      reason: 'Motivo (uso interno)',
+      administrator: 'Uma conta de administrador não pode ser bloqueada.',
+      block: {
+        action: 'Bloquear',
+        actionOf: (person: string) => `Bloquear a conta de ${person}`,
+        title: (person: string) => `Bloquear a conta de ${person}?`,
+        effect:
+          'O saque continua disponível. Os bots param de comprar, as saídas automáticas continuam e a pessoa ainda pode vender.',
+        reasonHelp: 'A pessoa não vê o motivo. Não escreva CPF nem outros dados pessoais.',
+        confirm: 'Bloquear conta',
+        done: 'Conta bloqueada.',
+      },
+      unblock: {
+        action: 'Desbloquear',
+        actionOf: (person: string) => `Desbloquear a conta de ${person}`,
+        title: (person: string) => `Desbloquear a conta de ${person}?`,
+        effect:
+          'A conta volta à situação em que estava. Os bots ficam pausados até a pessoa retomar cada um.',
+        reasonHelp: null,
+        confirm: 'Desbloquear conta',
+        done: 'Conta desbloqueada. Os bots ficam pausados até a pessoa retomar.',
+      },
+    },
     dialog: {
       title: 'Corrigir cadastro',
       loading: 'Carregando o cadastro…',

@@ -73,6 +73,7 @@ class UserDirectoryIT extends AbstractPostgresIT {
 
     @AfterEach
     void nothingLeft() {
+        TestStandings.noBlocks(jdbc);
         jdbc.sql("update app_user set status = 'DISABLED' where role = 'BETA_USER'")
                 .update();
     }
@@ -80,11 +81,19 @@ class UserDirectoryIT extends AbstractPostgresIT {
     /** BR4.2: every combination of what is stored, with the state of the row and the filter against the one rule. */
     @Test
     void theStateOfTheRowAndTheFilterAreTheOnesOfTheRule() {
-        record Case(Role role, String status, boolean registered, Optional<RegistrationRefusal> refusal, UUID userId) {}
+        record Case(
+                Role role,
+                String status,
+                boolean blocked,
+                boolean registered,
+                Optional<RegistrationRefusal> refusal,
+                UUID userId) {}
         List<Case> cases = new ArrayList<>();
         for (Role role : Role.values()) {
             for (String status : List.of("ACTIVE", "DISABLED")) {
-                for (boolean registered : new boolean[] {true, false}) {
+                for (int stored = 0; stored < 4; stored++) {
+                    boolean registered = stored % 2 == 0;
+                    boolean blocked = stored < 2;
                     for (RegistrationRefusal refusal : new RegistrationRefusal[] {
                         null, RegistrationRefusal.UNDERAGE, RegistrationRefusal.CPF_IN_USE
                     }) {
@@ -92,6 +101,9 @@ class UserDirectoryIT extends AbstractPostgresIT {
                         TestStandings.makePending(jdbc, account.userId());
                         if (registered) {
                             TestStandings.makeActive(jdbc, account.tenantId(), account.userId());
+                        }
+                        if (blocked) {
+                            TestStandings.block(jdbc, account.tenantId(), account.userId());
                         }
                         if (refusal != null) {
                             jdbc.sql("insert into registration_refusal (user_id, tenant_id, reason, refused_at)"
@@ -106,7 +118,8 @@ class UserDirectoryIT extends AbstractPostgresIT {
                                 .param("status", status)
                                 .param("u", account.userId())
                                 .update();
-                        cases.add(new Case(role, status, registered, Optional.ofNullable(refusal), account.userId()));
+                        cases.add(new Case(
+                                role, status, blocked, registered, Optional.ofNullable(refusal), account.userId()));
                     }
                 }
             }
@@ -121,17 +134,18 @@ class UserDirectoryIT extends AbstractPostgresIT {
                 assertThat(row).as(one.toString()).isEmpty();
                 continue;
             }
-            State expected = StandingRule.of(new AccountFacts(one.role(), true, one.registered(), one.refusal()))
+            State expected = StandingRule.of(
+                            new AccountFacts(one.role(), true, one.blocked(), one.registered(), one.refusal()))
                     .state();
             assertThat(row.orElseThrow().state()).as(one.toString()).isEqualTo(expected);
-            for (State filter : List.of(State.ACTIVE, State.REGISTRATION_PENDING, State.REGISTRATION_REFUSED)) {
+            for (State filter : State.values()) {
                 assertThat(page(Optional.of(filter), null, null, 100).items().stream()
                                 .anyMatch(found -> found.userId().equals(one.userId())))
                         .as(one + " with the filter " + filter)
                         .isEqualTo(filter == expected);
             }
         }
-        assertThat(cases).hasSize(Role.values().length * 12);
+        assertThat(cases).hasSize(Role.values().length * 24);
     }
 
     /** BR4.1: newest first, with the same instant untied by the id, and a new account never moves the next page. */
@@ -295,6 +309,11 @@ class UserDirectoryIT extends AbstractPostgresIT {
                             "1990-05-17",
                             TestCpfs.number(20_000 + i)));
         }
+        // U7, NFR7.7: 100 of them blocked.
+        jdbc.sql("insert into account_block (user_id, tenant_id, reason, admin_id, blocked_at)"
+                        + " select user_id, tenant_id, 'Motivo de teste', user_id, now() from app_user"
+                        + " where role = 'BETA_USER' and status = 'ACTIVE' order by created_at limit 100")
+                .update();
         users.page(query(Optional.empty(), null, null, 100), ADMIN);
         CountingDataSourceConfig.LOG.clear();
 
@@ -302,8 +321,9 @@ class UserDirectoryIT extends AbstractPostgresIT {
                 .mapToObj(run -> {
                     long started = System.nanoTime();
                     UserPage page = page(
-                            run % 2 == 0 ? Optional.empty() : Optional.of(State.ACTIVE),
-                            run % 3 == 0 ? null : "exemplo",
+                            List.of(Optional.<State>empty(), Optional.of(State.ACTIVE), Optional.of(State.BLOCKED))
+                                    .get(run % 3),
+                            run % 2 == 0 ? null : "exemplo",
                             new Position(BASE.plus(Duration.ofDays(1)), UUID.randomUUID()),
                             100);
                     assertThat(page.items()).hasSize(100);

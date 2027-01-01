@@ -2,7 +2,7 @@
 
 > **Nenhum commit com o cadastro vai para a mainnet antes de os três segredos da seção 1 terem valor. Isso vale até para uma implantação feita só para publicar o site.** A API exige uma das chaves mesmo com o cadastro desligado, e uma tarefa que pede um segredo vazio não sobe.
 
-Intent `261229-cadastro-usuario`, Units U3 (`u3-publication-readiness`), U4 (`u4-account-standing`) e U6 (`u6-registration-care`). Fontes: `nfr-design/security-design.md` (SD-3 a SD-7) e `infrastructure-design/cicd-pipeline.md` da U3, `nfr-design/reliability-design.md` da U4 e `infrastructure-design/monitoring-design.md` da U6. Para a máquina local, veja `cadastro-local.md`.
+Intent `261229-cadastro-usuario`, Units U3 (`u3-publication-readiness`), U4 (`u4-account-standing`), U6 (`u6-registration-care`) e U7 (`u7-account-block`). Fontes: `nfr-design/security-design.md` (SD-3 a SD-7) e `infrastructure-design/cicd-pipeline.md` da U3, `nfr-design/reliability-design.md` da U4 e `infrastructure-design/monitoring-design.md` da U6. Para a máquina local, veja `cadastro-local.md`.
 
 Quem executa: o fundador, com MFA, que também é o único contato em caso de problema. Nenhum passo foi ensaiado na AWS, porque a conta ainda não existe. Faça o primeiro ensaio antes dos convites.
 
@@ -16,6 +16,7 @@ Quem executa: o fundador, com MFA, que também é o único contato em caso de pr
 | Trocar uma chave, ou perdi uma | 6 |
 | Entender o alarme `registration-cpf-unreadable` | 7 |
 | Entender o alarme `account-standing-unreadable` | 8 |
+| Bloquear uma conta, ou saber o que o bloqueio faz | 9 |
 
 O saque continua disponível com o cadastro ligado ou desligado e durante uma volta. Numa restauração ele para junto com a API e volta assim que ela sobe (seção 5).
 
@@ -121,7 +122,7 @@ Com o cadastro ligado, um convite sem e-mail deixa de valer. Emita outro.
 
 Desligar não apaga cadastro nem chave, e os prazos continuam correndo.
 
-Com o cadastro ligado, quem tem conta e ainda não o completou não abre as telas do app nem assina compra, e quem foi recusado também não compra: os bots pulam a compra e continuam vendendo. Sacar e ler a carteira do bot continuam sempre. Com o cadastro desligado, ninguém é barrado, na API e no worker.
+Com o cadastro ligado, quem tem conta e ainda não o completou não abre as telas do app nem assina compra, e quem foi recusado também não compra: os bots pulam a compra e continuam vendendo. Sacar e ler a carteira do bot continuam sempre. Com o cadastro desligado, só uma conta bloqueada é barrada, na API e no worker: desligar o cadastro não desbloqueia ninguém (seção 9).
 
 ## 4. Volta
 
@@ -129,15 +130,31 @@ A volta tem dois passos, nesta ordem:
 
 1. **Desligue** (seção 3) e espere o deploy terminar. Na maioria dos casos basta.
 2. **Só se não bastar, volte a imagem**, com `mode=rollback`. Nunca volte a imagem com o cadastro ainda ligado: a imagem antiga não barra ninguém e não entende a recusa "conta com restrição". Uma ordem recusada por esse motivo faz falhar, na imagem antiga, a lista de recusas, a lista de ordens do REAL, o painel ao vivo e a visão do admin daquela conta. Nada se perde, e as telas voltam com a imagem nova. Antes de decidir, conte as contas atingidas (abaixo). O banco e as chaves ficam. Não tire os segredos da tarefa. Se a v6 já valia, uma imagem sem ela volta a pedir o aceite da versão anterior.
+   **Se existe conta bloqueada, leia antes "Antes de voltar a imagem com contas bloqueadas", abaixo**: a imagem de antes da U7 não conhece o bloqueio, e essas pessoas voltam a comprar.
 3. **Enquanto a imagem antiga estiver no ar, não conclua pedidos de exclusão.** Ela não conhece o cadastro e deixaria os dados da pessoa para trás. Deixe o pedido em andamento, dentro do prazo dele, e conclua com a versão nova.
 4. **Se a volta passar de 24 horas**, apague os e-mails dos convites encerrados (abaixo).
 5. **Quando a versão nova voltar**, conclua os pedidos que esperaram e confira se alguma exclusão precisa ser repetida (abaixo).
 
 Se um pedido foi concluído pela imagem antiga, a exclusão precisa ser repetida com a versão nova: é a mesma chamada do botão, no mesmo pedido, e ela apaga só o que sobrou (`docs/api/u5-anonymization.md`, "Repetição"). A tela não mostra o botão para uma conta já anonimizada, então hoje isso só se faz por chamada direta à API. Por isso o passo 3 importa.
 
+### Antes de voltar a imagem com contas bloqueadas
+
+Uma imagem de antes da U7 não lê o bloqueio. Enquanto ela estiver no ar, ninguém está bloqueado. Nada é apagado: os bloqueios voltam a valer quando a versão nova subir.
+
+1. Liste as contas bloqueadas. A consulta só lê e devolve identificadores internos, sem o motivo:
+
+   ```sql
+   select user_id from account_block order by blocked_at;
+   ```
+
+   Rode como a consulta de "A lista de exclusões" (seção 5), com o endereço do banco em serviço. Nenhuma linha: siga com a volta.
+2. Se alguma dessas contas não pode comprar durante a volta, acione **os dois** kill switches no admin, o do PAPER e o do REAL. Eles são separados: um só deixa o outro modo livre. Eles param os bots de **todas** as contas, nas compras e nas vendas que os bots decidem. O saque e o encerramento de posições continuam.
+3. Volte a imagem.
+4. Quando a versão nova subir, confira um dos bloqueios (seção 9) e só então desligue os kill switches. Os bots ficam pausados até cada pessoa retomar.
+
 ### Achar as exclusões que precisam ser repetidas
 
-A imagem antiga apaga a conta, mas não conhece os motivos escritos pelo admin nem o cadastro dentro das cópias de dados. Com a versão nova no ar, rode esta consulta. Ela só lê e devolve o identificador de um pedido por conta, sem nenhum dado da pessoa:
+A imagem antiga apaga a conta, mas não conhece os motivos escritos pelo admin, o cadastro dentro das cópias de dados nem o bloqueio. Com a versão nova no ar, rode esta consulta. Ela só lê e devolve o identificador de um pedido por conta, sem nenhum dado da pessoa:
 
 ```sql
 select min(r.request_id::text) as request_id
@@ -150,7 +167,8 @@ where r.type = 'DELETION'
                   where c.tenant_id = r.tenant_id and c.user_id = r.user_id
                     and c.access_summary -> 'registration' is not null)
        or exists (select 1 from user_registration g where g.tenant_id = r.tenant_id and g.user_id = r.user_id)
-       or exists (select 1 from registration_refusal f where f.tenant_id = r.tenant_id and f.user_id = r.user_id))
+       or exists (select 1 from registration_refusal f where f.tenant_id = r.tenant_id and f.user_id = r.user_id)
+       or exists (select 1 from account_block b where b.tenant_id = r.tenant_id and b.user_id = r.user_id))
 group by r.user_id;
 ```
 
@@ -340,6 +358,35 @@ Severidade alta. Em 15 minutos, a API e o worker juntos não conseguiram ler 3 v
    | `none` | faltou conexão livre na API ou no worker |
 
 3. **Conta travada por muito tempo**: procure no banco a transação parada. Uma exclusão de conta trava a conta por instantes; minutos não são normais.
-4. **Não passou?** Desligue o cadastro (seção 3). Desligado, ninguém lê a situação da conta e as telas e as compras voltam.
+4. **Não passou?** Continue no banco. **Desligar o cadastro não resolve**: a situação da conta é lida também com ele desligado, por causa do bloqueio (seção 9), e as telas e as compras dependem dessa leitura. Este alarme vale com o cadastro ligado e desligado.
 
 Uma conta excluída ou que não existe é recusada e não conta como falha. Sem dado, o alarme não dispara: um processo parado é avisado por `metrics-absent-api` ou `metrics-absent-worker`.
+
+## 9. Bloqueio de uma conta
+
+O bloqueio é feito no admin, em "Usuários", "Bloquear", com um motivo. Ele vale com o cadastro ligado ou desligado. Uma conta de administrador não pode ser bloqueada.
+
+| A pessoa bloqueada | |
+|---|---|
+| Não pode | criar bot, iniciar ou retomar bot, comprar, assinar compra; os bots dela também não compram |
+| Continua podendo | entrar, sacar, ver a carteira do bot, os bots e as posições, parar bot, vender, encerrar posições e abrir pedidos sobre os dados |
+| Continua sozinho | as saídas automáticas e as vendas dos bots |
+| Vê | "Sua conta está bloqueada" e o contato do suporte, nunca o motivo |
+
+**O motivo é de uso interno.** Ele fica só no banco e não aparece em nenhuma tela, nem para você. Não escreva CPF nem outro dado pessoal.
+
+**Não bloqueie nem desbloqueie durante uma implantação.** API e worker trocam de versão em momentos diferentes, e o lado antigo ainda compra para a conta. Espere o deploy terminar; se o bloqueio foi feito no meio, confira-o depois.
+
+### Conferir se vale
+
+O bloqueio vale para o próximo pedido da pessoa e para a próxima decisão dos bots. Não é preciso reiniciar nada.
+
+1. Em "Usuários", a conta aparece como "Bloqueada".
+2. Se a resposta foi "Não foi possível salvar. Nada mudou.", tente de novo: a conta estava em uso naquele instante.
+3. Uma ordem de compra que já tinha sido enviada à rede não volta. O bloqueio espera o envio em andamento e barra o próximo.
+
+### Desbloquear
+
+Em "Usuários", "Desbloquear", com um motivo. A conta volta à situação em que estava: se o cadastro está pendente, continua pendente. Todos os bots que estavam ativos ficam **pausados**, no PAPER e no REAL, até a pessoa retomar cada um. Desligar um kill switch ou virar o dia não os retoma. Avise a pessoa.
+
+Antes de voltar uma imagem, veja a seção 4.

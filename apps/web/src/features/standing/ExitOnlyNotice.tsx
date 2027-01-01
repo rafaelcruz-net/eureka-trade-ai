@@ -5,7 +5,7 @@ import { TriangleAlert } from 'lucide-react';
 import { CanvasNotice } from '@/components/ui/canvas/notice';
 import { useSession } from '@/features/auth/SessionProvider';
 import { standingMessages } from '@/features/standing/messages';
-import { REGISTRATION_PATH } from '@/features/standing/standing';
+import { exitHome } from '@/features/standing/standing';
 
 const text = standingMessages.band;
 
@@ -16,18 +16,18 @@ const text = standingMessages.band;
 export function ExitOnlyNotice({ sentence }: { sentence: string }) {
   const { standing } = useSession();
   const reason =
-    standing?.kind === 'pending'
-      ? text.pending
+    standing?.kind === 'blocked'
+      ? text.blocked
       : standing?.kind === 'refused'
         ? text.refused
-        : text.other;
+        : text.pending;
   return (
     <CanvasNotice variant="warning" icon={TriangleAlert} role="note" data-testid="exit-only-notice">
       <p className="font-semibold">{reason}</p>
       <p>
         {sentence}{' '}
         <Link
-          href={REGISTRATION_PATH}
+          href={exitHome(standing)}
           className="font-semibold text-warning underline"
           data-testid="exit-only-link"
         >

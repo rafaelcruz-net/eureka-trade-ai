@@ -28,6 +28,7 @@ export type UserRow = components['schemas']['UserRow'];
 export type UserState = UserRow['state'];
 export type Registration = components['schemas']['Registration'];
 export type RegistrationCorrection = components['schemas']['RegistrationCorrection'];
+export type AccountBlockReason = components['schemas']['AccountBlockReason'];
 export type WaitlistPage = components['schemas']['WaitlistPage'];
 export type WaitlistRequest = components['schemas']['WaitlistRequest'];
 // 261221-site-comercial U6 (C4): the visits of the site, the new requests and the conversion.
@@ -111,6 +112,23 @@ export function adminApi(client: ApiClient) {
       tokenStore.set(renewed.accessToken);
       return call();
     }
+  }
+
+  function changeBlock(
+    userId: string,
+    change: 'block' | 'unblock',
+    reason: string,
+    idempotencyKey: string,
+  ) {
+    return withRenewal(() =>
+      client.request<void>(`/api/v1/admin/users/${encodeURIComponent(userId)}/${change}`, {
+        method: 'POST',
+        body: { reason } satisfies AccountBlockReason,
+        idempotencyKey,
+        authenticated: true,
+        retry: false,
+      }),
+    );
   }
 
   return {
@@ -281,6 +299,13 @@ export function adminApi(client: ApiClient) {
           retry: false,
         }),
       );
+    },
+    /** 261229-cadastro-usuario U7 (C6): the reason goes in the body and no answer ever has it. */
+    blockUser(userId: string, reason: string, idempotencyKey: string) {
+      return changeBlock(userId, 'block', reason, idempotencyKey);
+    },
+    unblockUser(userId: string, reason: string, idempotencyKey: string) {
+      return changeBlock(userId, 'unblock', reason, idempotencyKey);
     },
     listFeedback(cursor: string | null) {
       return withRenewal(() =>

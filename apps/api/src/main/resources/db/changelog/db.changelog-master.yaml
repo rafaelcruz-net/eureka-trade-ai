@@ -83,3 +83,5 @@ databaseChangeLog:
       file: db/changelog/changes/0041-account-standing.sql
   - include:
       file: db/changelog/changes/0042-admin-action-reason.sql
+  - include:
+      file: db/changelog/changes/0043-account-block.sql

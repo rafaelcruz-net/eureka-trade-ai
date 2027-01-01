@@ -2508,8 +2508,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED;\
-            \ FORBIDDEN_ROLE para token de administrador"
+          description: "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED, REGISTRATION_REFUSED\
+            \ ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador"
         "404":
           content:
             application/problem+json:
@@ -2563,8 +2563,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: "TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token\
-            \ de administrador"
+          description: TERMS_REACCEPTANCE_REQUIRED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE
+            para token de administrador
         "404":
           content:
             application/problem+json:
@@ -2646,8 +2646,8 @@ paths:
             application/problem+json:
               schema:
                 $ref: "#/components/schemas/Problem"
-          description: "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED;\
-            \ FORBIDDEN_ROLE para token de administrador"
+          description: "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED, REGISTRATION_REFUSED\
+            \ ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador"
         "404":
           content:
             application/problem+json:

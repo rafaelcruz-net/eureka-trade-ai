@@ -40,6 +40,7 @@ import com.memetrade.testsupport.SyntheticIds;
 import com.memetrade.testsupport.TestAccounts;
 import com.memetrade.testsupport.TestCpfs;
 import com.memetrade.testsupport.TestRegistrations;
+import com.memetrade.testsupport.TestStandings;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
@@ -116,6 +117,31 @@ class RegistrationChangeIT extends AbstractPostgresIT {
     @AfterEach
     void restore() {
         reset(registrations, audit, keys);
+        TestStandings.noBlocks(jdbc);
+    }
+
+    /** U7 (BR4.2, NFR8.4): with the account held the block is seen, also by the change that waited for it. */
+    @Test
+    void aBlockedAccountChangesNothing() {
+        RegistrationView before = view(person);
+        UUID key = UUID.randomUUID();
+        CompletableFuture<Result> changing;
+        try (HeldAccount block = HeldAccount.nothingYet(transactionManager, jdbc)) {
+            block.run(() -> TestStandings.blockHoldingTheAccount(jdbc, person.tenantId(), person.userId()));
+            changing =
+                    CompletableFuture.supplyAsync(() -> change(person, input(NEW_NAME, NEW_EMAIL, "BR", null), 1, key));
+            block.awaitAWaiter();
+        }
+
+        assertThatThrownBy(changing::join).cause().isInstanceOfSatisfying(ApiException.class, refused -> assertThat(
+                        refused.code())
+                .isEqualTo(ErrorCode.ACCOUNT_BLOCKED));
+        assertThatThrownBy(() -> change(person, input(NEW_NAME, NEW_EMAIL, "BR", null), 1, key))
+                .isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.code())
+                        .isEqualTo(ErrorCode.ACCOUNT_BLOCKED));
+        assertThat(view(person)).isEqualTo(before);
+        assertNoEvent(person);
+        assertThat(answersOf(key)).isEmpty();
     }
 
     @Test

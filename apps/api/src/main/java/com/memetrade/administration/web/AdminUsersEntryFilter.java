@@ -16,6 +16,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.time.Duration;
+import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,11 +29,11 @@ import org.springframework.web.filter.OncePerRequestFilter;
 /**
  * The one entry of the routes of the people (261229-cadastro-usuario U6, SD-2, SD-3, F4), after the role and before
  * anything reads the body. In this order: another spelling of the path is {@code 404}; a registration with the switch
- * off is {@code 404} without reading the body; a body above 8 KiB is {@code 400}, without reading it when it declares its
+ * off is {@code 404} without reading the body, while the block (U7) goes on; a body above 8 KiB is {@code 400}, without reading it when it declares its
  * size and at the first byte beyond the limit when it does not.
  *
  * <p>Each call leaves one line of log (NFR4.6): the template of the route, the result, the duration, who asked, and
- * either how many rows came or which account was opened; never the term, the reason or a value of the person.
+ * either how many rows came or which account it was; never the term, the reason or a value of the person.
  */
 @Component
 @Order(FilterOrder.SELECTION_BODY_LIMIT)
@@ -42,9 +43,17 @@ public class AdminUsersEntryFilter extends OncePerRequestFilter {
     static final String SEARCH = "/api/v1/admin/users/search";
     static final String REGISTRATION = "/api/v1/admin/users/{userId}/registration";
 
+    static final String BLOCK = "/api/v1/admin/users/{userId}/block";
+    static final String UNBLOCK = "/api/v1/admin/users/{userId}/unblock";
+
     static final int MAX_BODY_BYTES = 8 * 1024;
 
-    private static final Pattern REGISTRATION_PATH = Pattern.compile("/api/v1/admin/users/([^/]+)/registration");
+    /** One account: its id, as it came, and what is done to it. */
+    private static final Pattern ONE_ACCOUNT =
+            Pattern.compile("/api/v1/admin/users/([^/]+)/(registration|block|unblock)");
+
+    private static final Map<String, String> TEMPLATES =
+            Map.of("registration", REGISTRATION, "block", BLOCK, "unblock", UNBLOCK);
     private static final String OUTCOME = AdminUsersEntryFilter.class.getName() + ".outcome";
     private static final String ROWS = AdminUsersEntryFilter.class.getName() + ".rows";
 
@@ -72,7 +81,7 @@ public class AdminUsersEntryFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String path = RequestPaths.normalized(request);
-        return !SEARCH.equals(path) && !REGISTRATION_PATH.matcher(path).matches();
+        return !SEARCH.equals(path) && !ONE_ACCOUNT.matcher(path).matches();
     }
 
     @Override
@@ -94,7 +103,7 @@ public class AdminUsersEntryFilter extends OncePerRequestFilter {
 
     private String answer(HttpServletRequest request, HttpServletResponse response, FilterChain chain, String path)
             throws ServletException, IOException {
-        if (!path.equals(request.getRequestURI()) || (!SEARCH.equals(path) && !registrations.enabled())) {
+        if (!path.equals(request.getRequestURI()) || (isRegistration(path) && !registrations.enabled())) {
             problems.write(response, AdminUserErrors.notFound());
             return "not_found";
         }
@@ -121,6 +130,11 @@ public class AdminUsersEntryFilter extends OncePerRequestFilter {
         return request.getAttribute(OUTCOME) instanceof String told ? told : "refused_" + response.getStatus();
     }
 
+    private static boolean isRegistration(String path) {
+        Matcher account = ONE_ACCOUNT.matcher(path);
+        return account.matches() && account.group(2).equals("registration");
+    }
+
     private String refuse(HttpServletResponse response, ApiException problem) throws IOException {
         problems.write(response, problem);
         return "invalid_body";
@@ -130,14 +144,16 @@ public class AdminUsersEntryFilter extends OncePerRequestFilter {
         String administrator =
                 auth.optional().map(principal -> principal.userId().toString()).orElse("none");
         String about = "";
-        Matcher registration = REGISTRATION_PATH.matcher(path);
-        if (registration.matches()) {
-            about = ", accountId=" + idOf(registration.group(1));
+        String route = SEARCH;
+        Matcher account = ONE_ACCOUNT.matcher(path);
+        if (account.matches()) {
+            route = TEMPLATES.get(account.group(2));
+            about = ", accountId=" + idOf(account.group(1));
         } else if (request.getAttribute(ROWS) instanceof Integer rows) {
             about = ", rows=" + rows;
         }
         String line = "Admin users: route={}, outcome={}, adminId={}{}, durationMs={}";
-        Object[] values = {SEARCH.equals(path) ? SEARCH : REGISTRATION, outcome, administrator, about, durationMs};
+        Object[] values = {route, outcome, administrator, about, durationMs};
         if (outcome.equals("failure")) {
             log.error(line, values);
         } else {

@@ -4,18 +4,10 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import { isTermsReacceptance } from '@/lib/api/guest-api';
-import { pageTitleClasses } from '@/components/screen-classes';
-import { Logo } from '@/components/shell/Logo';
-import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { CanvasButton } from '@/components/ui/canvas/button';
-import { CanvasCard } from '@/components/ui/canvas/card';
 import { canvasNoticeVariants } from '@/components/ui/canvas/notice';
-import { SimpleHeader } from '@/components/ui/canvas/simple-header';
 import { useSession } from '@/features/auth/SessionProvider';
-import { SignOutButton } from '@/features/auth/SignOutButton';
-import { navMessages } from '@/features/dashboard/messages';
-import { ExitActions } from '@/features/real/exits/ExitActions';
-import { SaleBanner } from '@/features/real/exits/SaleToSignProvider';
+import { ExitPage } from '@/features/real/exits/ExitPage';
 import {
   NO_VALUES,
   refusedFields,
@@ -27,12 +19,13 @@ import { registrationMessages } from '@/features/registration/messages';
 import { RegistrationForm } from '@/features/registration/RegistrationForm';
 import { RegistrationNotice, type FormNotice } from '@/features/registration/RegistrationNotice';
 import { SupportContact } from '@/features/registration/SupportContact';
+import { useSupportEmail } from '@/features/registration/useSupportEmail';
 import { isExitsOnly, type Standing } from '@/features/standing/standing';
 import { cn } from '@/lib/utils';
 
 const text = registrationMessages.existing;
 
-type Panel = 'form' | 'refill' | 'refused' | 'other';
+type Panel = 'form' | 'refill' | 'refused';
 
 /**
  * 261229-cadastro-usuario U5, `/cadastro` (US3.1, US3.3; F3, F4; SD-4; boards 8 CadastroPendente and 9
@@ -118,6 +111,11 @@ export function RegistrationPage() {
       settle({ kind: 'refused', reason: 'NOT_ACCEPTED' });
       return;
     }
+    if (error?.code === 'ACCOUNT_BLOCKED') {
+      // U7 (BR4.2): the block came while the form was open; the StandingSwitch goes to the page of the block.
+      settle({ kind: 'blocked' });
+      return;
+    }
     if (error?.status === 401) {
       if (mounted.current) {
         expire();
@@ -160,77 +158,47 @@ export function RegistrationPage() {
   );
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <SimpleHeader
-        brand={<Logo name={navMessages.brand} />}
-        actions={
-          <>
-            <ThemeToggle /> <SignOutButton />
-          </>
-        }
-      />
-      <SaleBanner />
-      <main
-        id="conteudo"
-        aria-labelledby="registration-title"
-        className="mx-auto grid w-full max-w-[35rem] min-w-0 flex-1 content-start gap-5 px-4 py-6 md:py-10"
-      >
-        <CanvasCard size="large" className="w-full p-5 md:p-8 [&_p]:my-0">
-          <h1
-            id="registration-title"
-            ref={heading}
-            tabIndex={-1}
-            data-testid="registration-title"
-            className={cn(pageTitleClasses, 'text-[1.75rem] leading-9 font-bold tracking-tight')}
-          >
-            {panel === 'other'
-              ? text.onlyExitsTitle
-              : panel === 'refused'
-                ? text.refusedTitle
-                : text.title}
-          </h1>
-          {(panel === 'form' || panel === 'refill') && (
-            <>
-              <p className="text-text-secondary">{text.intro}</p>
-              {form}
-            </>
-          )}
-          {panel === 'refill' && (
-            <CanvasButton
-              type="button"
-              variant="secondary"
-              className="self-start"
-              data-testid="registration-cancel-refill"
-              onClick={discard}
-            >
-              {text.cancelRefill}
-            </CanvasButton>
-          )}
-          {panel === 'refused' && standing?.kind === 'refused' && (
-            <RefusedPanel
-              underage={standing.reason === 'UNDERAGE'}
-              onRefill={() => {
-                discard();
-                setRefilling(true);
-              }}
-            />
-          )}
-          {panel === 'other' && <NoPurchases />}
-        </CanvasCard>
-        <ExitActions pending={panel === 'form'} />
-      </main>
-    </div>
+    <ExitPage
+      titleId="registration-title"
+      title={panel === 'refused' ? text.refusedTitle : text.title}
+      headingRef={heading}
+      pending={panel === 'form'}
+    >
+      {(panel === 'form' || panel === 'refill') && (
+        <>
+          <p className="text-text-secondary">{text.intro}</p>
+          {form}
+        </>
+      )}
+      {panel === 'refill' && (
+        <CanvasButton
+          type="button"
+          variant="secondary"
+          className="self-start"
+          data-testid="registration-cancel-refill"
+          onClick={discard}
+        >
+          {text.cancelRefill}
+        </CanvasButton>
+      )}
+      {panel === 'refused' && standing?.kind === 'refused' && (
+        <RefusedPanel
+          underage={standing.reason === 'UNDERAGE'}
+          onRefill={() => {
+            discard();
+            setRefilling(true);
+          }}
+        />
+      )}
+    </ExitPage>
   );
 }
 
 function panelOf(standing: Standing | null, refilling: boolean): Panel {
-  if (standing?.kind === 'pending') {
-    return 'form';
-  }
   if (standing?.kind === 'refused') {
     return refilling ? 'refill' : 'refused';
   }
-  return 'other';
+  return 'form';
 }
 
 function NoPurchases({ children }: { children?: ReactNode }) {
@@ -248,28 +216,7 @@ function NoPurchases({ children }: { children?: ReactNode }) {
 
 /** Board 9. Only two texts exist: the age, or the neutral one; never that a CPF is already used (NFR4.1). */
 function RefusedPanel({ underage, onRefill }: { underage: boolean; onRefill: () => void }) {
-  const api = useApi();
-  const [email, setEmail] = useState<string | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    api.getCurrentLegalDocuments().then(
-      (documents) => {
-        if (active) {
-          setEmail(documents.deployment.dpoEmail ?? null);
-        }
-      },
-      () => {
-        // The contact stays reachable by the link to the policy, which SupportContact shows without an e-mail.
-        if (active) {
-          setEmail(null);
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [api]);
+  const email = useSupportEmail();
 
   return (
     <>

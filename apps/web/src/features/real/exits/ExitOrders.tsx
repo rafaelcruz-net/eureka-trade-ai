@@ -3,6 +3,7 @@
 import { useEffect, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ExitShell } from '@/components/shell/ExitShell';
+import { useSession } from '@/features/auth/SessionProvider';
 import { realReads } from '@/features/real/api';
 import { ConditionalsTab } from '@/features/real/components/ConditionalsTab';
 import { RealBadge } from '@/features/real/components/RealBadge';
@@ -10,7 +11,7 @@ import { CONDITIONALS_TAB } from '@/features/real/exits/ExitActions';
 import { exitMessages } from '@/features/real/exits/messages';
 import { useExits } from '@/features/real/exits/SaleToSignProvider';
 import { OrdersList, OrdersTabs } from '@/features/real/screens/OrdersScreen';
-import { REGISTRATION_PATH } from '@/features/standing/standing';
+import { exitHome } from '@/features/standing/standing';
 import { useQuietApi } from '@/lib/api/ApiProvider';
 
 const text = exitMessages.orders;
@@ -25,14 +26,15 @@ export function ExitOrders({ timeZone, newKey }: { timeZone?: string; newKey?: (
   const api = useQuietApi();
   const router = useRouter();
   const params = useSearchParams();
+  const { standing } = useSession();
   const { wallet } = useExits();
   const reads = useMemo(() => realReads(api), [api]);
   const missing = wallet.kind === 'none';
   useEffect(() => {
     if (missing) {
-      router.replace(REGISTRATION_PATH);
+      router.replace(exitHome(standing));
     }
-  }, [missing, router]);
+  }, [missing, router, standing]);
 
   return (
     <ExitShell

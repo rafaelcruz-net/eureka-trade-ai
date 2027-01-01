@@ -12,7 +12,9 @@ public record AccountStanding(State state, Optional<RefusalReason> refusalReason
 
     public static final AccountStanding ACTIVE = new AccountStanding(State.ACTIVE, Optional.empty());
 
-    /** {@link #BLOCKED} is in the contract since the U4; nothing answers it before the U7. */
+    /** By an administrator; why is never told, neither here nor to the person (U7, BR1.4). */
+    public static final AccountStanding BLOCKED = new AccountStanding(State.BLOCKED, Optional.empty());
+
     public enum State {
         ACTIVE,
         REGISTRATION_PENDING,

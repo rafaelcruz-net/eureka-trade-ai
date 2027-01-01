@@ -4,19 +4,21 @@ import { ArrowUpRight, Bot, House, ListOrdered, User, type LucideIcon } from 'lu
 import { NavItem } from '@/components/ui/nav-item';
 import { navMessages } from '@/features/dashboard/messages';
 import type { ExitWallet } from '@/features/real/exits/useExitWallet';
+import { useSession } from '@/features/auth/SessionProvider';
 import { standingMessages } from '@/features/standing/messages';
-import { REGISTRATION_PATH } from '@/features/standing/standing';
+import { exitHome } from '@/features/standing/standing';
 
 export type ExitSection = 'start' | 'bots' | 'withdraw' | 'orders' | 'account';
 
 const ITEMS: ReadonlyArray<{
   section: ExitSection;
-  href: string;
+  /** null: the page that says why this account can only leave. */
+  href: string | null;
   icon: LucideIcon;
   /** Only with a bot wallet, or when it could not be read. */
   money?: true;
 }> = [
-  { section: 'start', href: REGISTRATION_PATH, icon: House },
+  { section: 'start', href: null, icon: House },
   { section: 'bots', href: '/bots', icon: Bot },
   { section: 'withdraw', href: '/real/deposito-saque', icon: ArrowUpRight, money: true },
   { section: 'orders', href: '/real/ordens', icon: ListOrdered, money: true },
@@ -38,6 +40,7 @@ export function ExitNav({
   inPanel?: boolean;
   onNavigate?: () => void;
 }) {
+  const { standing } = useSession();
   const items = ITEMS.filter((item) => !item.money || wallet.kind !== 'none');
   return (
     <nav aria-label={navMessages.label} data-testid={inPanel ? undefined : 'exit-nav'}>
@@ -45,7 +48,7 @@ export function ExitNav({
         {items.map((item) => (
           <li key={item.section}>
             <NavItem
-              href={item.href}
+              href={item.href ?? exitHome(standing)}
               icon={item.icon}
               current={item.section === current}
               testId={inPanel ? undefined : `exit-nav-${item.section}-link`}

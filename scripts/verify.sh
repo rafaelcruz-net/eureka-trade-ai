@@ -140,6 +140,9 @@ SMOKE_CARE_CPF="$(sh apps/api/mvnw -q -B -ntp -f apps/api/pom.xml exec:java \
 SMOKE_CARE_EMAIL="cuidado@example.test"
 SMOKE_CARE_REASON="Motivo de teste da correcao"
 SMOKE_CARE_TERM="busca-de-teste@example.test"
+# 261229-cadastro-usuario U7 (NFR2.2, NFR11.4): the reason that e2e/registration-block writes, random per run; no log may
+# have it.
+SMOKE_BLOCK_REASON="Motivo de teste do bloqueio $(openssl rand -hex 4)"
 SMOKE_REGISTRATION_NAME="Pessoa de Teste do Cadastro"
 export SMOKE_INVITE_EMAIL="convite@example.test"
 
@@ -202,12 +205,13 @@ SMOKE_WALLET_FILE="$KEY_FILE" \
   SMOKE_CARE_EMAIL="$SMOKE_CARE_EMAIL" \
   SMOKE_CARE_REASON="$SMOKE_CARE_REASON" \
   SMOKE_CARE_TERM="$SMOKE_CARE_TERM" \
+  SMOKE_BLOCK_REASON="$SMOKE_BLOCK_REASON" \
   SMOKE_REGISTRATION_NAME="$SMOKE_REGISTRATION_NAME" \
   SMOKE_INVITE_EMAIL="$SMOKE_INVITE_EMAIL" \
   SOLANA_RPC_URL="http://127.0.0.1:8899" \
   DATABASE_URL="postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@127.0.0.1:5432/${POSTGRES_DB:-memetrade}" \
   "${PNPM[@]}" --dir apps/web exec playwright test e2e/u1-walking-skeleton e2e/u2-audit-trail e2e/u4-discovery e2e/u7-ledger-pnl e2e/u5-bots-decision e2e/u8-admin-feedback e2e/u4-admin-width e2e/u9-dashboard e2e/u3-identity-access e2e/legal-documents e2e/csp-radix \
-    e2e/reacceptance e2e/data-requests e2e/anonymization e2e/real-bot-wallet e2e/real-swap e2e/real-ops e2e/real-ui e2e/real-v1-exports e2e/real-v2-exits e2e/u3-real-csp e2e/theme-first-paint e2e/canvas-fidelity-slice e2e/site-waitlist e2e/user-registration e2e/registration-care e2e/registration-pending e2e/zz-paper-real-unico e2e/zz-pnl-chart e2e/zz-discovery-paper e2e/zz-bot-deletion e2e/zz-real-discovery e2e/zz-real-close-delete e2e/zz-u2-screen-width e2e/zz-admin-default-filter
+    e2e/reacceptance e2e/data-requests e2e/anonymization e2e/real-bot-wallet e2e/real-swap e2e/real-ops e2e/real-ui e2e/real-v1-exports e2e/real-v2-exits e2e/u3-real-csp e2e/theme-first-paint e2e/canvas-fidelity-slice e2e/site-waitlist e2e/user-registration e2e/registration-block e2e/registration-care e2e/registration-pending e2e/zz-paper-real-unico e2e/zz-pnl-chart e2e/zz-discovery-paper e2e/zz-bot-deletion e2e/zz-real-discovery e2e/zz-real-close-delete e2e/zz-u2-screen-width e2e/zz-admin-default-filter
 
 log "scanning the api, worker and admin logs for full wallet addresses and the feedback text (NFR7.3)"
 SERVICE_LOGS="$("${COMPOSE[@]}" logs --no-color api worker admin txsigner jupiter-stub)"
@@ -233,7 +237,7 @@ for needle in "$SMOKE_REGISTRATION_CPF" \
   "${SMOKE_PENDING_CPF:0:3}.${SMOKE_PENDING_CPF:3:3}.${SMOKE_PENDING_CPF:6:3}-${SMOKE_PENDING_CPF:9:2}" \
   "$SMOKE_CARE_CPF" \
   "${SMOKE_CARE_CPF:0:3}.${SMOKE_CARE_CPF:3:3}.${SMOKE_CARE_CPF:6:3}-${SMOKE_CARE_CPF:9:2}" \
-  "$SMOKE_CARE_EMAIL" "$SMOKE_CARE_REASON" "$SMOKE_CARE_TERM" \
+  "$SMOKE_CARE_EMAIL" "$SMOKE_CARE_REASON" "$SMOKE_CARE_TERM" "$SMOKE_BLOCK_REASON" \
   "Pessoa de Teste" "$SMOKE_INVITE_EMAIL"; do
   if printf '%s\n%s' "$SERVICE_LOGS" "$DATABASE_LOGS" | grep -qF -- "$needle"; then
     log "a value of a test registration appeared in the logs"

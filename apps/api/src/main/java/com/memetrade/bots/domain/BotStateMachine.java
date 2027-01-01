@@ -165,6 +165,17 @@ public final class BotStateMachine {
     }
 
     /**
+     * 261229-cadastro-usuario U7 (BR2.4): the block of the account left; an ACTIVE or PAUSED bot gets ADMIN_RELEASED and
+     * keeps its other reasons, so only the person takes it out of the pause. Any other state does not change.
+     */
+    public static Change releaseByAdmin(BotStatus status) {
+        if (status.state() != ACTIVE && status.state() != PAUSED) {
+            return new Change(status, status);
+        }
+        return new Change(status, withReason(status, PauseReason.ADMIN_RELEASED));
+    }
+
+    /**
      * BR2.6: at UTC midnight only DAILY_LOSS leaves. Without any other reason, the bot is ACTIVE when the person has
      * fewer than 3 ACTIVE bots, otherwise it waits with WAITING_ACTIVE_SLOT. A bot without DAILY_LOSS is untouched.
      */

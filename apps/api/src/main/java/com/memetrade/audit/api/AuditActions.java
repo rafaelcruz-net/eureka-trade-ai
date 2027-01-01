@@ -326,5 +326,15 @@ public final class AuditActions {
      */
     public static final String REGISTRATION_CORRECTION_REFUSED = "REGISTRATION_CORRECTION_REFUSED";
 
+    /**
+     * 261229-cadastro-usuario U7 (BR1.5, NFR10.1): an administrator blocked an account. Actor the administrator, target
+     * {@code user:<id>}, no details: the written reason is never here. Never published when the account was already
+     * blocked nor for a repetition.
+     */
+    public static final String ACCOUNT_BLOCKED = "ACCOUNT_BLOCKED";
+
+    /** 261229-cadastro-usuario U7 (BR2.2): the block was taken away; same rules as {@link #ACCOUNT_BLOCKED}. */
+    public static final String ACCOUNT_UNBLOCKED = "ACCOUNT_UNBLOCKED";
+
     private AuditActions() {}
 }

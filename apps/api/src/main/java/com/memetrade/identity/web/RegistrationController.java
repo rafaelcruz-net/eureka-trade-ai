@@ -116,7 +116,7 @@ public class RegistrationController {
                             schema = @Schema(implementation = ProblemResponse.class)))
     @ApiResponse(
             responseCode = "403",
-            description = "TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token de administrador",
+            description = "TERMS_REACCEPTANCE_REQUIRED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador",
             content =
                     @Content(
                             mediaType = "application/problem+json",
@@ -198,7 +198,7 @@ public class RegistrationController {
     @ApiResponse(
             responseCode = "403",
             description =
-                    "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED; FORBIDDEN_ROLE para token de administrador",
+                    "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED, REGISTRATION_REFUSED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador",
             content =
                     @Content(
                             mediaType = "application/problem+json",
@@ -282,7 +282,7 @@ public class RegistrationController {
     @ApiResponse(
             responseCode = "403",
             description =
-                    "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED; FORBIDDEN_ROLE para token de administrador",
+                    "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED, REGISTRATION_REFUSED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador",
             content =
                     @Content(
                             mediaType = "application/problem+json",

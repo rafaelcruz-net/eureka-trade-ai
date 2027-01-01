@@ -73,16 +73,23 @@ export function takesCpf(values: CorrectionValues, current: Registration): boole
   return current.cpfMasked !== null || values.country === BRAZIL;
 }
 
+/** What is wrong with a reason of 1 to 500 characters; the API also refuses one with a CPF. */
+export function reasonProblem(typed: string): string | null {
+  const reason = typed.trim();
+  if (reason === '') {
+    return text.reasonMissing;
+  }
+  return codePoints(reason) > MAX_REASON ? text.reasonTooLong : null;
+}
+
 export function checkCorrection(values: CorrectionValues): CorrectionErrors {
   const errors: CorrectionErrors = {};
   if (isoDay(values.birthDate) === null) {
     errors.birthDate = text.birthDate;
   }
-  const reason = values.reason.trim();
-  if (reason === '') {
-    errors.reason = text.reasonMissing;
-  } else if (codePoints(reason) > MAX_REASON) {
-    errors.reason = text.reasonTooLong;
+  const reason = reasonProblem(values.reason);
+  if (reason !== null) {
+    errors.reason = reason;
   }
   return errors;
 }

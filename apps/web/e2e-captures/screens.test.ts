@@ -96,6 +96,16 @@ describe('the filter of screens of the capture suite (CAPTURE_SCREENS)', () => {
     expect(groups.filter((group) => wantsAny(users, group))).toEqual(['U4']);
   });
 
+  it('takes the screens of the block alone, the page with the exits and the rest with the administration (261229-cadastro-usuario U7)', () => {
+    const block = parseScreenFilter(
+      'W33-conta-bloqueada,A19-usuarios,A27-usuarios-bloquear,A28-usuarios-bloqueado,A29-usuarios-desbloquear',
+    );
+
+    expect(
+      (['U1', 'U2', 'U3', 'U4', 'U5', 'U6'] as const).filter((group) => wantsAny(block, group)),
+    ).toEqual(['U4', 'U5']);
+  });
+
   it('lists every capture name of captures.spec.ts once, and no other', () => {
     const spec = readFileSync(join(__dirname, 'captures.spec.ts'), 'utf8');
     const inSpec = [

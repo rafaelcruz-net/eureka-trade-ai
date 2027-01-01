@@ -3,7 +3,7 @@ import type { Registration } from '../src/lib/api/guest-api';
 
 /**
  * 261229-cadastro-usuario U6, Step 16 (NFR9.2; boards 12 to 16 and 18): the fixed answers of the captures of the
- * registration in the account and in "Usuários". They are given inside this browser only (page.route): nothing is
+ * registration in the account and in "Usuários"; U7: and of the block of an account. They are given inside this browser only (page.route): nothing is
  * changed and no registration of the environment appears in a photo. The people are invented, the wallets are made-up
  * texts and the CPF exists only masked.
  */
@@ -26,6 +26,8 @@ export type ListAnswer = 'people' | 'nobody' | 'error';
 
 const USER_ID = '0caa0000-0000-4000-8000-0000000000c1';
 export const CARE_CORRECT_TESTID = `users-correct-${USER_ID}`;
+export const CARE_BLOCK_TESTID = `users-block-${USER_ID}`;
+export const CARE_UNBLOCK_TESTID = 'users-unblock-0caa0000-0000-4000-8000-0000000000c5';
 
 function user(last: string, state: string, wallet: string, registration: object | null) {
   return {
@@ -54,6 +56,13 @@ const USERS = [
   }),
   user('3', 'REGISTRATION_PENDING', 'Tst3Capture1111111111111111111111111111cXYz', null),
   user('4', 'REGISTRATION_REFUSED', 'Tst4Capture1111111111111111111111111111dXYz', null),
+  user('5', 'BLOCKED', 'Tst5Capture1111111111111111111111111111eXYz', {
+    fullName: 'Pessoa de Teste Cinco',
+    email: 'pessoa.cinco@example.test',
+    country: 'BR',
+    age: 29,
+    cpfMasked: '***.000.005-**',
+  }),
 ];
 
 const json = (route: Route, status: number, body: unknown) =>
@@ -86,11 +95,29 @@ function registrationRoute(answer: SaveAnswer) {
   };
 }
 
-function listRoute(answer: ListAnswer) {
-  return (route: Route): Promise<void> =>
-    answer === 'error'
-      ? problem(route, 500, 'INTERNAL_ERROR')
-      : json(route, 200, { items: answer === 'people' ? USERS : [], nextCursor: null });
+/**
+ * The list and the block of an account. After a block the screen reads that one row again, which comes blocked once; the
+ * photo after it starts from the first list again. The unblock is never confirmed by a capture.
+ */
+function usersRoutes(answer: ListAnswer) {
+  let blocked: string | null = null;
+  return {
+    list: async (route: Route): Promise<void> => {
+      if (answer === 'error') {
+        await problem(route, 500, 'INTERNAL_ERROR');
+        return;
+      }
+      const items = USERS.map((row) =>
+        row.userId === blocked ? { ...row, state: 'BLOCKED' } : row,
+      );
+      blocked = null;
+      await json(route, 200, { items: answer === 'people' ? items : [], nextCursor: null });
+    },
+    block: async (route: Route): Promise<void> => {
+      blocked = new URL(route.request().url()).pathname.split('/').at(-2) ?? null;
+      await route.fulfill({ status: 204 });
+    },
+  };
 }
 
 /** Runs the captures of the account with these answers; the save never leaves the browser. */
@@ -102,17 +129,19 @@ export async function withAccountAnswers(
   await withRoutes(page, [['**/api/v1/registration', registrationRoute(save)]], captures);
 }
 
-/** Runs the captures of "Usuários" with these answers; the search and the correction never leave the browser. */
+/** Runs the captures of "Usuários" with these answers; the search, the correction and the block never leave the browser. */
 export async function withUsersAnswers(
   page: Page,
   list: ListAnswer,
   save: SaveAnswer,
   captures: () => Promise<void>,
 ): Promise<void> {
+  const users = usersRoutes(list);
   await withRoutes(
     page,
     [
-      ['**/api/v1/admin/users/search', listRoute(list)],
+      ['**/api/v1/admin/users/search', users.list],
+      ['**/api/v1/admin/users/*/block', users.block],
       ['**/api/v1/admin/users/*/registration', registrationRoute(save)],
     ],
     captures,

@@ -54,7 +54,7 @@ export function middleware(request: NextRequest) {
 /**
  * /convite, /convite/<code>, /conta and (u3-reacceptance) /novo-aceite, which carries the screen of origin in
  * `?voltar=`, are never cached by the browser or an intermediary. 261229-cadastro-usuario U5: nor is /cadastro, the page
- * of the registration of who already has an account.
+ * of the registration of who already has an account; U7: nor is /conta-bloqueada.
  */
 export function isPrivatePage(pathname: string): boolean {
   return (
@@ -63,7 +63,8 @@ export function isPrivatePage(pathname: string): boolean {
     pathname === '/conta' ||
     pathname.startsWith('/conta/') ||
     pathname === '/novo-aceite' ||
-    pathname === '/cadastro'
+    pathname === '/cadastro' ||
+    pathname === '/conta-bloqueada'
   );
 }
 

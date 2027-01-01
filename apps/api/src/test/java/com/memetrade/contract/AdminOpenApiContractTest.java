@@ -163,12 +163,12 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
         assertThat(asked.get("additionalProperties")).isEqualTo(false);
         assertThat(keys(asked.get("properties"))).containsExactlyInAnyOrder("state", "term", "cursor", "limit");
         assertThat(asked.get("required")).isNull();
-        assertThat(asked.toString()).doesNotContain("BLOCKED");
+        assertThat(asked.toString()).contains("BLOCKED");
         assertThat(keys(schema("UserPage").get("properties"))).containsExactlyInAnyOrder("items", "nextCursor");
         Map<String, Object> row = schema("UserRow");
         assertThat(keys(row.get("properties")))
                 .containsExactlyInAnyOrder("userId", "walletAddress", "createdAt", "state", "registration");
-        assertThat(row.toString()).doesNotContain("BLOCKED").contains("RegisteredPerson", "null");
+        assertThat(row.toString()).contains("BLOCKED", "RegisteredPerson", "null");
         assertThat(keys(schema("RegisteredPerson").get("properties")))
                 .containsExactlyInAnyOrder("fullName", "email", "country", "age", "cpfMasked");
 
@@ -192,6 +192,28 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
                 .doesNotContain("cpf");
         assertThat(String.valueOf(schema("AccessSummary").get("required"))).doesNotContain("registration");
         assertThat(String.valueOf(schema("AccessSummary").get("properties"))).contains("RegistrationCopy");
+    }
+
+    /** 261229-cadastro-usuario U7 (C6): both take only a reason and answer nothing. */
+    @Test
+    void theBlockAndTheUnblockTakeOnlyAReasonAndAnswerNothing() {
+        for (String action : List.of("block", "unblock")) {
+            Map<String, Object> change = operation("/api/v1/admin/users/{userId}/" + action, "post");
+            assertThat(change.get("operationId")).isEqualTo(action + "User");
+            assertThat(String.valueOf(change.get("parameters"))).contains("name=Idempotency-Key", "required=true");
+            assertThat(String.valueOf(change.get("requestBody"))).contains("#/components/schemas/AccountBlockReason");
+            assertThat(keys(change.get("responses")))
+                    .containsExactlyInAnyOrder("204", "400", "401", "403", "404", "409", "422", "503");
+            assertThat(String.valueOf(((Map<?, ?>) change.get("responses")).get("204")))
+                    .doesNotContain("content");
+            assertThat(String.valueOf(change.get("responses"))).contains("LOCK_TIMEOUT");
+        }
+        assertThat(String.valueOf(operation("/api/v1/admin/users/{userId}/block", "post")))
+                .contains("ADMIN_ACCOUNT_NOT_BLOCKABLE");
+        Map<String, Object> body = schema("AccountBlockReason");
+        assertThat(body.get("additionalProperties")).isEqualTo(false);
+        assertThat(keys(body.get("properties"))).containsExactly("reason");
+        assertThat(String.valueOf(body.get("required"))).isEqualTo("[reason]");
     }
 
     /**

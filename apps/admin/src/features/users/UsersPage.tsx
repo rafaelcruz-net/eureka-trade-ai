@@ -20,6 +20,7 @@ import { Label } from '@/components/ui/label';
 import { nativeControlClasses } from '@/components/ui/native-controls';
 import { Table } from '@/components/ui/table';
 import { useFailure } from '@/features/auth/use-failure';
+import { AccountBlockDialog, type BlockAction } from '@/features/users/AccountBlockDialog';
 import { CorrectRegistrationDialog } from '@/features/users/CorrectRegistrationDialog';
 import { countryName } from '@/features/users/correction';
 import { useApi } from '@/lib/api/ApiProvider';
@@ -31,7 +32,12 @@ import { userVariant } from '@/lib/status-variants';
 import { cn } from '@/lib/utils';
 
 const text = messages.users;
-const STATES: readonly UserState[] = ['ACTIVE', 'REGISTRATION_PENDING', 'REGISTRATION_REFUSED'];
+const STATES: readonly UserState[] = [
+  'ACTIVE',
+  'REGISTRATION_PENDING',
+  'REGISTRATION_REFUSED',
+  'BLOCKED',
+];
 const MIN_TERM = 2;
 const MAX_TERM = 254;
 const PAGE_SIZE = 50;
@@ -48,7 +54,8 @@ const EVERYBODY: Search = { state: '', term: '' };
  * "Usuários" (261229-cadastro-usuario U6; US5.1 to US5.3; F3, F4; BR6.2, BR6.4; boards 14 and 15): the people with an
  * account, the newest first, with a filter and a search that run on the button or on Enter. The term goes in the body
  * of the request and lives only in this component. A new search goes back to the first page, and only the answer of the
- * last request counts. "Corrigir" exists only in a row with a registration.
+ * last request counts. "Corrigir" exists only in a row with a registration; "Bloquear" or "Desbloquear" (U7,
+ * boards 14 and 16), one of the two in every row.
  */
 export function UsersPage({ timeZone = browserTimeZone() }: { timeZone?: string }) {
   const api = useApi();
@@ -68,6 +75,7 @@ export function UsersPage({ timeZone = browserTimeZone() }: { timeZone?: string 
   const [failed, setFailed] = useState<{ cursor: string | null } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [correcting, setCorrecting] = useState<UserRow | null>(null);
+  const [blocking, setBlocking] = useState<{ user: UserRow; action: BlockAction } | null>(null);
 
   const lastReading = useRef(0);
   const opener = useRef<HTMLElement | null>(null);
@@ -144,15 +152,17 @@ export function UsersPage({ timeZone = browserTimeZone() }: { timeZone?: string 
 
   function gone() {
     setCorrecting(null);
+    setBlocking(null);
     setNotice(text.gone);
     list.current?.focus();
     void read(shown, null);
   }
 
   /** The row as the API has it now, found by its whole wallet; the page, the filter and the focus stay. */
-  async function corrected(user: UserRow) {
+  async function changed(user: UserRow, done: string) {
     setCorrecting(null);
-    setNotice(text.corrected);
+    setBlocking(null);
+    setNotice(done);
     const reading = lastReading.current;
     try {
       const { items: found } = await api.searchUsers({ term: user.walletAddress, limit: 1 });
@@ -169,6 +179,8 @@ export function UsersPage({ timeZone = browserTimeZone() }: { timeZone?: string 
       }
     }
     if (reading === lastReading.current) {
+      // The rows leave while the list is read again: the focus waits in it.
+      list.current?.focus();
       void read(shown, null);
     }
   }
@@ -309,6 +321,11 @@ export function UsersPage({ timeZone = browserTimeZone() }: { timeZone?: string 
                       setNotice(null);
                       setCorrecting(user);
                     }}
+                    onBlock={(action, button) => {
+                      opener.current = button;
+                      setNotice(null);
+                      setBlocking({ user, action });
+                    }}
                   />
                 ))}
               </tbody>
@@ -356,7 +373,19 @@ export function UsersPage({ timeZone = browserTimeZone() }: { timeZone?: string 
               setCorrecting(null);
             }
           }}
-          onCorrected={() => void corrected(correcting)}
+          onCorrected={() => void changed(correcting, text.corrected)}
+          onGone={gone}
+        />
+      ) : null}
+      {blocking ? (
+        <AccountBlockDialog
+          action={blocking.action}
+          userId={blocking.user.userId}
+          person={personOf(blocking.user)}
+          returnFocusTo={opener.current}
+          onFailure={handled}
+          onClose={() => setBlocking(null)}
+          onDone={() => void changed(blocking.user, text.block[blocking.action].done)}
           onGone={gone}
         />
       ) : null}
@@ -370,17 +399,26 @@ function shortWallet(address: string): string {
   return wallet.length > 12 ? `${wallet.slice(0, 4)}…${wallet.slice(-4)}` : wallet;
 }
 
+/** Who a button or a dialog is about: the name, or the short wallet without a registration. */
+function personOf({ registration, walletAddress }: UserRow): string {
+  return registration ? visibleText(registration.fullName) : shortWallet(walletAddress);
+}
+
 function Row({
   user,
   timeZone,
   onCorrect,
+  onBlock,
 }: {
   user: UserRow;
   timeZone: string;
   onCorrect: (button: HTMLElement) => void;
+  onBlock: (action: BlockAction, button: HTMLElement) => void;
 }) {
   const { registration } = user;
   const wallet = shortWallet(user.walletAddress);
+  const person = personOf(user);
+  const action: BlockAction = user.state === 'BLOCKED' ? 'unblock' : 'block';
   const name = registration ? visibleText(registration.fullName) : null;
   return (
     <tr data-user-id={user.userId} data-testid={`users-row-${user.userId}`}>
@@ -420,18 +458,31 @@ function Row({
         </Badge>
       </td>
       <td>
-        {registration ? (
+        <div className="grid justify-items-start gap-2">
+          {registration ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              aria-label={text.correctOf(person)}
+              data-testid={`users-correct-${user.userId}`}
+              onClick={(event) => onCorrect(event.currentTarget)}
+            >
+              {text.correct}
+            </Button>
+          ) : null}
+          {/* One button that changes: after the action the focus is still on it. */}
           <Button
             type="button"
-            variant="outline"
+            variant={action === 'block' ? 'destructive' : 'outline'}
             size="sm"
-            aria-label={text.correctOf(name ?? wallet)}
-            data-testid={`users-correct-${user.userId}`}
-            onClick={(event) => onCorrect(event.currentTarget)}
+            aria-label={text.block[action].actionOf(person)}
+            data-testid={`users-${action}-${user.userId}`}
+            onClick={(event) => onBlock(action, event.currentTarget)}
           >
-            {text.correct}
+            {text.block[action].action}
           </Button>
-        ) : null}
+        </div>
       </td>
     </tr>
   );

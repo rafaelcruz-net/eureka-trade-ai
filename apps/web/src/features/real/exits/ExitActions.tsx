@@ -42,8 +42,9 @@ async function findCancellable(api: GuestApi): Promise<'found' | 'none'> {
 }
 
 /**
- * 261229-cadastro-usuario U5 (F5; US3.2, US3.3; NFR5.3, NFR9.3; boards 8 and 9): everything the person can still do
- * without the registration. No money moves from here: every item leads to the screen, or to the dialog, that does it.
+ * 261229-cadastro-usuario U5 (F5; US3.2, US3.3; NFR5.3, NFR9.3; boards 8 to 10): everything the person can still do
+ * without the registration, or with the account blocked (U7). No money moves from here: every item leads to the screen,
+ * or to the dialog, that does it.
  *
  * "Ver os seus bots" and "Pedidos sobre os seus dados" are always there. The rest follows the bot wallet, and a failure
  * never becomes "sem saldo" nor hides the withdrawal: it says so and offers "Tentar de novo".

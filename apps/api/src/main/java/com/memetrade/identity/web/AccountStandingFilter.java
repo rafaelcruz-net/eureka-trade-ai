@@ -31,7 +31,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * repetition, so a refused request spends none of them. Outside {@link AccountStandingRoutes} the answer is {@code 403}
  * and says the state, never the reason. Without an answer about the standing it is {@code 503}, never a pass. The open
  * routes answer the same in every standing, so they do not even ask: a failed read never holds a stop, a sale or a
- * withdrawal. It writes no log line per refusal.
+ * withdrawal. The sending of the registration is the exception (U7, SD-4): it asks, and only a block closes it. The gate
+ * writes no log line per refusal.
  */
 @Component
 @Order(FilterOrder.ACCOUNT_STANDING)
@@ -65,7 +66,7 @@ public class AccountStandingFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        Optional<ApiException> refusal = refusal(person.get());
+        Optional<ApiException> refusal = refusal(person.get(), access);
         if (refusal.isPresent()) {
             response.setHeader(HttpHeaders.CACHE_CONTROL, "no-store");
             problemWriter.write(response, refusal.get());
@@ -74,15 +75,19 @@ public class AccountStandingFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    private Optional<ApiException> refusal(Principal person) {
+    private Optional<ApiException> refusal(Principal person, Access access) {
         AccountStanding standing;
         try {
             standing = standings.standing(person.tenantId(), person.userId());
         } catch (AccountStandingUnavailable unavailable) {
             return Optional.of(AccountStandingProblems.unreadable());
         }
-        return standing.state() == AccountStanding.State.ACTIVE
-                ? Optional.empty()
-                : Optional.of(AccountStandingProblems.closed(standing));
+        boolean open =
+                switch (access) {
+                    case OPEN -> true;
+                    case CLOSED_WHEN_BLOCKED -> standing.state() != AccountStanding.State.BLOCKED;
+                    case CLOSED -> standing.state() == AccountStanding.State.ACTIVE;
+                };
+        return open ? Optional.empty() : Optional.of(AccountStandingProblems.closed(standing));
     }
 }

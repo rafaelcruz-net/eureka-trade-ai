@@ -57,8 +57,8 @@ public class LockOrder {
 
     /**
      * 261229-cadastro-usuario U4 (BR5.8, RD-2): the first step of a cycle, before the bot. A registration that is being
-     * refused waits for the cycle, and the cycle waits for it. It locks and does not read, so a sale does not depend on
-     * the standing; with the registration off it does nothing.
+     * refused and an account that is being blocked wait for the cycle, and the cycle waits for them. It locks and does
+     * not read, so a sale does not depend on the standing. It locks with the registration on or off (U7, BR3.2).
      */
     public void lockAccountShared(TenantScope scope) {
         advance(Step.ACCOUNT);

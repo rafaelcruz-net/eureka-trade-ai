@@ -30,6 +30,7 @@ jest.mock('next/navigation', () => ({
 }));
 
 const PENDING: AccountStanding = { state: 'REGISTRATION_PENDING', refusalReason: null };
+const BLOCKED: AccountStanding = { state: 'BLOCKED', refusalReason: null };
 
 function exit(id: string, state: string) {
   return {
@@ -84,7 +85,7 @@ describe('screen 20: the withdrawal', () => {
   it.each<[string, AccountStanding, Parameters<typeof walletDto>[0]]>([
     ['pending', PENDING, {}],
     ['refused', { state: 'REGISTRATION_REFUSED', refusalReason: 'UNDERAGE' }, {}],
-    ['blocked', { state: 'BLOCKED', refusalReason: null }, {}],
+    ['blocked', BLOCKED, {}],
     ['pending, with the kill switch on', PENDING, { pausedReason: 'KILL_SWITCH' }],
   ])(
     'withdraws to the main wallet with the account %s, without reading the release',
@@ -147,18 +148,27 @@ describe('screen 20: the withdrawal', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it.each([
-    ['withdrawal', <ExitWithdraw key="w" />],
-    ['orders', <ExitOrders key="o" />],
-  ])('without a bot wallet the %s goes back to the list', async (_name, shown) => {
-    await mount(shown, {
-      getBotWallet: jest.fn(async () => {
-        throw problem(404, 'NOT_FOUND');
-      }),
-    });
+  it.each<[string, React.ReactNode, AccountStanding, string]>([
+    ['withdrawal', <ExitWithdraw key="w" />, PENDING, '/cadastro'],
+    ['orders', <ExitOrders key="o" />, PENDING, '/cadastro'],
+    ['withdrawal', <ExitWithdraw key="bw" />, BLOCKED, '/conta-bloqueada'],
+    ['orders', <ExitOrders key="bo" />, BLOCKED, '/conta-bloqueada'],
+  ])(
+    'without a bot wallet the %s goes back to the list of the standing',
+    async (_name, shown, standing, home) => {
+      await mount(
+        shown,
+        {
+          getBotWallet: jest.fn(async () => {
+            throw problem(404, 'NOT_FOUND');
+          }),
+        },
+        standing,
+      );
 
-    expect(replace.mock.calls).toEqual([['/cadastro']]);
-  });
+      expect(replace.mock.calls).toEqual([[home]]);
+    },
+  );
 });
 
 describe('screen 21: the orders and the automatic exits', () => {

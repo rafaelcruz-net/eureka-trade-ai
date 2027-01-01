@@ -7,6 +7,7 @@ import {
   normalize,
   prohibitedTerms,
 } from '@/content/prohibited-terms';
+import * as accountBlock from '@/features/account-block/messages';
 import * as botClose from '@/features/bots/close-messages';
 import * as botDeletion from '@/features/bots/deletion-messages';
 import * as botExits from '@/features/bots/exit-messages';
@@ -31,6 +32,7 @@ import { messages } from '@/lib/i18n/messages';
  */
 const CATALOGS: Readonly<Record<string, Record<string, unknown>>> = {
   'lib/i18n/messages.ts': main,
+  'features/account-block/messages.ts': accountBlock,
   'features/bots/close-messages.ts': botClose,
   'features/bots/deletion-messages.ts': botDeletion,
   'features/bots/exit-messages.ts': botExits,

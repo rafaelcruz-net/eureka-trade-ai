@@ -18,10 +18,15 @@ public final class AccountStandingProblems {
             case REGISTRATION_PENDING ->
                 new ApiException(
                         ErrorCode.REGISTRATION_REQUIRED, "The registration must be completed before using this route.");
-            // No path answers BLOCKED before the U7, which gives it a code of its own.
-            case REGISTRATION_REFUSED, BLOCKED ->
+            case REGISTRATION_REFUSED ->
                 new ApiException(ErrorCode.REGISTRATION_REFUSED, "This route is not available for this account.");
+            case BLOCKED -> blocked();
         };
+    }
+
+    /** The account is blocked (U7, BR4.1, BR4.2); who blocked it, when and why are never said. */
+    public static ApiException blocked() {
+        return new ApiException(ErrorCode.ACCOUNT_BLOCKED, "This account is blocked.");
     }
 
     /** The standing could not be read; the reader already counted and logged the failure. */

@@ -32,11 +32,13 @@ import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.testsupport.AbstractPostgresIT;
 import com.memetrade.testsupport.Concurrently;
+import com.memetrade.testsupport.HeldAccount;
 import com.memetrade.testsupport.OutboxEvents;
 import com.memetrade.testsupport.SyntheticIds;
 import com.memetrade.testsupport.TestAccounts;
 import com.memetrade.testsupport.TestCpfs;
 import com.memetrade.testsupport.TestRegistrations;
+import com.memetrade.testsupport.TestStandings;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
@@ -56,6 +58,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.util.AopTestUtils;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
@@ -95,6 +98,9 @@ class RegistrationCompletionIT extends AbstractPostgresIT {
     @Autowired
     private ObjectMapper json;
 
+    @Autowired
+    private PlatformTransactionManager transactionManager;
+
     private TestAccounts.Seeded person;
 
     @BeforeEach
@@ -106,6 +112,66 @@ class RegistrationCompletionIT extends AbstractPostgresIT {
     @AfterEach
     void restore() {
         reset(registrations, refusals, audit, keys);
+        TestStandings.noBlocks(jdbc);
+    }
+
+    /** U7 (BR4.2): with the account held the block is seen, and nothing is written, a refusal included. */
+    @Test
+    void aBlockedAccountCompletesNothing() {
+        TestStandings.block(jdbc, person.tenantId(), person.userId());
+        UUID key = UUID.randomUUID();
+
+        assertBlocked(() -> complete(person, TestRegistrations.brazil(50), key));
+        assertBlocked(() -> complete(person, bornOn(UNDER_18, 50), key));
+
+        assertNothingWritten(key);
+        TestStandings.unblock(jdbc, person.userId());
+        assertThat(complete(person, TestRegistrations.brazil(50), key)).isInstanceOf(Result.Completed.class);
+    }
+
+    /** U7 (NFR8.4): the block was first; the submission that waited for it sees it. */
+    @Test
+    void aSubmissionThatWaitedForABlockInProgressWritesNothing() {
+        UUID key = UUID.randomUUID();
+        CompletableFuture<Result> submitting;
+        try (HeldAccount block = HeldAccount.nothingYet(transactionManager, jdbc)) {
+            block.run(() -> TestStandings.blockHoldingTheAccount(jdbc, person.tenantId(), person.userId()));
+            submitting = CompletableFuture.supplyAsync(() -> complete(person, TestRegistrations.brazil(51), key));
+            block.awaitAWaiter();
+        }
+
+        assertThatThrownBy(submitting::join).cause().isInstanceOfSatisfying(ApiException.class, refused -> assertThat(
+                        refused.code())
+                .isEqualTo(ErrorCode.ACCOUNT_BLOCKED));
+        assertNothingWritten(key);
+    }
+
+    /** U7 (BR4.2): the block came between the attempt that was undone and the refusal about to be written. */
+    @Test
+    void aBlockBetweenTheTransactionsLeavesNoRefusal() {
+        UUID key = UUID.randomUUID();
+        betweenTheTransactions(() -> TestStandings.block(jdbc, person.tenantId(), person.userId()));
+
+        assertBlocked(() -> complete(person, bornOn(UNDER_18, 52), key));
+
+        assertNothingWritten(key);
+    }
+
+    private static void assertBlocked(Runnable call) {
+        assertThatThrownBy(call::run).isInstanceOfSatisfying(ApiException.class, refused -> assertThat(refused.code())
+                .isEqualTo(ErrorCode.ACCOUNT_BLOCKED));
+    }
+
+    private void assertNothingWritten(UUID key) {
+        assertThat(jdbc.sql("select count(*) from user_registration where user_id = :u")
+                        .param("u", person.userId())
+                        .query(Long.class)
+                        .single())
+                .isZero();
+        assertThat(refusalOf(person)).isEmpty();
+        assertThat(events(person, AuditActions.REGISTRATION_COMPLETED)).isEmpty();
+        assertThat(events(person, AuditActions.REGISTRATION_REFUSED)).isEmpty();
+        assertThat(answersOf(key)).isZero();
     }
 
     @Test

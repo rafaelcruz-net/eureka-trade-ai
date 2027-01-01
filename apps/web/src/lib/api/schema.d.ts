@@ -6005,7 +6005,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED; FORBIDDEN_ROLE para token de administrador */
+      /** @description TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED, REGISTRATION_REFUSED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6074,7 +6074,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED; FORBIDDEN_ROLE para token de administrador */
+      /** @description TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED, REGISTRATION_REFUSED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador */
       403: {
         headers: {
           [name: string]: unknown;
@@ -6171,7 +6171,7 @@ export interface operations {
           'application/problem+json': components['schemas']['Problem'];
         };
       };
-      /** @description TERMS_REACCEPTANCE_REQUIRED, ou FORBIDDEN_ROLE para token de administrador */
+      /** @description TERMS_REACCEPTANCE_REQUIRED ou ACCOUNT_BLOCKED; FORBIDDEN_ROLE para token de administrador */
       403: {
         headers: {
           [name: string]: unknown;

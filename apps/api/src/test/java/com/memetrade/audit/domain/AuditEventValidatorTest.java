@@ -376,6 +376,20 @@ class AuditEventValidatorTest {
                 Reason.FORBIDDEN_KEY);
     }
 
+    /** 261229-cadastro-usuario U7 (NFR10.1): a block and its end carry no detail at all, so no reason fits. */
+    @Test
+    void theEventsOfTheBlockRefuseEveryDetail() {
+        for (String action : new String[] {"ACCOUNT_BLOCKED", "ACCOUNT_UNBLOCKED"}) {
+            UUID admin = UUID.randomUUID();
+            validator.validate(AuditEventCommand.admin(admin, action, "user:" + admin, "corr", NOW, Map.of()));
+            assertRejected(
+                    () -> validator.validate(AuditEventCommand.admin(
+                            admin, action, "user:" + admin, "corr", NOW, Map.of("reason", "synthetic"))),
+                    "details.reason",
+                    Reason.FORBIDDEN_KEY);
+        }
+    }
+
     private static AuditEventCommand registration(String what, Map<String, String> details) {
         UUID user = UUID.randomUUID();
         return AuditEventCommand.person(

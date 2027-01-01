@@ -29,6 +29,11 @@ import {
 const BOT = '0b8f7a52-6a1c-4f0e-9a0c-3d1f5b2c7e10';
 const replace = jest.fn();
 const router = { replace, push: replace, refresh: jest.fn(), back: jest.fn() };
+const HOME_OF = {
+  pending: '/cadastro',
+  refused: '/cadastro',
+  blocked: '/conta-bloqueada',
+} as const;
 const noParams = new URLSearchParams();
 const params = { botId: BOT };
 let pathname = '/';
@@ -160,6 +165,7 @@ describe('the screen of each address', () => {
       ...Object.keys(EXIT_SCREENS),
       ...TO_REGISTRATION,
       '/cadastro',
+      '/conta-bloqueada',
     ];
     expect(pages().sort()).toEqual(known.sort());
 
@@ -191,12 +197,12 @@ describe('the screen of each address', () => {
   });
 
   it.each(TO_REGISTRATION)(
-    '%s goes to the registration when the person can only leave',
+    '%s goes to the page that says why when the person can only leave',
     async (address) => {
       for (const standing of ['pending', 'refused', 'blocked'] as const) {
         replace.mockReset();
         const calls = await visit(address, standing);
-        expect(replace.mock.calls).toEqual([['/cadastro']]);
+        expect(replace.mock.calls).toEqual([[HOME_OF[standing]]]);
         expect(screen.queryByTestId('app-shell')).not.toBeInTheDocument();
         expect(routes(calls)).toEqual(['GET account-standing']);
         cleanup();
@@ -218,30 +224,46 @@ describe('the screen of each address', () => {
     },
   );
 
-  it('/cadastro goes to the dashboard with the app complete, and only then', async () => {
-    for (const standing of ['active', 'acceptance', 'unread'] as const) {
+  it.each(['/cadastro', '/conta-bloqueada'])(
+    '%s goes to the dashboard with the app complete, and opens only for who belongs there',
+    async (address) => {
+      for (const standing of ['active', 'acceptance', 'unread'] as const) {
+        replace.mockReset();
+        await visit(address, standing);
+        expect(replace.mock.calls).toEqual([['/']]);
+        cleanup();
+      }
       replace.mockReset();
-      await visit('/cadastro', standing);
-      expect(replace.mock.calls).toEqual([['/']]);
-      cleanup();
-    }
-    replace.mockReset();
-    await visit('/cadastro', 'reading');
-    expect(replace).not.toHaveBeenCalled();
-    cleanup();
-    for (const standing of ['pending', 'refused', 'blocked'] as const) {
-      await visit('/cadastro', standing);
+      await visit(address, 'reading');
       expect(replace).not.toHaveBeenCalled();
-      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
       cleanup();
-    }
-  });
+      for (const standing of ['pending', 'refused', 'blocked'] as const) {
+        replace.mockReset();
+        await visit(address, standing);
+        if (HOME_OF[standing] === address) {
+          expect(replace).not.toHaveBeenCalled();
+          expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
+        } else {
+          expect(replace.mock.calls).toEqual([[HOME_OF[standing]]]);
+          expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+        }
+        cleanup();
+      }
+    },
+  );
 
   it('/cadastro sends a person without a session to the entry', async () => {
     tokenStore.clear();
     await visit('/cadastro', 'pending');
 
     expect(replace.mock.calls).toEqual([['/entrar?origem=%2Fcadastro']]);
+  });
+
+  it('/conta-bloqueada sends a person without a session to the entry', async () => {
+    tokenStore.clear();
+    await visit('/conta-bloqueada', 'blocked');
+
+    expect(replace.mock.calls).toEqual([['/entrar?origem=%2Fconta-bloqueada']]);
   });
 });
 

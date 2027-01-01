@@ -6,7 +6,6 @@ import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.spy;
-import static org.mockito.Mockito.verifyNoInteractions;
 
 import ch.qos.logback.classic.Logger;
 import ch.qos.logback.classic.spi.ILoggingEvent;
@@ -18,6 +17,7 @@ import com.memetrade.testsupport.TestStandings;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.util.List;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,12 +38,18 @@ class AccountCountsRefresherIT extends AbstractPostgresIT {
 
     private final MeterRegistry meters = new SimpleMeterRegistry();
 
+    @AfterEach
+    void noBlocks() {
+        TestStandings.noBlocks(jdbc);
+    }
+
     @Test
     void onlyTheGuestsInUseWithoutARegistrationAreCounted() {
         AccountCountsRefresher refresher = new AccountCountsRefresher(jdbc, registration, meters);
         refresher.refresh();
         long pending = gauge(meters, "pending");
         long refused = gauge(meters, "refused");
+        long blocked = gauge(meters, "blocked");
 
         TestStandings.makePending(jdbc, guest().userId());
         TestAccounts.Seeded marked = guest();
@@ -57,8 +63,23 @@ class AccountCountsRefresherIT extends AbstractPostgresIT {
         jdbc.sql("update app_user set role = 'ADMIN' where user_id = :user")
                 .param("user", administrator.userId())
                 .update();
+        // U7 (BR6.3): blocked, whatever else is stored, and only once.
+        for (int i = 0; i < 3; i++) {
+            TestAccounts.Seeded stopped = guest();
+            if (i == 1) {
+                TestStandings.makePending(jdbc, stopped.userId());
+            } else if (i == 2) {
+                TestStandings.makeRefused(jdbc, stopped.tenantId(), stopped.userId());
+            }
+            TestStandings.block(jdbc, stopped.tenantId(), stopped.userId());
+        }
+        TestAccounts.Seeded blockedOutOfUse = guest();
+        TestStandings.block(jdbc, blockedOutOfUse.tenantId(), blockedOutOfUse.userId());
+        TestAccounts.setUserStatus(jdbc, blockedOutOfUse.userId(), "DISABLED");
         refresher.refresh();
 
+        assertThat(gauge(meters, "blocked")).isEqualTo(blocked + 3);
+        assertThat(gauge(published, "blocked")).isNotNegative();
         assertThat(gauge(meters, "pending")).isEqualTo(pending + 1);
         assertThat(gauge(meters, "refused")).isEqualTo(refused + 1);
         // The application publishes the two numbers from the start.
@@ -91,17 +112,21 @@ class AccountCountsRefresherIT extends AbstractPostgresIT {
     }
 
     @Test
-    void withTheRegistrationOffBothAreZeroAndTheDatabaseIsNotAsked() {
-        JdbcClient untouched = mock(JdbcClient.class);
+    void withTheRegistrationOffOnlyTheBlockedOnesAreCounted() {
+        TestStandings.makePending(jdbc, guest().userId());
+        TestAccounts.Seeded stopped = guest();
+        TestStandings.block(jdbc, stopped.tenantId(), stopped.userId());
         AccountCountsRefresher refresher = new AccountCountsRefresher(
-                untouched, new RegistrationProperties(false, null, null, null, null, null), meters);
+                jdbc, new RegistrationProperties(false, null, null, null, null, null), meters);
 
         refresher.onReady();
+        assertThat(gauge(meters, "blocked")).isPositive();
+        TestStandings.noBlocks(jdbc);
         refresher.everyMinute();
 
         assertThat(gauge(meters, "pending")).isZero();
         assertThat(gauge(meters, "refused")).isZero();
-        verifyNoInteractions(untouched);
+        assertThat(gauge(meters, "blocked")).isZero();
     }
 
     private TestAccounts.Seeded guest() {

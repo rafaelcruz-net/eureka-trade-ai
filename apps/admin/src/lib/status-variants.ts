@@ -78,6 +78,7 @@ export const USER_VARIANTS: Record<UserState, BadgeVariant> = {
   ACTIVE: 'success',
   REGISTRATION_PENDING: 'warning',
   REGISTRATION_REFUSED: 'error',
+  BLOCKED: 'error',
 };
 
 export function userVariant(state: string): BadgeVariant {

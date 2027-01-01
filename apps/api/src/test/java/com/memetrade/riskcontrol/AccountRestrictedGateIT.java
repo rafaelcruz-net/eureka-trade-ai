@@ -147,6 +147,27 @@ class AccountRestrictedGateIT extends AbstractU6IT {
         assertThat(((Rejected) again).reasons()).isEqualTo(List.of(RejectionReason.DUPLICATE));
     }
 
+    /** U7 (BR3.3, BR3.4, BR3.5): a block answers the same, without a word of why, and a sell passes. */
+    @Test
+    void aBlockedAccountOnlySells() {
+        TestStandings.block(jdbc, person.tenantId(), person.userId());
+        CandidateOrder sell = order(bot, token, OrderSide.SELL, "10.000000");
+
+        Rejected rejected = (Rejected)
+                inCycle(person, () -> gate.evaluate(order(bot, token, OrderSide.BUY, "100.000000"), baseLimits()));
+        GateResult sold = inCycle(person, () -> gate.evaluate(sell, baseLimits()));
+        TestStandings.noBlocks(jdbc);
+
+        assertThat(rejected.reasons()).containsExactly(RejectionReason.ACCOUNT_RESTRICTED);
+        assertThat(sold).isEqualTo(new Approved(sell));
+        assertThat(OutboxEvents.payloads(jdbc, "ORDER_REJECTED"))
+                .filteredOn(payload -> payload.contains(rejected.rejectionId().toString()))
+                .singleElement()
+                .satisfies(payload -> assertThat(payload)
+                        .contains("ACCOUNT_RESTRICTED")
+                        .doesNotContain("BLOCKED", TestStandings.BLOCK_REASON));
+    }
+
     private void failTheRead() {
         AccountStandings real = AopTestUtils.getUltimateTargetObject(standings);
         doThrow(new AccountStandingUnavailable("synthetic")).when(real).standing(any(), any());

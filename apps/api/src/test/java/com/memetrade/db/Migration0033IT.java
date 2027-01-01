@@ -131,8 +131,8 @@ class Migration0033IT extends AbstractPostgresIT {
             int changesets = AnonymizationMigrationIT.changesetsFrom("0033-real-discovery-acceptance.sql");
             // The 4 of 0033, the 8 of 0034, the 2 of 0035 (261211-canvas-charts U1), the 2 of 0036 (U3) and the 1 of
             // 0037, and the 3 of 0038 and the 2 of 0039 (261221-site-comercial) and the 3 of 0040
-            // and the 3 of 0041 and the 2 of 0042 (261229-cadastro-usuario).
-            assertThat(changesets).isEqualTo(4 + 8 + 2 + 2 + 1 + 3 + 2 + 3 + 3 + 2);
+            // and the 3 of 0041, the 2 of 0042 and the 2 of 0043 (261229-cadastro-usuario).
+            assertThat(changesets).isEqualTo(4 + 8 + 2 + 2 + 1 + 3 + 2 + 3 + 3 + 2 + 2);
             liquibase.rollback(changesets, "");
         }
         assertThat(connect(OWNER, url)

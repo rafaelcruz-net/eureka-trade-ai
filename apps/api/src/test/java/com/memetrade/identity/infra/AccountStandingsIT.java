@@ -7,21 +7,27 @@ import com.memetrade.identity.api.AccountStanding;
 import com.memetrade.identity.api.AccountStanding.State;
 import com.memetrade.identity.api.AccountStandingUnavailable;
 import com.memetrade.identity.api.AccountStandings;
+import com.memetrade.pnl.application.StatementLog;
 import com.memetrade.testsupport.AbstractPostgresIT;
 import com.memetrade.testsupport.HeldAccount;
 import com.memetrade.testsupport.OwnTestDatabase;
 import com.memetrade.testsupport.SyntheticIds;
 import com.memetrade.testsupport.TestAccounts;
+import com.memetrade.testsupport.TestStandings;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -45,6 +51,11 @@ class AccountStandingsIT extends AbstractPostgresIT {
 
     @Autowired
     private PlatformTransactionManager transactionManager;
+
+    @AfterEach
+    void noBlockStays() {
+        TestStandings.noBlocks(jdbc);
+    }
 
     @Test
     void readsTheThreeStatesOfAnAccountWithAndWithoutTheLock() {
@@ -172,23 +183,126 @@ class AccountStandingsIT extends AbstractPostgresIT {
         });
     }
 
-    /** NFR8.8, BR7.2: the same rows, the switch both ways; off, nothing is read and nothing is locked. */
+    /** NFR8.8, BR7.2: the same rows, the switch both ways; off, nobody is held for the registration. */
     @Test
-    void withTheRegistrationOffEveryAccountIsActiveWithoutAReadOrALock() throws Exception {
+    void withTheRegistrationOffAnAccountNotBlockedIsActive() {
         TestAccounts.Seeded refused = refused("UNDERAGE");
-        DriverManagerDataSource down = new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:1/none", "x", "x");
-        JdbcAccountStandings off = new JdbcAccountStandings(
-                JdbcClient.create(down), false, new AccountStandingFailures(new SimpleMeterRegistry()));
+        TestAccounts.Seeded pending = TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint());
+        JdbcAccountStandings off = switchedTo(false, jdbc);
 
-        assertThat(off.standing(refused.tenantId(), refused.userId()).state()).isEqualTo(State.ACTIVE);
-        inTransaction(() -> {
-            off.lockForBuyer(refused.tenantId(), refused.userId());
-            assertThat(off.botsMayBuyLocked(refused.tenantId(), refused.userId()))
-                    .isTrue();
-            assertThat(off.personMaySignBuyLocked(refused.tenantId(), refused.userId()))
-                    .isTrue();
-        });
+        for (TestAccounts.Seeded person : List.of(refused, pending)) {
+            assertThat(off.standing(person.tenantId(), person.userId())).isEqualTo(AccountStanding.ACTIVE);
+            inTransaction(() -> assertThat(off.personMaySignBuyLocked(person.tenantId(), person.userId()))
+                    .isTrue());
+        }
         assertThat(state(refused)).isEqualTo(State.REGISTRATION_REFUSED);
+    }
+
+    // ------------------------------------------------------------------ U7, Step 3, written before the code
+
+    /** BR3.1, BR3.2: registered, pending or refused, a blocked guest is BLOCKED in both states of the switch. */
+    @ParameterizedTest(name = "registration on: {0}")
+    @ValueSource(booleans = {true, false})
+    void aBlockedGuestIsBlockedWhateverTheRegistration(boolean on) {
+        JdbcAccountStandings instance = switchedTo(on, jdbc);
+        List<TestAccounts.Seeded> people = List.of(
+                TestAccounts.betaUser(jdbc, SyntheticIds.mint()),
+                TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint()),
+                refused("CPF_IN_USE"));
+        for (TestAccounts.Seeded person : people) {
+            AccountStanding before = instance.standing(person.tenantId(), person.userId());
+            TestStandings.block(jdbc, person.tenantId(), person.userId());
+
+            assertThat(instance.standing(person.tenantId(), person.userId()))
+                    .isEqualTo(new AccountStanding(State.BLOCKED, Optional.empty()));
+            inTransaction(() -> assertThat(instance.botsMayBuyLocked(person.tenantId(), person.userId()))
+                    .isFalse());
+
+            TestStandings.unblock(jdbc, person.userId());
+            assertThat(instance.standing(person.tenantId(), person.userId())).isEqualTo(before);
+        }
+    }
+
+    /** BR3.1: a row left by someone who became an administrator stops nothing. */
+    @ParameterizedTest(name = "registration on: {0}")
+    @ValueSource(booleans = {true, false})
+    void anAdministratorIsNeverBlocked(boolean on) {
+        TestAccounts.Seeded admin = TestAccounts.betaUser(jdbc, SyntheticIds.mint());
+        TestStandings.block(jdbc, admin.tenantId(), admin.userId());
+        jdbc.sql("update app_user set role = 'ADMIN' where user_id = :id")
+                .param("id", admin.userId())
+                .update();
+
+        assertThat(switchedTo(on, jdbc).standing(admin.tenantId(), admin.userId()))
+                .isEqualTo(AccountStanding.ACTIVE);
+    }
+
+    /** BR3.2, NFR4.3: with the registration off an account out of use or unknown is no longer a "may". */
+    @Test
+    void withTheRegistrationOffAnAccountOutOfUseIsUnavailable() {
+        TestAccounts.Seeded disabled = TestAccounts.seed(jdbc, SyntheticIds.mint(), "ACTIVE", "DISABLED");
+        TestStandings.block(jdbc, disabled.tenantId(), disabled.userId());
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        JdbcAccountStandings off = new JdbcAccountStandings(jdbc, false, new AccountStandingFailures(meters));
+
+        assertThatThrownBy(() -> off.standing(disabled.tenantId(), disabled.userId()))
+                .isInstanceOf(AccountStandingUnavailable.class);
+        assertThatThrownBy(() -> off.standing(UUID.randomUUID(), disabled.userId()))
+                .isInstanceOf(AccountStandingUnavailable.class);
+        assertThatThrownBy(() -> off.standing(UUID.randomUUID(), UUID.randomUUID()))
+                .isInstanceOf(AccountStandingUnavailable.class);
+        assertThat(failures(meters)).isZero();
+    }
+
+    /** NFR4.3, NFR8.8: a failure closes the buys with the registration off too, and the alarm sees it. */
+    @Test
+    void withTheRegistrationOffAFailureIsCountedAndNeverBecomesAPermission() {
+        SimpleMeterRegistry meters = new SimpleMeterRegistry();
+        DriverManagerDataSource down = new DriverManagerDataSource("jdbc:postgresql://127.0.0.1:1/none", "x", "x");
+        JdbcAccountStandings off =
+                new JdbcAccountStandings(JdbcClient.create(down), false, new AccountStandingFailures(meters));
+
+        assertThatThrownBy(() -> off.standing(UUID.randomUUID(), UUID.randomUUID()))
+                .isInstanceOf(AccountStandingUnavailable.class);
+        assertThat(failures(meters)).isEqualTo(1);
+    }
+
+    /** NFR7.1: the block costs no other trip to the database; off, the registration is not read at all. */
+    @Test
+    void theStandingIsOneQueryInBothStatesOfTheSwitch() {
+        TestAccounts.Seeded person = TestAccounts.betaUser(jdbc, SyntheticIds.mint());
+        for (boolean on : new boolean[] {true, false}) {
+            StatementLog log = new StatementLog();
+            JdbcClient counted = JdbcClient.create(
+                    log.wrap(new DriverManagerDataSource(POSTGRES.getJdbcUrl(), APP.user(), APP.password())));
+            switchedTo(on, counted).standing(person.tenantId(), person.userId());
+
+            assertThat(log.statements()).as("registration on: " + on).hasSize(1);
+            assertThat(log.count("account_block")).isEqualTo(1);
+            assertThat(log.count("user_registration")).isEqualTo(on ? 1 : 0);
+        }
+    }
+
+    /** NFR7.9: nothing is kept in memory, so the next read of any instance sees the block and its end. */
+    @Test
+    void anotherInstanceSeesTheBlockOnItsNextRead() {
+        TestAccounts.Seeded person = TestAccounts.betaUser(jdbc, SyntheticIds.mint());
+        JdbcAccountStandings one = switchedTo(true, jdbc);
+        JdbcAccountStandings other = switchedTo(true, connect(APP));
+        assertThat(one.botsMayBuy(person.tenantId(), person.userId())).isTrue();
+        assertThat(other.botsMayBuy(person.tenantId(), person.userId())).isTrue();
+
+        TestStandings.block(jdbc, person.tenantId(), person.userId());
+        assertThat(one.botsMayBuy(person.tenantId(), person.userId())).isFalse();
+        assertThat(other.botsMayBuy(person.tenantId(), person.userId())).isFalse();
+
+        TestStandings.unblock(jdbc, person.userId());
+        assertThat(one.botsMayBuy(person.tenantId(), person.userId())).isTrue();
+        assertThat(other.botsMayBuy(person.tenantId(), person.userId())).isTrue();
+    }
+
+    private static JdbcAccountStandings switchedTo(boolean on, JdbcClient client) {
+        return new JdbcAccountStandings(client, on, new AccountStandingFailures(new SimpleMeterRegistry()));
     }
 
     /** NFR7.2, NFR7.7: 10,000 accounts, after the warm-up and by the best of three rounds. */
@@ -209,15 +323,28 @@ class AccountStandingsIT extends AbstractPostgresIT {
                         insert into registration_refusal (user_id, tenant_id, reason, refused_at)
                         select user_id, tenant_id, 'UNDERAGE', now() from app_user order by user_id limit 5000
                         """).update();
+        // U7 (NFR7.2): one in ten of them blocked.
+        app.sql("""
+                        insert into account_block (user_id, tenant_id, reason, admin_id, blocked_at)
+                        select user_id, tenant_id, 'Motivo de teste', user_id, now() from app_user
+                        order by user_id limit 1000
+                        """).update();
         OwnTestDatabase.analyze(prefix);
         List<UUID> people = owner.sql("select user_id from app_user order by user_id limit 200")
                 .query(UUID.class)
                 .list();
-        JdbcAccountStandings volume =
-                new JdbcAccountStandings(app, true, new AccountStandingFailures(new SimpleMeterRegistry()));
+        assertThat(p95(switchedTo(true, app), tenant, people))
+                .as("p95 in ms, best of three rounds")
+                .isLessThanOrEqualTo(10.0);
+        assertThat(p95(switchedTo(false, app), tenant, people))
+                .as("p95 in ms with the registration off")
+                .isLessThanOrEqualTo(10.0);
+    }
+
+    private static double p95(JdbcAccountStandings volume, UUID tenant, List<UUID> people) {
         people.forEach(person -> volume.standing(tenant, person));
 
-        double best = IntStream.range(0, 3)
+        return IntStream.range(0, 3)
                 .mapToDouble(round -> {
                     double[] millis = people.stream()
                             .mapToDouble(person -> {
@@ -231,7 +358,6 @@ class AccountStandingsIT extends AbstractPostgresIT {
                 })
                 .min()
                 .orElseThrow();
-        assertThat(best).as("p95 in ms, best of three rounds").isLessThanOrEqualTo(10.0);
     }
 
     private State state(TestAccounts.Seeded person) {

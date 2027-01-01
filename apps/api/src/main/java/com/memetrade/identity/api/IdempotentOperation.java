@@ -142,7 +142,14 @@ public enum IdempotentOperation {
     /** 261229-cadastro-usuario U6 (BR2.1): the person changes the own registration; same rules as the completion. */
     REGISTRATION_CHANGE("registration.change", Retention.DEFAULT),
     /** 261229-cadastro-usuario U6 (BR2.1): an administrator corrects the registration of a person; same rules. */
-    REGISTRATION_CORRECT("admin.registration.correct", Retention.DEFAULT);
+    REGISTRATION_CORRECT("admin.registration.correct", Retention.DEFAULT),
+    /**
+     * 261229-cadastro-usuario U7 (BR1.6): an administrator blocks an account. The stored answer is empty, the digest of
+     * the body has a key, and a repetition answers the same whatever happened after it; a refusal is never stored.
+     */
+    ADMIN_ACCOUNT_BLOCK("admin.account.block", Retention.DEFAULT),
+    /** 261229-cadastro-usuario U7 (BR2.2): an administrator takes the block away; same rules. */
+    ADMIN_ACCOUNT_UNBLOCK("admin.account.unblock", Retention.DEFAULT);
 
     public enum Retention {
         DEFAULT,

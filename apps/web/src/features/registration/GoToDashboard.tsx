@@ -9,10 +9,11 @@ import { REGISTRATION_PATH } from '@/features/standing/standing';
 
 /**
  * 261229-cadastro-usuario U5 (F3 item 1, SD-3): `/cadastro` with nothing to complete. It waits for the standing, then
- * goes to the dashboard; without a session it goes to the entry, as every other screen.
+ * goes to the dashboard; without a session it goes to the entry, as every other screen. U7: also `/conta-bloqueada`
+ * without a block.
  */
-export function GoToDashboard() {
-  const status = useRequireSession(REGISTRATION_PATH);
+export function GoToDashboard({ from = REGISTRATION_PATH }: { from?: string }) {
+  const status = useRequireSession(from);
   const router = useRouter();
   useEffect(() => {
     if (status === 'authenticated') {

@@ -21,7 +21,7 @@ jest.mock('next/navigation', () => ({
 
 const ACTIVE: AccountStanding = { state: 'ACTIVE', refusalReason: null };
 const PENDING: AccountStanding = { state: 'REGISTRATION_PENDING', refusalReason: null };
-const CODES = ['REGISTRATION_REQUIRED', 'REGISTRATION_REFUSED'] as const;
+const CODES = ['REGISTRATION_REQUIRED', 'REGISTRATION_REFUSED', 'ACCOUNT_BLOCKED'] as const;
 
 let standing: AccountStanding;
 let refusal: string;

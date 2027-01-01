@@ -23,12 +23,23 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 @Component
 public class JdbcAccountStandings implements AccountStandings {
 
-    /** One row by the key of the account; both joins are by primary key (PD-1). */
-    static final String READ = """
-            select u.role, u.status = 'ACTIVE' as in_use, r.user_id is not null as registered, f.reason
+    /** One row by the key of the account; every join is by primary key (PD-1). */
+    private static final String READ = """
+            select u.role, u.status = 'ACTIVE' as in_use, b.user_id is not null as blocked,
+                   r.user_id is not null as registered, f.reason
             from app_user u
+            left join account_block b on b.user_id = u.user_id and b.tenant_id = u.tenant_id
             left join user_registration r on r.user_id = u.user_id and r.tenant_id = u.tenant_id
             left join registration_refusal f on f.user_id = u.user_id and f.tenant_id = u.tenant_id
+            where u.user_id = :user and u.tenant_id = :tenant
+            """;
+
+    /** With the registration off: the account and its block, and nothing of the registration (U7, SD-3). */
+    private static final String READ_WITHOUT_THE_REGISTRATION = """
+            select u.role, u.status = 'ACTIVE' as in_use, b.user_id is not null as blocked,
+                   true as registered, null as reason
+            from app_user u
+            left join account_block b on b.user_id = u.user_id and b.tenant_id = u.tenant_id
             where u.user_id = :user and u.tenant_id = :tenant
             """;
 
@@ -52,7 +63,9 @@ public class JdbcAccountStandings implements AccountStandings {
 
     @Override
     public AccountStanding standing(UUID tenantId, UUID userId) {
-        return registrationEnabled ? read(tenantId, userId) : AccountStanding.ACTIVE;
+        return counting("read", () -> factsOf(jdbc, registrationEnabled, tenantId, userId))
+                .map(StandingRule::of)
+                .orElseThrow(() -> new AccountStandingUnavailable("The account does not exist"));
     }
 
     @Override
@@ -66,28 +79,21 @@ public class JdbcAccountStandings implements AccountStandings {
         if (!TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("The lock of an account requires an open transaction");
         }
-        if (registrationEnabled) {
-            counting("lock", () -> jdbc.sql(LOCK_SHARED)
-                    .param("user", userId)
-                    .param("tenant", tenantId)
-                    .query((row, number) -> true)
-                    .optional());
-        }
+        counting("lock", () -> jdbc.sql(LOCK_SHARED)
+                .param("user", userId)
+                .param("tenant", tenantId)
+                .query((row, number) -> true)
+                .optional());
     }
 
-    private AccountStanding read(UUID tenantId, UUID userId) {
-        return counting("read", () -> factsOf(jdbc, tenantId, userId))
-                .map(StandingRule::of)
-                .orElseThrow(() -> new AccountStandingUnavailable("The account does not exist"));
-    }
-
-    static Optional<AccountFacts> factsOf(JdbcClient jdbc, UUID tenantId, UUID userId) {
-        return jdbc.sql(READ)
+    static Optional<AccountFacts> factsOf(JdbcClient jdbc, boolean registrationEnabled, UUID tenantId, UUID userId) {
+        return jdbc.sql(registrationEnabled ? READ : READ_WITHOUT_THE_REGISTRATION)
                 .param("user", userId)
                 .param("tenant", tenantId)
                 .query((row, number) -> new AccountFacts(
                         Role.valueOf(row.getString("role")),
                         row.getBoolean("in_use"),
+                        row.getBoolean("blocked"),
                         row.getBoolean("registered"),
                         Optional.ofNullable(row.getString("reason")).map(RegistrationRefusal::valueOf)))
                 .optional();

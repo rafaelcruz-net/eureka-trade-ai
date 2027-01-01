@@ -1,20 +1,13 @@
-import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
-import { Client } from 'pg';
 import { expectNothingKept, recordCsp, sideScroll, tabTo } from '../support/browser-checks';
+import { insertGuest, setting, tablesWith } from '../support/guest-account';
 import {
   adminSignInWithinLoginLimit,
   LOGIN_WINDOW_MS,
   signInWithinLoginLimit,
 } from '../support/login-limit';
-import { personInPortugal } from '../support/registration';
 import { ADMIN_RENEWAL, openRenewingSession } from '../support/session';
-import {
-  generateTestWallet,
-  installTestWallet,
-  loadSmokeWallet,
-  type SmokeWallet,
-} from '../support/test-wallet';
+import { generateTestWallet, installTestWallet, loadSmokeWallet } from '../support/test-wallet';
 
 /**
  * 261229-cadastro-usuario U6, Step 15 (US4.1, US4.2, US5.1 to US5.3, US7.2; NFR2.2, NFR9.2, NFR9.4, NFR11.4): the
@@ -34,102 +27,9 @@ import {
 // The screens carry personal data, even if invented: no trace, screenshot or video.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
-/** The version in force of the test catalog, and the one the REAL requires (memetrade.real.required-terms-version). */
-const ACCEPTED_VERSIONS = ['v2', 'v5'];
 const DARK = /(^|\s)dark(\s|$)/;
 const CORRECTED_NAME = 'Pessoa de Teste Corrigida';
 const NEWER_NAME = 'Pessoa de Teste Mais Nova';
-
-function setting(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} is not set (scripts/verify.sh exports it)`);
-  }
-  return value;
-}
-
-async function withDatabase<T>(work: (client: Client) => Promise<T>): Promise<T> {
-  const client = new Client({ connectionString: setting('DATABASE_URL') });
-  await client.connect();
-  try {
-    return await work(client);
-  } finally {
-    await client.end();
-  }
-}
-
-/** A person with an account from before the CPF of this spec: abroad, with both acceptances. */
-async function insertGuest(wallet: SmokeWallet): Promise<string> {
-  const tenantId = randomUUID();
-  const userId = randomUUID();
-  const person = personInPortugal();
-  await withDatabase(async (client) => {
-    await client.query('begin');
-    await client.query(
-      `insert into tenant (tenant_id, name, status, created_at)
-       values ($1, 'Registration care e2e tenant', 'ACTIVE', now())`,
-      [tenantId],
-    );
-    await client.query(
-      `insert into app_user (user_id, tenant_id, role, status, created_at)
-       values ($1, $2, 'BETA_USER', 'ACTIVE', now())`,
-      [userId, tenantId],
-    );
-    await client.query(
-      `insert into wallet (wallet_id, user_id, address, provider, verified_at)
-       values ($1, $2, $3, 'PHANTOM', now())`,
-      [randomUUID(), userId, wallet.address],
-    );
-    for (const version of ACCEPTED_VERSIONS) {
-      await client.query(
-        `insert into terms_acceptance
-           (acceptance_id, user_id, tenant_id, terms_version, accepted_at, invite_id, source)
-         values ($1, $2, $3, $4, now() - interval '1 hour', null, 'REACCEPTANCE')`,
-        [randomUUID(), userId, tenantId, version],
-      );
-    }
-    await client.query(
-      `insert into user_registration
-         (user_id, tenant_id, full_name, email, country, birth_date, created_at, updated_at)
-       values ($1, $2, $3, $4, $5, $6, now(), now())`,
-      [
-        userId,
-        tenantId,
-        person.fullName,
-        person.email,
-        person.country,
-        person.birthDate.split('/').reverse().join('-'),
-      ],
-    );
-    await client.query('commit');
-  });
-  return userId;
-}
-
-/**
- * The tables where a value appears in any column of any row. A row as text shows text, JSON and dates as they are and
- * a binary column in hexadecimal, so the value is searched in both forms.
- */
-async function tablesWith(value: string): Promise<string[]> {
-  const needles = [value, Buffer.from(value, 'utf8').toString('hex')];
-  return withDatabase(async (client) => {
-    const tables = await client.query<{ name: string }>(
-      `select format('%I', tablename) as name from pg_tables where schemaname = 'public' order by 1`,
-    );
-    const found: string[] = [];
-    for (const { name } of tables.rows) {
-      const rows = await client.query(
-        `select 1 from ${name} t
-          where exists (select 1 from unnest($1::text[]) needle where position(needle in t::text) > 0) limit 1`,
-        [needles],
-      );
-      if (rows.rowCount) {
-        found.push(name);
-      }
-    }
-    return found;
-  });
-}
 
 test.describe.serial('the registration of a person who is already inside', () => {
   test.setTimeout(180_000);
@@ -184,7 +84,7 @@ test.describe.serial('the registration of a person who is already inside', () =>
     test.setTimeout(LOGIN_WINDOW_MS * 6 + 180_000);
     personal();
     const wallet = generateTestWallet();
-    userId = await insertGuest(wallet);
+    userId = await insertGuest(wallet, 'Registration care e2e tenant');
     page = await browser.newPage();
     violations = await recordCsp(page);
     await installTestWallet(page, wallet);

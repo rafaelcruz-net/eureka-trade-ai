@@ -257,6 +257,13 @@ public enum ErrorCode {
     REGISTRATION_REQUIRED(403, "registration", "Registration required"),
     /** 261229-cadastro-usuario U4 (BR4.3, C2): a route that is closed after a refusal; the answer never says why. */
     REGISTRATION_REFUSED(403, "registration", "Registration refused"),
+    /**
+     * 261229-cadastro-usuario U7 (BR4.1): a route that is closed for an account blocked by an administrator; the answer
+     * never says why. The way out, with the withdrawal, stays open.
+     */
+    ACCOUNT_BLOCKED(403, "account", "Account blocked"),
+    /** 261229-cadastro-usuario U7 (BR1.2, C6): the block of an administrator, also of the one who asks. */
+    ADMIN_ACCOUNT_NOT_BLOCKABLE(409, "account", "Administrator account cannot be blocked"),
     UPSTREAM_UNAVAILABLE(503, "unavailable", "Upstream unavailable");
 
     private static final String TYPE_BASE = "https://memetrade.app/problems/";

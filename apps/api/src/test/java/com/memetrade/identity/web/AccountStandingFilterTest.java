@@ -14,6 +14,7 @@ import com.memetrade.identity.api.Role;
 import com.memetrade.identity.api.UnauthenticatedException;
 import com.memetrade.shared.web.FilterOrder;
 import com.memetrade.shared.web.ProblemWriter;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -67,6 +68,36 @@ class AccountStandingFilterTest {
                 .isTrue();
     }
 
+    /** U7 (BR4.1): the code is its own, and the answer says nothing else. */
+    @Test
+    void aBlockedAccountHasItsOwnCodeAndNoReason() throws Exception {
+        standings.answer = AccountStanding.BLOCKED;
+
+        Outcome outcome = run("GET", "/api/v1/pnl");
+
+        assertRefused(outcome, 403, "ACCOUNT_BLOCKED");
+        assertThat(json.readTree(outcome.response().getContentAsString())
+                        .get("reason")
+                        .isNull())
+                .isTrue();
+    }
+
+    /** U7 (SD-4): the third kind of access closes only for a block, and not for who has to send the registration. */
+    @Test
+    void theSendingOfTheRegistrationIsClosedOnlyForABlockedAccount() throws Exception {
+        for (AccountStanding open : List.of(AccountStanding.ACTIVE, PENDING, REFUSED)) {
+            standings.answer = open;
+            assertThat(run("POST", "/api/v1/registration").reached()).isTrue();
+        }
+        standings.answer = AccountStanding.BLOCKED;
+        assertRefused(run("POST", "/api/v1/registration"), 403, "ACCOUNT_BLOCKED");
+        assertRefused(run("POST", "/api/v1//registration;x=1"), 403, "ACCOUNT_BLOCKED");
+        assertThat(run("GET", "/api/v1/real/bot-wallet").reached()).isTrue();
+
+        standings.unavailable = true;
+        assertRefused(run("POST", "/api/v1/registration"), 503, "SERVICE_UNAVAILABLE");
+    }
+
     @Test
     void anActiveAccountPassesEveryRouteWithOneQuestion() throws Exception {
         standings.answer = AccountStanding.ACTIVE;
@@ -96,7 +127,6 @@ class AccountStandingFilterTest {
         "POST,/api/v1/real/orders/" + ID + "/reject",
         "DELETE,/api/v1/real/conditional-orders/" + ID,
         "GET,/api/v1/account-standing",
-        "POST,/api/v1/registration",
         "POST,/api/v1/privacy/requests"
     })
     void anOpenRouteNeverAsksForTheStanding(String method, String path) throws Exception {

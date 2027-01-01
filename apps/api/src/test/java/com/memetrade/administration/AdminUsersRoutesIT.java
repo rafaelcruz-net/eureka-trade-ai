@@ -55,6 +55,8 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
     private static final String SEARCH = "/api/v1/admin/users/search";
     private static final String PROBE = "sondagem8214";
 
+    private static final String REASON = "{\"reason\":\"Motivo " + PROBE + "\"}";
+
     @Autowired
     private MockMvc mvc;
 
@@ -96,6 +98,7 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
     void stopListening() {
         root.detachAppender(logs);
         reset(directory);
+        TestStandings.noBlocks(jdbc);
         jdbc.sql("update app_user set status = 'DISABLED' where role = 'BETA_USER'")
                 .update();
     }
@@ -103,11 +106,13 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
     // ------------------------------------------------------------------ the list and the search
 
     @Test
-    void theSearchAnswersThePageWithTheThreeStandings() throws Exception {
+    void theSearchAnswersThePageWithTheFourStandings() throws Exception {
         Seeded active = registered(TestRegistrations.brazil(8501));
         Seeded pending = TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint());
         Seeded refused = TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint());
         TestStandings.makeRefused(jdbc, refused.tenantId(), refused.userId());
+        Seeded blocked = registered(TestRegistrations.brazil(8506));
+        TestStandings.block(jdbc, blocked.tenantId(), blocked.userId());
 
         MockHttpServletResponse response = search("{}");
 
@@ -116,7 +121,7 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
         JsonNode page = json.readTree(response.getContentAsString());
         assertThat(page.fieldNames()).toIterable().containsExactlyInAnyOrder("items", "nextCursor");
         assertThat(page.get("nextCursor").isNull()).isTrue();
-        assertThat(page.get("items")).hasSize(3);
+        assertThat(page.get("items")).hasSize(4);
         for (JsonNode row : page.get("items")) {
             assertThat(row.fieldNames())
                     .toIterable()
@@ -132,8 +137,17 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
         assertThat(row(page, pending).get("state").asText()).isEqualTo("REGISTRATION_PENDING");
         assertThat(row(page, pending).get("registration").isNull()).isTrue();
         assertThat(row(page, refused).get("state").asText()).isEqualTo("REGISTRATION_REFUSED");
+        assertThat(row(page, blocked).get("state").asText()).isEqualTo("BLOCKED");
+        assertThat(row(page, blocked).get("registration").isObject()).isTrue();
         assertThat(response.getContentAsString())
-                .doesNotContain(TestCpfs.number(8501), TestCpfs.punctuated(8501), "CPF_IN_USE");
+                .doesNotContain(
+                        TestCpfs.number(8501), TestCpfs.punctuated(8501), "CPF_IN_USE", TestStandings.BLOCK_REASON);
+
+        JsonNode only = json.readTree(search("{\"state\":\"BLOCKED\"}").getContentAsString())
+                .get("items");
+        assertThat(only)
+                .extracting(row -> row.get("userId").asText())
+                .containsExactly(blocked.userId().toString());
     }
 
     @Test
@@ -173,7 +187,7 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
                 "{\"term\":\"ab\\u0000\"}",
                 "{\"term\":\"ab\\ncd\"}",
                 "{\"term\":12345}",
-                "{\"state\":\"BLOCKED\"}",
+                "{\"state\":\"blocked\"}",
                 "{\"state\":\"" + PROBE + "\"}",
                 "{\"state\":0}",
                 "{\"cursor\":\"" + PROBE + "\"}",
@@ -339,7 +353,9 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
         for (Object[] route : new Object[][] {
             {HttpMethod.POST, SEARCH, "{}"},
             {HttpMethod.GET, route(person.userId()), null},
-            {HttpMethod.PUT, route(person.userId()), correction(person, b -> {})}
+            {HttpMethod.PUT, route(person.userId()), correction(person, b -> {})},
+            {HttpMethod.POST, route(person.userId(), "block"), REASON},
+            {HttpMethod.POST, route(person.userId(), "unblock"), REASON}
         }) {
             HttpMethod method = (HttpMethod) route[0];
             assertThat(call(method, (String) route[1], null, UUID.randomUUID(), (String) route[2])
@@ -381,7 +397,157 @@ class AdminUsersRoutesIT extends AbstractPostgresIT {
                         line.formatted("invalid_body"));
     }
 
+    // ------------------------------------------------------------------ the block (U7, Step 9)
+
+    @Test
+    void anAccountIsBlockedAndUnblockedAndEachCallLeavesOneLineWithoutTheReason() throws Exception {
+        Seeded person = registered(TestRegistrations.portugal());
+        logs.list.clear();
+        UUID key = UUID.randomUUID();
+
+        MockHttpServletResponse blocked = change(person.userId(), "block", REASON, key);
+        assertThat(blocked.getStatus()).as(blocked.getContentAsString()).isEqualTo(204);
+        assertThat(blocked.getContentAsString()).isEmpty();
+        assertThat(blocked.getHeader("Cache-Control")).isEqualTo("no-store");
+        assertThat(stateOf(person)).isEqualTo("BLOCKED");
+        assertThat(change(person.userId(), "block", REASON).getStatus()).isEqualTo(204);
+        assertThat(change(person.userId(), "unblock", REASON).getStatus()).isEqualTo(204);
+        assertThat(change(person.userId(), "unblock", REASON).getStatus()).isEqualTo(204);
+        assertThat(change(person.userId(), "block", REASON, key).getStatus())
+                .as("the same call after the opposite one: the old answer, and nothing changes")
+                .isEqualTo(204);
+        assertThat(stateOf(person)).isEqualTo("ACTIVE");
+        problem(change(person.userId(), "block", "{\"reason\":\"Outro\"}", key), 409, "IDEMPOTENCY_CONFLICT");
+        problem(change(admin.adminId(), "block", REASON, key), 409, "IDEMPOTENCY_CONFLICT");
+
+        String line = "Admin users: route=/api/v1/admin/users/{userId}/%s, outcome=%s, adminId=" + admin.adminId()
+                + ", accountId=" + person.userId();
+        assertThat(linesOf("AdminUsersEntryFilter"))
+                .filteredOn(text -> text.contains("/block,") || text.contains("/unblock,"))
+                .startsWith(
+                        line.formatted("block", "changed"),
+                        line.formatted("block", "unchanged"),
+                        line.formatted("unblock", "changed"),
+                        line.formatted("unblock", "unchanged"),
+                        line.formatted("block", "unchanged"),
+                        line.formatted("block", "refused_409"));
+        assertNoLogHas(PROBE);
+        assertThat(jdbc.sql("select count(*) from idempotency_record r where r::text like :probe")
+                        .param("probe", "%" + PROBE + "%")
+                        .query(Long.class)
+                        .single())
+                .isZero();
+    }
+
+    @Test
+    void eachRefusalOfABlockHasItsAnswerAndChangesNothing() throws Exception {
+        Seeded person = registered(TestRegistrations.portugal());
+        Seeded deleted = registered(TestRegistrations.portugal());
+        jdbc.sql("update app_user set status = 'ANONYMIZED' where user_id = :u")
+                .param("u", deleted.userId())
+                .update();
+
+        for (String action : List.of("block", "unblock")) {
+            for (String reason : List.of(
+                    "{\"reason\":\"  \"}",
+                    "{\"reason\":null}",
+                    "{}",
+                    "{\"reason\":\"" + "a".repeat(501) + "\"}",
+                    "{\"reason\":\"CPF " + TestCpfs.punctuated(8507) + " " + PROBE + "\"}")) {
+                JsonNode wrong = problem(change(person.userId(), action, reason), 422, "VALIDATION_FAILED");
+                assertThat(wrong.get("fields"))
+                        .extracting(field -> field.get("field").asText())
+                        .containsExactly("reason");
+                assertThat(wrong.toString()).doesNotContain(PROBE, TestCpfs.punctuated(8507));
+            }
+            for (String body : List.of(
+                    "",
+                    "[]",
+                    "{\"reason\":5}",
+                    "{\"reason\":\"x\",\"" + PROBE + "\":1}",
+                    "{\"reason\":\"" + "a".repeat(9000) + "\"}")) {
+                assertThat(problem(change(person.userId(), action, body), 400, "VALIDATION_FAILED")
+                                .toString())
+                        .doesNotContain(PROBE);
+            }
+            problem(change(person.userId(), action, REASON, null), 400, "VALIDATION_FAILED");
+            problem(change(UUID.randomUUID(), action, REASON), 404, "NOT_FOUND");
+            problem(change(deleted.userId(), action, REASON), 404, "NOT_FOUND");
+            problem(
+                    call(
+                            HttpMethod.POST,
+                            "/api/v1/admin/users/not-an-id/" + action,
+                            admin.bearer(),
+                            UUID.randomUUID(),
+                            REASON),
+                    400,
+                    "VALIDATION_FAILED");
+        }
+        problem(change(admin.adminId(), "block", REASON), 409, "ADMIN_ACCOUNT_NOT_BLOCKABLE");
+        problem(change(admin.adminId(), "unblock", REASON), 404, "NOT_FOUND");
+
+        assertThat(count("account_block")).isZero();
+        assertThat(count("admin_action_reason where action = 'ACCOUNT_UNBLOCKED' and user_id = '" + person.userId()
+                        + "'"))
+                .isZero();
+        assertNoLogHas(PROBE, TestCpfs.punctuated(8507));
+    }
+
+    /** NFR2.2: a database that fails leaves 503 and only the class of the error, never the row with the reason. */
+    @Test
+    void aFailureOfTheDatabaseNeverShowsTheReason() throws Exception {
+        Seeded person = registered(TestRegistrations.portugal());
+        Seeded blocked = registered(TestRegistrations.portugal());
+        TestStandings.block(jdbc, blocked.tenantId(), blocked.userId());
+        logs.list.clear();
+        for (String[] table : new String[][] {{"account_block", "block"}, {"admin_action_reason", "unblock"}}) {
+            connect(OWNER)
+                    .sql("alter table " + table[0] + " add constraint no_probe check (reason not like '%" + PROBE
+                            + "%') not valid")
+                    .update();
+            try {
+                problem(
+                        change((table[1].equals("block") ? person : blocked).userId(), table[1], REASON),
+                        503,
+                        "SERVICE_UNAVAILABLE");
+            } finally {
+                connect(OWNER)
+                        .sql("alter table " + table[0] + " drop constraint no_probe")
+                        .update();
+            }
+        }
+
+        assertThat(stateOf(person)).isEqualTo("ACTIVE");
+        assertThat(stateOf(blocked)).isEqualTo("BLOCKED");
+        assertNoLogHas(PROBE);
+        assertThat(linesOf("AdminUsersController"))
+                .containsExactly(
+                        "Admin users failed: operation=blockUser, error=AccountBlocksUnavailable",
+                        "Admin users failed: operation=unblockUser, error=ActionReasonStorageException");
+        assertThat(linesOf("AdminUsersEntryFilter"))
+                .filteredOn(text -> text.contains("outcome=failure"))
+                .hasSize(2);
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    private MockHttpServletResponse change(UUID userId, String action, String body) throws Exception {
+        return change(userId, action, body, UUID.randomUUID());
+    }
+
+    private MockHttpServletResponse change(UUID userId, String action, String body, UUID key) throws Exception {
+        return call(HttpMethod.POST, route(userId, action), admin.bearer(), key, body);
+    }
+
+    private String stateOf(Seeded account) throws Exception {
+        return row(json.readTree(search("{}").getContentAsString()), account)
+                .get("state")
+                .asText();
+    }
+
+    private static String route(UUID userId, String action) {
+        return "/api/v1/admin/users/" + userId + "/" + action;
+    }
 
     private Seeded registered(RegistrationInput input) {
         Seeded account = TestAccounts.accountOfThePreviousImage(jdbc, SyntheticIds.mint());

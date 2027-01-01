@@ -21,6 +21,7 @@ import com.memetrade.identity.domain.registration.ProtectedCpf;
 import com.memetrade.identity.domain.registration.RefusalStore;
 import com.memetrade.identity.domain.registration.RegistrationEvents;
 import com.memetrade.identity.domain.registration.RegistrationStore;
+import com.memetrade.identity.domain.standing.AccountBlockStore;
 import com.memetrade.identity.domain.standing.AccountHold;
 import com.memetrade.identity.domain.standing.GuestDirectory;
 import com.memetrade.identity.infra.cpf.CpfVault;
@@ -206,6 +207,7 @@ class RegistrationStartupTest {
     static ApplicationContextRunner withWhatTheCompletionNeeds(ApplicationContextRunner runner) {
         return runner.withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
                 .withBean(AccountHold.class, () -> mock(AccountHold.class))
+                .withBean(AccountBlockStore.class, () -> mock(AccountBlockStore.class))
                 .withBean(AdminAccess.class, () -> mock(AdminAccess.class))
                 .withBean(GuestDirectory.class, () -> mock(GuestDirectory.class))
                 .withBean(RefusalStore.class, () -> mock(RefusalStore.class))

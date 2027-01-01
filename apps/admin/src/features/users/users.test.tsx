@@ -176,7 +176,7 @@ describe('the list of users', () => {
       within(screen.getByTestId('users-state'))
         .getAllByRole('option')
         .map((option) => option.textContent),
-    ).toEqual(['Todas', 'Ativa', 'Cadastro pendente', 'Cadastro recusado']);
+    ).toEqual(['Todas', 'Ativa', 'Cadastro pendente', 'Cadastro recusado', 'Bloqueada']);
   });
 
   it('refuses a term too short without asking the API, with the focus on the field', async () => {

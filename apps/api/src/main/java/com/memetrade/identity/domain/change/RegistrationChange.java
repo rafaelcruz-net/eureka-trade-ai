@@ -3,6 +3,7 @@ package com.memetrade.identity.domain.change;
 import com.memetrade.audit.api.AuditActions;
 import com.memetrade.audit.api.AuditEventCommand;
 import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.AccountStandingProblems;
 import com.memetrade.identity.api.IdempotencyGuard;
 import com.memetrade.identity.api.IdempotencyKey;
 import com.memetrade.identity.api.IdempotencyRequest;
@@ -27,6 +28,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import org.springframework.transaction.support.TransactionOperations;
 
 /**
@@ -175,9 +177,13 @@ public class RegistrationChange {
 
     /** The registration, read only after the account is held, so nobody writes between the version and the write. */
     private StoredRegistration held(Principal person) {
-        return accounts.holdExclusively(person.tenantId(), person.userId())
-                .filter(AccountFacts::inUse)
-                .flatMap(account -> registrations.find(person.tenantId(), person.userId()))
+        Optional<AccountFacts> held =
+                accounts.holdExclusively(person.tenantId(), person.userId()).filter(AccountFacts::inUse);
+        // U7 (BR4.2): the gate asked before the account was held, and a block may have come in between.
+        if (held.filter(AccountFacts::blocked).isPresent()) {
+            throw AccountStandingProblems.blocked();
+        }
+        return held.flatMap(account -> registrations.find(person.tenantId(), person.userId()))
                 .orElseThrow(() -> new NotAccepted(new Result.NotFound()));
     }
 

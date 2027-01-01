@@ -3,6 +3,7 @@ package com.memetrade.identity.domain.completion;
 import com.memetrade.audit.api.AuditActions;
 import com.memetrade.audit.api.AuditEventCommand;
 import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.AccountStandingProblems;
 import com.memetrade.identity.api.IdempotencyGuard;
 import com.memetrade.identity.api.IdempotencyKey;
 import com.memetrade.identity.api.IdempotencyRequest;
@@ -203,6 +204,10 @@ public class RegistrationCompletion {
         AccountFacts account = accounts.holdExclusively(person.tenantId(), person.userId())
                 .filter(AccountFacts::inUse)
                 .orElseThrow(UnauthenticatedException::new);
+        // U7 (BR4.2): the gate asked before the account was held, and a block may have come in between.
+        if (account.blocked()) {
+            throw AccountStandingProblems.blocked();
+        }
         if (account.registered()) {
             throw alreadyComplete();
         }

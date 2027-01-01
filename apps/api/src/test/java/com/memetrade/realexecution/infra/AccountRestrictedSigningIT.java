@@ -52,10 +52,11 @@ class AccountRestrictedSigningIT extends AbstractRealExecutionIT {
     @AfterEach
     void readable() {
         reset(standings);
+        TestStandings.noBlocks(jdbc);
     }
 
     @ParameterizedTest
-    @CsvSource({"PENDING,REGISTRATION_REQUIRED", "REFUSED,REGISTRATION_REFUSED"})
+    @CsvSource({"PENDING,REGISTRATION_REQUIRED", "REFUSED,REGISTRATION_REFUSED", "BLOCKED,ACCOUNT_BLOCKED"})
     void aBuyIsNeitherOpenedNorSigned(String standing, ErrorCode expected) {
         Setup setup = realBot("SIGNED");
         UUID order = openBuy(setup);
@@ -109,7 +110,7 @@ class AccountRestrictedSigningIT extends AbstractRealExecutionIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"PENDING", "REFUSED"})
+    @CsvSource({"PENDING", "REFUSED", "BLOCKED"})
     void refusingTheBuyIsAlwaysPossible(String standing) {
         Setup setup = realBot("SIGNED");
         UUID order = openBuy(setup);
@@ -121,7 +122,7 @@ class AccountRestrictedSigningIT extends AbstractRealExecutionIT {
     }
 
     @ParameterizedTest
-    @CsvSource({"PENDING", "REFUSED"})
+    @CsvSource({"PENDING", "REFUSED", "BLOCKED"})
     void aSaleIsOpenedSignedAndSent(String standing) {
         Setup setup = realBot("SIGNED");
         position(wallet(setup), setup.mint(), 5_000L, 1_000_000L);
@@ -174,6 +175,8 @@ class AccountRestrictedSigningIT extends AbstractRealExecutionIT {
     private void restrict(Setup setup, String standing) {
         if (standing.equals("PENDING")) {
             TestStandings.makePending(jdbc, setup.userId());
+        } else if (standing.equals("BLOCKED")) {
+            TestStandings.block(jdbc, setup.tenantId(), setup.userId());
         } else {
             TestStandings.makeRefused(jdbc, setup.tenantId(), setup.userId());
         }

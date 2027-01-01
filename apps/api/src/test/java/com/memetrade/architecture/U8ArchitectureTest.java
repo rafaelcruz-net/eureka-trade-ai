@@ -6,7 +6,9 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.memetrade.administration.application.ChangeAccountBlock;
 import com.memetrade.administration.infra.KillSwitchApplier;
+import com.memetrade.bots.api.AccountBotRelease;
 import com.memetrade.bots.api.BotAdministration;
 import com.memetrade.feedback.infra.FeedbackPurgeJob;
 import com.memetrade.feedback.infra.FeedbackRetentionDataSource;
@@ -195,6 +197,28 @@ class U8ArchitectureTest {
                     .isInstanceOf(AssertionError.class)
                     .hasMessageContaining(sample.getSimpleName());
         }
+    }
+
+    /** 261229-cadastro-usuario U7 (SD-2, BR2.4): one use case has the transaction in which an unblock pauses the bots. */
+    static final ArchRule ONLY_THE_UNBLOCK_RELEASES_THE_BOTS = noClasses()
+            .that()
+            .resideOutsideOfPackage("com.memetrade.bots..")
+            .and()
+            .doNotBelongToAnyOf(ChangeAccountBlock.class)
+            .should()
+            .dependOnClassesThat()
+            .areAssignableTo(AccountBotRelease.class)
+            .because(
+                    "the release needs the account already held and the block already deleted in the same transaction");
+
+    @Test
+    void onlyTheUnblockReleasesTheBots() throws ClassNotFoundException {
+        ONLY_THE_UNBLOCK_RELEASES_THE_BOTS.check(PRODUCTION);
+        JavaClasses testOnly = new ClassFileImporter()
+                .importClasses(Class.forName("com.memetrade.administration.AccountBotReleaseIT"));
+        assertThatThrownBy(() -> ONLY_THE_UNBLOCK_RELEASES_THE_BOTS.check(testOnly))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("AccountBotRelease");
     }
 
     @Test

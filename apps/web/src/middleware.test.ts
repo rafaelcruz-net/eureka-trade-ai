@@ -119,6 +119,7 @@ describe('middleware CSP', () => {
     '/convite',
     '/conta',
     '/cadastro',
+    '/conta-bloqueada',
   ])('answers %s with Cache-Control no-store and Referrer-Policy no-referrer', (path) => {
     const response = middleware(new NextRequest(`http://localhost:3000${path}`));
 
@@ -133,6 +134,7 @@ describe('middleware CSP', () => {
     expect(isPrivatePage('/convites-antigos')).toBe(false);
     expect(isPrivatePage('/contato')).toBe(false);
     expect(isPrivatePage('/cadastros')).toBe(false);
+    expect(isPrivatePage('/conta-bloqueadas')).toBe(false);
     expect(isPrivatePage('/conta/termos')).toBe(true);
     // u3-reacceptance: the screen of the new acceptance carries the screen of origin in ?voltar=.
     expect(isPrivatePage('/novo-aceite')).toBe(true);

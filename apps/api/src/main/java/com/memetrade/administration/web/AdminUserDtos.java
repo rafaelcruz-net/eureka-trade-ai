@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 /**
  * The bodies of the routes of the people with an account (261229-cadastro-usuario U6, C6). None has a field for the whole
@@ -29,11 +30,11 @@ public final class AdminUserDtos {
 
     private AdminUserDtos() {}
 
-    /** What may be asked; any other field, type or value is {@code 400}. {@code BLOCKED} comes with the U7. */
+    /** What may be asked; any other field, type or value is {@code 400}. */
     @Schema(name = "UserSearch", additionalProperties = AdditionalPropertiesValue.FALSE)
     public record UserSearchBody(
             @Schema(
-                    allowableValues = {"ACTIVE", "REGISTRATION_PENDING", "REGISTRATION_REFUSED"},
+                    allowableValues = {"ACTIVE", "REGISTRATION_PENDING", "REGISTRATION_REFUSED", "BLOCKED"},
                     description = "Só as contas nesta situação; ausente traz todas")
             @JsonDeserialize(using = StrictText.class)
             String state,
@@ -87,7 +88,7 @@ public final class AdminUserDtos {
 
             @Schema(
                     requiredMode = RequiredMode.REQUIRED,
-                    allowableValues = {"ACTIVE", "REGISTRATION_PENDING", "REGISTRATION_REFUSED"})
+                    allowableValues = {"ACTIVE", "REGISTRATION_PENDING", "REGISTRATION_REFUSED", "BLOCKED"})
             String state,
 
             @Schema(
@@ -224,9 +225,26 @@ public final class AdminUserDtos {
         }
     }
 
+    /** Why an account is blocked or unblocked (261229-cadastro-usuario U7, C6); no answer ever has it. */
+    @Schema(name = "AccountBlockReason", additionalProperties = AdditionalPropertiesValue.FALSE)
+    public record AccountBlockReasonBody(
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    minLength = 1,
+                    maxLength = 500,
+                    description = "Nunca é mostrado a ninguém; não pode ter um CPF")
+            @JsonDeserialize(using = StrictText.class)
+            String reason) {
+
+        @Override
+        public String toString() {
+            return "AccountBlockReasonBody" + HIDDEN;
+        }
+    }
+
     /** The states a search may ask for. */
     static Optional<State> searchable(String name) {
-        return List.of(State.ACTIVE, State.REGISTRATION_PENDING, State.REGISTRATION_REFUSED).stream()
+        return Stream.of(State.values())
                 .filter(state -> state.name().equals(name))
                 .findFirst();
     }

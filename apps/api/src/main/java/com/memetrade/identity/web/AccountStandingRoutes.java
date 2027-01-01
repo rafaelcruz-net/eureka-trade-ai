@@ -14,6 +14,8 @@ final class AccountStandingRoutes {
     enum Access {
         /** Answers as today in every standing, so the gate does not read it and its failure closes no way out. */
         OPEN,
+        /** Open while there is no block (U7, SD-4): the gate asks, and without an answer it is closed. */
+        CLOSED_WHEN_BLOCKED,
         /** Only for an active account. */
         CLOSED
     }
@@ -37,7 +39,6 @@ final class AccountStandingRoutes {
             route("POST", "privacy/requests"),
             route("GET", "privacy/requests/{id}"),
             route("GET", "account-standing"),
-            route("POST", "registration"),
             // To see what there is to leave.
             route("GET", "bots"),
             route("GET", "bots/{id}"),
@@ -58,6 +59,9 @@ final class AccountStandingRoutes {
             route("POST", "real/liquidations"),
             route("DELETE", "real/conditional-orders/{id}"));
 
+    /** Who has to send the registration does; who is blocked changes nothing. */
+    private static final List<Route> OPEN_UNLESS_BLOCKED = List.of(route("POST", "registration"));
+
     private AccountStandingRoutes() {}
 
     static Access of(String method, String path) {
@@ -69,6 +73,9 @@ final class AccountStandingRoutes {
             return path.startsWith(API + "auth/") || RealTermsRoutes.isReachableWithoutNewAcceptance(method, path)
                     ? Access.OPEN
                     : Access.CLOSED;
+        }
+        if (matches(OPEN_UNLESS_BLOCKED, method, path)) {
+            return Access.CLOSED_WHEN_BLOCKED;
         }
         return matches(OPEN, method, path) ? Access.OPEN : Access.CLOSED;
     }

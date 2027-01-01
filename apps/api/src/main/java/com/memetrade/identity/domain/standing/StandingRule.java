@@ -8,7 +8,7 @@ import com.memetrade.identity.api.Role;
 import com.memetrade.identity.domain.registration.RegistrationRefusal;
 import java.util.Optional;
 
-/** BR3.1, the only copy of the rule: administrator, registration, refusal, and otherwise pending. */
+/** BR3.1, the only copy of the rule: administrator, block, registration, refusal, and otherwise pending. */
 public final class StandingRule {
 
     private StandingRule() {}
@@ -17,9 +17,15 @@ public final class StandingRule {
         if (!account.inUse()) {
             throw new AccountStandingUnavailable("The account is out of use");
         }
-        // Only the guest has a registration. The other role is not named here: only the administrative rule decides on
-        // it.
-        if (account.role() != Role.BETA_USER || account.registered()) {
+        // Only the guest has a registration or a block. The other role is not named here: only the administrative rule
+        // decides on it.
+        if (account.role() != Role.BETA_USER) {
+            return AccountStanding.ACTIVE;
+        }
+        if (account.blocked()) {
+            return AccountStanding.BLOCKED;
+        }
+        if (account.registered()) {
             return AccountStanding.ACTIVE;
         }
         return account.refusal()

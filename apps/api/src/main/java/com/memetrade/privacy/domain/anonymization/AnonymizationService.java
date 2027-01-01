@@ -27,6 +27,7 @@ import com.memetrade.privacy.domain.request.DataSubjectRequest;
 import com.memetrade.shared.error.ApiException;
 import com.memetrade.shared.error.ErrorCode;
 import com.memetrade.shared.error.FieldViolation;
+import com.memetrade.shared.jdbc.LockTimeouts;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

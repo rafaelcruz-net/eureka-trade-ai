@@ -34,8 +34,9 @@ import org.springframework.stereotype.Component;
  * one row more to know whether there is another. {@link StandingRule} says the state of each row and the filter is in
  * the query; a test compares both in every combination.
  *
- * <p>With the registration off there is another query, which reads neither the registration nor the refusal: every
- * account is active, because the rule would call all of them pending (BR4.6).
+ * <p>With the registration off there is another query, which reads neither the registration nor the refusal: an
+ * account not blocked is active, because the rule would call all of them pending (BR4.6). A block (U7, BR6.1) comes before
+ * the rest in both, and its reason is never read.
  */
 @Component
 @ProcessRole(ProcessRole.Kind.API)
@@ -44,18 +45,21 @@ public class JdbcUserDirectory implements UserDirectory {
     /** Every guest account is created with its wallet, in one transaction. */
     private static final String WITH_THE_REGISTRATION = """
             select u.user_id, u.created_at, w.address, r.user_id is not null as registered, f.reason,
+                   b.user_id is not null as blocked,
                    r.full_name, r.email, r.country, r.birth_date, r.cpf_encrypted, r.cpf_key_version, r.cpf_fingerprint
             from app_user u
             join wallet w on w.user_id = u.user_id
             left join user_registration r on r.user_id = u.user_id and r.tenant_id = u.tenant_id
             left join registration_refusal f on f.user_id = u.user_id and f.tenant_id = u.tenant_id
+            left join account_block b on b.user_id = u.user_id and b.tenant_id = u.tenant_id
             where u.role = 'BETA_USER' and u.status = 'ACTIVE'
             """;
 
     private static final String THE_ACCOUNT_ONLY = """
-            select u.user_id, u.created_at, w.address
+            select u.user_id, u.created_at, w.address, b.user_id is not null as blocked
             from app_user u
             join wallet w on w.user_id = u.user_id
+            left join account_block b on b.user_id = u.user_id and b.tenant_id = u.tenant_id
             where u.role = 'BETA_USER' and u.status = 'ACTIVE'
             """;
 
@@ -64,6 +68,9 @@ public class JdbcUserDirectory implements UserDirectory {
             """;
 
     private static final String BY_THE_WALLET = " and w.address = :term\n";
+
+    private static final String BLOCKED = " and b.user_id is not null\n";
+    private static final String NOT_BLOCKED = " and b.user_id is null\n";
 
     private final JdbcClient jdbc;
     private final AdminAccess admins;
@@ -93,19 +100,26 @@ public class JdbcUserDirectory implements UserDirectory {
                     query,
                     this::withTheRegistration);
         }
-        if (query.state().isPresent() && query.state().get() != State.ACTIVE) {
-            return new UserPage(List.of(), Optional.empty());
+        String filter = "";
+        if (query.state().isPresent()) {
+            switch (query.state().get()) {
+                case ACTIVE -> filter = NOT_BLOCKED;
+                case BLOCKED -> filter = BLOCKED;
+                case REGISTRATION_PENDING, REGISTRATION_REFUSED -> {
+                    return new UserPage(List.of(), Optional.empty());
+                }
+            }
         }
-        return read(THE_ACCOUNT_ONLY, BY_THE_WALLET, query, JdbcUserDirectory::accountOnly);
+        return read(THE_ACCOUNT_ONLY + filter, BY_THE_WALLET, query, JdbcUserDirectory::accountOnly);
     }
 
     /** {@link StandingRule} written for the query, over the guests in use only. */
     private static String filter(State state) {
         return switch (state) {
-            case ACTIVE -> " and r.user_id is not null\n";
-            case REGISTRATION_PENDING -> " and r.user_id is null and f.user_id is null\n";
-            case REGISTRATION_REFUSED -> " and r.user_id is null and f.user_id is not null\n";
-            case BLOCKED -> throw new IllegalArgumentException("No account is blocked before the U7");
+            case ACTIVE -> NOT_BLOCKED + " and r.user_id is not null\n";
+            case REGISTRATION_PENDING -> NOT_BLOCKED + " and r.user_id is null and f.user_id is null\n";
+            case REGISTRATION_REFUSED -> NOT_BLOCKED + " and r.user_id is null and f.user_id is not null\n";
+            case BLOCKED -> BLOCKED;
         };
     }
 
@@ -152,6 +166,7 @@ public class JdbcUserDirectory implements UserDirectory {
         State state = StandingRule.of(new AccountFacts(
                         Role.BETA_USER,
                         true,
+                        rs.getBoolean("blocked"),
                         registered,
                         Optional.ofNullable(rs.getString("reason")).map(RegistrationRefusal::valueOf)))
                 .state();
@@ -184,7 +199,7 @@ public class JdbcUserDirectory implements UserDirectory {
                 rs.getObject("user_id", UUID.class),
                 rs.getString("address"),
                 rs.getTimestamp("created_at").toInstant(),
-                State.ACTIVE,
+                rs.getBoolean("blocked") ? State.BLOCKED : State.ACTIVE,
                 Optional.empty());
     }
 

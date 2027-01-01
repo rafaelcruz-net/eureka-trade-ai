@@ -4,7 +4,13 @@ import { expect, test, type Browser, type Locator, type Page, type Route } from 
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
 import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
-import { CARE_CORRECT_TESTID, withAccountAnswers, withUsersAnswers } from './care-answers';
+import {
+  CARE_BLOCK_TESTID,
+  CARE_CORRECT_TESTID,
+  CARE_UNBLOCK_TESTID,
+  withAccountAnswers,
+  withUsersAnswers,
+} from './care-answers';
 import { EXITS_BOT_PATH, exitsRoute, type ExitsCase } from './exits-answers';
 import { openPage } from './open-page';
 import { parseScreenFilter, wants, wantsAny } from './screens';
@@ -548,7 +554,7 @@ async function captureIssueInvite(page: Page, album: Album, name: string): Promi
 
 /**
  * 261229-cadastro-usuario U6 (NFR9.2; boards 14 to 16 and 18): "Usuários", its states and the correction, by the answers
- * of care-answers.ts inside this browser. No search nor correction reaches the API.
+ * of care-answers.ts inside this browser. No search nor correction reaches the API. U7: the block and the unblock too.
  */
 async function captureUsers(page: Page, album: Album): Promise<void> {
   const table = (p: Page) => p.getByTestId('users-table');
@@ -571,6 +577,36 @@ async function captureUsers(page: Page, album: Album): Promise<void> {
       await save('users-notice')(p);
       return p.getByTestId('users-notice').getByText(/\S/);
     });
+  });
+  const change = (button: string) => async (p: Page) => {
+    await p.getByTestId(button).click();
+    return p.getByTestId('block-confirm');
+  };
+  await withUsersAnswers(page, 'people', 'saved', async () => {
+    await capture(
+      page,
+      album,
+      'A27-usuarios-bloquear',
+      '/usuarios',
+      table,
+      WIDTHS,
+      change(CARE_BLOCK_TESTID),
+    );
+    await capture(page, album, 'A28-usuarios-bloqueado', '/usuarios', table, WIDTHS, async (p) => {
+      await (await change(CARE_BLOCK_TESTID)(p)).waitFor({ timeout: READY_TIMEOUT_MS });
+      await p.getByTestId('block-reason').fill('Motivo interno de teste');
+      await p.getByTestId('block-confirm').click();
+      return p.getByTestId('users-notice').getByText(/\S/);
+    });
+    await capture(
+      page,
+      album,
+      'A29-usuarios-desbloquear',
+      '/usuarios',
+      table,
+      WIDTHS,
+      change(CARE_UNBLOCK_TESTID),
+    );
   });
   await withUsersAnswers(page, 'people', 'changed', async () => {
     await capture(
@@ -884,9 +920,9 @@ test.describe('captures of the web app (U1, U2, U3 and U5)', () => {
     await capture(page, album, 'W09-conta', '/conta', (p) => p.getByTestId('account-details'));
   });
 
-  // 261229-cadastro-usuario U5 (NFR11.6; boards 8, 9, 11 and 19 to 22): what an account that can only leave sees, by the
+  // 261229-cadastro-usuario U5 (NFR11.6; boards 8 to 11 and 19 to 22): what an account that can only leave sees, by the
   // answers of exits-answers.ts inside this browser. The account of the smoke keeps its registration.
-  test('U5: W21 to W27, the screens of an account that can only leave', async () => {
+  test('U5: W21 to W27 and W33, the screens of an account that can only leave', async () => {
     test.skip(!wantsAny(SCREENS, 'U5'), NOT_REQUESTED);
     const album = albumOf('u5-exits-only-screens');
     const answering = async (now: ExitsCase, captures: () => Promise<void>) => {
@@ -900,6 +936,7 @@ test.describe('captures of the web app (U1, U2, U3 and U5)', () => {
     };
     const pending = { state: 'REGISTRATION_PENDING', refusalReason: null } as const;
     const refused = { state: 'REGISTRATION_REFUSED', refusalReason: 'NOT_ACCEPTED' } as const;
+    const blocked = { state: 'BLOCKED', refusalReason: null } as const;
 
     await answering({ standing: pending, wallet: false, sale: false }, async () => {
       await capture(page, album, 'W21-cadastro-pendente', '/cadastro', (p) =>
@@ -930,6 +967,12 @@ test.describe('captures of the web app (U1, U2, U3 and U5)', () => {
     await answering({ standing: pending, wallet: true, sale: false }, async () => {
       await capture(page, album, 'W27-conta-so-pedidos', '/conta', (p) =>
         p.getByTestId('data-requests-list'),
+      );
+    });
+    // U7: with a bot wallet, so the withdrawal is in the list.
+    await answering({ standing: blocked, wallet: true, sale: false }, async () => {
+      await capture(page, album, 'W33-conta-bloqueada', '/conta-bloqueada', (p) =>
+        p.getByTestId('exit-withdraw-link'),
       );
     });
   });

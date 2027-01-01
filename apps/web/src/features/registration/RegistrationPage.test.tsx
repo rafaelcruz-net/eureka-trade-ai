@@ -255,6 +255,19 @@ describe('screen 8: complete the registration', () => {
     expect(screen.getByTestId('registration-check-failed')).toBeInTheDocument();
   });
 
+  it('a block that came while the form was open takes the person to the page of the block', async () => {
+    const blocked: AccountStanding = { state: 'BLOCKED', refusalReason: null };
+    const { api } = await open([PENDING, blocked], {
+      completeRegistration: refusing(new ApiError(403, 'ACCOUNT_BLOCKED')),
+    });
+    fill();
+    await send();
+
+    expect(api.completeRegistration).toHaveBeenCalledTimes(1);
+    expect(replace.mock.calls).toEqual([['/conta-bloqueada']]);
+    expect(screen.queryByTestId('registration-form')).not.toBeInTheDocument();
+  });
+
   it('an ended session goes to the entry', async () => {
     await open([PENDING], {
       completeRegistration: refusing(new ApiError(401, 'UNAUTHENTICATED')),

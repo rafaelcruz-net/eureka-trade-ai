@@ -1,0 +1,457 @@
+{
+  "stage": "code-generation",
+  "unit": "u7-account-block",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/admin/src/features/users/AccountBlockDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/users/UsersPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/users/account-block.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/users/correction.ts"
+    },
+    {
+      "path": "apps/admin/src/features/users/users.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/lib/api/admin-api.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/status-variants.ts"
+    },
+    {
+      "path": "apps/admin/src/test-support.tsx"
+    },
+    {
+      "path": "apps/api/openapi/openapi-admin.yaml"
+    },
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/application/ChangeAccountBlock.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/domain/ActionReasonStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUserDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUserErrors.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUsersController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUsersEntryFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/api/AuditActions.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/domain/AuditEventValidator.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/api/AccountBotRelease.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/application/AccountBotReleaseImpl.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/domain/BotStateMachine.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/bots/infra/LockOrder.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/AccountBlocks.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/AccountBlocksUnavailable.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/AccountStanding.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/AccountStandingProblems.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/AccountStandings.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/IdempotentOperation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/RegistrationErasure.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/change/RegistrationChange.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/completion/RegistrationCompletion.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/standing/AccountBlockService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/standing/AccountBlockStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/standing/AccountFacts.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/standing/StandingRule.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/AccountCountsRefresher.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcAccountBlockStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcAccountHold.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcAccountStandings.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcUserDirectory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/RegistrationConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/RegistrationErasureImpl.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AccountStandingFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AccountStandingRoutes.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/anonymization/AnonymizationService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/anonymization/LockTimeouts.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/error/ErrorCode.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/jdbc/LockTimeouts.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0043-account-block.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/db.changelog-master.yaml"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AccountBlockIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AccountBotReleaseIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AdminUsersOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AdminUsersRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/architecture/U8ArchitectureTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/audit/domain/AuditEventValidatorTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/domain/BotLifecycleReleaseTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/AccountBlockedPaperBotIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/DashboardAccountBlockedOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/web/DashboardAccountStandingIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/AccountBlockedCycleIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/bots/worker/AccountBlockedCycleOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/botwallet/AbstractAccountBlockedWalletIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/botwallet/AccountBlockedWalletAllOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/botwallet/AccountBlockedWalletIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/botwallet/AccountBlockedWalletRealOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/botwallet/AccountBlockedWalletRegistrationOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/AnonymizationMigrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0026IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0032IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0033IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0034IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0036IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0037IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0038IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0039IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0040IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0041IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0042IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0043IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/MigrationsBackwardCompatIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AccountBlockedRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AccountBlockedRoutesOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AccountStandingRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/RegistrationChangeIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/RegistrationCompletionIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/UserDirectoryIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/UserDirectoryOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/domain/standing/AccountStandingRuleTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/AccountCountsRefresherIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/AccountStandingsIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/RegistrationStartupTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/web/AccountStandingFilterTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/AccessSummaryRegistrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/RegistrationErasureIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/RegistrationErasureOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/realexecution/infra/AccountBlockedRealIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/realexecution/infra/AccountBlockedRealOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/realexecution/infra/AccountRestrictedSigningIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/realexits/web/AccountBlockedConditionalIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/riskcontrol/AccountRestrictedGateIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/testsupport/TestStandings.java"
+    },
+    {
+      "path": "apps/web/e2e-captures/README.md"
+    },
+    {
+      "path": "apps/web/e2e-captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/care-answers.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.test.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.ts"
+    },
+    {
+      "path": "apps/web/e2e/registration-block/registration-block.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/registration-care/registration-care.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e/support/guest-account.ts"
+    },
+    {
+      "path": "apps/web/src/app/cadastro/page.tsx"
+    },
+    {
+      "path": "apps/web/src/app/conta-bloqueada/page.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/ExitNav.tsx"
+    },
+    {
+      "path": "apps/web/src/components/shell/ExitShell.test.tsx"
+    },
+    {
+      "path": "apps/web/src/content/prohibited-terms.test.ts"
+    },
+    {
+      "path": "apps/web/src/features/account-block/BlockedPage.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/account-block/BlockedPage.tsx"
+    },
+    {
+      "path": "apps/web/src/features/account-block/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/reacceptance/ReacceptanceScreen.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/reacceptance/ReacceptanceScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitActions.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitOrders.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitPage.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/ExitWithdraw.tsx"
+    },
+    {
+      "path": "apps/web/src/features/real/exits/exit-money-screens.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/GoToDashboard.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationPage.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationPage.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/registration/useSupportEmail.ts"
+    },
+    {
+      "path": "apps/web/src/features/standing/ExitOnlyNotice.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/StandingSwitch.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/captures.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/standing/pages.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/refusal.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/standing/standing.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/guest-api.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "apps/web/src/middleware.test.ts"
+    },
+    {
+      "path": "apps/web/src/middleware.ts"
+    },
+    {
+      "path": "docs/runbooks/cadastro-local.md"
+    },
+    {
+      "path": "docs/runbooks/cadastro-publicacao.md"
+    }
+  ]
+}

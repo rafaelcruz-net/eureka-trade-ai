@@ -20,6 +20,9 @@ export type Standing =
 /** The page where a person without a registration finishes it, or reads why it was refused. */
 export const REGISTRATION_PATH = '/cadastro';
 
+/** 261229-cadastro-usuario U7 (BR7.1): the page where the person of a blocked account sees what is still available. */
+export const BLOCKED_PATH = '/conta-bloqueada';
+
 export const ACTIVE: Standing = { kind: 'active' };
 
 /** The answer of the API as a standing; a reason the app does not know is the neutral one (SD-4). */
@@ -39,6 +42,11 @@ export function toStanding(answer: AccountStanding): Standing {
     default:
       return { kind: 'unread' };
   }
+}
+
+/** Of who can only leave: the page that says why and lists everything available. */
+export function exitHome(standing: Standing | null): string {
+  return standing?.kind === 'blocked' ? BLOCKED_PATH : REGISTRATION_PATH;
 }
 
 /** The three standings where the person can only leave: stop, sell, withdraw and ask about the data. */

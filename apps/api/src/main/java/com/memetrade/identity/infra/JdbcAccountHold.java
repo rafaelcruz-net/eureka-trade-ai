@@ -16,9 +16,11 @@ public class JdbcAccountHold implements AccountHold {
     static final String LOCK_EXCLUSIVE = JdbcAccountStandings.lockOfTheAccount("for no key update");
 
     private final JdbcClient jdbc;
+    private final boolean registrationEnabled;
 
-    public JdbcAccountHold(JdbcClient jdbc) {
+    public JdbcAccountHold(JdbcClient jdbc, RegistrationProperties registration) {
         this.jdbc = jdbc;
+        this.registrationEnabled = registration.enabled();
     }
 
     @Override
@@ -29,6 +31,6 @@ public class JdbcAccountHold implements AccountHold {
                 .param("tenant", tenantId)
                 .query((row, number) -> true)
                 .optional();
-        return JdbcAccountStandings.factsOf(jdbc, tenantId, accountId);
+        return JdbcAccountStandings.factsOf(jdbc, registrationEnabled, tenantId, accountId);
     }
 }

@@ -12,6 +12,7 @@ import com.memetrade.privacy.domain.request.DataRequestStorageException;
 import com.memetrade.privacy.domain.request.DataRequestStore;
 import com.memetrade.testsupport.TestCpfs;
 import com.memetrade.testsupport.TestRegistrations;
+import com.memetrade.testsupport.TestStandings;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -86,6 +87,27 @@ class AccessSummaryRegistrationIT extends AbstractDataRequestIT {
                 .update();
         assertThat(copySeenBy(guest, id).has("registration")).isFalse();
         assertThat(copySeenBy(guest, id).get("walletMasked").asText()).isNotBlank();
+    }
+
+    /** U7 (BR3.5, NFR2.1): the copy of a blocked person has no word about the block, in any place it is kept or read. */
+    @Test
+    void theCopyOfABlockedPersonSaysNothingOfTheBlock() throws Exception {
+        WalletGuest guest = newWalletGuest();
+        TestStandings.block(
+                jdbc, guest.principal().tenantId(), guest.principal().userId());
+        String admin = adminBearer();
+        try {
+            String id = created(guest.bearer(), "ACCESS");
+            body(calls.transition(admin, id, "IN_PROGRESS", null, null, false), 200);
+            body(calls.transition(admin, id, "DONE", "Segue o resumo.", null, true), 200);
+
+            assertThat(calls.get(guest.bearer(), id).getContentAsString() + storedSummary(id))
+                    .contains("walletMasked")
+                    .doesNotContainIgnoringCase("block")
+                    .doesNotContain(TestStandings.BLOCK_REASON);
+        } finally {
+            TestStandings.noBlocks(jdbc);
+        }
     }
 
     /** SD-8: PostgreSQL puts the whole row, with the copy, in the message of a constraint. */

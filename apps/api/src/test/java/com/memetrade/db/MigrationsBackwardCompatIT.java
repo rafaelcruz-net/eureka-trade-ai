@@ -298,6 +298,35 @@ class MigrationsBackwardCompatIT extends AbstractPostgresIT {
                 .isEqualTo(1);
     }
 
+    /**
+     * 261229-cadastro-usuario U7 (NFR8.7): on the schema of 0043 the previous image opens a session for a blocked
+     * account and anonymizes it, without knowing the block; the row that stays is what the runbook finds.
+     */
+    @Test
+    void thePreviousImageStillLogsInAndAnonymizesABlockedAccount() {
+        JdbcClient app = connect(APP, url);
+        TestAccounts.Seeded guest = TestAccounts.accountOfThePreviousImage(app, SyntheticIds.mint());
+        app.sql("""
+                        insert into account_block (user_id, tenant_id, reason, admin_id, blocked_at)
+                        values (:user, :tenant, 'Motivo de teste', :user, now())
+                        """)
+                .param("tenant", guest.tenantId())
+                .param("user", guest.userId())
+                .update();
+
+        assertThatCode(() -> insertSession(app, guest, "BETA_USER")).doesNotThrowAnyException();
+        assertThatCode(() -> app.sql("update app_user set status = 'ANONYMIZED' where user_id = :id")
+                        .param("id", guest.userId())
+                        .update())
+                .doesNotThrowAnyException();
+
+        assertThat(app.sql("select count(*) from account_block where user_id = :id")
+                        .param("id", guest.userId())
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
     @Test
     void theWidenedRoleCheckAcceptsAdminAndStillRefusesAnythingElse() {
         JdbcClient app = connect(APP, url);
