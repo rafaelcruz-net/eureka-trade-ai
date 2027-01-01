@@ -33,7 +33,10 @@ class RegistrationErasureOffIT extends AbstractAnonymizationIT {
         jdbc.sql("insert into data_subject_request (request_id, tenant_id, user_id, type, origin, details, status,"
                         + " received_at, due_at, closed_at, identity_verified, access_summary) values"
                         + " (gen_random_uuid(), :t, :u, 'ACCESS', 'ACCOUNT', 'Pedido', 'DONE', now(),"
-                        + " now() + interval '15 days', now(), false, '{\"registration\": null}')")
+                        + " now() + interval '15 days', now(), false, '{\"walletMasked\": \"Abcd…wxyz\","
+                        + " \"provider\": \"PHANTOM\", \"accountCreatedAt\": \"2026-01-01T00:00:00Z\","
+                        + " \"lastLoginAt\": null, \"acceptedVersions\": [], \"botCount\": 0, \"paperOrderCount\": 0,"
+                        + " \"feedbackCount\": 0, \"requests\": [], \"registration\": null}')")
                 .param("t", person.tenantId())
                 .param("u", person.userId())
                 .update();

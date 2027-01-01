@@ -280,6 +280,10 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
         assertThat(placesHolding(values))
                 .contains("data_subject_request.access_summary: birth date", "admin_action_reason.reason: email");
 
+        var expected = (com.fasterxml.jackson.databind.node.ObjectNode)
+                new com.fasterxml.jackson.databind.ObjectMapper().readTree(copyOf(copy));
+        assertThat(expected.remove("registration")).isNotNull();
+
         anonymize(deletion);
         while (relay.relayBatch() > 0) {
             // deliver every pending event to the trail
@@ -287,9 +291,9 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
 
         assertThat(placesHolding(values)).isEmpty();
         assertThat(reasons(person)).isZero();
-        assertThat(copyOf(copy))
+        assertThat(new com.fasterxml.jackson.databind.ObjectMapper().readTree(copyOf(copy)))
                 .as("the rest of the copy stays, and it says nothing of a registration")
-                .isEqualTo("{\"provider\": \"PHANTOM\", \"walletMasked\": \"Abcd…wxyz\"}");
+                .isEqualTo(expected);
     }
 
     /** What a deletion made by the previous image leaves: found by the query of the runbook, cleaned by repeating it. */
@@ -400,12 +404,15 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
 
     // ------------------------------------------------------------------ helpers
 
-    /** An ACCESS request with a stored copy that has the registration, reduced to what the tests read. */
+    /** An ACCESS request with a whole stored copy: the row stays in the shared database, and the lists read it. */
     private UUID seedCopy(Principal person, Typed typed) {
         UUID request = seedRequest(person, "ACCESS", "ACCOUNT", "DONE", "Pedido", null, null, null, false);
         jdbc.sql("update data_subject_request set access_summary = jsonb_build_object('walletMasked', 'Abcd…wxyz',"
-                        + " 'provider', 'PHANTOM', 'registration', jsonb_build_object('fullName', :name::text,"
-                        + " 'email', :email::text, 'birthDate', :birth::text)) where request_id = :id")
+                        + " 'provider', 'PHANTOM', 'accountCreatedAt', '2026-01-01T00:00:00Z', 'lastLoginAt', null,"
+                        + " 'acceptedVersions', '[]'::jsonb, 'botCount', 0, 'paperOrderCount', 0, 'feedbackCount', 0,"
+                        + " 'requests', '[]'::jsonb, 'registration', jsonb_build_object('fullName', :name::text,"
+                        + " 'email', :email::text, 'country', 'PT', 'birthDate', :birth::text, 'cpfMasked', null))"
+                        + " where request_id = :id")
                 .param("name", typed.name())
                 .param("email", typed.email())
                 .param("birth", typed.birthDate())
