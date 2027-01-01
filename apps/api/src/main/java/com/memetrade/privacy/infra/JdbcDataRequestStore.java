@@ -3,6 +3,7 @@ package com.memetrade.privacy.infra;
 import com.memetrade.privacy.domain.request.DataRequestOrigin;
 import com.memetrade.privacy.domain.request.DataRequestPurgeStore;
 import com.memetrade.privacy.domain.request.DataRequestStatus;
+import com.memetrade.privacy.domain.request.DataRequestStorageException;
 import com.memetrade.privacy.domain.request.DataRequestStore;
 import com.memetrade.privacy.domain.request.DataRequestType;
 import com.memetrade.privacy.domain.request.DataSubjectRequest;
@@ -15,9 +16,16 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.dao.CannotAcquireLockException;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DuplicateKeyException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * The requests of the Privacy module over {@code data_subject_request} and {@code data_subject_verification}
@@ -32,6 +40,7 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
 
     static final String OPEN_INDEX = "uq_open_request_per_type";
 
+    private static final String LOCK_NOT_AVAILABLE = "55P03";
     private static final String COLUMNS = """
             request_id, tenant_id, user_id, type, origin, details, contact, status, received_at, due_at, response,
             refusal_reason, closed_at, identity_verified, access_summary::text as access_summary, overdue_notified_at,
@@ -40,9 +49,12 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
     private static final String OPEN = "('RECEIVED', 'AWAITING_VERIFICATION', 'IN_PROGRESS')";
 
     private final JdbcClient jdbc;
+    private final TransactionTemplate savepoint;
 
-    public JdbcDataRequestStore(JdbcClient jdbc) {
+    public JdbcDataRequestStore(JdbcClient jdbc, PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
+        this.savepoint = new TransactionTemplate(transactions);
+        this.savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
     }
 
     @Override
@@ -124,9 +136,43 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
                 .optional();
     }
 
+    /**
+     * The row may have the copy of the data of the person, so a failure leaves only its SQLState
+     * (261229-cadastro-usuario U6, SD-8). The command is inside a savepoint, because in an aborted transaction the
+     * driver gives this failure as the cause of the one of the next command.
+     */
     @Override
     public void update(DataSubjectRequest request) {
-        int rows = jdbc.sql("""
+        Integer rows;
+        try {
+            rows = savepoint.execute(status -> updated(request));
+        } catch (DataAccessException failure) {
+            throw withoutTheRow(failure);
+        }
+        if (rows == null || rows != 1) {
+            throw new IllegalStateException("The request to update does not exist: " + request.requestId());
+        }
+    }
+
+    /**
+     * A lock not obtained and a database that does not answer keep their kind, because the callers and the answer 503
+     * depend on it; none of them keeps the message or the cause.
+     */
+    private static RuntimeException withoutTheRow(DataAccessException failure) {
+        String state = failure.getMostSpecificCause() instanceof SQLException sql ? sql.getSQLState() : null;
+        DataRequestStorageException bare = new DataRequestStorageException(state);
+        // Spring may leave the lock not obtained without a kind of its own, so the SQLState decides too.
+        if (failure instanceof CannotAcquireLockException || LOCK_NOT_AVAILABLE.equals(state)) {
+            return new CannotAcquireLockException(bare.getMessage());
+        }
+        if (failure instanceof TransientDataAccessException || failure instanceof DataAccessResourceFailureException) {
+            return new DataAccessResourceFailureException(bare.getMessage());
+        }
+        return bare;
+    }
+
+    private int updated(DataSubjectRequest request) {
+        return jdbc.sql("""
                         update data_subject_request set
                             status = :status, response = :response, refusal_reason = :reason, closed_at = :closedAt,
                             identity_verified = :verified, access_summary = cast(:summary as jsonb),
@@ -146,9 +192,6 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
                 .param("contact", request.contact().orElse(null))
                 .param("id", request.requestId())
                 .update();
-        if (rows != 1) {
-            throw new IllegalStateException("The request to update does not exist: " + request.requestId());
-        }
     }
 
     @Override
@@ -172,6 +215,22 @@ public class JdbcDataRequestStore implements DataRequestStore, DataRequestPurgeS
                 .param("tenant", tenantId)
                 .param("user", userId)
                 .update();
+    }
+
+    @Override
+    public void eraseRegistrationCopies(UUID tenantId, UUID userId) {
+        jdbc.sql("select request_id from data_subject_request where tenant_id = :tenant and user_id = :user"
+                        + " order by request_id for update")
+                .param("tenant", tenantId)
+                .param("user", userId)
+                .query((rs, row) -> true)
+                .list();
+        // A second command, so it sees what whoever held a row wrote.
+        jdbc.sql("""
+                        update data_subject_request set access_summary = access_summary - 'registration'
+                        where tenant_id = :tenant and user_id = :user
+                          and access_summary -> 'registration' is not null
+                        """).param("tenant", tenantId).param("user", userId).update();
     }
 
     @Override

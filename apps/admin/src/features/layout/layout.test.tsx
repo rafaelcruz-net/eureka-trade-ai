@@ -33,6 +33,8 @@ describe('administrator layout and kill switch banner (BR7.1, BR1.6, AC7.4.2)', 
       'Convites',
       // 261221-site-comercial U3 (BR4.8): the waitlist.
       'Lista de espera',
+      // 261229-cadastro-usuario U6 (US5.1): the people with an account.
+      'Usuários',
       'Kill switch',
       'REAL',
       'Feedback',

@@ -1535,6 +1535,182 @@ paths:
       summary: "Tenants ativos para o formulário de convite (acréscimo da U8, BR5.1)"
       tags:
       - admin-system-controller
+  /api/v1/admin/users/search:
+    post:
+      operationId: searchUsers
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSearch"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserPage"
+          description: "Página de contas em uso, sem administradores"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: campo desconhecido, filtro, termo, cursor\
+            \ ou tamanho fora do formato; corpo acima de 8 KiB; Idempotency-Key ausente\
+            \ ou fora do formato"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE
+      security:
+      - accessToken: []
+      summary: "Lista, filtro e busca de usuários, contas mais novas primeiro; a Idempotency-Key\
+        \ é exigida como em toda escrita, e nada da busca fica guardado"
+      tags:
+      - admin-users-controller
+  /api/v1/admin/users/{userId}/registration:
+    get:
+      operationId: getUserRegistration
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+          description: O cadastro e a sua versão
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: sem conta em uso, sem cadastro ou cadastro desligado"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE
+      security:
+      - accessToken: []
+      summary: "Cadastro de uma pessoa, para corrigir; o CPF vem mascarado"
+      tags:
+      - admin-users-controller
+    put:
+      operationId: correctUserRegistration
+      parameters:
+      - in: path
+        name: userId
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationCorrection"
+        required: true
+      responses:
+        "204":
+          description: "Corrigido, ou nada havia para mudar"
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: corpo fora do formato ou acima de 8 KiB;\
+            \ Idempotency-Key ausente ou fora do formato"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: sem conta em uso, sem cadastro ou cadastro desligado"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "REGISTRATION_CHANGED: mudou depois de lido; CPF_ALREADY_REGISTERED;\
+            \ ou IDEMPOTENCY_CONFLICT. Nada muda"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED com os campos, inclusive reason, ou UNDERAGE;\
+            \ nada muda"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE; nada muda
+      security:
+      - accessToken: []
+      summary: "Corrige o cadastro de uma pessoa, com motivo; a situação da conta\
+        \ não muda"
+      tags:
+      - admin-users-controller
   /api/v1/admin/waitlist/requests:
     get:
       operationId: listWaitlistRequests
@@ -1904,6 +2080,12 @@ components:
           minimum: 0
         provider:
           type: string
+        registration:
+          description: "Cadastro na data da cópia; null quando a pessoa não tinha,\
+            \ e ausente numa cópia que não fala do assunto"
+          oneOf:
+          - $ref: "#/components/schemas/RegistrationCopy"
+          - type: "null"
         requests:
           type: array
           items:
@@ -3416,6 +3598,124 @@ components:
       - details
       - receivedAt
       - type
+    RegisteredPerson:
+      type: object
+      additionalProperties: false
+      properties:
+        age:
+          type: integer
+          format: int32
+          description: "De hoje, em São Paulo"
+        country:
+          type: string
+          description: ISO 3166-1 alfa-2
+        cpfMasked:
+          type:
+          - string
+          - "null"
+          description: Só os seis dígitos do meio; null sem CPF
+        email:
+          type: string
+        fullName:
+          type: string
+      required:
+      - age
+      - country
+      - cpfMasked
+      - email
+      - fullName
+    Registration:
+      type: object
+      additionalProperties: false
+      properties:
+        birthDate:
+          type: string
+          format: date
+        country:
+          type: string
+          description: ISO 3166-1 alfa-2
+        cpfMasked:
+          type:
+          - string
+          - "null"
+          description: Só os seis dígitos do meio; null sem CPF
+        email:
+          type: string
+        fullName:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: Volta na correção
+      required:
+      - birthDate
+      - country
+      - cpfMasked
+      - email
+      - fullName
+      - version
+    RegistrationCopy:
+      type: object
+      additionalProperties: false
+      properties:
+        birthDate:
+          type: string
+          format: date
+        country:
+          type: string
+          description: Código ISO 3166-1 de duas letras
+        cpfMasked:
+          type:
+          - string
+          - "null"
+          description: CPF mascarado; null sem CPF
+        email:
+          type: string
+        fullName:
+          type: string
+      required:
+      - birthDate
+      - country
+      - cpfMasked
+      - email
+      - fullName
+    RegistrationCorrection:
+      type: object
+      additionalProperties: false
+      properties:
+        birthDate:
+          type: string
+          format: date
+        country:
+          type: string
+          description: ISO 3166-1 alfa-2
+          pattern: "^[A-Z]{2}$"
+        cpf:
+          type: string
+          description: "Ausente: mantém o que está gravado"
+          maxLength: 14
+        email:
+          type: string
+          maxLength: 254
+        fullName:
+          type: string
+          maxLength: 120
+        reason:
+          type: string
+          description: Fica guardado até a exclusão da conta; não pode ter um CPF
+          maxLength: 500
+          minLength: 1
+        version:
+          type: integer
+          format: int64
+          description: A versão lida
+      required:
+      - birthDate
+      - country
+      - email
+      - fullName
+      - reason
+      - version
     RetentionItem:
       type: object
       additionalProperties: false
@@ -3574,6 +3874,77 @@ components:
       required:
       - name
       - tenantId
+    UserPage:
+      type: object
+      additionalProperties: false
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRow"
+        nextCursor:
+          type:
+          - string
+          - "null"
+          description: null na última página
+      required:
+      - items
+      - nextCursor
+    UserRow:
+      type: object
+      additionalProperties: false
+      properties:
+        createdAt:
+          type: string
+          format: date-time
+        registration:
+          description: null sem cadastro ou com o cadastro desligado
+          oneOf:
+          - $ref: "#/components/schemas/RegisteredPerson"
+          - type: "null"
+        state:
+          type: string
+          enum:
+          - ACTIVE
+          - REGISTRATION_PENDING
+          - REGISTRATION_REFUSED
+        userId:
+          type: string
+          format: uuid
+        walletAddress:
+          type: string
+      required:
+      - createdAt
+      - registration
+      - state
+      - userId
+      - walletAddress
+    UserSearch:
+      type: object
+      additionalProperties: false
+      properties:
+        cursor:
+          type: string
+          description: nextCursor da página anterior
+        limit:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 100
+          minimum: 1
+        state:
+          type: string
+          description: Só as contas nesta situação; ausente traz todas
+          enum:
+          - ACTIVE
+          - REGISTRATION_PENDING
+          - REGISTRATION_REFUSED
+        term:
+          type: string
+          description: "Parte do nome ou do e-mail, ou o endereço completo da carteira;\
+            \ nunca fica guardado"
+          maxLength: 254
+          minLength: 2
     VerificationView:
       type: object
       additionalProperties: false

@@ -539,6 +539,41 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/users/search': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** Lista, filtro e busca de usuários, contas mais novas primeiro; a Idempotency-Key é exigida como em toda escrita, e nada da busca fica guardado */
+    post: operations['searchUsers'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/users/{userId}/registration': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Cadastro de uma pessoa, para corrigir; o CPF vem mascarado */
+    get: operations['getUserRegistration'];
+    /** Corrige o cadastro de uma pessoa, com motivo; a situação da conta não muda */
+    put: operations['correctUserRegistration'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/waitlist/requests': {
     parameters: {
       query?: never;
@@ -683,6 +718,8 @@ export interface components {
       /** Format: int64 */
       paperOrderCount: number;
       provider: string;
+      /** @description Cadastro na data da cópia; null quando a pessoa não tinha, e ausente numa cópia que não fala do assunto */
+      registration?: components['schemas']['RegistrationCopy'] | null;
       requests: components['schemas']['AccessSummaryRequest'][];
       /** @description 4 primeiros e 4 últimos caracteres */
       walletMasked: string;
@@ -1357,6 +1394,61 @@ export interface components {
        */
       userId?: string | null;
     };
+    RegisteredPerson: {
+      /**
+       * Format: int32
+       * @description De hoje, em São Paulo
+       */
+      age: number;
+      /** @description ISO 3166-1 alfa-2 */
+      country: string;
+      /** @description Só os seis dígitos do meio; null sem CPF */
+      cpfMasked: string | null;
+      email: string;
+      fullName: string;
+    };
+    Registration: {
+      /** Format: date */
+      birthDate: string;
+      /** @description ISO 3166-1 alfa-2 */
+      country: string;
+      /** @description Só os seis dígitos do meio; null sem CPF */
+      cpfMasked: string | null;
+      email: string;
+      fullName: string;
+      /**
+       * Format: int64
+       * @description Volta na correção
+       */
+      version: number;
+    };
+    RegistrationCopy: {
+      /** Format: date */
+      birthDate: string;
+      /** @description Código ISO 3166-1 de duas letras */
+      country: string;
+      /** @description CPF mascarado; null sem CPF */
+      cpfMasked: string | null;
+      email: string;
+      fullName: string;
+    };
+    RegistrationCorrection: {
+      /** Format: date */
+      birthDate: string;
+      /** @description ISO 3166-1 alfa-2 */
+      country: string;
+      /** @description Ausente: mantém o que está gravado */
+      cpf?: string;
+      email: string;
+      fullName: string;
+      /** @description Fica guardado até a exclusão da conta; não pode ter um CPF */
+      reason: string;
+      /**
+       * Format: int64
+       * @description A versão lida
+       */
+      version: number;
+    };
     RetentionItem: {
       dataItem: string;
       endAction: string;
@@ -1419,6 +1511,38 @@ export interface components {
       name: string;
       /** Format: uuid */
       tenantId: string;
+    };
+    UserPage: {
+      items: components['schemas']['UserRow'][];
+      /** @description null na última página */
+      nextCursor: string | null;
+    };
+    UserRow: {
+      /** Format: date-time */
+      createdAt: string;
+      /** @description null sem cadastro ou com o cadastro desligado */
+      registration: components['schemas']['RegisteredPerson'] | null;
+      /** @enum {string} */
+      state: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED';
+      /** Format: uuid */
+      userId: string;
+      walletAddress: string;
+    };
+    UserSearch: {
+      /** @description nextCursor da página anterior */
+      cursor?: string;
+      /**
+       * Format: int32
+       * @default 50
+       */
+      limit: number;
+      /**
+       * @description Só as contas nesta situação; ausente traz todas
+       * @enum {string}
+       */
+      state?: 'ACTIVE' | 'REGISTRATION_PENDING' | 'REGISTRATION_REFUSED';
+      /** @description Parte do nome ou do e-mail, ou o endereço completo da carteira; nunca fica guardado */
+      term?: string;
     };
     VerificationView: {
       /** Format: date-time */
@@ -3075,6 +3199,215 @@ export interface operations {
       };
       /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  searchUsers: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UserSearch'];
+      };
+    };
+    responses: {
+      /** @description Página de contas em uso, sem administradores */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserPage'];
+        };
+      };
+      /** @description VALIDATION_FAILED: campo desconhecido, filtro, termo, cursor ou tamanho fora do formato; corpo acima de 8 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  getUserRegistration: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description O cadastro e a sua versão */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['Registration'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description NOT_FOUND: sem conta em uso, sem cadastro ou cadastro desligado */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE */
+      503: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+    };
+  };
+  correctUserRegistration: {
+    parameters: {
+      query?: never;
+      header: {
+        'Idempotency-Key': string;
+      };
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['RegistrationCorrection'];
+      };
+    };
+    responses: {
+      /** @description Corrigido, ou nada havia para mudar */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description VALIDATION_FAILED: corpo fora do formato ou acima de 8 KiB; Idempotency-Key ausente ou fora do formato */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description UNAUTHENTICATED */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description FORBIDDEN_ROLE para token de convidado, auditado como REQUEST_FORBIDDEN */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description NOT_FOUND: sem conta em uso, sem cadastro ou cadastro desligado */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description REGISTRATION_CHANGED: mudou depois de lido; CPF_ALREADY_REGISTERED; ou IDEMPOTENCY_CONFLICT. Nada muda */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description VALIDATION_FAILED com os campos, inclusive reason, ou UNDERAGE; nada muda */
+      422: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/problem+json': components['schemas']['Problem'];
+        };
+      };
+      /** @description SERVICE_UNAVAILABLE; nada muda */
+      503: {
         headers: {
           [name: string]: unknown;
         };

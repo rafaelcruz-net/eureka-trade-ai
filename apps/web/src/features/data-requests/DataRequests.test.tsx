@@ -491,3 +491,52 @@ describe('list and detail of the requests (T5, BR4.4)', () => {
     );
   });
 });
+
+/** 261229-cadastro-usuario U6 (BR5.1; US7.2): the registration inside the copy of the data. */
+describe('the registration in the copy', () => {
+  const registration = {
+    fullName: 'Pessoa de Teste',
+    email: 'pessoa@example.test',
+    country: 'BR',
+    birthDate: '1990-12-31',
+    cpfMasked: '***.000.001-**',
+  };
+  const show = (copy: AccessSummary) =>
+    render(<AccessSummaryView summary={copy} timeZone={ZONE} />);
+
+  it('shows the five data with the CPF masked', () => {
+    show({ ...SUMMARY, registration });
+
+    expect(
+      within(screen.getByTestId('access-summary-registration'))
+        .getAllByRole('listitem')
+        .map((item) => item.textContent),
+    ).toEqual([
+      'Nome completo: Pessoa de Teste',
+      'E-mail: pessoa@example.test',
+      'País onde mora: Brasil',
+      'Data de nascimento: 31/12/1990',
+      'CPF: ***.000.001-**',
+    ]);
+  });
+
+  it('says that there is no CPF and that there is no registration', () => {
+    const { unmount } = show({
+      ...SUMMARY,
+      registration: { ...registration, country: 'PT', cpfMasked: null },
+    });
+    expect(screen.getByTestId('access-summary-registration')).toHaveTextContent(
+      'CPF: sem CPF (mora fora)',
+    );
+    unmount();
+
+    show({ ...SUMMARY, registration: null });
+    expect(screen.getByTestId('access-summary-registration')).toHaveTextContent('Não há cadastro.');
+  });
+
+  it('says nothing in a copy made before the registration existed', () => {
+    show(SUMMARY);
+
+    expect(screen.queryByTestId('access-summary-registration')).not.toBeInTheDocument();
+  });
+});

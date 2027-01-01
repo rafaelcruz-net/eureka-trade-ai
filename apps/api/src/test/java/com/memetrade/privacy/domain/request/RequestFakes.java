@@ -95,6 +95,11 @@ final class RequestFakes {
         }
 
         @Override
+        public void eraseRegistrationCopies(UUID tenantId, UUID userId) {
+            throw new UnsupportedOperationException("only the anonymization erases the copies");
+        }
+
+        @Override
         public List<DataSubjectRequest> page(Optional<DataRequestStatus> status, Optional<PageKey> after, int limit) {
             return requests.values().stream()
                     .filter(r -> status.map(s -> r.status() == s).orElse(true))
@@ -307,7 +312,8 @@ final class RequestFakes {
                             "PHANTOM",
                             Instant.parse("2026-01-01T00:00:00Z"),
                             Optional.empty(),
-                            List.of()));
+                            List.of(),
+                            Optional.empty()));
         }
 
         @Override
@@ -343,7 +349,8 @@ final class RequestFakes {
                     2,
                     5,
                     1,
-                    List.of()));
+                    List.of(),
+                    new AccessSummary.CopiedRegistration.None()));
         }
     }
 }

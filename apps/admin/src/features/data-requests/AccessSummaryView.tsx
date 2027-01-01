@@ -5,7 +5,8 @@ import {
 } from '@/components/screen-classes';
 import { CardSection } from '@/components/ui/card';
 import type { AccessSummary } from '@/lib/api/admin-api';
-import { count, dateTime } from '@/lib/format';
+import { countryName, dayText } from '@/features/users/correction';
+import { count, dateTime, visibleText } from '@/lib/format';
 import { messages } from '@/lib/i18n/messages';
 
 const text = messages.dataRequests;
@@ -58,6 +59,19 @@ export function AccessSummaryView({
             </ul>
           )}
         </dd>
+        {/* 261229-cadastro-usuario U6 (BR5.1; US7.2): an older copy, or one that could not tell, says nothing of it. */}
+        {summary.registration !== undefined ? (
+          <>
+            <dt>{text.summary.registration}</dt>
+            <dd data-testid={`${testId}-registration`}>
+              {summary.registration === null ? (
+                text.summary.noRegistration
+              ) : (
+                <RegistrationLines registration={summary.registration} />
+              )}
+            </dd>
+          </>
+        ) : null}
         <dt>{text.summary.bots}</dt>
         <dd data-testid={`${testId}-bots`}>{count(summary.botCount)}</dd>
         <dt>{text.summary.paperOrders}</dt>
@@ -77,5 +91,28 @@ export function AccessSummaryView({
         </dd>
       </dl>
     </CardSection>
+  );
+}
+
+function RegistrationLines({
+  registration,
+}: {
+  registration: NonNullable<AccessSummary['registration']>;
+}) {
+  const lines: Array<[string, string]> = [
+    [text.summary.fullName, visibleText(registration.fullName)],
+    [text.summary.email, visibleText(registration.email)],
+    [text.summary.country, countryName(registration.country)],
+    [text.summary.birthDate, dayText(registration.birthDate)],
+    [text.summary.cpf, registration.cpfMasked ?? text.summary.noCpf],
+  ];
+  return (
+    <ul className={bulletListClasses}>
+      {lines.map(([label, value]) => (
+        <li key={label}>
+          {label}: {value}
+        </li>
+      ))}
+    </ul>
   );
 }

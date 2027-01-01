@@ -5,9 +5,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.memetrade.identity.api.PersonDataPort;
 import com.memetrade.identity.api.PersonDataPort.AcceptedVersion;
 import com.memetrade.identity.api.PersonDataPort.AccountState;
+import com.memetrade.identity.api.RegistrationView;
 import com.memetrade.identity.domain.signature.Ed25519SignatureVerifier;
 import com.memetrade.testsupport.TestWallet;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -33,11 +35,45 @@ class PersonDataPortTest {
 
     private final TestWallet wallet = TestWallet.generate();
     private final FakePeople people = new FakePeople();
-    private final PersonDataPort port = new PersonDataService(people, new Ed25519SignatureVerifier());
+    private final Map<UUID, RegistrationView> registrations = new HashMap<>();
+    private final PersonDataPort port = new PersonDataService(
+            people,
+            (tenant, user) -> TENANT.equals(tenant) ? Optional.ofNullable(registrations.get(user)) : Optional.empty(),
+            new Ed25519SignatureVerifier());
 
     private String verificationMessage() {
         return PersonDataPort.VERIFICATION_FIRST_LINE + "\nlocalhost:3000\nPedido: " + UUID.randomUUID()
                 + "\nFinalidade: verificação de pedido de titular\nVálida até: 2026-11-11T10:00:00Z";
+    }
+
+    /** 261229-cadastro-usuario U6, Step 7, written before the code (BR5.1, NFR1.2): the registration in the summary. */
+    @Test
+    void theSummaryCarriesTheRegistrationWithTheCpfMaskedOrNone() {
+        people.person(TENANT, USER, Optional.of(wallet.address()), Optional.empty());
+        assertThat(port.personSummary(TENANT, USER).orElseThrow().registration())
+                .isEmpty();
+
+        registrations.put(
+                USER,
+                new RegistrationView(
+                        "Pessoa de Teste",
+                        "pessoa@example.test",
+                        "BR",
+                        LocalDate.parse("1990-05-17"),
+                        Optional.of("***.123.456-**"),
+                        4));
+
+        PersonDataPort.PersonSummary summary = port.personSummary(TENANT, USER).orElseThrow();
+
+        assertThat(summary.registration())
+                .contains(new PersonDataPort.RegistrationCopy(
+                        "Pessoa de Teste",
+                        "pessoa@example.test",
+                        "BR",
+                        LocalDate.parse("1990-05-17"),
+                        Optional.of("***.123.456-**")));
+        assertThat(summary.toString()).doesNotContain("Pessoa de Teste", "example.test", "1990", "123.456");
+        assertThat(port.personSummary(OTHER_TENANT, USER)).isEmpty();
     }
 
     @Test

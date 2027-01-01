@@ -67,7 +67,8 @@ class AccessSummaryAssemblerTest {
                         "PHANTOM",
                         CREATED,
                         Optional.of(CREATED.plusSeconds(60)),
-                        List.of(new AcceptedVersion("v1", CREATED)))));
+                        List.of(new AcceptedVersion("v1", CREATED)),
+                        Optional.empty())));
         DataSubjectRequest own = DataSubjectRequest.fromAccount(
                 UUID.randomUUID(), TENANT, USER, DataRequestType.ACCESS, "texto privado", CREATED, Duration.ofDays(15));
         Mockito.when(requests.listOwned(TENANT, USER)).thenReturn(List.of(own));
@@ -104,7 +105,8 @@ class AccessSummaryAssemblerTest {
                 3,
                 4,
                 5,
-                List.of(new AccessSummary.RequestLine(DataRequestType.OTHER, DataRequestStatus.DONE, CREATED)));
+                List.of(new AccessSummary.RequestLine(DataRequestType.OTHER, DataRequestStatus.DONE, CREATED)),
+                new AccessSummary.CopiedRegistration.NotSaid());
 
         String json = AccessSummaryJson.write(summary);
 
@@ -121,7 +123,17 @@ class AccessSummaryAssemblerTest {
 
     @Test
     void negativeCountsAreRefused() {
-        assertThatThrownBy(() -> new AccessSummary("x", "y", CREATED, Optional.empty(), List.of(), -1, 0, 0, List.of()))
+        assertThatThrownBy(() -> new AccessSummary(
+                        "x",
+                        "y",
+                        CREATED,
+                        Optional.empty(),
+                        List.of(),
+                        -1,
+                        0,
+                        0,
+                        List.of(),
+                        new AccessSummary.CopiedRegistration.None()))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

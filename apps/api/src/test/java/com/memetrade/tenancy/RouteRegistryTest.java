@@ -50,6 +50,9 @@ class RouteRegistryTest {
                         "GET /api/v1/account",
                         // 261229-cadastro-usuario U4 (C2): the registration and the standing of the caller.
                         "POST /api/v1/registration",
+                        // 261229-cadastro-usuario U6 (C3): the caller reads and changes the own registration.
+                        "GET /api/v1/registration",
+                        "PUT /api/v1/registration",
                         "GET /api/v1/account-standing",
                         "GET /api/v1/bots/{botId}/trades",
                         "GET /api/v1/bots/{botId}/day-usage",

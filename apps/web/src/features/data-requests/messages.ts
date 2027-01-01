@@ -63,6 +63,9 @@ export const dataRequestMessages = {
     acceptedVersions: 'Versões dos termos aceitas',
     acceptedVersion: (version: string, at: string) => `Versão ${version}, aceita em ${at}`,
     noVersions: 'Nenhum aceite registrado.',
+    // 261229-cadastro-usuario U6 (BR5.1; US7.2): the registration inside the copy.
+    registration: 'Cadastro',
+    noRegistration: 'Não há cadastro.',
     bots: 'Bots',
     paperOrders: 'Ordens PAPER',
     feedback: 'Comentários enviados',

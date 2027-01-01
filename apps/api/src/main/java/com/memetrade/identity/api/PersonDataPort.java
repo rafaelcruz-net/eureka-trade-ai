@@ -1,6 +1,7 @@
 package com.memetrade.identity.api;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -69,25 +70,47 @@ public interface PersonDataPort {
         }
     }
 
+    /** The registration of the person for the copy of the data; the CPF is always masked, or wholly covered. */
+    record RegistrationCopy(
+            String fullName, String email, String country, LocalDate birthDate, Optional<String> cpfMasked) {
+        public RegistrationCopy {
+            Objects.requireNonNull(fullName, "fullName");
+            Objects.requireNonNull(email, "email");
+            Objects.requireNonNull(country, "country");
+            Objects.requireNonNull(birthDate, "birthDate");
+            Objects.requireNonNull(cpfMasked, "cpfMasked");
+        }
+
+        /** Never a value of the person. */
+        @Override
+        public String toString() {
+            return "RegistrationCopy[hidden]";
+        }
+    }
+
     /**
      * The data of the person for the Access summary (BR4.8): never the full wallet.
      *
      * @param walletMasked the wallet as {@code 4 + "…" + 4}
      * @param lastLoginAt the start of the most recent session; empty before the first login
      * @param acceptedVersions every accepted version, oldest first
+     * @param registration 261229-cadastro-usuario U6 (C8, BR5.1): empty when the person has none, whether the registration
+     *     is on or off
      */
     record PersonSummary(
             String walletMasked,
             String provider,
             Instant accountCreatedAt,
             Optional<Instant> lastLoginAt,
-            List<AcceptedVersion> acceptedVersions) {
+            List<AcceptedVersion> acceptedVersions,
+            Optional<RegistrationCopy> registration) {
         public PersonSummary {
             Objects.requireNonNull(walletMasked, "walletMasked");
             Objects.requireNonNull(provider, "provider");
             Objects.requireNonNull(accountCreatedAt, "accountCreatedAt");
             Objects.requireNonNull(lastLoginAt, "lastLoginAt");
             acceptedVersions = List.copyOf(acceptedVersions);
+            Objects.requireNonNull(registration, "registration");
         }
     }
 }

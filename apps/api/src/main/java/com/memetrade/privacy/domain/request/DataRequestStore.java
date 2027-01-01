@@ -48,6 +48,13 @@ public interface DataRequestStore {
      */
     int eraseTexts(UUID tenantId, UUID userId, String keptResponse);
 
+    /**
+     * 261229-cadastro-usuario U6 (BR5.2, RD-3): takes the registration out of every copy of the data of the account; the
+     * copy then says nothing about it. It locks every request of the account first and writes after that, so a copy
+     * being concluded at the same time is waited for and cleaned too. It may be repeated.
+     */
+    void eraseRegistrationCopies(UUID tenantId, UUID userId);
+
     /** The administrator list (NFR3.2): by due date then id, optionally of one status, after a key. */
     List<DataSubjectRequest> page(Optional<DataRequestStatus> status, Optional<PageKey> after, int limit);
 

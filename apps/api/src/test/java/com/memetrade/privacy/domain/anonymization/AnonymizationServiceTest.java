@@ -77,7 +77,8 @@ class AnonymizationServiceTest {
                 return new com.memetrade.botwallet.api.RealAnonymization.CloseOutcome.Closed(false);
             },
             List.of(),
-            (tenantId, userId) -> erasures.add("REGISTRATION " + tenantId + "/" + userId));
+            (tenantId, userId) -> erasures.add("REGISTRATION " + tenantId + "/" + userId),
+            (tenantId, userId) -> erasures.add("REASONS " + tenantId + "/" + userId));
     private final Principal admin = new Principal(UUID.randomUUID(), UUID.randomUUID(), Role.ADMIN);
     private final UUID tenant = UUID.randomUUID();
     private final UUID person = UUID.randomUUID();
@@ -254,21 +255,23 @@ class AnonymizationServiceTest {
     // ------------------------------------------------------------------ 261229-cadastro-usuario BR5.3, SD-9
 
     @Test
-    void theRegistrationAndTheTextsAreErasedByTheDeletionAndByEveryRepetition() {
-        List<String> both = List.of("TEXTS " + tenant + "/" + person, "REGISTRATION " + tenant + "/" + person);
+    void everyThingThePersonOrAnAdministratorWroteIsErasedByTheDeletionAndByEveryRepetition() {
+        String account = " " + tenant + "/" + person;
+        List<String> all =
+                List.of("TEXTS" + account, "COPIES" + account, "REGISTRATION" + account, "REASONS" + account);
         accounts.add(person, tenant, Role.BETA_USER);
         DataSubjectRequest request = deletionInProgress();
 
         service.anonymize(command(request));
-        assertThat(erasures).containsExactlyElementsOf(both);
+        assertThat(erasures).containsExactlyElementsOf(all);
 
         erasures.clear();
         service.anonymize(command(request));
-        assertThat(erasures).as("a concluded deletion again").containsExactlyElementsOf(both);
+        assertThat(erasures).as("a concluded deletion again").containsExactlyElementsOf(all);
 
         erasures.clear();
         service.anonymize(command(deletionInProgress()));
-        assertThat(erasures).as("another deletion of the same account").containsExactlyElementsOf(both);
+        assertThat(erasures).as("another deletion of the same account").containsExactlyElementsOf(all);
     }
 
     @Test
@@ -530,6 +533,11 @@ class AnonymizationServiceTest {
             assertThat(keptResponse).isEqualTo(AnonymizationService.DELETION_RESPONSE);
             erasures.add("TEXTS " + tenantId + "/" + userId);
             return 1;
+        }
+
+        @Override
+        public void eraseRegistrationCopies(UUID tenantId, UUID userId) {
+            erasures.add("COPIES " + tenantId + "/" + userId);
         }
 
         @Override

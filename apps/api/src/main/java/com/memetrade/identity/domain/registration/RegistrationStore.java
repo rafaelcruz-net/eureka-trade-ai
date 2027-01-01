@@ -21,6 +21,21 @@ public interface RegistrationStore {
     boolean insert(
             UUID tenantId, UUID accountId, CheckedRegistration registration, Optional<ProtectedCpf> cpf, Instant now);
 
+    /**
+     * U6 (BR1.3, BR1.5, BR3.4): writes the new data over the version that was read, and one version more.
+     *
+     * @param newCpf the protected CPF to write; empty keeps what is stored, whatever it is
+     * @return false when nothing was written, because the version is another one or the new CPF is in another account;
+     *     it is not an error of the database, so the transaction is still usable
+     */
+    boolean update(
+            UUID tenantId,
+            UUID accountId,
+            int version,
+            CheckedRegistration registration,
+            Optional<ProtectedCpf> newCpf,
+            Instant now);
+
     /** The registration of the account, when it has one. */
     Optional<StoredRegistration> find(UUID tenantId, UUID accountId);
 

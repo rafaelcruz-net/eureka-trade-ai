@@ -5,6 +5,9 @@ import { tokenStore } from '@/lib/auth/token-store';
 export type ChallengeResponse = components['schemas']['ChallengeResponse'];
 export type VerifyRequest = components['schemas']['VerifyRequest'];
 export type RegistrationInput = components['schemas']['RegistrationInput'];
+/** 261229-cadastro-usuario U6 (C3): the own registration, with the CPF masked, and what the person may change. */
+export type Registration = components['schemas']['Registration'];
+export type RegistrationChange = components['schemas']['RegistrationChange'];
 // 261229-cadastro-usuario U5 (C2, C4): the standing of the account and the open positions of the way out.
 export type AccountStanding = components['schemas']['AccountStanding'];
 export type RefusalReason = NonNullable<AccountStanding['refusalReason']>;
@@ -393,6 +396,31 @@ export function guestApi(
           method: 'POST',
           body: registration,
           idempotent: true,
+          authenticated: true,
+          noStore: true,
+          retry: false,
+        }),
+      );
+    },
+    /** 261229-cadastro-usuario U6 (C3, US4.1): the own registration; 404 when it is turned off. */
+    getRegistration() {
+      return withRenewal(() =>
+        client.request<Registration>('/api/v1/registration', {
+          authenticated: true,
+          noStore: true,
+        }),
+      );
+    },
+    /**
+     * 261229-cadastro-usuario U6 (C3, US4.2): the change of the own registration. The key belongs to what was typed: the
+     * screen keeps it while the content is the same. Never repeated by itself and never in the cache of the browser.
+     */
+    changeRegistration(change: RegistrationChange, idempotencyKey: string) {
+      return withRenewal(() =>
+        client.request<void>('/api/v1/registration', {
+          method: 'PUT',
+          body: change,
+          idempotencyKey,
           authenticated: true,
           noStore: true,
           retry: false,

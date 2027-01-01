@@ -82,6 +82,17 @@ const REAL_PROPERTIES = [
   },
 ];
 
+const USERS_MESSAGE =
+  'The data of a person live only in the state of the screen: no storage, cookie nor console (U6 SD-9).';
+const USERS_NAMES = ['localStorage', 'sessionStorage', 'indexedDB', 'console'];
+const USERS_GLOBALS = USERS_NAMES.map((name) => ({ name, message: USERS_MESSAGE }));
+const USERS_PROPERTIES = [
+  ...['window', 'globalThis', 'self'].flatMap((object) =>
+    USERS_NAMES.map((property) => ({ object, property, message: USERS_MESSAGE })),
+  ),
+  { object: 'document', property: 'cookie', message: USERS_MESSAGE },
+];
+
 const config = [
   {
     ignores: [
@@ -136,6 +147,18 @@ const config = [
         'error',
         ...REAL_SYNTAX.filter((entry) => !entry.selector.includes("callee.name='Number'")),
       ],
+    },
+  },
+  {
+    // 261229-cadastro-usuario U6 (SD-9, NFR2.3): the folder of the people never touches the storage, a cookie nor the
+    // console. Its tests are outside the block: they read the storage to prove it stays empty.
+    files: ['src/features/users/**/*.{ts,tsx}'],
+    ignores: ['src/features/users/**/*.test.{ts,tsx}'],
+    rules: {
+      'react/no-danger': 'error',
+      'no-console': 'error',
+      'no-restricted-globals': ['error', ...USERS_GLOBALS],
+      'no-restricted-properties': ['error', ...USERS_PROPERTIES],
     },
   },
   {

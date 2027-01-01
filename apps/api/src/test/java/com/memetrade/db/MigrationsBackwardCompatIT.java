@@ -268,6 +268,36 @@ class MigrationsBackwardCompatIT extends AbstractPostgresIT {
                 .isZero();
     }
 
+    /**
+     * 261229-cadastro-usuario U6 (NFR8.7): on the schema of 0042 the previous image anonymizes an account that has a
+     * reason of an administrator, without knowing that table; what stays is what the query of the runbook finds.
+     */
+    @Test
+    void thePreviousImageStillAnonymizesAnAccountThatHasAReason() {
+        JdbcClient app = connect(APP, url);
+        TestAccounts.Seeded guest = TestAccounts.accountOfThePreviousImage(app, SyntheticIds.mint());
+        app.sql("""
+                        insert into admin_action_reason
+                            (reason_id, tenant_id, user_id, action, reason, admin_id, created_at)
+                        values (:id, :tenant, :user, 'REGISTRATION_CORRECTED', 'Motivo de teste', :user, now())
+                        """)
+                .param("id", UUID.randomUUID())
+                .param("tenant", guest.tenantId())
+                .param("user", guest.userId())
+                .update();
+
+        assertThatCode(() -> app.sql("update app_user set status = 'ANONYMIZED' where user_id = :id")
+                        .param("id", guest.userId())
+                        .update())
+                .doesNotThrowAnyException();
+
+        assertThat(app.sql("select count(*) from admin_action_reason where user_id = :id")
+                        .param("id", guest.userId())
+                        .query(Long.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
     @Test
     void theWidenedRoleCheckAcceptsAdminAndStillRefusesAnythingElse() {
         JdbcClient app = connect(APP, url);

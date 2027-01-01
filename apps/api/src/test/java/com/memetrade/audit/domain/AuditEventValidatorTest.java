@@ -22,6 +22,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -351,6 +352,28 @@ class AuditEventValidatorTest {
                     "details.fields",
                     Reason.FORBIDDEN_VALUE);
         }
+    }
+
+    /** 261229-cadastro-usuario U6, Step 5 (SD-8): what was done names fields; what was refused gives a reason. */
+    @ParameterizedTest
+    @CsvSource({
+        "COMPLETED,true",
+        "CHANGED,true",
+        "CORRECTED,true",
+        "REFUSED,false",
+        "CHANGE_REFUSED,false",
+        "CORRECTION_REFUSED,false"
+    })
+    void aDoneEventGivesNoReasonAndARefusalNamesNoField(String what, boolean done) {
+        Map<String, String> fields = Map.of("fields", "email");
+        Map<String, String> reason = Map.of("reason", "UNDERAGE");
+
+        assertThatCode(() -> validator.validate(registration(what, done ? fields : reason)))
+                .doesNotThrowAnyException();
+        assertRejected(
+                () -> validator.validate(registration(what, done ? reason : fields)),
+                done ? "details.reason" : "details.fields",
+                Reason.FORBIDDEN_KEY);
     }
 
     private static AuditEventCommand registration(String what, Map<String, String> details) {

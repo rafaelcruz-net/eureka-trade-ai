@@ -301,5 +301,30 @@ public final class AuditActions {
      */
     public static final String REGISTRATION_REFUSED = "REGISTRATION_REFUSED";
 
+    /**
+     * 261229-cadastro-usuario U6 (BR1.6, BR2.3): a person changed the own registration. Actor the person, target
+     * {@code user:<id>}, details {@code fields} only: the names, from the closed list {@code fullName}, {@code email},
+     * {@code country}, {@code birthDate} and {@code cpf}, of what really changed. Never a value.
+     */
+    public static final String REGISTRATION_CHANGED = "REGISTRATION_CHANGED";
+
+    /**
+     * 261229-cadastro-usuario U6 (BR1.5): the change of a person was refused. Actor the person, target
+     * {@code user:<id>}, details {@code reason} only, always {@code CPF_IN_USE}. The registration of before stays.
+     */
+    public static final String REGISTRATION_CHANGE_REFUSED = "REGISTRATION_CHANGE_REFUSED";
+
+    /**
+     * 261229-cadastro-usuario U6 (BR3.5): an administrator corrected the registration of a person. Actor the
+     * administrator, target {@code user:<id>}, details {@code fields} only. The written reason is never here.
+     */
+    public static final String REGISTRATION_CORRECTED = "REGISTRATION_CORRECTED";
+
+    /**
+     * 261229-cadastro-usuario U6 (BR3.2, BR3.4): a correction was refused. Actor the administrator, target
+     * {@code user:<id>}, details {@code reason} only, {@code UNDERAGE} or {@code CPF_IN_USE}.
+     */
+    public static final String REGISTRATION_CORRECTION_REFUSED = "REGISTRATION_CORRECTION_REFUSED";
+
     private AuditActions() {}
 }

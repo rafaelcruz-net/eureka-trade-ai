@@ -116,7 +116,7 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
                 .contains("RegistrationInput");
         assertThat(String.valueOf(map(schema("InviteLookup").get("properties")).get("status")))
                 .contains("EMAIL_MISSING");
-        // SD-10: no answer of the guest api carries a registration.
+        // SD-10: no answer of the guest api carries what the person typed; the U6 answers its own shape.
         assertThat(generated.split("#/components/schemas/RegistrationInput", -1))
                 .as("only the three request bodies point to it (the third is the one of an account that exists, U4)")
                 .hasSize(4);
@@ -146,6 +146,48 @@ class GuestOpenApiContractTest extends GuestOpenApiSlice {
         Map<String, Object> responses = map(complete.get("responses"));
         assertThat(responses.keySet()).contains("204", "400", "403", "404", "409", "422", "429", "503");
         assertThat(map(responses.get("204"))).doesNotContainKey("content");
+    }
+
+    /** 261229-cadastro-usuario U6 (C3, C8): the own registration, read and changed, and the one inside the copy. */
+    @Test
+    void theOwnRegistrationIsReadAndChangedAndNoAnswerHasTheWholeCpf() {
+        Map<String, Object> read = operation("/api/v1/registration", "get");
+        assertThat(read.get("operationId")).isEqualTo("getRegistration");
+        assertThat(read.get("parameters")).isNull();
+        assertThat(map(read.get("responses")).keySet()).containsExactlyInAnyOrder("200", "401", "403", "404", "503");
+        Map<String, Object> shape = schema("Registration");
+        String[] fields = {"fullName", "email", "country", "birthDate", "cpfMasked", "version"};
+        assertThat(shape.get("additionalProperties")).isEqualTo(false);
+        assertThat(keys(shape.get("properties"))).containsExactlyInAnyOrder(fields);
+        assertThat(strings(shape.get("required"))).containsExactlyInAnyOrder(fields);
+        assertThat(String.valueOf(map(shape.get("properties")).get("cpfMasked")))
+                .contains("type=[string, null]");
+
+        Map<String, Object> change = operation("/api/v1/registration", "put");
+        assertThat(change.get("operationId")).isEqualTo("changeRegistration");
+        assertThat(String.valueOf(change.get("parameters")))
+                .contains("Idempotency-Key", "required=true", "uuid")
+                .doesNotContain("userId", "tenantId");
+        Map<String, Object> responses = map(change.get("responses"));
+        assertThat(responses.keySet())
+                .containsExactlyInAnyOrder("204", "400", "401", "403", "404", "409", "422", "429", "503");
+        assertThat(map(responses.get("204"))).doesNotContainKey("content");
+        assertThat(String.valueOf(responses.get("409"))).contains("REGISTRATION_CHANGED", "REGISTRATION_NOT_ACCEPTED");
+        assertThat(String.valueOf(responses.get("429"))).contains("Retry-After");
+        Map<String, Object> body = schema("RegistrationChange");
+        assertThat(body.get("additionalProperties")).isEqualTo(false);
+        assertThat(keys(body.get("properties")))
+                .containsExactlyInAnyOrder("fullName", "email", "country", "cpf", "version");
+        assertThat(strings(body.get("required"))).containsExactlyInAnyOrder("fullName", "email", "country", "version");
+
+        Map<String, Object> summary = schema("AccessSummary");
+        assertThat(strings(summary.get("required")))
+                .as("absent in a copy made before the registration existed")
+                .doesNotContain("registration");
+        assertThat(String.valueOf(map(summary.get("properties")).get("registration")))
+                .contains("RegistrationCopy", "null");
+        assertThat(keys(schema("RegistrationCopy").get("properties")))
+                .containsExactlyInAnyOrder("fullName", "email", "country", "birthDate", "cpfMasked");
     }
 
     /** 261229-cadastro-usuario U4 (C9; BR6.1 to BR6.3): the two reads of positions, without price nor result. */

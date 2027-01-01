@@ -14,6 +14,7 @@ import { useSession } from '@/features/auth/SessionProvider';
 import { useRequireSession } from '@/features/auth/useRequireSession';
 import { TermsStatusPanel } from '@/features/reacceptance/TermsStatusPanel';
 import { DataRequestsSection } from '@/features/data-requests/DataRequestsSection';
+import { RegistrationSection } from '@/features/registration/RegistrationSection';
 
 const text = messages.account;
 
@@ -40,6 +41,8 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
   const api = useApi();
   const { expire } = useSession();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  /** 261229-cadastro-usuario U6 (BR1.2): how many times the person asked for a request of correction. */
+  const [corrections, setCorrections] = useState(0);
 
   const fetchAccount = useCallback(async () => {
     setLoad({ kind: 'loading' });
@@ -71,6 +74,15 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
       focusTitleKey="account"
       className="flex max-w-account flex-col gap-6"
     >
+      {/* 261229-cadastro-usuario U6 (US4.1; BR6.1, PD-5): reads by itself, so neither part waits for the other. */}
+      {status === 'authenticated' && (
+        <RegistrationSection
+          onSessionEnded={expire}
+          onAskCorrection={
+            load.kind === 'ready' ? () => setCorrections((count) => count + 1) : undefined
+          }
+        />
+      )}
       {load.kind === 'loading' && (
         <CanvasCard>
           <p role="status" aria-busy="true" className="my-0 text-sm" data-testid="account-loading">
@@ -146,7 +158,13 @@ export function AccountScreen({ timeZone }: { timeZone?: string }) {
         </CanvasCard>
       )}
       {/* u4-data-requests (T5): the requests of the person as a data subject (LGPD). */}
-      {load.kind === 'ready' && <DataRequestsSection timeZone={timeZone} onSessionEnded={expire} />}
+      {load.kind === 'ready' && (
+        <DataRequestsSection
+          timeZone={timeZone}
+          onSessionEnded={expire}
+          corrections={corrections}
+        />
+      )}
     </AppShell>
   );
 }

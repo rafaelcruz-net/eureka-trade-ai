@@ -246,6 +246,13 @@ public enum ErrorCode {
     REGISTRATION_NOT_ACCEPTED(409, "registration", "Registration not accepted"),
     /** 261229-cadastro-usuario U4 (BR1.1, C2): the account already has its registration; nothing was written. */
     REGISTRATION_ALREADY_COMPLETE(409, "registration", "Registration already complete"),
+    /** 261229-cadastro-usuario U6 (BR1.3, C3, C6): the data changed after they were read; nothing was written. */
+    REGISTRATION_CHANGED(409, "registration", "Registration changed"),
+    /**
+     * 261229-cadastro-usuario U6 (BR3.4, C6): only for the administrator, who may know that the CPF has an account; a
+     * person gets {@link #REGISTRATION_NOT_ACCEPTED}. Nothing was written.
+     */
+    CPF_ALREADY_REGISTERED(409, "registration", "CPF already registered"),
     /** 261229-cadastro-usuario U4 (BR4.3, C2): a route that is closed while the registration is missing. */
     REGISTRATION_REQUIRED(403, "registration", "Registration required"),
     /** 261229-cadastro-usuario U4 (BR4.3, C2): a route that is closed after a refusal; the answer never says why. */

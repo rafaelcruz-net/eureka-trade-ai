@@ -1,4 +1,4 @@
-import type { RegistrationInput } from '@/lib/api/guest-api';
+import type { Registration, RegistrationChange, RegistrationInput } from '@/lib/api/guest-api';
 import countries from '@/features/registration/countries.json';
 
 /**
@@ -143,6 +143,32 @@ export function toRegistration(values: RegistrationValues): RegistrationInput {
     country: values.country,
     birthDate: isoBirthDate(values.birthDate) ?? '',
     ...(asksCpf(values) ? { cpf: trimSpaces(values.cpf) } : {}),
+  };
+}
+
+/** U6 (BR1.4): the CPF is asked in a change only while there is none and the person lives in Brazil. */
+export function asksCpfInAChange(values: RegistrationValues, current: Registration): boolean {
+  return asksCpf(values) && current.cpfMasked === null;
+}
+
+/** U6: the refused fields of a change; the birth date is not part of it (BR1.2). */
+export function checkChange(values: RegistrationValues, current: Registration): RegistrationErrors {
+  const errors = checkRegistration(values);
+  delete errors.birthDate;
+  if (!asksCpfInAChange(values, current)) {
+    delete errors.cpf;
+  }
+  return errors;
+}
+
+/** U6: the body of a change. Call it with values the checks accepted. */
+export function toChange(values: RegistrationValues, current: Registration): RegistrationChange {
+  return {
+    fullName: trimSpaces(values.fullName),
+    email: trimSpaces(values.email),
+    country: values.country,
+    ...(asksCpfInAChange(values, current) ? { cpf: trimSpaces(values.cpf) } : {}),
+    version: current.version,
   };
 }
 

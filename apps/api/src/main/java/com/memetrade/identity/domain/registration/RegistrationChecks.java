@@ -4,6 +4,7 @@ import com.memetrade.shared.email.EmailAddress;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.Month;
+import java.time.Period;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -15,7 +16,8 @@ import java.util.regex.Pattern;
 /**
  * The checks of a registration that need nobody else: the fields, the age and the e-mail of the invitation
  * (261229-cadastro-usuario BR1.1 to BR1.6, BR2.1, BR2.2). It has no repository, so it cannot tell whether a CPF already
- * has an account (BR2.6, SD-7). The check before the signature and the creation use this same class (BR4.2).
+ * has an account (BR2.6, SD-7). The check before the signature and the creation use this same class (BR4.2), and so do
+ * the change by the person and the correction by an administrator (U6).
  */
 public class RegistrationChecks {
 
@@ -60,38 +62,15 @@ public class RegistrationChecks {
      * @param inviteEmail normalised e-mail of the invitation; empty when there is none to compare
      */
     public Result check(RegistrationInput input, Optional<EmailAddress> inviteEmail) {
-        LocalDate today = LocalDate.ofInstant(clock.instant(), ZONE);
-        List<FieldProblem> problems = new ArrayList<>();
-
-        String fullName = trimSpaces(input.fullName());
-        if (!isFullName(fullName)) {
-            problems.add(new FieldProblem(
-                    "fullName",
-                    "must have the first and the last name, with at most " + MAX_NAME_LENGTH + " characters"));
-        }
-        Optional<EmailAddress> email = EmailAddress.parse(input.email());
-        if (email.isEmpty()) {
-            problems.add(new FieldProblem("email", "must be a valid e-mail address"));
-        }
-        boolean knownCountry = CountryCodes.contains(input.country());
-        if (!knownCountry) {
-            problems.add(new FieldProblem("country", "must be a country of the list"));
-        }
-        Optional<LocalDate> birthDate = birthDate(input.birthDate(), today);
-        if (birthDate.isEmpty()) {
-            problems.add(new FieldProblem("birthDate", "must be a real day, year-month-day, not in the future"));
-        }
-        Optional<Cpf> cpf = Optional.empty();
-        if (CountryCodes.BRAZIL.equals(input.country())) {
-            cpf = Cpf.parse(input.cpf());
-            if (cpf.isEmpty()) {
-                problems.add(new FieldProblem("cpf", "must have the 11 digits of a valid CPF"));
-            }
-        } else if (knownCountry && !trimSpaces(input.cpf()).isEmpty()) {
-            problems.add(new FieldProblem("cpf", "is only for people who live in Brazil; leave it out"));
-        }
-        if (!problems.isEmpty()) {
-            return new Result.Invalid(problems);
+        LocalDate today = today();
+        Fields fields = new Fields();
+        String fullName = fields.fullName(input);
+        Optional<EmailAddress> email = fields.email(input);
+        boolean knownCountry = fields.country(input);
+        Optional<LocalDate> birthDate = fields.birthDate(birthDate(input.birthDate(), today));
+        Optional<Cpf> cpf = fields.firstCpf(input, knownCountry);
+        if (fields.wrong()) {
+            return fields.invalid();
         }
 
         if (eighteenthBirthday(birthDate.get()).isAfter(today)) {
@@ -101,6 +80,144 @@ public class RegistrationChecks {
             return new Result.EmailMismatch();
         }
         return new Result.Valid(new CheckedRegistration(fullName, email.get(), input.country(), birthDate.get(), cpf));
+    }
+
+    /**
+     * U6 (BR1.2, BR1.4): the name, the e-mail and the country, by the person, over what is stored. The birth date is not
+     * part of the change, so the age is not checked again. A CPF is taken only when there is none and the person now
+     * lives in Brazil.
+     *
+     * @return only {@link Result.Valid}, with the stored birth date and the CPF that was sent, or {@link Result.Invalid}
+     */
+    public Result checkChange(RegistrationInput input, StoredRegistration stored) {
+        Fields fields = new Fields();
+        String fullName = fields.fullName(input);
+        Optional<EmailAddress> email = fields.email(input);
+        boolean knownCountry = fields.country(input);
+        Optional<Cpf> cpf = stored.cpf().isPresent() ? fields.noOtherCpf(input) : fields.firstCpf(input, knownCountry);
+        return fields.wrong()
+                ? fields.invalid()
+                : new Result.Valid(
+                        new CheckedRegistration(fullName, email.get(), input.country(), stored.birthDate(), cpf));
+    }
+
+    /**
+     * U6 (BR3.2, BR3.3): every field, by an administrator, over what is stored. The age is checked only when the birth
+     * date changes. A blank CPF keeps the stored one, and one that is sent replaces it wherever the person lives.
+     *
+     * @return {@link Result.Valid} with the CPF that was sent, {@link Result.Invalid} or {@link Result.Underage}
+     */
+    public Result checkCorrection(RegistrationInput input, StoredRegistration stored) {
+        LocalDate today = today();
+        boolean sameBirthDate = stored.birthDate().toString().equals(input.birthDate());
+        Fields fields = new Fields();
+        String fullName = fields.fullName(input);
+        Optional<EmailAddress> email = fields.email(input);
+        boolean knownCountry = fields.country(input);
+        Optional<LocalDate> birthDate =
+                fields.birthDate(sameBirthDate ? Optional.of(stored.birthDate()) : birthDate(input.birthDate(), today));
+        Optional<Cpf> cpf = stored.cpf().isPresent() ? fields.anotherCpf(input) : fields.firstCpf(input, knownCountry);
+        if (fields.wrong()) {
+            return fields.invalid();
+        }
+        if (!sameBirthDate && eighteenthBirthday(birthDate.get()).isAfter(today)) {
+            return new Result.Underage();
+        }
+        return new Result.Valid(new CheckedRegistration(fullName, email.get(), input.country(), birthDate.get(), cpf));
+    }
+
+    private LocalDate today() {
+        return LocalDate.ofInstant(clock.instant(), ZONE);
+    }
+
+    /** The one copy of the rules of each field; what is wrong is kept in the order it is asked, the one of the screen. */
+    private static final class Fields {
+
+        private final List<FieldProblem> problems = new ArrayList<>();
+
+        String fullName(RegistrationInput input) {
+            String fullName = trimSpaces(input.fullName());
+            if (!isFullName(fullName)) {
+                wrong(
+                        "fullName",
+                        "must have the first and the last name, with at most " + MAX_NAME_LENGTH + " characters");
+            }
+            return fullName;
+        }
+
+        Optional<EmailAddress> email(RegistrationInput input) {
+            Optional<EmailAddress> email = EmailAddress.parse(input.email());
+            if (email.isEmpty()) {
+                wrong("email", "must be a valid e-mail address");
+            }
+            return email;
+        }
+
+        /** @return whether the country is one of the list */
+        boolean country(RegistrationInput input) {
+            boolean known = CountryCodes.contains(input.country());
+            if (!known) {
+                wrong("country", "must be a country of the list");
+            }
+            return known;
+        }
+
+        Optional<LocalDate> birthDate(Optional<LocalDate> birthDate) {
+            if (birthDate.isEmpty()) {
+                wrong("birthDate", "must be a real day, year-month-day, not in the future");
+            }
+            return birthDate;
+        }
+
+        /** Nobody stored one yet: required in Brazil and refused elsewhere (BR1.6; BR1.4 and BR3.3 of the U6). */
+        Optional<Cpf> firstCpf(RegistrationInput input, boolean knownCountry) {
+            if (CountryCodes.BRAZIL.equals(input.country())) {
+                return rightCpf(input);
+            }
+            if (knownCountry && !trimSpaces(input.cpf()).isEmpty()) {
+                wrong("cpf", "is only for people who live in Brazil; leave it out");
+            }
+            return Optional.empty();
+        }
+
+        /** One is stored and the person does not change it (BR1.2 of the U6). */
+        Optional<Cpf> noOtherCpf(RegistrationInput input) {
+            if (!trimSpaces(input.cpf()).isEmpty()) {
+                wrong("cpf", "cannot be changed here; leave it out and ask for a correction");
+            }
+            return Optional.empty();
+        }
+
+        /** One is stored and the administrator may replace it (BR3.3 of the U6). */
+        Optional<Cpf> anotherCpf(RegistrationInput input) {
+            return trimSpaces(input.cpf()).isEmpty() ? Optional.empty() : rightCpf(input);
+        }
+
+        private Optional<Cpf> rightCpf(RegistrationInput input) {
+            Optional<Cpf> cpf = Cpf.parse(input.cpf());
+            if (cpf.isEmpty()) {
+                wrong("cpf", "must have the 11 digits of a valid CPF");
+            }
+            return cpf;
+        }
+
+        private void wrong(String field, String message) {
+            problems.add(new FieldProblem(field, message));
+        }
+
+        boolean wrong() {
+            return !problems.isEmpty();
+        }
+
+        Result.Invalid invalid() {
+            return new Result.Invalid(problems);
+        }
+    }
+
+    /** U6 (BR4.2): the age on the day of today in São Paulo; a birthday of the 29th of February counts as below. */
+    public static int ageToday(LocalDate birthDate, Clock clock) {
+        return Period.between(birthDate, LocalDate.ofInstant(clock.instant(), ZONE))
+                .getYears();
     }
 
     /** Whoever was born on the 29th of February turns 18 on the 1st of March of a year without that day (BR2.1). */

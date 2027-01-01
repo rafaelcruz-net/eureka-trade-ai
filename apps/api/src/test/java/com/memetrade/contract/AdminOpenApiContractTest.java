@@ -152,6 +152,48 @@ class AdminOpenApiContractTest extends AdminOpenApiSlice {
         assertThat(String.valueOf(schema("IssueInviteRequest").get("required"))).doesNotContain("email");
     }
 
+    /** 261229-cadastro-usuario U6 (C6, C8): the people, one registration, and nowhere the whole CPF in an answer. */
+    @Test
+    void theRoutesOfThePeopleTakeAClosedBodyAndAnswerTheCpfMasked() {
+        Map<String, Object> search = operation("/api/v1/admin/users/search", "post");
+        assertThat(search.get("operationId")).isEqualTo("searchUsers");
+        assertThat(String.valueOf(search.get("parameters"))).contains("name=Idempotency-Key", "required=true");
+        assertThat(keys(search.get("responses"))).containsExactlyInAnyOrder("200", "400", "401", "403", "503");
+        Map<String, Object> asked = schema("UserSearch");
+        assertThat(asked.get("additionalProperties")).isEqualTo(false);
+        assertThat(keys(asked.get("properties"))).containsExactlyInAnyOrder("state", "term", "cursor", "limit");
+        assertThat(asked.get("required")).isNull();
+        assertThat(asked.toString()).doesNotContain("BLOCKED");
+        assertThat(keys(schema("UserPage").get("properties"))).containsExactlyInAnyOrder("items", "nextCursor");
+        Map<String, Object> row = schema("UserRow");
+        assertThat(keys(row.get("properties")))
+                .containsExactlyInAnyOrder("userId", "walletAddress", "createdAt", "state", "registration");
+        assertThat(row.toString()).doesNotContain("BLOCKED").contains("RegisteredPerson", "null");
+        assertThat(keys(schema("RegisteredPerson").get("properties")))
+                .containsExactlyInAnyOrder("fullName", "email", "country", "age", "cpfMasked");
+
+        String one = "/api/v1/admin/users/{userId}/registration";
+        assertThat(operation(one, "get").get("operationId")).isEqualTo("getUserRegistration");
+        assertThat(keys(operation(one, "get").get("responses")))
+                .containsExactlyInAnyOrder("200", "401", "403", "404", "503");
+        assertThat(keys(schema("Registration").get("properties")))
+                .containsExactlyInAnyOrder("fullName", "email", "country", "birthDate", "cpfMasked", "version");
+        Map<String, Object> correct = operation(one, "put");
+        assertThat(correct.get("operationId")).isEqualTo("correctUserRegistration");
+        assertThat(String.valueOf(correct.get("parameters"))).contains("name=Idempotency-Key");
+        assertThat(keys(correct.get("responses")))
+                .containsExactlyInAnyOrder("204", "400", "401", "403", "404", "409", "422", "503");
+        assertThat(String.valueOf(correct.get("responses")))
+                .contains("REGISTRATION_CHANGED", "CPF_ALREADY_REGISTERED", "UNDERAGE");
+        Map<String, Object> body = schema("RegistrationCorrection");
+        assertThat(body.get("additionalProperties")).isEqualTo(false);
+        assertThat(String.valueOf(body.get("required")))
+                .contains("reason", "version")
+                .doesNotContain("cpf");
+        assertThat(String.valueOf(schema("AccessSummary").get("required"))).doesNotContain("registration");
+        assertThat(String.valueOf(schema("AccessSummary").get("properties"))).contains("RegistrationCopy");
+    }
+
     /**
      * 261201-bot-delete-discovery U5 (C5, NFR9.1): the four routes of the default filter and of the goals, their
      * schemas and every code the screen handles; values and shares as text, instants as date-time.

@@ -3,11 +3,14 @@ package com.memetrade.privacy.web;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.memetrade.identity.api.PersonDataPort.AcceptedVersion;
 import com.memetrade.privacy.domain.request.AccessSummary;
+import com.memetrade.privacy.domain.request.AccessSummary.CopiedRegistration;
 import com.memetrade.privacy.domain.request.DataSubjectRequest;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /** Bodies of P1, the data subject requests of the guest (contract-summary.md P1). */
@@ -138,7 +141,17 @@ public final class DataRequestDtos {
             @Schema(requiredMode = RequiredMode.REQUIRED, minimum = "0")
             long feedbackCount,
 
-            @Schema(requiredMode = RequiredMode.REQUIRED) List<RequestLineDto> requests) {
+            @Schema(requiredMode = RequiredMode.REQUIRED) List<RequestLineDto> requests,
+
+            // An empty Optional is written as null and a null one is left out: the three cases of the copy.
+            @Schema(
+                    implementation = RegistrationCopyDto.class,
+                    requiredMode = RequiredMode.NOT_REQUIRED,
+                    types = {"object", "null"},
+                    description = "Cadastro na data da cópia; null quando a pessoa não tinha, e ausente numa cópia que"
+                            + " não fala do assunto")
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            Optional<RegistrationCopyDto> registration) {
 
         static AccessSummaryDto of(AccessSummary summary) {
             return new AccessSummaryDto(
@@ -152,7 +165,48 @@ public final class DataRequestDtos {
                     summary.botCount(),
                     summary.paperOrderCount(),
                     summary.feedbackCount(),
-                    summary.requests().stream().map(RequestLineDto::of).toList());
+                    summary.requests().stream().map(RequestLineDto::of).toList(),
+                    RegistrationCopyDto.of(summary.registration()));
+        }
+    }
+
+    /** The registration in the copy (261229-cadastro-usuario U6, C11): never the whole CPF. */
+    @Schema(name = "RegistrationCopy")
+    @JsonInclude(JsonInclude.Include.ALWAYS)
+    public record RegistrationCopyDto(
+            @Schema(requiredMode = RequiredMode.REQUIRED) String fullName,
+            @Schema(requiredMode = RequiredMode.REQUIRED) String email,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, description = "Código ISO 3166-1 de duas letras")
+            String country,
+
+            @Schema(requiredMode = RequiredMode.REQUIRED, format = "date")
+            LocalDate birthDate,
+
+            @Schema(
+                    requiredMode = RequiredMode.REQUIRED,
+                    types = {"string", "null"},
+                    description = "CPF mascarado; null sem CPF")
+            String cpfMasked) {
+
+        static Optional<RegistrationCopyDto> of(CopiedRegistration registration) {
+            return switch (registration) {
+                case CopiedRegistration.Present present ->
+                    Optional.of(new RegistrationCopyDto(
+                            present.fullName(),
+                            present.email(),
+                            present.country(),
+                            present.birthDate(),
+                            present.cpfMasked().orElse(null)));
+                case CopiedRegistration.None none -> Optional.empty();
+                case CopiedRegistration.NotSaid notSaid -> null;
+            };
+        }
+
+        /** Never a value of the person. */
+        @Override
+        public String toString() {
+            return "RegistrationCopyDto[hidden]";
         }
     }
 

@@ -4,6 +4,7 @@ import { expect, test, type Browser, type Locator, type Page, type Route } from 
 import { signInWithinLoginLimit } from '../e2e/support/login-limit';
 import { keepAuthCookiesOverHttp } from './auth-cookies';
 import { installTestWallet, loadSmokeWallet } from '../e2e/support/test-wallet';
+import { CARE_CORRECT_TESTID, withAccountAnswers, withUsersAnswers } from './care-answers';
 import { EXITS_BOT_PATH, exitsRoute, type ExitsCase } from './exits-answers';
 import { openPage } from './open-page';
 import { parseScreenFilter, wants, wantsAny } from './screens';
@@ -248,7 +249,8 @@ type UnitName =
   | 'u2-web-paper-screens'
   | 'u3-web-real-screens'
   | 'u4-admin'
-  | 'u5-exits-only-screens';
+  | 'u5-exits-only-screens'
+  | 'u6-registration-care';
 
 interface Captured {
   file: string;
@@ -409,6 +411,9 @@ async function shoot(
  * Opens `path` at each width, asserts the screen ready, saves `<name>-<width>.png` and, at 360 px, asserts that the
  * page does not scroll sideways (the image is saved first, so a failure still leaves the evidence). A screen that is
  * not ready in time fails softly with the reason; the other widths and screens go on.
+ *
+ * 261229-cadastro-usuario U6: `act` takes the screen that got ready to the state of the photo (a form open, a notice)
+ * and returns what shows that it got there.
  */
 async function capture(
   page: Page,
@@ -417,6 +422,7 @@ async function capture(
   path: string,
   ready: (page: Page) => Locator,
   widths: ReadonlyArray<(typeof WIDTHS)[number]> = WIDTHS,
+  act?: (page: Page) => Promise<Locator>,
 ): Promise<void> {
   if (!wants(SCREENS, name)) {
     return;
@@ -433,6 +439,10 @@ async function capture(
           `${themed}-${size.label}`,
           `${path} did not get ready in ${READY_TIMEOUT_MS / 1000} s`,
         );
+        continue;
+      }
+      if (act && !(await isReady(await act(page)))) {
+        notReady(album, `${themed}-${size.label}`, `${path} did not get to the state of the photo`);
         continue;
       }
       const narrow = size.width <= 360;
@@ -534,6 +544,78 @@ async function captureIssueInvite(page: Page, album: Album, name: string): Promi
     }
   }
   await storeTheme(page, 'light');
+}
+
+/**
+ * 261229-cadastro-usuario U6 (NFR9.2; boards 14 to 16 and 18): "Usuários", its states and the correction, by the answers
+ * of care-answers.ts inside this browser. No search nor correction reaches the API.
+ */
+async function captureUsers(page: Page, album: Album): Promise<void> {
+  const table = (p: Page) => p.getByTestId('users-table');
+  const correct = async (p: Page) => {
+    await p.getByTestId(CARE_CORRECT_TESTID).click();
+    return p.getByTestId('correct-save');
+  };
+  const save = (shown: string) => async (p: Page) => {
+    await (await correct(p)).waitFor({ timeout: READY_TIMEOUT_MS });
+    await p.getByTestId('correct-full-name').fill('Pessoa de Teste Alterada');
+    await p.getByTestId('correct-reason').fill('Pedido da pessoa por e-mail');
+    await p.getByTestId('correct-save').click();
+    return p.getByTestId(shown);
+  };
+
+  await withUsersAnswers(page, 'people', 'saved', async () => {
+    await capture(page, album, 'A19-usuarios', '/usuarios', table);
+    await capture(page, album, 'A23-usuarios-corrigir', '/usuarios', table, WIDTHS, correct);
+    await capture(page, album, 'A26-usuarios-corrigido', '/usuarios', table, WIDTHS, async (p) => {
+      await save('users-notice')(p);
+      return p.getByTestId('users-notice').getByText(/\S/);
+    });
+  });
+  await withUsersAnswers(page, 'people', 'changed', async () => {
+    await capture(
+      page,
+      album,
+      'A24-usuarios-corrigir-mudou',
+      '/usuarios',
+      table,
+      WIDTHS,
+      save('correct-changed'),
+    );
+  });
+  await withUsersAnswers(page, 'people', 'failed', async () => {
+    await capture(
+      page,
+      album,
+      'A25-usuarios-corrigir-falhou',
+      '/usuarios',
+      table,
+      WIDTHS,
+      save('correct-failed'),
+    );
+  });
+  await withUsersAnswers(page, 'nobody', 'saved', async () => {
+    const empty = (p: Page) => p.getByTestId('users-empty');
+    await capture(page, album, 'A20-usuarios-vazio', '/usuarios', empty);
+    await capture(
+      page,
+      album,
+      'A21-usuarios-sem-resultado',
+      '/usuarios',
+      empty,
+      WIDTHS,
+      async (p) => {
+        await p.getByTestId('users-term').fill('ninguém');
+        await p.getByTestId('users-search').click();
+        return p.getByTestId('users-clear');
+      },
+    );
+  });
+  await withUsersAnswers(page, 'error', 'saved', async () => {
+    await capture(page, album, 'A22-usuarios-erro', '/usuarios', (p) =>
+      p.getByTestId('users-error'),
+    );
+  });
 }
 
 /** The side menu opened at 360 px (it exists only below 1280 px), closed again with Escape. */
@@ -851,6 +933,60 @@ test.describe('captures of the web app (U1, U2, U3 and U5)', () => {
       );
     });
   });
+
+  // 261229-cadastro-usuario U6 (NFR9.2; boards 12, 13 and 18): the registration in the account, by the answers of
+  // care-answers.ts inside this browser. The save never reaches the API.
+  test('U6: W28 to W32, the registration in the account', async () => {
+    test.skip(!wantsAny(SCREENS, 'U6'), NOT_REQUESTED);
+    const album = albumOf('u6-registration-care');
+    const registered = (p: Page) => p.getByTestId('registration-data');
+    const edit = async (p: Page) => {
+      await p.getByTestId('registration-edit').click();
+      return p.getByTestId('registration-edit-form');
+    };
+    const save = (shown: string) => async (p: Page) => {
+      await edit(p);
+      await p.getByTestId('registration-full-name').fill('Pessoa de Teste Alterada');
+      await p.getByTestId('registration-save').click();
+      return p.getByTestId(shown);
+    };
+
+    await withAccountAnswers(page, 'saved', async () => {
+      await capture(page, album, 'W28-conta-cadastro', '/conta', registered);
+      await capture(page, album, 'W29-conta-cadastro-alterar', '/conta', registered, WIDTHS, edit);
+      await capture(
+        page,
+        album,
+        'W30-conta-cadastro-salvo',
+        '/conta',
+        registered,
+        WIDTHS,
+        save('registration-saved'),
+      );
+    });
+    await withAccountAnswers(page, 'changed', async () => {
+      await capture(
+        page,
+        album,
+        'W31-conta-cadastro-mudou',
+        '/conta',
+        registered,
+        WIDTHS,
+        save('registration-changed'),
+      );
+    });
+    await withAccountAnswers(page, 'failed', async () => {
+      await capture(
+        page,
+        album,
+        'W32-conta-cadastro-falhou',
+        '/conta',
+        registered,
+        WIDTHS,
+        save('registration-save-failed'),
+      );
+    });
+  });
 });
 
 test.describe('captures of the administrator app (U4)', () => {
@@ -867,7 +1003,7 @@ test.describe('captures of the administrator app (U4)', () => {
     const adminWalletFile = process.env.SMOKE_ADMIN_WALLET_FILE;
     const adminBaseUrl = process.env.ADMIN_BASE_URL;
     if (!adminWalletFile || !adminBaseUrl) {
-      albumOf('u4-admin').skip('A01-A18', missingAdmin);
+      albumOf('u4-admin').skip('A01-A26', missingAdmin);
       return;
     }
     page = await browser.newPage({
@@ -887,7 +1023,7 @@ test.describe('captures of the administrator app (U4)', () => {
     await page?.close();
   });
 
-  test('U4: A1 to A18 and the menu at 360 px', async ({ browser }) => {
+  test('U4: A1 to A26 and the menu at 360 px', async ({ browser }) => {
     test.skip(!wantsAny(SCREENS, 'U4'), NOT_REQUESTED);
     test.skip(!page, missingAdmin);
     const admin = page as Page;
@@ -989,6 +1125,7 @@ test.describe('captures of the administrator app (U4)', () => {
         .filter({ has: p.getByTestId('waitlist-table').or(p.getByTestId('waitlist-empty')) })
         .filter({ has: p.getByTestId('waitlist-summary-table') }),
     );
+    await captureUsers(admin, album);
   });
 
   test('U4: a button of the status screen reached by the keyboard shows a focus outline', async () => {

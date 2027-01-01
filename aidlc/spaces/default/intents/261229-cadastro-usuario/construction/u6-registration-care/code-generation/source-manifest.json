@@ -1,0 +1,472 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-registration-care",
+  "version": 1,
+  "writes": [
+    {
+      "path": "apps/admin/eslint.config.mjs"
+    },
+    {
+      "path": "apps/admin/src/app/route-titles.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/app/usuarios/page.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/data-requests/AccessSummaryView.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/data-requests/AdminDataRequests.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/layout/AdminNav.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/layout/layout.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/users/CorrectRegistrationDialog.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/users/UsersPage.tsx"
+    },
+    {
+      "path": "apps/admin/src/features/users/correction.test.ts"
+    },
+    {
+      "path": "apps/admin/src/features/users/correction.ts"
+    },
+    {
+      "path": "apps/admin/src/features/users/countries.json"
+    },
+    {
+      "path": "apps/admin/src/features/users/users-lint.test.ts"
+    },
+    {
+      "path": "apps/admin/src/features/users/users.test.tsx"
+    },
+    {
+      "path": "apps/admin/src/lib/api/admin-api.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/i18n/messages.ts"
+    },
+    {
+      "path": "apps/admin/src/lib/status-variants.ts"
+    },
+    {
+      "path": "apps/admin/src/test-support.tsx"
+    },
+    {
+      "path": "apps/api/openapi/openapi-admin.yaml"
+    },
+    {
+      "path": "apps/api/openapi/openapi-guest.yaml"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/api/AdminActionReasons.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/api/package-info.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/application/CorrectRegistration.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/domain/ActionReasonStorageException.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/domain/ActionReasonStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/domain/ActionReasonText.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/infra/JdbcActionReasons.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUserDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUserErrors.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUsersController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/administration/web/AdminUsersEntryFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/api/AuditActions.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/audit/domain/AuditEventValidator.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/CpfDigits.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/IdempotentOperation.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/PersonDataPort.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/RegistrationCorrections.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/RegistrationUnavailable.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/RegistrationView.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/UserDirectory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/api/UserDirectoryUnavailable.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/change/RegistrationChange.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/correction/RegistrationCorrectionService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/person/PersonDataService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/CpfMasker.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/RegistrationChecks.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/RegistrationReading.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/RegistrationRewrite.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/RegistrationStorageException.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/RegistrationStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/registration/StoredRegistration.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/domain/standing/GuestDirectory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcGuestDirectory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcRegistrationStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/JdbcUserDirectory.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/PersonDataConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/RegistrationConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/RegistrationKeys.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/cpf/CpfCipher.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/cpf/CpfVault.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/cpf/KeyOnlyCpfMasker.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/cpf/UnreadableCpf.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/infra/cpf/VaultCpfMasker.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/AdminInviteDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationBody.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationChangeBody.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationController.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationEntryFilter.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationProblems.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/RegistrationResponse.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/identity/web/StrictText.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/anonymization/AnonymizationService.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/request/AccessSummary.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/request/DataRequestStorageException.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/domain/request/DataRequestStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/AccessSummaryAssembler.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/AccessSummaryJson.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/JdbcDataRequestStore.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/infra/PrivacyConfig.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/privacy/web/DataRequestDtos.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/error/ErrorCode.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/StrictInteger.java"
+    },
+    {
+      "path": "apps/api/src/main/java/com/memetrade/shared/web/StrictText.java"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/changes/0042-admin-action-reason.sql"
+    },
+    {
+      "path": "apps/api/src/main/resources/db/changelog/db.changelog-master.yaml"
+    },
+    {
+      "path": "apps/api/src/main/resources/tenancy/route-registry.yml"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AdminUsersOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/AdminUsersRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/RegistrationCorrectionIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/administration/domain/ActionReasonTextTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/audit/domain/AuditEventValidatorTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/AdminOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiContractTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/contract/GuestOpenApiSlice.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/AnonymizationMigrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0026IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0032IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0033IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0034IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0036IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0037IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0038IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0039IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0040IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0041IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/Migration0042IT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/db/MigrationsBackwardCompatIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/AccountStandingRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/CpfMaskerOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/CpfMaskerReadingIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/RegistrationChangeIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/RegistrationChangeRoutesIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/RegistrationCompletionIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/UserDirectoryIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/UserDirectoryOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/domain/person/PersonDataPortTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/domain/registration/RegistrationChecksOnStoredTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/RegistrationStartupTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/identity/infra/cpf/CpfMaskerTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/AccessSummaryRegistrationIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/AccessSummaryRegistrationOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/AnonymizationRollbackIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/RegistrationErasureIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/RegistrationErasureOffIT.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/domain/anonymization/AnonymizationServiceTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/domain/request/RequestFakes.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/infra/AccessSummaryAssemblerTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/privacy/infra/AccessSummaryRegistrationTest.java"
+    },
+    {
+      "path": "apps/api/src/test/java/com/memetrade/tenancy/RouteRegistryTest.java"
+    },
+    {
+      "path": "apps/web/e2e-captures/README.md"
+    },
+    {
+      "path": "apps/web/e2e-captures/captures.spec.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/care-answers.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.test.ts"
+    },
+    {
+      "path": "apps/web/e2e-captures/screens.ts"
+    },
+    {
+      "path": "apps/web/e2e/registration-care/registration-care.spec.ts"
+    },
+    {
+      "path": "apps/web/src/features/account/AccountScreen.tsx"
+    },
+    {
+      "path": "apps/web/src/features/auth/test-support.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/AccessSummaryView.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequestForm.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequests.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/DataRequestsSection.tsx"
+    },
+    {
+      "path": "apps/web/src/features/data-requests/messages.ts"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationData.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationEdit.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationForm.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationSection.test.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/RegistrationSection.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/checks.ts"
+    },
+    {
+      "path": "apps/web/src/features/registration/fields.tsx"
+    },
+    {
+      "path": "apps/web/src/features/registration/messages.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/guest-api.ts"
+    },
+    {
+      "path": "apps/web/src/lib/api/schema.d.ts"
+    },
+    {
+      "path": "docs/runbooks/cadastro-publicacao.md"
+    }
+  ]
+}

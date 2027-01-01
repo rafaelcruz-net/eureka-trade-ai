@@ -1,5 +1,6 @@
 package com.memetrade.privacy.infra;
 
+import com.memetrade.administration.api.AdminActionReasons;
 import com.memetrade.audit.api.AuditEventPublisher;
 import com.memetrade.bots.api.BotOwnerDataPort;
 import com.memetrade.feedback.api.FeedbackOwnerDataPort;
@@ -101,7 +102,8 @@ public class PrivacyConfig {
             com.memetrade.botwallet.api.RealAnonymization realWallets,
             com.memetrade.decision.api.SelectionRecordErasure selectionRecords,
             com.memetrade.bots.api.CreationFactErasure creationFacts,
-            RegistrationErasure registrations) {
+            RegistrationErasure registrations,
+            AdminActionReasons reasons) {
         return new AnonymizationService(
                 store,
                 idempotency,
@@ -115,7 +117,8 @@ public class PrivacyConfig {
                 clock,
                 realWallets,
                 java.util.List.of(selectionRecords::eraseTenant, creationFacts::eraseTenant),
-                registrations);
+                registrations,
+                reasons);
     }
 
     @Bean

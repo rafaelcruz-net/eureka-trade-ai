@@ -21,6 +21,13 @@ export type IssueInviteFromWaitlistRequest =
   components['schemas']['IssueInviteFromWaitlistRequest'];
 export type TenantOption = components['schemas']['TenantOption'];
 // 261221-site-comercial U3 (C3): the requests for an invite of the site.
+/** 261229-cadastro-usuario U6 (C6): the people with an account and one registration. */
+export type UserSearch = components['schemas']['UserSearch'];
+export type UserPage = components['schemas']['UserPage'];
+export type UserRow = components['schemas']['UserRow'];
+export type UserState = UserRow['state'];
+export type Registration = components['schemas']['Registration'];
+export type RegistrationCorrection = components['schemas']['RegistrationCorrection'];
 export type WaitlistPage = components['schemas']['WaitlistPage'];
 export type WaitlistRequest = components['schemas']['WaitlistRequest'];
 // 261221-site-comercial U6 (C4): the visits of the site, the new requests and the conversion.
@@ -234,6 +241,45 @@ export function adminApi(client: ApiClient) {
           `/api/v1/admin/waitlist/requests/${encodeURIComponent(requestId)}/delete`,
           { method: 'POST', idempotencyKey, authenticated: true },
         ),
+      );
+    },
+    /**
+     * 261229-cadastro-usuario U6 (C6, US5.1, US5.2): one page of the people with an account. What is searched goes in
+     * the body, so it is in no address; the API demands a key as in every POST and stores nothing of it.
+     */
+    searchUsers(search: UserSearch) {
+      return withRenewal(() =>
+        client.request<UserPage>('/api/v1/admin/users/search', {
+          method: 'POST',
+          body: search,
+          idempotencyKey: crypto.randomUUID(),
+          authenticated: true,
+        }),
+      );
+    },
+    /** 261229-cadastro-usuario U6 (C6, US5.3): one registration, with the CPF masked. */
+    getUserRegistration(userId: string) {
+      return withRenewal(() =>
+        client.request<Registration>(
+          `/api/v1/admin/users/${encodeURIComponent(userId)}/registration`,
+          { authenticated: true },
+        ),
+      );
+    },
+    /** 261229-cadastro-usuario U6 (C6, US5.3): the correction; one attempt, and the dialog says when to repeat it. */
+    correctUserRegistration(
+      userId: string,
+      correction: RegistrationCorrection,
+      idempotencyKey: string,
+    ) {
+      return withRenewal(() =>
+        client.request<void>(`/api/v1/admin/users/${encodeURIComponent(userId)}/registration`, {
+          method: 'PUT',
+          body: correction,
+          idempotencyKey,
+          authenticated: true,
+          retry: false,
+        }),
       );
     },
     listFeedback(cursor: string | null) {

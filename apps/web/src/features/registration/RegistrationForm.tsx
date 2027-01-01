@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { mutedText } from '@/components/screen-classes';
 import { canvasButtonVariants, canvasTextLinkClasses } from '@/components/ui/canvas/button';
-import { CanvasField, CanvasLabel, canvasInputClasses } from '@/components/ui/canvas/field';
+import { CanvasField } from '@/components/ui/canvas/field';
 import { canvasNoticeVariants } from '@/components/ui/canvas/notice';
 import {
   asksCpf,
@@ -16,22 +16,11 @@ import {
   type RegistrationInput,
   type RegistrationValues,
 } from '@/features/registration/checks';
-import countries from '@/features/registration/countries.json';
+import { CountryField, FIELD_ID, FIELD_STATE } from '@/features/registration/fields';
 import { registrationMessages } from '@/features/registration/messages';
 import { cn } from '@/lib/utils';
 
 const text = registrationMessages;
-
-/** accessibility-checklist.md: the error has a 2 px border and its text, never only a color. */
-const FIELD_STATE = '[&_input[aria-invalid]]:border-2 [&_[id$=-error]]:font-semibold';
-
-const ID: Record<RegistrationField, string> = {
-  fullName: 'registration-full-name',
-  email: 'registration-email',
-  country: 'registration-country',
-  birthDate: 'registration-birth-date',
-  cpf: 'registration-cpf',
-};
 
 /**
  * The form of the registration (261229-cadastro-usuario U1; BR7.2 to BR7.5, SD-8; boards CadastroConvite, CadastroFora
@@ -88,7 +77,7 @@ export function RegistrationForm({
     setFocusErrors(false);
     const first = FIELD_ORDER.find((field) => errors[field]);
     if (first) {
-      form.current?.querySelector<HTMLElement>(`#${ID[first]}`)?.focus();
+      form.current?.querySelector<HTMLElement>(`#${FIELD_ID[first]}`)?.focus();
     }
   }, [focusErrors, errors]);
 
@@ -138,12 +127,12 @@ export function RegistrationForm({
 
   function input(field: Exclude<RegistrationField, 'country'>) {
     return {
-      id: ID[field],
+      id: FIELD_ID[field],
       label: text.fields[field].label,
       help: existing && field === 'email' ? text.existing.emailHelp : text.fields[field].help,
       error: errorOf(field),
-      errorTestId: `${ID[field]}-error`,
-      'data-testid': ID[field],
+      errorTestId: `${FIELD_ID[field]}-error`,
+      'data-testid': FIELD_ID[field],
       className: FIELD_STATE,
       value: values[field],
       readOnly: busy,
@@ -152,7 +141,6 @@ export function RegistrationForm({
     };
   }
 
-  const countryError = errorOf('country');
   return (
     <form
       ref={form}
@@ -184,38 +172,12 @@ export function RegistrationForm({
         autoComplete="off"
         placeholder={text.fields.email.placeholder}
       />
-      <div className="grid min-w-0 gap-1.5">
-        <CanvasLabel htmlFor={ID.country}>{text.fields.country.label}</CanvasLabel>
-        <select
-          id={ID.country}
-          data-testid={ID.country}
-          value={values.country}
-          disabled={busy}
-          autoComplete="off"
-          aria-describedby={cn(`${ID.country}-help`, countryError && `${ID.country}-error`)}
-          aria-invalid={countryError ? true : undefined}
-          className={cn(canvasInputClasses, 'cursor-pointer aria-invalid:border-2')}
-          onChange={(event) => change('country', event.target.value)}
-        >
-          {countries.map((country) => (
-            <option key={country.code} value={country.code}>
-              {country.name}
-            </option>
-          ))}
-        </select>
-        <p id={`${ID.country}-help`} className="my-0 text-support text-muted-foreground">
-          {text.fields.country.help}
-        </p>
-        {countryError && (
-          <p
-            id={`${ID.country}-error`}
-            data-testid={`${ID.country}-error`}
-            className="my-0 text-support font-semibold text-destructive"
-          >
-            {countryError}
-          </p>
-        )}
-      </div>
+      <CountryField
+        value={values.country}
+        disabled={busy}
+        error={errorOf('country')}
+        onChange={(code) => change('country', code)}
+      />
       <div className="grid min-w-0 items-start gap-5 md:grid-cols-2 md:gap-4">
         <CanvasField
           {...input('birthDate')}

@@ -3,6 +3,7 @@ package com.memetrade.privacy;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.memetrade.administration.api.AdminActionReasons;
 import com.memetrade.audit.api.AuditActions;
 import com.memetrade.bots.api.BotOwnerDataPort;
 import com.memetrade.botwallet.api.RealAnonymization;
@@ -49,15 +50,19 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
         J1,
         J6,
         CONCLUSION,
-        REGISTRATION
+        REGISTRATION,
+        REASONS
     }
 
-    /** 261229-cadastro-usuario (BR5.3): the last write point, after the conclusion. */
+    /** 261229-cadastro-usuario (BR5.3; U6, BR5.2): the last two write points, after the conclusion. */
     @Autowired
     private RegistrationErasure registrationErasure;
 
     @Autowired
     private RealAnonymization realWallets;
+
+    @Autowired
+    private AdminActionReasons adminActionReasons;
 
     @Autowired
     private DataRequestStore store;
@@ -218,6 +223,12 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
                 throw new InjectedFailure(Point.REGISTRATION);
             }
         };
+        AdminActionReasons reasons = (tenantId, userId) -> {
+            adminActionReasons.erase(tenantId, userId);
+            if (point == Point.REASONS) {
+                throw new InjectedFailure(Point.REASONS);
+            }
+        };
         return new AnonymizationService(
                 store,
                 idempotency,
@@ -231,7 +242,8 @@ class AnonymizationRollbackIT extends AbstractAnonymizationIT {
                 clock,
                 realWallets,
                 List.of(),
-                registration);
+                registration,
+                reasons);
     }
 
     /** The failure of the test bean, after the real write of its point. */

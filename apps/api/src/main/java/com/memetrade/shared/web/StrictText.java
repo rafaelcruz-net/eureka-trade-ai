@@ -1,4 +1,4 @@
-package com.memetrade.identity.web;
+package com.memetrade.shared.web;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.core.JsonToken;
@@ -11,11 +11,11 @@ import java.io.IOException;
  * Text that must come as text: the mapper would turn a number or a boolean into a string in silence, and the
  * registration refuses the wrong type (261229-cadastro-usuario BR1.1). The failure never carries what was sent.
  */
-class StrictText extends StdDeserializer<String> {
+public class StrictText extends StdDeserializer<String> {
 
     private static final long serialVersionUID = 1L;
 
-    StrictText() {
+    public StrictText() {
         super(String.class);
     }
 

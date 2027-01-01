@@ -1,6 +1,7 @@
 package com.memetrade.identity.domain.person;
 
 import com.memetrade.identity.api.PersonDataPort;
+import com.memetrade.identity.api.RegistrationView;
 import com.memetrade.identity.domain.person.PersonDataRepository.AccountRow;
 import com.memetrade.identity.domain.person.PersonDataRepository.PersonRow;
 import com.memetrade.identity.domain.signature.Ed25519SignatureVerifier;
@@ -23,10 +24,19 @@ public class PersonDataService implements PersonDataPort {
     private static final String FIRST_LINE_WITH_BREAK = VERIFICATION_FIRST_LINE + "\n";
 
     private final PersonDataRepository people;
+    private final Registrations registrations;
     private final Ed25519SignatureVerifier verifier;
 
-    public PersonDataService(PersonDataRepository people, Ed25519SignatureVerifier verifier) {
+    /** The registration of an account of a tenant, with the CPF masked (261229-cadastro-usuario U6). */
+    @FunctionalInterface
+    public interface Registrations {
+        Optional<RegistrationView> find(UUID tenantId, UUID userId);
+    }
+
+    public PersonDataService(
+            PersonDataRepository people, Registrations registrations, Ed25519SignatureVerifier verifier) {
         this.people = Objects.requireNonNull(people, "people");
+        this.registrations = Objects.requireNonNull(registrations, "registrations");
         this.verifier = Objects.requireNonNull(verifier, "verifier");
     }
 
@@ -45,7 +55,15 @@ public class PersonDataService implements PersonDataPort {
                 row.provider().orElse(""),
                 row.createdAt(),
                 row.lastLoginAt(),
-                people.acceptedVersions(tenantId, userId)));
+                people.acceptedVersions(tenantId, userId),
+                registrations
+                        .find(tenantId, userId)
+                        .map(registration -> new RegistrationCopy(
+                                registration.fullName(),
+                                registration.email(),
+                                registration.country(),
+                                registration.birthDate(),
+                                registration.cpfMasked()))));
     }
 
     @Override

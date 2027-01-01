@@ -17,8 +17,11 @@ import java.util.function.Supplier;
 import org.springframework.dao.DataAccessException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * {@link RegistrationStore} on {@code user_registration} with parameterised SQL (261229-cadastro-usuario ED-1, RD-1,
@@ -35,17 +38,24 @@ public class JdbcRegistrationStore implements RegistrationStore {
             where user_id = :user and tenant_id = :tenant
             """;
 
-    private final JdbcClient jdbc;
+    /** The index that decides which of two accounts keeps a CPF. */
+    private static final String ONE_ACCOUNT_PER_CPF = "uq_user_registration_cpf_fingerprint";
 
-    public JdbcRegistrationStore(JdbcClient jdbc) {
+    private final JdbcClient jdbc;
+    private final TransactionTemplate savepoint;
+
+    public JdbcRegistrationStore(JdbcClient jdbc, PlatformTransactionManager transactions) {
         this.jdbc = jdbc;
+        this.savepoint = new TransactionTemplate(transactions);
+        this.savepoint.setPropagationBehavior(TransactionDefinition.PROPAGATION_NESTED);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean insert(
             UUID tenantId, UUID accountId, CheckedRegistration registration, Optional<ProtectedCpf> cpf, Instant now) {
-        return hidingThePerson(() -> jdbc.sql("""
+        // In a savepoint, so a refusal of the database does not follow the next command of the caller as its cause.
+        return hidingThePerson(() -> savepoint.execute(status -> jdbc.sql("""
                                 insert into user_registration (user_id, tenant_id, full_name, email, country, birth_date,
                                                                cpf_encrypted, cpf_key_version, cpf_fingerprint,
                                                                created_at, updated_at)
@@ -64,7 +74,73 @@ public class JdbcRegistrationStore implements RegistrationStore {
                         .param("fingerprint", cpf.map(ProtectedCpf::fingerprint).orElse(null), Types.VARCHAR)
                         .param("now", Timestamp.from(now))
                         .update()
-                == 1);
+                == 1));
+    }
+
+    /**
+     * U6 (RD-1): the command itself looks for the CPF in another account, in any tenant, because one CPF has one account
+     * in the whole product. When both write at the same instant the index decides: only the command is inside the
+     * savepoint, so its error leaves the transaction of the caller usable.
+     */
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean update(
+            UUID tenantId,
+            UUID accountId,
+            int version,
+            CheckedRegistration registration,
+            Optional<ProtectedCpf> newCpf,
+            Instant now) {
+        try {
+            return Boolean.TRUE.equals(
+                    savepoint.execute(status -> updated(tenantId, accountId, version, registration, newCpf, now)));
+        } catch (DataAccessException failure) {
+            // The name of the index is read before the failure is hidden, because hiding it drops the cause.
+            if (ONE_ACCOUNT_PER_CPF.equals(JdbcGuestAccountRepository.constraintOf(failure))) {
+                return false;
+            }
+            throw new RegistrationStorageException(sqlState(failure));
+        }
+    }
+
+    private boolean updated(
+            UUID tenantId,
+            UUID accountId,
+            int version,
+            CheckedRegistration registration,
+            Optional<ProtectedCpf> newCpf,
+            Instant now) {
+        return jdbc.sql("""
+                                update user_registration
+                                set full_name = :name, email = :email, country = :country, birth_date = :birthDate,
+                                    cpf_encrypted = coalesce(:encrypted, cpf_encrypted),
+                                    cpf_key_version = coalesce(:keyVersion, cpf_key_version),
+                                    cpf_fingerprint = coalesce(:fingerprint, cpf_fingerprint),
+                                    version = version + 1, updated_at = :now
+                                where user_id = :user and tenant_id = :tenant and version = :version
+                                  and not exists (select 1 from user_registration other
+                                                  where other.cpf_fingerprint = :fingerprint
+                                                    and other.user_id <> :user)
+                                """)
+                        .param("name", registration.fullName())
+                        .param("email", registration.email().value())
+                        .param("country", registration.country())
+                        .param("birthDate", registration.birthDate())
+                        .param("encrypted", newCpf.map(ProtectedCpf::encrypted).orElse(null), Types.BINARY)
+                        .param(
+                                "keyVersion",
+                                newCpf.map(ProtectedCpf::keyVersion).orElse(null),
+                                Types.INTEGER)
+                        .param(
+                                "fingerprint",
+                                newCpf.map(ProtectedCpf::fingerprint).orElse(null),
+                                Types.VARCHAR)
+                        .param("now", Timestamp.from(now))
+                        .param("user", accountId)
+                        .param("tenant", tenantId)
+                        .param("version", version)
+                        .update()
+                == 1;
     }
 
     @Override

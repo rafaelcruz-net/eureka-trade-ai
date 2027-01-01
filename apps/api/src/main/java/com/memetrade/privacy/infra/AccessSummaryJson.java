@@ -7,9 +7,11 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.memetrade.identity.api.PersonDataPort.AcceptedVersion;
 import com.memetrade.privacy.domain.request.AccessSummary;
+import com.memetrade.privacy.domain.request.AccessSummary.CopiedRegistration;
 import com.memetrade.privacy.domain.request.DataRequestStatus;
 import com.memetrade.privacy.domain.request.DataRequestType;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +23,8 @@ import java.util.Optional;
 final class AccessSummaryJson {
 
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    private static final String REGISTRATION = "registration";
 
     private AccessSummaryJson() {}
 
@@ -43,7 +47,42 @@ final class AccessSummaryJson {
                 .put("type", line.type().name())
                 .put("status", line.status().name())
                 .put("receivedAt", line.receivedAt().toString()));
+        writeRegistration(root, summary.registration());
         return root.toString();
+    }
+
+    /** Object, null or no field at all: the three cases of the copy (261229-cadastro-usuario U6, SD-6). */
+    private static void writeRegistration(ObjectNode root, CopiedRegistration registration) {
+        switch (registration) {
+            case CopiedRegistration.Present present ->
+                root.putObject(REGISTRATION)
+                        .put("fullName", present.fullName())
+                        .put("email", present.email())
+                        .put("country", present.country())
+                        .put("birthDate", present.birthDate().toString())
+                        .put("cpfMasked", present.cpfMasked().orElse(null));
+            case CopiedRegistration.None none -> root.putNull(REGISTRATION);
+            case CopiedRegistration.NotSaid notSaid -> {
+                // The field stays out.
+            }
+        }
+    }
+
+    private static CopiedRegistration readRegistration(JsonNode root) {
+        JsonNode node = root.path(REGISTRATION);
+        if (node.isMissingNode()) {
+            return new CopiedRegistration.NotSaid();
+        }
+        if (node.isNull()) {
+            return new CopiedRegistration.None();
+        }
+        JsonNode cpf = node.path("cpfMasked");
+        return new CopiedRegistration.Present(
+                node.path("fullName").asText(),
+                node.path("email").asText(),
+                node.path("country").asText(),
+                LocalDate.parse(node.path("birthDate").asText()),
+                cpf.isTextual() ? Optional.of(cpf.asText()) : Optional.empty());
     }
 
     static AccessSummary read(String json) {
@@ -70,9 +109,12 @@ final class AccessSummaryJson {
                     root.path("botCount").asLong(),
                     root.path("paperOrderCount").asLong(),
                     root.path("feedbackCount").asLong(),
-                    requests);
+                    requests,
+                    readRegistration(root));
         } catch (JsonProcessingException | RuntimeException unreadable) {
-            throw new IllegalStateException("A stored Access summary could not be read", unreadable);
+            // Neither the message nor the cause: both may show a part of the text, which has data of the person.
+            throw new IllegalStateException("A stored Access summary could not be read ("
+                    + unreadable.getClass().getSimpleName() + ")");
         }
     }
 }

@@ -2,14 +2,19 @@ package com.memetrade.privacy;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.memetrade.administration.application.CorrectRegistration;
 import com.memetrade.audit.infra.AuditOutboxRelay;
+import com.memetrade.identity.api.IdempotencyKey;
 import com.memetrade.identity.api.Principal;
+import com.memetrade.identity.api.RegistrationCorrections;
+import com.memetrade.identity.domain.change.RegistrationChange;
 import com.memetrade.identity.domain.registration.RegistrationInput;
 import com.memetrade.identity.domain.registration.RegistrationService;
 import com.memetrade.privacy.domain.anonymization.AnonymizationResult;
 import com.memetrade.privacy.domain.anonymization.AnonymizationService;
 import com.memetrade.privacy.domain.request.ErasedText;
 import com.memetrade.shared.email.EmailAddress;
+import com.memetrade.testsupport.HeldAccount;
 import com.memetrade.testsupport.TestCpfs;
 import com.memetrade.testsupport.TestInvites;
 import java.sql.Timestamp;
@@ -21,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,6 +48,12 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
 
     @Autowired
     private AuditOutboxRelay relay;
+
+    @Autowired
+    private RegistrationChange changes;
+
+    @Autowired
+    private CorrectRegistration corrections;
 
     /** What an invented person typed; each value exists only for one test. */
     private record Typed(String name, String email, String birthDate, String cpf) {
@@ -254,7 +266,178 @@ class RegistrationErasureIT extends AbstractAnonymizationIT {
         assertThat(create(again, typed)).isInstanceOf(RegistrationService.Creation.Created.class);
     }
 
+    // ----- 261229-cadastro-usuario U6, Step 8, written before the code (BR5.2, BR5.3; NFR2.5, NFR8.4, NFR8.11) -----
+
+    @Test
+    void theCopiesAndTheReasonsLeaveWithTheAccountAndLeaveNoValueAnywhere() throws Exception {
+        Deletion deletion = deletionInProgress();
+        Principal person = deletion.guest().principal();
+        Typed typed = register(person);
+        UUID copy = seedCopy(person, typed);
+        seedReason(person, deletion.admin(), "Pedido de " + typed.name() + ", " + typed.email());
+        Map<String, String> values =
+                Map.of("name", typed.name(), "email", typed.email(), "birth date", typed.birthDate());
+        assertThat(placesHolding(values))
+                .contains("data_subject_request.access_summary: birth date", "admin_action_reason.reason: email");
+
+        anonymize(deletion);
+        while (relay.relayBatch() > 0) {
+            // deliver every pending event to the trail
+        }
+
+        assertThat(placesHolding(values)).isEmpty();
+        assertThat(reasons(person)).isZero();
+        assertThat(copyOf(copy))
+                .as("the rest of the copy stays, and it says nothing of a registration")
+                .isEqualTo("{\"provider\": \"PHANTOM\", \"walletMasked\": \"Abcd…wxyz\"}");
+    }
+
+    /** What a deletion made by the previous image leaves: found by the query of the runbook, cleaned by repeating it. */
+    @Test
+    void theQueryOfTheRunbookFindsADeletionOfThePreviousImageAndRepeatingItCleans() throws Exception {
+        String runbook =
+                java.nio.file.Files.readString(java.nio.file.Path.of("../../docs/runbooks/cadastro-publicacao.md"));
+        String query = runbook.substring(runbook.indexOf("```sql\nselect min(r.request_id::text)") + 6);
+        String toRepeat = query.substring(0, query.indexOf("```")).strip().replaceAll(";$", "");
+        Deletion withReason = deletionInProgress();
+        Deletion withCopy = deletionInProgress();
+        Deletion clean = deletionInProgress();
+        for (Deletion deletion : List.of(withReason, withCopy, clean)) {
+            anonymize(deletion);
+        }
+        seedReason(withReason.guest().principal(), withReason.admin(), "Motivo de teste");
+        seedCopy(withCopy.guest().principal(), Typed.next());
+        Principal active = newWalletGuest().principal();
+        seedReason(active, withReason.admin(), "Motivo de teste");
+
+        assertThat(jdbc.sql(toRepeat).query(String.class).list())
+                .contains(withReason.requestId(), withCopy.requestId())
+                .doesNotContain(clean.requestId());
+
+        for (Deletion deletion : List.of(withReason, withCopy)) {
+            assertThat(anonymize(deletion).alreadyAnonymized()).isTrue();
+        }
+        assertThat(jdbc.sql(toRepeat).query(String.class).list())
+                .doesNotContain(withReason.requestId(), withCopy.requestId());
+        assertThat(reasons(active)).as("another account is not touched").isEqualTo(1);
+    }
+
+    /** NFR8.4: whoever writes first, nothing of the person is left after both. */
+    @Test
+    void aChangeACorrectionAndACopyAtTheSameTimeLeaveNothingInEitherOrder() throws Exception {
+        for (Writer writer : Writer.values()) {
+            for (boolean deletionFirst : new boolean[] {true, false}) {
+                Deletion deletion = deletionInProgress();
+                Principal person = deletion.guest().principal();
+                Typed typed = register(person);
+                UUID access =
+                        seedRequest(person, "ACCESS", "ACCOUNT", "IN_PROGRESS", "Pedido", null, null, null, false);
+                String admin = sessionOf(deletion.admin()).bearer();
+                Runnable erase = () -> anonymize(deletion);
+                Runnable write = () -> write(writer, person, deletion.admin(), admin, access, typed);
+
+                CompletableFuture<Void> second;
+                try (HeldAccount first = HeldAccount.nothingYet(transactionManager, jdbc)) {
+                    first.run(deletionFirst ? erase : write);
+                    second = CompletableFuture.runAsync(deletionFirst ? write : erase);
+                    first.awaitAWaiter();
+                }
+                second.join();
+
+                String what = writer + ", deletion first: " + deletionFirst;
+                assertThat(registrations(person)).as(what).isZero();
+                assertThat(reasons(person)).as(what).isZero();
+                assertThat(jdbc.sql("select count(*) from data_subject_request where user_id = :u"
+                                        + " and access_summary -> 'registration' is not null")
+                                .param("u", person.userId())
+                                .query(Long.class)
+                                .single())
+                        .as(what)
+                        .isZero();
+                assertThat(placesHolding(Map.of("name", typed.name(), "email", typed.email())))
+                        .as(what)
+                        .isEmpty();
+            }
+        }
+    }
+
+    private enum Writer {
+        CHANGE,
+        CORRECTION,
+        COPY
+    }
+
+    private void write(
+            Writer writer, Principal person, Principal administrator, String adminBearer, UUID access, Typed typed) {
+        switch (writer) {
+            case CHANGE ->
+                changes.change(new RegistrationChange.Submission(
+                        person,
+                        new RegistrationInput(typed.name() + " Mudada", typed.email(), "PT", null, null),
+                        1,
+                        new IdempotencyKey(UUID.randomUUID()),
+                        "d".repeat(64),
+                        "corr"));
+            case CORRECTION ->
+                corrections.correct(new CorrectRegistration.Command(
+                        administrator,
+                        person.userId(),
+                        new RegistrationCorrections.Correction(
+                                typed.name() + " Corrigida", typed.email(), "BR", typed.birthDate(), null, 1),
+                        "Pedido de " + typed.email(),
+                        new IdempotencyKey(UUID.randomUUID()),
+                        "d".repeat(64),
+                        "corr"));
+            case COPY -> {
+                try {
+                    calls.transition(adminBearer, access.toString(), "DONE", null, null, true);
+                } catch (Exception failure) {
+                    throw new IllegalStateException(failure);
+                }
+            }
+        }
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    /** An ACCESS request with a stored copy that has the registration, reduced to what the tests read. */
+    private UUID seedCopy(Principal person, Typed typed) {
+        UUID request = seedRequest(person, "ACCESS", "ACCOUNT", "DONE", "Pedido", null, null, null, false);
+        jdbc.sql("update data_subject_request set access_summary = jsonb_build_object('walletMasked', 'Abcd…wxyz',"
+                        + " 'provider', 'PHANTOM', 'registration', jsonb_build_object('fullName', :name::text,"
+                        + " 'email', :email::text, 'birthDate', :birth::text)) where request_id = :id")
+                .param("name", typed.name())
+                .param("email", typed.email())
+                .param("birth", typed.birthDate())
+                .param("id", request)
+                .update();
+        return request;
+    }
+
+    private String copyOf(UUID request) {
+        return jdbc.sql("select access_summary::text from data_subject_request where request_id = :id")
+                .param("id", request)
+                .query(String.class)
+                .single();
+    }
+
+    private void seedReason(Principal person, Principal admin, String reason) {
+        jdbc.sql("insert into admin_action_reason (reason_id, tenant_id, user_id, action, reason, admin_id, created_at)"
+                        + " values (:id, :t, :u, 'REGISTRATION_CORRECTED', :reason, :admin, now())")
+                .param("id", UUID.randomUUID())
+                .param("t", person.tenantId())
+                .param("u", person.userId())
+                .param("reason", reason)
+                .param("admin", admin.userId())
+                .update();
+    }
+
+    private long reasons(Principal person) {
+        return jdbc.sql("select count(*) from admin_action_reason where user_id = :u")
+                .param("u", person.userId())
+                .query(Long.class)
+                .single();
+    }
 
     private Typed register(Principal person) {
         jdbc.sql("delete from user_registration where user_id = :u")

@@ -2,30 +2,44 @@ package com.memetrade.identity.infra;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.AdminAccess;
 import com.memetrade.identity.api.IdempotencyGuard;
 import com.memetrade.identity.domain.legal.ActiveLegalDocuments;
 import com.memetrade.identity.domain.legal.DeploymentFields;
 import com.memetrade.identity.domain.legal.LegalText;
 import com.memetrade.identity.domain.legal.LegalVersion;
 import com.memetrade.identity.domain.ratelimit.AccountAttemptWindows;
+import com.memetrade.identity.domain.registration.Cpf;
+import com.memetrade.identity.domain.registration.CpfMasker;
 import com.memetrade.identity.domain.registration.CpfProtector;
+import com.memetrade.identity.domain.registration.ProtectedCpf;
 import com.memetrade.identity.domain.registration.RefusalStore;
 import com.memetrade.identity.domain.registration.RegistrationEvents;
 import com.memetrade.identity.domain.registration.RegistrationStore;
 import com.memetrade.identity.domain.standing.AccountHold;
+import com.memetrade.identity.domain.standing.GuestDirectory;
+import com.memetrade.identity.infra.cpf.CpfVault;
 import com.memetrade.testsupport.AbstractPostgresIT;
+import com.memetrade.testsupport.TestCpfs;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.transaction.PlatformTransactionManager;
 
@@ -37,6 +51,7 @@ class RegistrationStartupTest {
 
     private static final String DIGEST = "dGVzdC1vbmx5LXJlcXVlc3QtZGlnZXN0LWtleS0wMDAx";
     private static final String CPF = "dGVzdC1vbmx5LWNwZi1lbmNyeXB0aW9uLWtleS0wMDI=";
+    private static final String ANOTHER_CPF_KEY = "eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHg=";
     private static final String CPF_HMAC = "dGVzdC1vbmx5LWNwZi1maW5nZXJwcmludC1rZXktMDAz";
 
     @Configuration(proxyBeanMethods = false)
@@ -51,6 +66,50 @@ class RegistrationStartupTest {
                     assertThat(context).hasNotFailed().hasSingleBean(RequestDigest.class);
                     assertThat(context).doesNotHaveBean(CpfProtector.class);
                 });
+    }
+
+    /** U6 (BR5.1, NFR8.8, SD-4): off, a missing or wrong key of the encryption never stops the start nor counts. */
+    @ParameterizedTest
+    @ValueSource(strings = {"", "c2hvcnQ=", "***not-base64-value***"})
+    void offWithoutAUsableKeyOfTheCpfTheApiStartsAndCoversEveryCpf(String key) {
+        api("v5")
+                .withPropertyValues(
+                        "memetrade.registration.request-digest-hmac-key=" + DIGEST,
+                        "memetrade.registration.cpf-key=" + key)
+                .run(context -> {
+                    assertThat(context).hasNotFailed();
+                    assertThat(maskIn(context)).isEqualTo(CpfMasker.FULL_MASK);
+                    verify(context.getBean(RegistrationEvents.class), never()).cpfUnreadable();
+                });
+    }
+
+    /** U6 (SD-4): off, a right key still masks, without the vault; another valid key is a failure that counts. */
+    @Test
+    void offWithTheKeyOfTheCpfTheMiddleIsShownAndAnotherKeyCounts() {
+        ApplicationContextRunner off =
+                api("v5").withPropertyValues("memetrade.registration.request-digest-hmac-key=" + DIGEST);
+        off.withPropertyValues("memetrade.registration.cpf-key=" + CPF).run(context -> {
+            assertThat(maskIn(context))
+                    .isEqualTo("***." + TestCpfs.punctuated(7200).substring(4, 11) + "-**");
+            assertThat(context).doesNotHaveBean(CpfProtector.class);
+        });
+        off.withPropertyValues("memetrade.registration.cpf-key=" + ANOTHER_CPF_KEY)
+                .run(context -> {
+                    assertThat(maskIn(context)).isEqualTo(CpfMasker.FULL_MASK);
+                    verify(context.getBean(RegistrationEvents.class)).cpfUnreadable();
+                });
+    }
+
+    /** The mask of a CPF that was protected with {@link #CPF}. */
+    private static String maskIn(ApplicationContext context) {
+        UUID account = UUID.randomUUID();
+        ProtectedCpf stored = new CpfVault(
+                        Base64.getDecoder().decode(CPF),
+                        Base64.getDecoder().decode(CPF_HMAC),
+                        new SecureRandom(),
+                        () -> {})
+                .protect(account, Cpf.parse(TestCpfs.number(7200)).orElseThrow());
+        return context.getBean(CpfMasker.class).mask(account, stored);
     }
 
     @Test
@@ -147,6 +206,8 @@ class RegistrationStartupTest {
     static ApplicationContextRunner withWhatTheCompletionNeeds(ApplicationContextRunner runner) {
         return runner.withBean(PlatformTransactionManager.class, () -> mock(PlatformTransactionManager.class))
                 .withBean(AccountHold.class, () -> mock(AccountHold.class))
+                .withBean(AdminAccess.class, () -> mock(AdminAccess.class))
+                .withBean(GuestDirectory.class, () -> mock(GuestDirectory.class))
                 .withBean(RefusalStore.class, () -> mock(RefusalStore.class))
                 .withBean(AccountAttemptWindows.class, () -> mock(AccountAttemptWindows.class))
                 .withBean(IdempotencyGuard.class, () -> mock(IdempotencyGuard.class))

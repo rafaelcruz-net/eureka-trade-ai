@@ -19,6 +19,11 @@ routes:
   - { method: POST, path: '/api/v1/admin/waitlist/requests/{requestId}/delete', scope: ADMIN, negativeTest: com.memetrade.waitlist.AdminWaitlistRouteIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
   # 261221-site-comercial U6 (C4): the visits, the new requests and the conversion of the site; only numbers.
   - { method: GET, path: /api/v1/admin/waitlist/summary, scope: ADMIN, negativeTest: com.memetrade.administration.AdminWaitlistSummaryIT#aGuestTokenIsRefusedWith403AndOneRequestForbiddenEvent }
+  # 261229-cadastro-usuario U6 (C6): the people with an account, read across tenants by design, and one registration
+  # opened and corrected; the identity module refuses any other role again.
+  - { method: POST, path: /api/v1/admin/users/search, scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
+  - { method: GET, path: '/api/v1/admin/users/{userId}/registration', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
+  - { method: PUT, path: '/api/v1/admin/users/{userId}/registration', scope: ADMIN, negativeTest: com.memetrade.identity.AdminGuestRoutesIT#aGuestTokenOnEveryAdministrativeRouteIsForbiddenAndAuditedOnce }
   # U8 (C8): the administrator entry. challenge, verify and refresh read no access token (public by the normalised path);
   # their negative tests prove that a wallet outside the list, a guest wallet and a guest cookie never get an
   # administrator session. Every other administrative route of U8 refuses a guest token (one REQUEST_FORBIDDEN).
@@ -104,6 +109,9 @@ routes:
   # 261229-cadastro-usuario U4 (C2, BR1.1, BR3.3): the registration and the standing of the caller's own account; person
   # and tenant from the token only, another account cannot be named.
   - { method: POST, path: /api/v1/registration, scope: CLIENT, negativeTest: com.memetrade.identity.RegistrationEntryRouteIT#anotherAccountCannotBeNamed }
+  # U6 (C3): the person reads and changes the own registration.
+  - { method: GET, path: /api/v1/registration, scope: CLIENT, negativeTest: com.memetrade.identity.RegistrationChangeRoutesIT#anotherAccountCannotBeNamed }
+  - { method: PUT, path: /api/v1/registration, scope: CLIENT, negativeTest: com.memetrade.identity.RegistrationChangeRoutesIT#anotherAccountCannotBeNamed }
   - { method: GET, path: /api/v1/account-standing, scope: CLIENT, negativeTest: com.memetrade.identity.RegistrationEntryRouteIT#anotherAccountCannotBeNamed }
   # u3-reacceptance (L2, BR3.4): acceptance of the current terms by the caller; person and tenant from the token only,
   # a tenant or person in the body is an unknown field. The table stays without UPDATE or DELETE for the application.

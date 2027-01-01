@@ -92,6 +92,11 @@ export function fakeApi(overrides: Partial<GuestApi> = {}): jest.Mocked<GuestApi
     notifyStandingRefusal: jest.fn(() => undefined),
     getAccountStanding: jest.fn(async () => ({ state: 'ACTIVE' as const, refusalReason: null })),
     completeRegistration: jest.fn(async () => undefined),
+    // 261229-cadastro-usuario U6 (C3): the registration is turned off unless a test says otherwise.
+    getRegistration: jest.fn(async () => {
+      throw new ApiError(404, 'NOT_FOUND');
+    }),
+    changeRegistration: jest.fn(async () => undefined),
     listBotPositions: jest.fn(async () => ({ mode: 'PAPER' as const, items: [] })),
     listRealPositions: jest.fn(async () => ({ items: [] })),
     refreshSession: jest.fn(async () => {

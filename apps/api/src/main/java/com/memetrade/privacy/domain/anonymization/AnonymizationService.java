@@ -1,5 +1,6 @@
 package com.memetrade.privacy.domain.anonymization;
 
+import com.memetrade.administration.api.AdminActionReasons;
 import com.memetrade.bots.api.BotOwnerDataPort;
 import com.memetrade.botwallet.api.RealAnonymization;
 import com.memetrade.feedback.api.FeedbackOwnerDataPort;
@@ -91,6 +92,7 @@ public class AnonymizationService {
     private final RealAnonymization realWallets;
     private final java.util.List<TenantErasure> erasures;
     private final RegistrationErasure registrations;
+    private final AdminActionReasons reasons;
 
     /**
      * @param realWallets 261113-trading-real-bot U5 (BR6.1, BR6.2): called first, so a bot wallet with a balance, a
@@ -99,6 +101,8 @@ public class AnonymizationService {
      *     tenant (cycle selection records, creation facts), called after the bots are stopped
      * @param registrations 261229-cadastro-usuario U1 (BR5.3, SD-9): the registration of the account, erased by the
      *     deletion and by every repetition
+     * @param reasons 261229-cadastro-usuario U6 (BR5.2, SD-7): what the administrators wrote about the account, erased
+     *     in the same places
      */
     public AnonymizationService(
             DataRequestStore requests,
@@ -113,8 +117,10 @@ public class AnonymizationService {
             Clock clock,
             RealAnonymization realWallets,
             java.util.List<TenantErasure> erasures,
-            RegistrationErasure registrations) {
+            RegistrationErasure registrations,
+            AdminActionReasons reasons) {
         this.registrations = Objects.requireNonNull(registrations, "registrations");
+        this.reasons = Objects.requireNonNull(reasons, "reasons");
         this.erasures = java.util.List.copyOf(Objects.requireNonNull(erasures, "erasures"));
         this.realWallets = Objects.requireNonNull(realWallets, "realWallets");
         this.requests = Objects.requireNonNull(requests, "requests");
@@ -213,12 +219,16 @@ public class AnonymizationService {
     }
 
     /**
-     * 261229-cadastro-usuario (BR5.3, BR5.4, SD-9): the registration and the free texts of every request of the account.
-     * A repetition calls it too, because a deletion made by an earlier version left both.
+     * 261229-cadastro-usuario (BR5.3, BR5.4, SD-9): the free texts of every request of the account, the registration, and
+     * since the U6 (BR5.2) the registration inside the copies of the data and the reasons of the administrators. A
+     * repetition calls it too, because a deletion made by an earlier version left them. The order is the one of the
+     * locks of RD-3, requests before the registration, and it does not depend on the registration being on.
      */
     private void eraseWhatThePersonWrote(UUID tenantId, UUID userId) {
         requests.eraseTexts(tenantId, userId, DELETION_RESPONSE);
+        requests.eraseRegistrationCopies(tenantId, userId);
         registrations.eraseRegistration(tenantId, userId);
+        reasons.erase(tenantId, userId);
     }
 
     /** BR5.1, in the order of security-design.md NFR2.1. */

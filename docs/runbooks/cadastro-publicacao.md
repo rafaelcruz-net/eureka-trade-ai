@@ -2,7 +2,7 @@
 
 > **Nenhum commit com o cadastro vai para a mainnet antes de os três segredos da seção 1 terem valor. Isso vale até para uma implantação feita só para publicar o site.** A API exige uma das chaves mesmo com o cadastro desligado, e uma tarefa que pede um segredo vazio não sobe.
 
-Intent `261229-cadastro-usuario`, Units U3 (`u3-publication-readiness`) e U4 (`u4-account-standing`). Fontes: `nfr-design/security-design.md` (SD-3 a SD-7) e `infrastructure-design/cicd-pipeline.md` da U3, e `nfr-design/reliability-design.md` da U4. Para a máquina local, veja `cadastro-local.md`.
+Intent `261229-cadastro-usuario`, Units U3 (`u3-publication-readiness`), U4 (`u4-account-standing`) e U6 (`u6-registration-care`). Fontes: `nfr-design/security-design.md` (SD-3 a SD-7) e `infrastructure-design/cicd-pipeline.md` da U3, `nfr-design/reliability-design.md` da U4 e `infrastructure-design/monitoring-design.md` da U6. Para a máquina local, veja `cadastro-local.md`.
 
 Quem executa: o fundador, com MFA, que também é o único contato em caso de problema. Nenhum passo foi ensaiado na AWS, porque a conta ainda não existe. Faça o primeiro ensaio antes dos convites.
 
@@ -131,9 +131,30 @@ A volta tem dois passos, nesta ordem:
 2. **Só se não bastar, volte a imagem**, com `mode=rollback`. Nunca volte a imagem com o cadastro ainda ligado: a imagem antiga não barra ninguém e não entende a recusa "conta com restrição". Uma ordem recusada por esse motivo faz falhar, na imagem antiga, a lista de recusas, a lista de ordens do REAL, o painel ao vivo e a visão do admin daquela conta. Nada se perde, e as telas voltam com a imagem nova. Antes de decidir, conte as contas atingidas (abaixo). O banco e as chaves ficam. Não tire os segredos da tarefa. Se a v6 já valia, uma imagem sem ela volta a pedir o aceite da versão anterior.
 3. **Enquanto a imagem antiga estiver no ar, não conclua pedidos de exclusão.** Ela não conhece o cadastro e deixaria os dados da pessoa para trás. Deixe o pedido em andamento, dentro do prazo dele, e conclua com a versão nova.
 4. **Se a volta passar de 24 horas**, apague os e-mails dos convites encerrados (abaixo).
-5. **Quando a versão nova voltar**, conclua os pedidos que esperaram.
+5. **Quando a versão nova voltar**, conclua os pedidos que esperaram e confira se alguma exclusão precisa ser repetida (abaixo).
 
 Se um pedido foi concluído pela imagem antiga, a exclusão precisa ser repetida com a versão nova: é a mesma chamada do botão, no mesmo pedido, e ela apaga só o que sobrou (`docs/api/u5-anonymization.md`, "Repetição"). A tela não mostra o botão para uma conta já anonimizada, então hoje isso só se faz por chamada direta à API. Por isso o passo 3 importa.
+
+### Achar as exclusões que precisam ser repetidas
+
+A imagem antiga apaga a conta, mas não conhece os motivos escritos pelo admin nem o cadastro dentro das cópias de dados. Com a versão nova no ar, rode esta consulta. Ela só lê e devolve o identificador de um pedido por conta, sem nenhum dado da pessoa:
+
+```sql
+select min(r.request_id::text) as request_id
+from data_subject_request r
+join app_user u on u.user_id = r.user_id and u.status = 'ANONYMIZED'
+where r.type = 'DELETION'
+  and r.status = 'DONE'
+  and (exists (select 1 from admin_action_reason a where a.tenant_id = r.tenant_id and a.user_id = r.user_id)
+       or exists (select 1 from data_subject_request c
+                  where c.tenant_id = r.tenant_id and c.user_id = r.user_id
+                    and c.access_summary -> 'registration' is not null)
+       or exists (select 1 from user_registration g where g.tenant_id = r.tenant_id and g.user_id = r.user_id)
+       or exists (select 1 from registration_refusal f where f.tenant_id = r.tenant_id and f.user_id = r.user_id))
+group by r.user_id;
+```
+
+Rode como a consulta de "A lista de exclusões" (seção 5), com o endereço do banco em serviço. Para cada identificador, repita a exclusão pela chamada direta descrita acima e rode a consulta de novo. O esperado é nenhuma linha. Faça isso também depois de restaurar uma cópia do banco.
 
 ### Contar as contas que a imagem antiga não consegue mostrar
 
@@ -262,7 +283,20 @@ A `request-digest-hmac-key` pode ser trocada: grave o valor novo e rode o `deplo
 
 ## 7. Alarme `registration-cpf-unreadable`
 
-Severidade alta. Um CPF guardado não pôde ser lido nos últimos 15 minutos: a chave está errada ou o valor foi alterado no banco. O aviso chega em até 20 minutos e não diz de quem é.
+Severidade alta. Um CPF guardado não pôde ser lido nos últimos 15 minutos: a chave está errada ou o valor foi alterado no banco. O aviso chega em até 20 minutos e não diz de quem é. Ele pode disparar quando você abre a tela "Usuários", quando a pessoa abre a Conta e quando uma cópia dos dados é feita. Nesses lugares o CPF aparece todo coberto (`***.***.***-**`), e o resto da tela continua.
+
+**Primeiro, descubra se é uma conta ou são muitas.** Cada falha deixa uma linha no log, só com o identificador interno da conta e a versão da chave. Este comando conta as falhas por conta:
+
+```bash
+aws logs filter-log-events --log-group-name "/ecs/$NAME/api-worker" --filter-pattern '"A stored CPF cannot be read"' \
+  --start-time "$(date -u -d '60 minutes ago' +%s)000" --query 'events[].message' --output text \
+  | grep -oE 'accountId=[0-9a-f-]{36}' | sort | uniq -c
+```
+
+| O que apareceu | O que é | O que fazer |
+|---|---|---|
+| Muitas contas | a chave está errada | **não corrija nenhum CPF pela tela.** Siga os passos 1 a 3 abaixo e, com a chave certa, reinicie a API pelo `deploy.yml` |
+| Uma conta só, e a chave foi conferida (passo 3) | o valor daquela pessoa foi danificado | passo 4 |
 
 1. **Não troque a chave.** Isso tornaria ilegíveis todos os outros.
 2. Se a falha se repetir, desligue o cadastro (seção 3).
@@ -281,7 +315,9 @@ Severidade alta. Um CPF guardado não pôde ser lido nos últimos 15 minutos: a 
    ```
 
    Depois, `deploy.yml` com o SHA em serviço. Os cadastros feitos com a chave errada continuam ilegíveis e pedem um plano próprio: não apague a versão errada.
-4. Chave certa e uma falha só: o valor daquela pessoa foi alterado no banco. Trate como incidente e veja no log da API a falha, pelo identificador de correlação.
+4. Chave certa e uma conta só: o valor daquela pessoa foi alterado no banco. Trate como incidente. Depois peça o CPF à pessoa e regrave-o em "Usuários", "Corrigir", com o motivo. Pode ser o mesmo número: como o guardado não pode ser lido, ele é cifrado de novo e a correção fica registrada.
+
+**Desligar o cadastro não para este alarme.** A cópia dos dados continua lendo o CPF para mostrá-lo mascarado. Desligar só evita que novos cadastros sejam gravados com a chave errada.
 
 Sem dado, o alarme não dispara: a API parada é avisada por `metrics-absent-api`. O ambiente local confere a mesma regra, mas não envia avisos.
 

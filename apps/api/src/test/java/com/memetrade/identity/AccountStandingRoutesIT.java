@@ -88,6 +88,8 @@ class AccountStandingRoutesIT extends AbstractPostgresIT {
 
     /** Closed on purpose. This list exists only here: the gate closes everything it does not know. */
     static final Set<String> CLOSED = Set.of(
+            "GET /api/v1/registration",
+            "PUT /api/v1/registration",
             "POST /api/v1/feedback",
             "GET /api/v1/scanner/tokens",
             "GET /api/v1/scanner/trends",

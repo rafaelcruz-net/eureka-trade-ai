@@ -57,7 +57,9 @@ import org.springframework.transaction.support.TransactionTemplate;
             // 261221-site-comercial U3 (C3): the waitlist of the administrator.
             com.memetrade.waitlist.web.AdminWaitlistController.class,
             // 261221-site-comercial U6 (C4): the summary of the site.
-            com.memetrade.administration.web.AdminWaitlistSummaryController.class
+            com.memetrade.administration.web.AdminWaitlistSummaryController.class,
+            // 261229-cadastro-usuario U6 (C6): the people with an account.
+            com.memetrade.administration.web.AdminUsersController.class
         })
 @Import({OpenApiConfig.class, ProblemWriter.class})
 @ImportAutoConfiguration({
@@ -190,6 +192,16 @@ public abstract class AdminOpenApiSlice {
     /** 261229-cadastro-usuario U4: read by the gate of the standing, a filter of the web slice. */
     @MockitoBean
     com.memetrade.identity.api.AccountStandings accountStandings;
+
+    /** 261229-cadastro-usuario U6: the list of the people and the correction (also asked by a filter of the slice). */
+    @MockitoBean
+    com.memetrade.identity.api.UserDirectory userDirectory;
+
+    @MockitoBean
+    com.memetrade.identity.api.RegistrationCorrections registrationCorrections;
+
+    @MockitoBean
+    com.memetrade.administration.application.CorrectRegistration correctRegistration;
 
     /** 261221-site-comercial U6: the collaborators of the gate of the visits, a filter of the web slice. */
     @MockitoBean

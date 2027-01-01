@@ -25,6 +25,7 @@ import com.memetrade.identity.domain.idempotency.IdempotencyStore;
 import com.memetrade.identity.domain.registration.RefusalStore;
 import com.memetrade.identity.domain.registration.RegistrationInput;
 import com.memetrade.identity.domain.registration.RegistrationRefusal;
+import com.memetrade.identity.domain.registration.RegistrationStorageException;
 import com.memetrade.identity.domain.registration.RegistrationStore;
 import com.memetrade.identity.infra.RequestDigest;
 import com.memetrade.shared.error.ApiException;
@@ -405,6 +406,27 @@ class RegistrationCompletionIT extends AbstractPostgresIT {
         assertThat(rounds.stream().mapToDouble(Double::doubleValue).min().orElseThrow())
                 .as("p95 in ms of each round: %s", rounds)
                 .isLessThanOrEqualTo(500.0);
+    }
+
+    /**
+     * Regression found by the U6: after a refusal of the database the release of the key failed too, and the driver put
+     * the first failure, with the whole row of the person, in the cause of the second.
+     */
+    @Test
+    void aRefusalOfTheDatabaseNeverCarriesTheRowOfThePerson() {
+        connect(OWNER)
+                .sql("alter table user_registration add constraint synthetic_ck check (country <> 'PT')")
+                .update();
+        try {
+            assertThatThrownBy(() -> complete(person, TestRegistrations.portugal(), UUID.randomUUID()))
+                    .isInstanceOf(RegistrationStorageException.class)
+                    .hasMessage("The registration storage failed (SQLState 23514)")
+                    .hasNoCause();
+        } finally {
+            connect(OWNER)
+                    .sql("alter table user_registration drop constraint synthetic_ck")
+                    .update();
+        }
     }
 
     private Result complete(TestAccounts.Seeded account, RegistrationInput input, UUID key) {

@@ -28,10 +28,13 @@ export function DataRequestsSection({
   timeZone,
   onSessionEnded,
   newKey,
+  corrections,
 }: {
   timeZone?: string;
   onSessionEnded: () => void;
   newKey?: () => string;
+  /** 261229-cadastro-usuario U6: each increase opens the form with the type "correction". */
+  corrections?: number;
 }) {
   const api = useApi();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -84,6 +87,7 @@ export function DataRequestsSection({
         onCreated={created}
         onSessionEnded={onSessionEnded}
         newKey={newKey}
+        corrections={corrections}
       />
       <h3 className="sr-only">{text.listTitle}</h3>
       {load.kind === 'loading' && (

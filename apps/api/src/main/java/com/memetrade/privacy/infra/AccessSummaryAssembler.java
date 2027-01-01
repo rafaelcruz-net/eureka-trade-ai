@@ -5,6 +5,7 @@ import com.memetrade.feedback.api.FeedbackOwnerDataPort;
 import com.memetrade.identity.api.PersonDataPort;
 import com.memetrade.ledger.api.PaperOrderCountPort;
 import com.memetrade.privacy.domain.request.AccessSummary;
+import com.memetrade.privacy.domain.request.AccessSummary.CopiedRegistration;
 import com.memetrade.privacy.domain.request.AccessSummarySource;
 import com.memetrade.privacy.domain.request.DataRequestStore;
 import java.util.Optional;
@@ -38,6 +39,14 @@ public class AccessSummaryAssembler implements AccessSummarySource {
         this.requests = requests;
     }
 
+    /** 261229-cadastro-usuario U6 (BR5.1): what Identity read together with the account, the CPF already masked. */
+    private static CopiedRegistration registration(PersonDataPort.PersonSummary person) {
+        return person.registration()
+                .<CopiedRegistration>map(copy -> new CopiedRegistration.Present(
+                        copy.fullName(), copy.email(), copy.country(), copy.birthDate(), copy.cpfMasked()))
+                .orElseGet(CopiedRegistration.None::new);
+    }
+
     @Override
     public Optional<AccessSummary> assemble(UUID tenantId, UUID userId) {
         return people.personSummary(tenantId, userId)
@@ -53,6 +62,7 @@ public class AccessSummaryAssembler implements AccessSummarySource {
                         requests.listOwned(tenantId, userId).stream()
                                 .map(request -> new AccessSummary.RequestLine(
                                         request.type(), request.status(), request.receivedAt()))
-                                .toList()));
+                                .toList(),
+                        registration(person)));
     }
 }

@@ -2488,6 +2488,45 @@ paths:
       tags:
       - pnl-controller
   /api/v1/registration:
+    get:
+      operationId: getRegistration
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Registration"
+          description: O cadastro e a sua versão
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED;\
+            \ FORBIDDEN_ROLE para token de administrador"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: sem cadastro ou cadastro desligado"
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE
+      security:
+      - accessToken: []
+      summary: "Cadastro da própria pessoa, com o CPF mascarado"
+      tags:
+      - registration-controller
     post:
       operationId: completeRegistration
       parameters:
@@ -2569,6 +2608,86 @@ paths:
       - accessToken: []
       summary: "Completa o cadastro de quem já tem conta; pessoa e tenant vêm do token,\
         \ e o e-mail não é comparado com nada"
+      tags:
+      - registration-controller
+    put:
+      operationId: changeRegistration
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistrationChange"
+        required: true
+      responses:
+        "204":
+          description: Gravado; o app lê de novo
+        "400":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "VALIDATION_FAILED: corpo fora do formato, com a data de nascimento\
+            \ ou acima de 4 KiB; Idempotency-Key ausente ou fora do formato"
+        "401":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: UNAUTHENTICATED
+        "403":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "TERMS_REACCEPTANCE_REQUIRED, REGISTRATION_REQUIRED ou REGISTRATION_REFUSED;\
+            \ FORBIDDEN_ROLE para token de administrador"
+        "404":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "NOT_FOUND: sem cadastro ou cadastro desligado"
+        "409":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "REGISTRATION_CHANGED: mudou depois de lido; REGISTRATION_NOT_ACCEPTED,\
+            \ sem dizer o motivo; ou IDEMPOTENCY_CONFLICT. Nada muda"
+        "422":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: VALIDATION_FAILED com os campos; nada muda
+        "429":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: "RATE_LIMITED: 5 por hora por conta (reason ACCOUNT_LIMIT)\
+            \ e 10 por minuto por IP (reason IP_LIMIT)"
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+              style: simple
+        "503":
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/Problem"
+          description: SERVICE_UNAVAILABLE; a pessoa pode tentar de novo
+      security:
+      - accessToken: []
+      summary: "Muda nome, e-mail e país; o CPF só entra se ainda não houver um"
       tags:
       - registration-controller
   /api/v1/scanner/tokens:
@@ -3163,6 +3282,12 @@ components:
           minimum: 0
         provider:
           type: string
+        registration:
+          description: "Cadastro na data da cópia; null quando a pessoa não tinha,\
+            \ e ausente numa cópia que não fala do assunto"
+          oneOf:
+          - $ref: "#/components/schemas/RegistrationCopy"
+          - type: "null"
         requests:
           type: array
           items:
@@ -7208,6 +7333,89 @@ components:
       - divergenceCount
       - divergences
       - status
+    Registration:
+      type: object
+      additionalProperties: false
+      properties:
+        birthDate:
+          type: string
+          format: date
+        country:
+          type: string
+          description: ISO 3166-1 alfa-2
+        cpfMasked:
+          type:
+          - string
+          - "null"
+          description: Só os seis dígitos do meio; null sem CPF
+        email:
+          type: string
+        fullName:
+          type: string
+        version:
+          type: integer
+          format: int64
+          description: Volta na mudança
+      required:
+      - birthDate
+      - country
+      - cpfMasked
+      - email
+      - fullName
+      - version
+    RegistrationChange:
+      type: object
+      additionalProperties: false
+      properties:
+        country:
+          type: string
+          description: ISO 3166-1 alfa-2
+          pattern: "^[A-Z]{2}$"
+        cpf:
+          type: string
+          description: Obrigatório ao mudar para BR sem CPF gravado; recusado se já
+            há um
+          maxLength: 14
+        email:
+          type: string
+          maxLength: 254
+        fullName:
+          type: string
+          maxLength: 120
+        version:
+          type: integer
+          format: int64
+          description: A versão lida
+      required:
+      - country
+      - email
+      - fullName
+      - version
+    RegistrationCopy:
+      type: object
+      additionalProperties: false
+      properties:
+        birthDate:
+          type: string
+          format: date
+        country:
+          type: string
+          description: Código ISO 3166-1 de duas letras
+        cpfMasked:
+          type:
+          - string
+          - "null"
+          description: CPF mascarado; null sem CPF
+        email:
+          type: string
+        fullName:
+          type: string
+      required:
+      - birthDate
+      - country
+      - cpfMasked
+      - email
+      - fullName
     RegistrationInput:
       type: object
       additionalProperties: false

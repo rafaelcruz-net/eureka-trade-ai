@@ -1,0 +1,215 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-registration-care",
+  "upstream_ids": [
+    "AC7.1.2",
+    "AC4.1.1",
+    "AC4.1.2",
+    "AC4.1.3",
+    "AC4.2.1",
+    "AC4.2.2",
+    "AC4.2.3",
+    "AC4.2.4",
+    "AC4.2.5",
+    "AC4.2.6",
+    "AC4.2.7",
+    "AC5.1.1",
+    "AC5.1.2",
+    "AC5.1.3",
+    "AC5.1.4",
+    "AC5.1.5",
+    "AC5.2.1",
+    "AC5.2.2",
+    "AC5.2.3",
+    "AC5.3.1",
+    "AC5.3.2",
+    "AC5.3.3",
+    "AC7.1.1",
+    "AC7.2.1",
+    "AC7.2.2"
+  ],
+  "coverage": [
+    {
+      "id": "AC7.1.2",
+      "status": "OK",
+      "target": "BR5.3"
+    },
+    {
+      "id": "AC4.1.1",
+      "status": "OK",
+      "target": "BR1.1"
+    },
+    {
+      "id": "AC4.1.2",
+      "status": "OK",
+      "target": "BR1.2"
+    },
+    {
+      "id": "AC4.1.3",
+      "status": "OK",
+      "target": "BR1.1"
+    },
+    {
+      "id": "AC4.2.1",
+      "status": "OK",
+      "target": "BR1.6"
+    },
+    {
+      "id": "AC4.2.2",
+      "status": "OK",
+      "target": "BR1.4"
+    },
+    {
+      "id": "AC4.2.3",
+      "status": "OK",
+      "target": "BR1.2"
+    },
+    {
+      "id": "AC4.2.4",
+      "status": "OK",
+      "target": "BR1.5"
+    },
+    {
+      "id": "AC4.2.5",
+      "status": "OK",
+      "target": "BR1.4"
+    },
+    {
+      "id": "AC4.2.6",
+      "status": "OK",
+      "target": "BR1.3"
+    },
+    {
+      "id": "AC4.2.7",
+      "status": "OK",
+      "target": "BR6.4"
+    },
+    {
+      "id": "AC5.1.1",
+      "status": "OK",
+      "target": "BR4.1"
+    },
+    {
+      "id": "AC5.1.2",
+      "status": "OK",
+      "target": "BR4.2"
+    },
+    {
+      "id": "AC5.1.3",
+      "status": "OK",
+      "target": "BR4.3"
+    },
+    {
+      "id": "AC5.1.4",
+      "status": "OK",
+      "target": "BR4.1"
+    },
+    {
+      "id": "AC5.1.5",
+      "status": "OK",
+      "target": "BR6.2"
+    },
+    {
+      "id": "AC5.2.1",
+      "status": "OK",
+      "target": "BR4.4"
+    },
+    {
+      "id": "AC5.2.2",
+      "status": "OK",
+      "target": "BR4.4"
+    },
+    {
+      "id": "AC5.2.3",
+      "status": "OK",
+      "target": "BR4.5"
+    },
+    {
+      "id": "AC5.3.1",
+      "status": "OK",
+      "target": "BR3.5"
+    },
+    {
+      "id": "AC5.3.2",
+      "status": "OK",
+      "target": "BR3.2"
+    },
+    {
+      "id": "AC5.3.3",
+      "status": "OK",
+      "target": "BR6.4"
+    },
+    {
+      "id": "AC7.1.1",
+      "status": "OK",
+      "target": "BR5.2"
+    },
+    {
+      "id": "AC7.2.1",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "AC7.2.2",
+      "status": "OK",
+      "target": "BR5.1"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.7",
+      "status": "N/A",
+      "target": "NFR6: tentativas limitadas"
+    },
+    {
+      "id": "BR2.1",
+      "status": "N/A",
+      "target": "NFR2 e ADR-009: repetição sem guardar dado pessoal"
+    },
+    {
+      "id": "BR2.2",
+      "status": "N/A",
+      "target": "FR5.5: a auditoria só registra mudança de verdade"
+    },
+    {
+      "id": "BR2.3",
+      "status": "N/A",
+      "target": "FR5.5, FR6.6 e NFR1: auditoria sem valores"
+    },
+    {
+      "id": "BR3.1",
+      "status": "OK",
+      "target": "AC5.1.4"
+    },
+    {
+      "id": "BR3.3",
+      "status": "OK",
+      "target": "AC5.3.2"
+    },
+    {
+      "id": "BR3.4",
+      "status": "OK",
+      "target": "AC5.3.2"
+    },
+    {
+      "id": "BR4.6",
+      "status": "N/A",
+      "target": "FR10.3 e R-04: a tela responde com o cadastro desligado"
+    },
+    {
+      "id": "BR6.1",
+      "status": "OK",
+      "target": "AC4.1.1"
+    },
+    {
+      "id": "BR6.3",
+      "status": "OK",
+      "target": "AC5.3.1"
+    },
+    {
+      "id": "BR7.1",
+      "status": "N/A",
+      "target": "NFR11: testes e cobertura"
+    }
+  ]
+}

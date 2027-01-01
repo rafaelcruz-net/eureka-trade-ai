@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '@/lib/api/client';
 import { useApi } from '@/lib/api/ApiProvider';
 import type { DataRequestType, DataRequestView } from '@/lib/api/guest-api';
@@ -38,11 +38,13 @@ export function DataRequestForm({
   onCreated,
   onSessionEnded,
   newKey = () => crypto.randomUUID(),
+  corrections = 0,
 }: {
   timeZone?: string;
   onCreated: (request: DataRequestView) => void;
   onSessionEnded: () => void;
   newKey?: () => string;
+  corrections?: number;
 }) {
   const api = useApi();
   const [type, setType] = useState<DataRequestType>('ACCESS');
@@ -51,6 +53,15 @@ export function DataRequestForm({
   const [submitting, setSubmitting] = useState(false);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
   const [invalidField, setInvalidField] = useState<string | null>(null);
+
+  /** 261229-cadastro-usuario U6 (BR1.2): the person came from "Seu cadastro"; what was already written stays. */
+  const detailsField = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (corrections > 0) {
+      setType('CORRECTION');
+      detailsField.current?.focus();
+    }
+  }, [corrections]);
 
   const used = codePoints(details);
   const tooLong = used > MAX_DETAILS;
@@ -127,6 +138,7 @@ export function DataRequestForm({
         {text.detailsLabel}
       </label>
       <textarea
+        ref={detailsField}
         className={cn(canvasInputClasses, 'h-auto min-h-28 py-2.5')}
         id="data-request-details"
         rows={4}

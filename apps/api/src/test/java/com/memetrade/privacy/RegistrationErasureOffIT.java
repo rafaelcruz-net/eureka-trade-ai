@@ -14,7 +14,7 @@ import org.springframework.test.context.TestPropertySource;
 class RegistrationErasureOffIT extends AbstractAnonymizationIT {
 
     @Test
-    void theRefusalLeavesWithTheRegistrationOff() throws Exception {
+    void theRefusalTheReasonsAndTheCopiesLeaveWithTheRegistrationOff() throws Exception {
         Deletion deletion = deletionInProgress();
         Principal person = deletion.guest().principal();
         jdbc.sql("insert into registration_refusal (user_id, tenant_id, reason, refused_at)"
@@ -23,7 +23,30 @@ class RegistrationErasureOffIT extends AbstractAnonymizationIT {
                 .param("t", person.tenantId())
                 .update();
 
+        // 261229-cadastro-usuario U6, Step 8, written before the code (BR5.3): the reasons and the copies too.
+        jdbc.sql("insert into admin_action_reason (reason_id, tenant_id, user_id, action, reason, admin_id, created_at)"
+                        + " values (gen_random_uuid(), :t, :u, 'REGISTRATION_CORRECTED', 'Motivo de teste', :a, now())")
+                .param("t", person.tenantId())
+                .param("u", person.userId())
+                .param("a", deletion.admin().userId())
+                .update();
+        jdbc.sql("insert into data_subject_request (request_id, tenant_id, user_id, type, origin, details, status,"
+                        + " received_at, due_at, closed_at, identity_verified, access_summary) values"
+                        + " (gen_random_uuid(), :t, :u, 'ACCESS', 'ACCOUNT', 'Pedido', 'DONE', now(),"
+                        + " now() + interval '15 days', now(), false, '{\"registration\": null}')")
+                .param("t", person.tenantId())
+                .param("u", person.userId())
+                .update();
+
         anonymize(deletion);
+
+        assertThat(jdbc.sql("select (select count(*) from admin_action_reason where user_id = :u)"
+                                + " + (select count(*) from data_subject_request where user_id = :u"
+                                + " and access_summary -> 'registration' is not null)")
+                        .param("u", person.userId())
+                        .query(Long.class)
+                        .single())
+                .isZero();
 
         assertThat(jdbc.sql("select count(*) from registration_refusal where user_id = :u")
                         .param("u", person.userId())

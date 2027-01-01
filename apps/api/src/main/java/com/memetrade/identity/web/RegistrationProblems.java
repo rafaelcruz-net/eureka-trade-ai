@@ -67,6 +67,20 @@ final class RegistrationProblems {
         return new ApiException(ErrorCode.REGISTRATION_ALREADY_COMPLETE, "The registration is already complete.");
     }
 
+    /** U6: the registration is off, or the person has none. */
+    static ApiException notFound() {
+        return new ApiException(ErrorCode.NOT_FOUND, "Resource not found.");
+    }
+
+    /** U6 (BR1.3): the version sent is not the stored one. */
+    static ApiException changed() {
+        return new ApiException(ErrorCode.REGISTRATION_CHANGED, "The registration changed; read it again.");
+    }
+
+    static ApiException notRead() {
+        return new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "The registration could not be read; try again.");
+    }
+
     static ApiException notSaved() {
         return new ApiException(ErrorCode.SERVICE_UNAVAILABLE, "The registration could not be saved; try again.");
     }

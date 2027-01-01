@@ -5,6 +5,9 @@ import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * The keys of the registration, read and checked once when the api starts (261229-cadastro-usuario BR5.2, NFR1.6, SD-4).
@@ -18,19 +21,22 @@ public final class RegistrationKeys {
     static final String CPF_HMAC_VARIABLE = "MEMETRADE_REGISTRATION_CPF_HMAC_KEY";
 
     private static final int KEY_BYTES = 32;
+    private static final Logger LOG = LoggerFactory.getLogger(RegistrationKeys.class);
 
     private final byte[] requestDigestKey;
     private final byte[] cpfKey;
     private final byte[] cpfHmacKey;
+    private final Optional<byte[]> keyToMask;
 
-    private RegistrationKeys(byte[] requestDigestKey, byte[] cpfKey, byte[] cpfHmacKey) {
+    private RegistrationKeys(byte[] requestDigestKey, byte[] cpfKey, byte[] cpfHmacKey, Optional<byte[]> keyToMask) {
         this.requestDigestKey = requestDigestKey;
         this.cpfKey = cpfKey;
         this.cpfHmacKey = cpfHmacKey;
+        this.keyToMask = keyToMask;
     }
 
     /**
-     * Off: only the key of the digest is read. On: the three, all different from each other and from the other keys.
+     * Off: only the key of the digest is required; the one of the encryption is used to mask, when it can be. On: the three, all different from each other and from the other keys.
      *
      * @param accessTokenKey the key of the access token, Base64, as configured
      * @param auditKey the key of the audit references, a text, as configured
@@ -39,7 +45,7 @@ public final class RegistrationKeys {
     static RegistrationKeys read(RegistrationProperties properties, String accessTokenKey, String auditKey) {
         byte[] digest = decode(DIGEST_VARIABLE, properties.requestDigestHmacKey(), false);
         if (!properties.enabled()) {
-            return new RegistrationKeys(digest, new byte[0], new byte[0]);
+            return new RegistrationKeys(digest, new byte[0], new byte[0], keyToMask(properties.cpfKey()));
         }
         List<byte[]> used = new ArrayList<>();
         addEveryReading(used, accessTokenKey);
@@ -50,7 +56,7 @@ public final class RegistrationKeys {
         requireDifferent(CPF_VARIABLE, properties.cpfKey(), cpf, used);
         byte[] cpfHmac = decode(CPF_HMAC_VARIABLE, properties.cpfHmacKey(), false);
         requireDifferent(CPF_HMAC_VARIABLE, properties.cpfHmacKey(), cpfHmac, used);
-        return new RegistrationKeys(digest, cpf, cpfHmac);
+        return new RegistrationKeys(digest, cpf, cpfHmac, Optional.of(cpf));
     }
 
     byte[] requestDigestKey() {
@@ -63,6 +69,23 @@ public final class RegistrationKeys {
 
     byte[] cpfHmacKey() {
         return cpfHmacKey.clone();
+    }
+
+    /** Off or on, the key that reads a stored CPF to mask it; empty when none can be used (U6, SD-4). */
+    Optional<byte[]> keyToMask() {
+        return keyToMask.map(byte[]::clone);
+    }
+
+    /** Off, a key that is missing or wrong never stops the start: the CPF is then shown wholly covered. */
+    private static Optional<byte[]> keyToMask(String configured) {
+        try {
+            return Optional.of(decode(CPF_VARIABLE, configured, true));
+        } catch (IllegalStateException unusable) {
+            LOG.info(
+                    "The registration is off and {} has no key that can be used; stored CPFs are shown wholly covered",
+                    CPF_VARIABLE);
+            return Optional.empty();
+        }
     }
 
     private static byte[] decode(String variable, String configured, boolean exact) {

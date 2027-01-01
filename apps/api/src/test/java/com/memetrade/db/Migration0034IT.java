@@ -36,7 +36,7 @@ class Migration0034IT extends AbstractPostgresIT {
         // 261229-cadastro-usuario U1 the 0040 (three: the registration, the e-mail of the invitation, the privileges)
         // and U4 the 0041 (three: the refusals, the wider lists, the privileges).
         assertThat(AnonymizationMigrationIT.changesetsFrom("0034-real-close-request.sql"))
-                .isEqualTo(8 + 2 + 2 + 1 + 3 + 2 + 3 + 3);
+                .isEqualTo(8 + 2 + 2 + 1 + 3 + 2 + 3 + 3 + 2);
         assertThat(jdbc.sql("select count(*) from pg_tables where tablename in ('bot_position_close_request',"
                                 + " 'real_close_item', 'real_close_outcome')")
                         .query(Long.class)

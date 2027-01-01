@@ -124,8 +124,8 @@ class Migration0026IT extends AbstractPostgresIT {
             // (261201-bot-delete-discovery U2) and the 4 of 0033 (261201-bot-delete-discovery U3), all with rollback.
             // The 2 of 0035 (261211-canvas-charts U1), the 2 of 0036 (U3) and the 1 of 0037 (261216-web-canvas-fidelity
             // U2), then the 3 of 0038 and the 2 of 0039 (261221-site-comercial) and the 3 of 0040
-            // and the 3 of 0041 (261229-cadastro-usuario).
-            assertThat(changesets).isEqualTo(3 + 8 + 3 + 4 + 8 + 2 + 2 + 1 + 3 + 2 + 3 + 3);
+            // and the 3 of 0041 and the 2 of 0042 (261229-cadastro-usuario).
+            assertThat(changesets).isEqualTo(3 + 8 + 3 + 4 + 8 + 2 + 2 + 1 + 3 + 2 + 3 + 3 + 2);
             liquibase.rollback(changesets, "");
         }
         assertThat(count(app)).isEqualTo(before);

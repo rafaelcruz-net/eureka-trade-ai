@@ -138,7 +138,11 @@ public enum IdempotentOperation {
      * 261229-cadastro-usuario U4 (BR1.4): the registration of a person who already has an account. The stored answer is
      * empty and the digest of the body has a key; a refusal is never stored.
      */
-    REGISTRATION_COMPLETE("registration.complete", Retention.DEFAULT);
+    REGISTRATION_COMPLETE("registration.complete", Retention.DEFAULT),
+    /** 261229-cadastro-usuario U6 (BR2.1): the person changes the own registration; same rules as the completion. */
+    REGISTRATION_CHANGE("registration.change", Retention.DEFAULT),
+    /** 261229-cadastro-usuario U6 (BR2.1): an administrator corrects the registration of a person; same rules. */
+    REGISTRATION_CORRECT("admin.registration.correct", Retention.DEFAULT);
 
     public enum Retention {
         DEFAULT,

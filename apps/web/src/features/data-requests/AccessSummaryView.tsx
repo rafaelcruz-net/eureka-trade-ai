@@ -6,6 +6,7 @@ import {
   definitionListClasses,
   subTitleClasses,
 } from '@/components/screen-classes';
+import { registrationRows } from '@/features/registration/RegistrationData';
 import { cn } from '@/lib/utils';
 
 const text = messages.dataRequests;
@@ -66,6 +67,25 @@ export function AccessSummaryView({
             </ul>
           )}
         </dd>
+        {/* 261229-cadastro-usuario U6 (BR5.1; US7.2): an older copy, or one that could not tell, says nothing of it. */}
+        {summary.registration !== undefined && (
+          <>
+            <dt>{text.summary.registration}</dt>
+            <dd data-testid="access-summary-registration">
+              {summary.registration === null ? (
+                text.summary.noRegistration
+              ) : (
+                <ul className={bulletListClasses}>
+                  {registrationRows(summary.registration).map(({ field, label, value }) => (
+                    <li key={field}>
+                      {label}: {value}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </dd>
+          </>
+        )}
         <dt>{text.summary.bots}</dt>
         <dd data-testid="access-summary-bots">{COUNT.format(summary.botCount)}</dd>
         <dt>{text.summary.paperOrders}</dt>

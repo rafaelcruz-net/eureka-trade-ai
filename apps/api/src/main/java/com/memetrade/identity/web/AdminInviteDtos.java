@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.memetrade.identity.api.InvitePage;
 import com.memetrade.identity.api.InviteView;
 import com.memetrade.identity.api.IssuedInvite;
+import com.memetrade.shared.web.StrictText;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
 import jakarta.validation.constraints.NotNull;

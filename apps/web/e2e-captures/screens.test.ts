@@ -84,6 +84,18 @@ describe('the filter of screens of the capture suite (CAPTURE_SCREENS)', () => {
     ).toEqual(['U5']);
   });
 
+  it('takes the screens of the registration in the account and in the administration (261229-cadastro-usuario U6)', () => {
+    const account = parseScreenFilter(CAPTURE_GROUPS.U6.join(','));
+    const users = parseScreenFilter('A19-usuarios,A23-usuarios-corrigir');
+    const groups = ['U1', 'U2', 'U3', 'U4', 'U5', 'U6'] as const;
+
+    expect(ALL_CAPTURE_NAMES.filter((name) => wants(account, name))).toEqual([
+      ...CAPTURE_GROUPS.U6,
+    ]);
+    expect(groups.filter((group) => wantsAny(account, group))).toEqual(['U6']);
+    expect(groups.filter((group) => wantsAny(users, group))).toEqual(['U4']);
+  });
+
   it('lists every capture name of captures.spec.ts once, and no other', () => {
     const spec = readFileSync(join(__dirname, 'captures.spec.ts'), 'utf8');
     const inSpec = [

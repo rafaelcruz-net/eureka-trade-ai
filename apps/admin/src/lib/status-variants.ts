@@ -1,5 +1,11 @@
 import type { BadgeVariant } from '@/components/ui/badge';
-import type { DataRequestStatus, GoalIndicator, Invite, SourceState } from '@/lib/api/admin-api';
+import type {
+  DataRequestStatus,
+  GoalIndicator,
+  Invite,
+  SourceState,
+  UserState,
+} from '@/lib/api/admin-api';
 
 /**
  * 261210-restyle-v2 U4 (BR3.1 to BR3.7; Q1 of functional-design-questions.md; US4.2, US4.3; security-design.md "Selo e
@@ -65,6 +71,17 @@ export function deadlineVariant(deadline: {
   if (deadline.overdue) return 'error';
   if (deadline.dueSoon) return 'warning';
   return null;
+}
+
+/** 261229-cadastro-usuario U6 (board 14): the standing of an account. */
+export const USER_VARIANTS: Record<UserState, BadgeVariant> = {
+  ACTIVE: 'success',
+  REGISTRATION_PENDING: 'warning',
+  REGISTRATION_REFUSED: 'error',
+};
+
+export function userVariant(state: string): BadgeVariant {
+  return pick(USER_VARIANTS, state);
 }
 
 /** BR3.6: the data sources of the system status (A1). */

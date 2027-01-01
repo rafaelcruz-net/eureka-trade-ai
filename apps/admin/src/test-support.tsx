@@ -95,6 +95,12 @@ export function fakeAdminApi(overrides: Partial<AdminApi> = {}): jest.Mocked<Adm
     deleteWaitlistRequest: jest.fn(async () => {
       throw new Error('no waitlist request configured');
     }),
+    // 261229-cadastro-usuario U6 (C6): nobody has an account unless a test says otherwise.
+    searchUsers: jest.fn(async () => ({ items: [], nextCursor: null })),
+    getUserRegistration: jest.fn(async () => {
+      throw new Error('no registration configured');
+    }),
+    correctUserRegistration: jest.fn(async () => undefined),
     listTenants: jest.fn(async () => [{ tenantId: 't-1', name: 'Beta' }]),
     listFeedback: jest.fn(async () => ({ items: [], nextCursor: null })),
     // u4-data-requests (P2): no request unless a test says otherwise.

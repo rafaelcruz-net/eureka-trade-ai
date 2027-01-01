@@ -16,6 +16,7 @@ import RealTokensRoute from '@/app/real/tokens/page';
 import RealKillSwitchRoute from '@/app/real/kill-switch/page';
 import RealDivergencesRoute from '@/app/real/divergencias/page';
 import RealRestoreRoute from '@/app/real/restauracao/page';
+import UsersRoute from '@/app/usuarios/page';
 import { tokenStore } from '@/lib/auth/token-store';
 import { messages } from '@/lib/i18n/messages';
 import { Providers, fakeAdminApi } from '@/test-support';
@@ -39,6 +40,8 @@ const ROUTES: ReadonlyArray<[string, ComponentType, string | RegExp, string, boo
   ['/convites', InvitesRoute, messages.invites.title, 'invites-title', false],
   // 261221-site-comercial U3 (BR4.8): the waitlist.
   ['/lista-de-espera', WaitlistRoute, messages.waitlist.title, 'waitlist-title', false],
+  // 261229-cadastro-usuario U6 (US5.1): the people with an account.
+  ['/usuarios', UsersRoute, messages.users.title, 'users-title', false],
   ['/feedback', FeedbackRoute, messages.feedback.title, 'feedback-title', false],
   [
     '/filtro-padrao',
@@ -87,9 +90,9 @@ const ROUTES: ReadonlyArray<[string, ComponentType, string | RegExp, string, boo
 describe('the title of each route of the admin', () => {
   beforeEach(() => tokenStore.clear());
 
-  it('covers the 15 routes of BR2.10 and the waitlist', () => {
-    expect(ROUTES).toHaveLength(16);
-    expect(new Set(ROUTES.map(([path]) => path)).size).toBe(16);
+  it('covers the 15 routes of BR2.10, the waitlist and the users', () => {
+    expect(ROUTES).toHaveLength(17);
+    expect(new Set(ROUTES.map(([path]) => path)).size).toBe(17);
   });
 
   it.each(ROUTES)('%s shows its h1 in the top bar', async (_path, Route, title, id, real) => {

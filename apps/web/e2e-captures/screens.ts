@@ -65,6 +65,15 @@ export const CAPTURE_GROUPS = {
     'A16-termos',
     'A17-privacidade',
     'A18-lista-de-espera',
+    // 261229-cadastro-usuario U6 (boards 14 to 16 and 18).
+    'A19-usuarios',
+    'A20-usuarios-vazio',
+    'A21-usuarios-sem-resultado',
+    'A22-usuarios-erro',
+    'A23-usuarios-corrigir',
+    'A24-usuarios-corrigir-mudou',
+    'A25-usuarios-corrigir-falhou',
+    'A26-usuarios-corrigido',
   ],
   /** The screens of an account that can only leave (261229-cadastro-usuario "U5"; boards 8, 9, 11 and 19 to 22). */
   U5: [
@@ -75,6 +84,14 @@ export const CAPTURE_GROUPS = {
     'W25-saque-so-saidas',
     'W26-ordens-so-saidas',
     'W27-conta-so-pedidos',
+  ],
+  /** The registration inside the account (261229-cadastro-usuario "U6"; boards 12, 13 and 18). */
+  U6: [
+    'W28-conta-cadastro',
+    'W29-conta-cadastro-alterar',
+    'W30-conta-cadastro-salvo',
+    'W31-conta-cadastro-mudou',
+    'W32-conta-cadastro-falhou',
   ],
 } as const;
 

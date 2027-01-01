@@ -382,6 +382,13 @@ public abstract class GuestOpenApiSlice {
     @MockitoBean
     com.memetrade.ledger.api.RealLedger realLedger;
 
+    /** 261229-cadastro-usuario U6: the reading of the own registration, and the switch asked by a filter of the slice. */
+    @MockitoBean
+    com.memetrade.identity.domain.registration.RegistrationReading registrationReading;
+
+    @MockitoBean
+    com.memetrade.identity.api.RegistrationCorrections registrationCorrections;
+
     protected String generatedYaml() throws Exception {
         return mvc.perform(get("/v3/api-docs.yaml/guest"))
                 .andReturn()

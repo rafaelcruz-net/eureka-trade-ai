@@ -56,6 +56,8 @@ public final class AuditEventValidator {
     /** Every action of the registration of a person (contract-summary.md C13). */
     private static final String REGISTRATION_ACTION = "REGISTRATION_";
 
+    private static final String REFUSED_ACTION = "_REFUSED";
+
     private static final Set<String> REGISTRATION_REASONS = Set.of("UNDERAGE", "CPF_IN_USE");
     private static final Set<String> REGISTRATION_FIELDS = Set.of("fullName", "email", "country", "birthDate", "cpf");
 
@@ -106,7 +108,7 @@ public final class AuditEventValidator {
         validateDetails(event.details());
         validateReal(event.real());
         if (event.action().startsWith(REGISTRATION_ACTION)) {
-            validateRegistration(event.details());
+            validateRegistration(event.action(), event.details());
         }
         if (AuditActions.ACCOUNT_ANONYMIZED.equals(event.action())) {
             for (String key : event.details().keySet()) {
@@ -121,18 +123,18 @@ public final class AuditEventValidator {
     /**
      * 261229-cadastro-usuario (BR3.5): an event of the registration carries only a reason and the names of the fields,
      * both from closed lists, so no value of the person fits in it in any form.
+     * What was done names the fields and what was refused gives the reason, never the other way round (U6, SD-8).
      */
-    private static void validateRegistration(Map<String, String> details) {
+    private static void validateRegistration(String action, Map<String, String> details) {
+        String allowedKey = action.endsWith(REFUSED_ACTION) ? "reason" : "fields";
         for (Map.Entry<String, String> entry : details.entrySet()) {
             String field = "details." + entry.getKey();
-            boolean allowed =
-                    switch (entry.getKey()) {
-                        case "reason" -> REGISTRATION_REASONS.contains(entry.getValue());
-                        case "fields" ->
-                            REGISTRATION_FIELDS.containsAll(
-                                    List.of(entry.getValue().split(",", -1)));
-                        default -> throw new AuditPublishRejectedException(field, Reason.FORBIDDEN_KEY);
-                    };
+            if (!allowedKey.equals(entry.getKey())) {
+                throw new AuditPublishRejectedException(field, Reason.FORBIDDEN_KEY);
+            }
+            boolean allowed = "reason".equals(allowedKey)
+                    ? REGISTRATION_REASONS.contains(entry.getValue())
+                    : REGISTRATION_FIELDS.containsAll(List.of(entry.getValue().split(",", -1)));
             if (!allowed) {
                 throw new AuditPublishRejectedException(field, Reason.FORBIDDEN_VALUE);
             }

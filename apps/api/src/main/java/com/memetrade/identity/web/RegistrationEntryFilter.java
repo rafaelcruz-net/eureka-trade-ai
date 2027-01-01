@@ -7,11 +7,13 @@ import com.memetrade.shared.web.FilterOrder;
 import com.memetrade.shared.web.ProblemWriter;
 import com.memetrade.shared.web.RequestPaths;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Set;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 /**
- * The one entry of {@code POST /api/v1/registration} (261229-cadastro-usuario U4, SD-3), after the session, the new
+ * The one entry of {@code POST} and, since the U6 (SD-1), {@code PUT /api/v1/registration} (261229-cadastro-usuario U4,
+ * SD-3), after the session, the new
  * acceptance and the standing, and before anything reads the body; what it does is in {@link RegistrationGateFilter}.
  */
 @Component
@@ -20,6 +22,8 @@ import org.springframework.stereotype.Component;
 public class RegistrationEntryFilter extends RegistrationGateFilter {
 
     static final String ROUTE = "/api/v1/registration";
+
+    private static final Set<String> WRITES = Set.of("POST", "PUT");
 
     public RegistrationEntryFilter(
             RegistrationProperties properties,
@@ -32,6 +36,6 @@ public class RegistrationEntryFilter extends RegistrationGateFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"POST".equals(request.getMethod()) || !ROUTE.equals(RequestPaths.normalized(request));
+        return !WRITES.contains(request.getMethod()) || !ROUTE.equals(RequestPaths.normalized(request));
     }
 }

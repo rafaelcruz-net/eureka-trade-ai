@@ -33,7 +33,7 @@ class Migration0036IT extends AbstractPostgresIT {
         // 261221-site-comercial the 0038 (three) and the 0039 (two), 261229-cadastro-usuario the 0040 and the
         // 0041 (three each).
         assertThat(AnonymizationMigrationIT.changesetsFrom("0036-hourly-token-price.sql"))
-                .isEqualTo(2 + 1 + 3 + 2 + 3 + 3);
+                .isEqualTo(2 + 1 + 3 + 2 + 3 + 3 + 2);
     }
 
     @Test

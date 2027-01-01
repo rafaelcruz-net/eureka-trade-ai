@@ -1,19 +1,33 @@
 package com.memetrade.identity.infra;
 
 import com.memetrade.audit.api.AuditEventPublisher;
+import com.memetrade.identity.api.AdminAccess;
+import com.memetrade.identity.api.CpfDigits;
 import com.memetrade.identity.api.IdempotencyGuard;
+import com.memetrade.identity.api.RegistrationCorrections;
+import com.memetrade.identity.domain.change.RegistrationChange;
 import com.memetrade.identity.domain.completion.RegistrationCompletion;
+import com.memetrade.identity.domain.correction.RegistrationCorrectionService;
 import com.memetrade.identity.domain.ratelimit.AccountAttemptWindows;
+import com.memetrade.identity.domain.registration.Cpf;
+import com.memetrade.identity.domain.registration.CpfMasker;
 import com.memetrade.identity.domain.registration.RefusalStore;
 import com.memetrade.identity.domain.registration.RegistrationChecks;
 import com.memetrade.identity.domain.registration.RegistrationEvents;
+import com.memetrade.identity.domain.registration.RegistrationReading;
+import com.memetrade.identity.domain.registration.RegistrationRewrite;
 import com.memetrade.identity.domain.registration.RegistrationService;
 import com.memetrade.identity.domain.registration.RegistrationStore;
 import com.memetrade.identity.domain.standing.AccountHold;
+import com.memetrade.identity.domain.standing.GuestDirectory;
 import com.memetrade.identity.infra.cpf.CpfVault;
+import com.memetrade.identity.infra.cpf.KeyOnlyCpfMasker;
+import com.memetrade.identity.infra.cpf.VaultCpfMasker;
 import com.memetrade.shared.config.ProcessRole;
 import java.security.SecureRandom;
 import java.time.Clock;
+import java.util.Optional;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Condition;
@@ -92,6 +106,18 @@ public class RegistrationConfig {
         return new CpfVault(keys.cpfKey(), keys.cpfHmacKey(), secureRandom, events::cpfUnreadable);
     }
 
+    /** SD-4 of the U6: a mask in both states; with the registration off it knows only the key of the encryption. */
+    @Bean
+    public CpfMasker cpfMasker(ObjectProvider<CpfVault> vault, RegistrationKeys keys, RegistrationEvents events) {
+        CpfVault on = vault.getIfAvailable();
+        return on != null ? new VaultCpfMasker(on) : new KeyOnlyCpfMasker(keys.keyToMask(), events::cpfUnreadable);
+    }
+
+    @Bean
+    public RegistrationReading registrationReading(RegistrationStore store, CpfMasker masker) {
+        return new RegistrationReading(store, masker);
+    }
+
     /** The creation of a registration, used by the entrance by invitation; it exists only with the registration on. */
     @Bean
     @Conditional(WhenEnabled.class)
@@ -123,6 +149,71 @@ public class RegistrationConfig {
                 audit,
                 events,
                 clock);
+    }
+
+    /** U6: the write of who changes or corrects a registration; it exists only with the registration on. */
+    @Bean
+    @Conditional(WhenEnabled.class)
+    public RegistrationRewrite registrationRewrite(
+            RegistrationStore store, CpfVault vault, CpfMasker masker, Clock clock) {
+        return new RegistrationRewrite(store, vault, masker, clock);
+    }
+
+    /** The change of the registration by the person (U6); it exists only with the registration on. */
+    @Bean
+    @Conditional(WhenEnabled.class)
+    public RegistrationChange registrationChange(
+            PlatformTransactionManager transactions,
+            AccountHold accounts,
+            RegistrationStore registrations,
+            RegistrationChecks checks,
+            RegistrationRewrite rewrite,
+            AccountAttemptWindows attempts,
+            IdempotencyGuard idempotency,
+            AuditEventPublisher audit,
+            Clock clock) {
+        return new RegistrationChange(
+                new TransactionTemplate(transactions),
+                accounts,
+                registrations,
+                checks,
+                rewrite,
+                attempts,
+                idempotency,
+                audit,
+                clock);
+    }
+
+    /** The correction by an administrator (U6); with the registration off it answers that nobody has one. */
+    @Bean
+    public RegistrationCorrections registrationCorrections(
+            AdminAccess admins,
+            GuestDirectory guests,
+            AccountHold accounts,
+            RegistrationReading reading,
+            RegistrationStore registrations,
+            RegistrationChecks checks,
+            ObjectProvider<RegistrationRewrite> rewrite,
+            ObjectProvider<RequestDigest> digest,
+            AuditEventPublisher audit,
+            Clock clock) {
+        return new RegistrationCorrectionService(
+                admins,
+                guests,
+                accounts,
+                reading,
+                registrations,
+                checks,
+                Optional.ofNullable(rewrite.getIfAvailable())
+                        .map(on -> new RegistrationCorrectionService.WhenOn(on, digest.getObject()::ofJson)),
+                audit,
+                clock);
+    }
+
+    /** U6: the digits of a CPF, asked by a module that keeps free text. */
+    @Bean
+    public CpfDigits cpfDigits() {
+        return text -> Cpf.parse(text).isPresent();
     }
 
     /** The switch, read with the same conversion of {@link RegistrationProperties}. */

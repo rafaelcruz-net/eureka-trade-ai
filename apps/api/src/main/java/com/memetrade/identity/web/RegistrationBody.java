@@ -2,6 +2,7 @@ package com.memetrade.identity.web;
 
 import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
 import com.memetrade.identity.domain.registration.RegistrationInput;
+import com.memetrade.shared.web.StrictText;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.media.Schema.AdditionalPropertiesValue;
 import io.swagger.v3.oas.annotations.media.Schema.RequiredMode;
