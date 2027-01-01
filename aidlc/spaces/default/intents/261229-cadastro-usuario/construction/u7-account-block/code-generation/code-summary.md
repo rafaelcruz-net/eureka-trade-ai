@@ -106,6 +106,7 @@ Tempos medidos nos testes, dentro dos limites: ler a situação até 10 ms com 1
 5. **Teste antigo com falha intermitente na CI** (run 53148317408, commit `be146da`). `ReadRefusalAuditTest` esperava a contagem da falha e lia o log em seguida, mas o código conta antes de escrever o log, em outra linha de execução. Agora o teste espera também o log. Com o intervalo aumentado de propósito, o teste antigo falhou com o mesmo erro e o novo passou. O código de produção não mudou.
 6. **Spec novo com a expectativa errada** (mesmo run). Com a conta bloqueada, clicar em "Bots" abre a lista de saída, com a faixa do bloqueio, e isso está certo. O spec esperava a página do bloqueio. Agora ele clica em "Scanner", que não tem tela de saída. Os outros 3 casos ainda não rodaram.
 7. **Spec antigo com falha intermitente** (mesmo run). `e2e/u1-walking-skeleton` lia os títulos da tabela enquanto ela recarregava, e a lista veio vazia. Agora ele lê de novo até a tabela voltar.
+8. **Spec novo com outra expectativa errada** (run 53163058088, commit `9f891c5`). O caso 1 passou. O caso 2 esperava a faixa "Conta bloqueada: só saídas" em `/conta`, mas a prancheta 22 (`ContaSoPedidos`), aprovada também para a conta bloqueada, não tem faixa, e a tela segue a prancheta. A tabela de telas do desenho desta parte cita a faixa "nas telas 11, 19 a 22"; para a 22 vale a prancheta. O spec agora confere os pedidos, os documentos e a ausência dos dados do cadastro. Os casos 3 e 4 ainda não rodaram.
 
 ## Diferenças para os documentos
 
@@ -129,7 +130,7 @@ Os riscos que você aceitou no plano continuam iguais.
 
 ## Não provado
 
-- **O spec `e2e/registration-block`** (4 casos) foi escrito e listado, mas só roda na CI, e ainda não passou inteiro (achado 6). Dependem dele o caminho inteiro no navegador, a largura de 360 px, a política de segurança do app e a busca do motivo nos logs.
+- **O spec `e2e/registration-block`** (4 casos) foi escrito e listado, mas só roda na CI, e ainda não passou inteiro (achados 6 e 8). Dependem dele o caminho inteiro no navegador, a largura de 360 px, a política de segurança do app e a busca do motivo nos logs.
 - **As capturas** ficam para o run único do fim do intent.
 - **Os cenários de carga `u3`, `charts` e `real`** ficam para o SHA final.
 - **O `next build` completo** só na CI, em Linux.

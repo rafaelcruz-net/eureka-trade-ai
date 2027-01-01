@@ -159,7 +159,9 @@ test.describe.serial('the block of an account', () => {
 
     await openRenewingSession(page, '/conta');
     await expect(page.getByTestId('data-requests-section')).toBeVisible({ timeout: 30_000 });
-    await expect(page.getByTestId('exit-only-notice')).toContainText('Conta bloqueada: só saídas');
+    // The account of who can only leave: the requests and the documents, without the band (board ContaSoPedidos).
+    await expect(page.getByTestId('exit-documents')).toBeVisible();
+    await expect(page.getByTestId('registration-data')).toHaveCount(0);
   });
 
   test('registration-block: the screens fit in 360 px in the two themes, without a CSP violation', async () => {
